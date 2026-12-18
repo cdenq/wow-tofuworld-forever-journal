@@ -427,6 +427,25 @@ local function onAddonMessage(message)
 		return
 	end
 
+	-- Tofu: a Tofu tab's list answer (src/JournalTofu.h) is its request's own command plus R, D or E ("ACH" -> ACHR, ACHD, ACHE).
+	if p and #code > 2 and code:sub(1, -2) == p.cmd then
+		part = code:sub(-1)
+		if part == "R" then
+			p.meta = splitFields(rest)
+			return
+		elseif part == "D" then
+			if p.raw then
+				for row in rest:gmatch("[^;]+") do table.insert(p.rows, { row }) end
+			else
+				parseRows(rest, p.rows)
+			end
+			return
+		elseif part == "E" then
+			finish(req, { rows = p.rows, meta = p.meta or {} })
+			return
+		end
+	end
+
 	-- Single answers: H, M, R and T, to a request of the same kind.
 	if p and (code == "H" or code == "M" or code == "R" or code == "T") and p.cmd == code then
 		finish(req, splitFields(rest))
