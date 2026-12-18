@@ -441,7 +441,8 @@ function pane:Refresh(ctx)
 		quests = J.QuestsForTier(ctx.inst, J.view.tier, quests)
 		local shown, done = {}, 0
 		for _, q in ipairs(quests or {}) do
-			if q.state == Q.DONE then done = done + 1 end
+			-- Tofu: a repeatable done before counts as done, as in the Quests tab's heading counts.
+			if q.state == Q.DONE or doneBefore(q) then done = done + 1 end
 			if not (JournalCharDB.hideDoneQuests and q.state == Q.DONE) then table.insert(shown, q) end
 		end
 		list:Render(shown)
