@@ -473,7 +473,9 @@ end
 -- quests (fresh)
 
 -- Q and R rows (and the Quests tab's C rows, the heading a search result is under, and S rows,
--- where a quest's chain starts) into quests, in the order the server sent them.
+-- where a quest's chain starts) into quests, in the order the server sent them. Tofu: B rows (a
+-- breadcrumb into the quest's chain) into q.breadcrumbs, a T row (the quest a breadcrumb leads to)
+-- into q.leadsTo.
 local function parseQuests(rows)
 	local list, byId, headingOf = {}, {}, {}
 	local function items(text, into)
@@ -498,6 +500,14 @@ local function parseQuests(rows)
 			q.steps = tonumber(r[4]) or 0
 			q.start = { id = r[3], giverKind = tostring(r[5] or "-"), name = Unescape(tostring(r[6])),
 				giver = Unescape(tostring(r[7] or "-")), where = Unescape(tostring(r[8] or "-")) }
+		elseif r[1] == "B" and byId[r[2]] then
+			local q = byId[r[2]]
+			q.breadcrumbs = q.breadcrumbs or {}
+			table.insert(q.breadcrumbs, { id = r[3], state = r[4], giverKind = tostring(r[5] or "-"),
+				name = Unescape(tostring(r[6])), giver = Unescape(tostring(r[7] or "-")),
+				where = Unescape(tostring(r[8] or "-")), into = r[9] })
+		elseif r[1] == "T" and byId[r[2]] then
+			byId[r[2]].leadsTo = { id = r[3], name = Unescape(tostring(r[4])) }
 		end
 	end
 	return list

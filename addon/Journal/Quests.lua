@@ -1,5 +1,7 @@
 -- Quest lists: each quest with your status on it (to pick up, in your log, ready to turn in,
--- done, too low, needs an earlier quest, not in your era yet), who gives it and where, the XP and
+-- done, too low, needs an earlier quest, not in your era yet; Tofu: a breadcrumb you went past is
+-- Missed, a repeatable done before shows "Done before", and each quest lists the breadcrumbs that
+-- lead into its chain), who gives it and where, the XP and
 -- money it pays you and its reward items, and for a quest in a chain where the chain starts (click
 -- it for a map flag on that giver). Click a quest for its objectives and a map flag on its
 -- giver. J.CreateQuestList makes one; the instance page's Quests tab (below) and the journal's
@@ -25,6 +27,9 @@ local STATE = {
 local function doneBefore(q)
 	return bit.band(q.flags or 0, 128) ~= 0
 end
+
+-- Tofu: up to two breadcrumb lines per quest row.
+local MAX_CRUMBS = 2
 J.QUEST_STATES = STATE
 
 -----------------------------------------
@@ -88,6 +93,36 @@ local function makeRow(c, list)
 		GameTooltip:Show()
 	end)
 	r.chain:SetScript("OnLeave", function () GameTooltip:Hide() end)
+	-- Tofu: the breadcrumbs that lead into this quest's chain, one line each.
+	r.crumbs = {}
+	for i = 1, MAX_CRUMBS do
+		local b = CreateFrame("Button", nil, r)
+		b:SetHeight(14)
+		b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.text:SetAllPoints(b)
+		b.text:SetJustifyH("LEFT")
+		b:SetScript("OnClick", function (self)
+			if self.crumb and self.pin then J.ShowOnMap("Q", self.crumb.id) end
+		end)
+		b:SetScript("OnEnter", function (self)
+			local c = self.crumb
+			if not c then return end
+			local st = STATE[c.state] or STATE[Q.LOCKED]
+			GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+			GameTooltip:SetText(c.name, 1, 0.82, 0)
+			GameTooltip:AddLine("A breadcrumb: an optional quest that sends you to this chain.", 1, 1, 1, true)
+			GameTooltip:AddLine(st.text, st.color[1], st.color[2], st.color[3])
+			if c.state == Q.MISSED then
+				GameTooltip:AddLine("You took the quest it leads to first, so it can't be taken any more.", 0.8, 0.8, 0.8, true)
+			elseif c.state ~= Q.DONE then
+				GameTooltip:AddLine("Take it before the quest it leads to, or it is missed.", 0.8, 0.8, 0.8, true)
+			end
+			if self.pin then GameTooltip:AddLine("Click to flag " .. c.giver .. " on your map.", 0.5, 0.85, 1, true) end
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
+		r.crumbs[i] = b
+	end
 	r.mapButton = J.CreateButton(r, "Show giver on map", 150, 20)
 	r.mapButton:SetScript("OnClick", function (self)
 		local q = self:GetParent().quest
@@ -135,6 +170,22 @@ local function giverText(q)
 	return text
 end
 
+-- Tofu: one breadcrumb line: its name, who gives it and where, and its state when not open to take.
+local function crumbText(c)
+	local st = STATE[c.state] or STATE[Q.LOCKED]
+	local text = "Breadcrumb |cffffd200" .. c.name .. "|r"
+	if c.giverKind == "I" then
+		text = text .. ", from " .. c.giver
+	elseif c.giver ~= "" then
+		text = text .. "  -  " .. c.giver .. (c.where ~= "" and (", " .. c.where) or "")
+	end
+	if c.state ~= Q.AVAILABLE then
+		local hex = string.format("%02x%02x%02x", math.floor(st.color[1] * 255), math.floor(st.color[2] * 255), math.floor(st.color[3] * 255))
+		text = text .. "  |cff" .. hex .. "(" .. st.text .. ")|r"
+	end
+	return text
+end
+
 -- Where the chain a quest is part of starts: the first quest, who gives it and where.
 local function chainText(q)
 	local s = q.start
@@ -160,6 +211,7 @@ local function flagText(q)
 	elseif bit.band(q.flags, 32) ~= 0 then table.insert(parts, "Raid")
 	elseif bit.band(q.flags, 8) ~= 0 then table.insert(parts, "Group") end
 	if bit.band(q.flags, 64) ~= 0 then table.insert(parts, "Class quest") end
+	if q.leadsTo then table.insert(parts, "Breadcrumb") end
 	return #parts > 0 and (" |cff9d9d9d(" .. table.concat(parts, ", ") .. ")|r") or ""
 end
 
@@ -273,6 +325,25 @@ function J.CreateQuestList(parent, lazyItems)
 			else
 				r.chain:Hide()
 			end
+			-- Tofu: breadcrumb lines under the chain line.
+			local crumbs = q.breadcrumbs or {}
+			for i, b in ipairs(r.crumbs) do
+				local crumb = crumbs[i]
+				if crumb then
+					b.crumb = crumb
+					b.pin = crumb.giverKind ~= "I" and crumb.giver ~= "" and J.Has(J.HELLO_MAP_PINS)
+					b.text:SetText(crumbText(crumb))
+					b.text:SetTextColor(0.75, 0.75, 0.75)
+					b:ClearAllPoints()
+					b:SetPoint("TOPLEFT", r, "TOPLEFT", 28, -(top - 4))
+					b:SetWidth(width - 40)
+					b:Show()
+					top = top + 12
+				else
+					b.crumb = nil
+					b:Hide()
+				end
+			end
 			local h = placeRewards(r, q, width, top, lazyItems)
 			if list.open == q.id then
 				r.detail:ClearAllPoints()
@@ -291,6 +362,9 @@ function J.CreateQuestList(parent, lazyItems)
 					end
 					for _, it in ipairs(detail.items) do
 						table.insert(lines, "|cffffd200-|r " .. (GetItemInfo(it.item) or it.name) .. (it.count > 1 and (" x" .. it.count) or ""))
+					end
+					if q.leadsTo then
+						table.insert(lines, "|cffffd200Leads to:|r " .. q.leadsTo.name)
 					end
 					if detail.prev then
 						table.insert(lines, (detail.prev.done and "|cff40ff40Done:|r " or "|cffff6060First:|r ") .. detail.prev.name)

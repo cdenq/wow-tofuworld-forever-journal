@@ -16,6 +16,13 @@
  * A quest that's part of a chain has an S row after its Q/R rows: where the chain starts (see
  * Index::HandleQuests).
  *
+ * Tofu: breadcrumbs. A quest with breadcrumbs leading into it or into an earlier quest of its chain
+ * has up to two B rows after its S row, a breadcrumb has a T row (the quest it leads to):
+ *   B,<quest>,<breadcrumb>,<state>,<giver kind>,<title>,<giver>,<where>,<the quest it leads into>
+ *   T,<breadcrumb>,<the quest it leads to>,<its title>
+ * A breadcrumb the player went past (not taken, the quest it leads to taken or turned in) is in
+ * state QSTATE_MISSED.
+ *
  * Versions of one quest (the same name at the same step of a chain under the same heading: one per
  * Sparklematic 5200, per faction, per level range) are listed and counted once, as the version the
  * player is furthest along with.
@@ -67,6 +74,7 @@ namespace Journal::Quests
         constexpr uint32 IP_STATE_MAX = 18;
         constexpr std::size_t MAX_HEADING_QUESTS = 400;
         constexpr std::size_t MAX_SEARCH_RESULTS = 50;
+        constexpr std::size_t MAX_BREADCRUMB_ROWS = 2; // Tofu: B rows per quest
 
         // The quest log's sorts (QuestSort.dbc, 3.3.5 names: 41 and 241 were reused for Day of
         // the Dead and the Argent Tournament).
@@ -606,37 +614,46 @@ namespace Journal::Quests
 
         // Where a chain starts for the player: back through the quests before it, taking the one
         // they can do where a chain has a start per faction (Deliana's or Mokvar's).
-        uint32 FirstFor(Player* player, uint32 questId)
+        // The quest before this one for the player (0 at a chain's start).
+        uint32 ParentFor(Player* player, Quest const* cur)
         {
-            uint32 root = questId;
-            std::unordered_set<uint32> seen{ root };
+            if (cur->GetPrevQuestId() > 0)
+                return uint32(cur->GetPrevQuestId());
+            uint32 parent = 0;
+            for (uint32 id : cur->prevChainQuests)
+            {
+                Quest const* before = sObjectMgr->GetQuestTemplate(id);
+                if (!before)
+                    continue;
+                if (!parent)
+                    parent = id;
+                if (CanSee(player, before))
+                    return id;
+            }
+            return parent;
+        }
+
+        // This quest and the ones before it in its chain for the player, this one first.
+        std::vector<uint32> ChainFor(Player* player, uint32 questId)
+        {
+            std::vector<uint32> chain{ questId };
+            std::unordered_set<uint32> seen{ questId };
             for (uint8 step = 0; step < 60; ++step)
             {
-                Quest const* cur = sObjectMgr->GetQuestTemplate(root);
+                Quest const* cur = sObjectMgr->GetQuestTemplate(chain.back());
                 if (!cur)
                     break;
-                uint32 parent = 0;
-                if (cur->GetPrevQuestId() > 0)
-                    parent = uint32(cur->GetPrevQuestId());
-                else
-                    for (uint32 id : cur->prevChainQuests)
-                    {
-                        Quest const* before = sObjectMgr->GetQuestTemplate(id);
-                        if (!before)
-                            continue;
-                        if (!parent)
-                            parent = id;
-                        if (CanSee(player, before))
-                        {
-                            parent = id;
-                            break;
-                        }
-                    }
+                uint32 parent = ParentFor(player, cur);
                 if (!parent || !seen.insert(parent).second || !sObjectMgr->GetQuestTemplate(parent))
                     break;
-                root = parent;
+                chain.push_back(parent);
             }
-            return root;
+            return chain;
+        }
+
+        uint32 FirstFor(Player* player, uint32 questId)
+        {
+            return ChainFor(player, questId).back();
         }
 
         // Which of a quest's versions to show: the one furthest along.
@@ -1022,6 +1039,8 @@ namespace Journal::Quests
         return best ? best : questId;
     }
 
+    void AppendBreadcrumbRows(Player* player, Quest const* q, std::vector<std::string>& rows);
+
     void AppendRows(Player* player, Quest const* q, char giverKind, uint32 giverEntry, std::string_view giver,
         std::string_view where, std::vector<std::string>& rows)
     {
@@ -1092,19 +1111,60 @@ namespace Journal::Quests
         if (steps > 1)
             first = FirstFor(player, questId);
         Quest const* firstQuest = steps > 1 ? sObjectMgr->GetQuestTemplate(first) : nullptr;
-        if (!firstQuest)
-            return;
-        char kind = '-';
-        std::string giverOfFirst, whereOfFirst;
-        if (auto itr = sData.entries.find(first); itr != sData.entries.end())
+        if (firstQuest)
         {
-            GiverOption g = PickGiver(player, itr->second);
-            kind = g.kind;
-            giverOfFirst = g.name;
-            whereOfFirst = WhereOf(g.spot, nullptr);
+            char kind = '-';
+            std::string giverOfFirst, whereOfFirst;
+            if (auto itr = sData.entries.find(first); itr != sData.entries.end())
+            {
+                GiverOption g = PickGiver(player, itr->second);
+                kind = g.kind;
+                giverOfFirst = g.name;
+                whereOfFirst = WhereOf(g.spot, nullptr);
+            }
+            rows.push_back(Acore::StringFormat("S,{},{},{},{},{},{},{}", questId, first, uint32(steps), kind,
+                Escape(firstQuest->GetTitle(), 60), Escape(giverOfFirst, 30), Escape(whereOfFirst, 30)));
         }
-        rows.push_back(Acore::StringFormat("S,{},{},{},{},{},{},{}", questId, first, uint32(steps), kind,
-            Escape(firstQuest->GetTitle(), 60), Escape(giverOfFirst, 30), Escape(whereOfFirst, 30)));
+
+        AppendBreadcrumbRows(player, q, rows);
+    }
+
+    // Tofu: the T row of a breadcrumb (the quest it leads to), and up to MAX_BREADCRUMB_ROWS B rows:
+    // the breadcrumbs the player can see that lead into this quest or an earlier quest of its chain,
+    // the nearest step first, one version each.
+    void AppendBreadcrumbRows(Player* player, Quest const* q, std::vector<std::string>& rows)
+    {
+        uint32 questId = q->GetQuestId();
+        if (uint32 target = q->GetBreadcrumbForQuestId())
+            if (Quest const* to = sObjectMgr->GetQuestTemplate(target))
+                rows.push_back(Acore::StringFormat("T,{},{},{}", questId, target, Escape(to->GetTitle(), 60)));
+
+        std::size_t sent = 0;
+        std::unordered_set<uint32> shown;
+        for (uint32 into : ChainFor(player, questId))
+        {
+            std::vector<uint32> const* breadcrumbs = sObjectMgr->GetBreadcrumbsForQuest(into);
+            if (!breadcrumbs)
+                continue;
+            for (uint32 id : *breadcrumbs)
+            {
+                if (sent >= MAX_BREADCRUMB_ROWS)
+                    return;
+                Quest const* b = sObjectMgr->GetQuestTemplate(id);
+                auto itr = sData.entries.find(id);
+                if (!b || itr == sData.entries.end() || !CanSee(player, b))
+                    continue;
+                uint32 version = ShownVersion(player, id);
+                if (version != id || !shown.insert(id).second)
+                    continue;
+                Entry const& e = itr->second;
+                GiverOption g = PickGiver(player, e);
+                rows.push_back(Acore::StringFormat("B,{},{},{},{},{},{},{},{}", questId, id,
+                    uint32(StateOf(player, b, e.era, e.eraEnd)), g.kind, Escape(b->GetTitle(), 60), Escape(g.name, 30),
+                    Escape(WhereOf(g.spot, nullptr), 30), into));
+                ++sent;
+            }
+        }
     }
 
     void HandleCategories(Player* player, std::string const& req)
