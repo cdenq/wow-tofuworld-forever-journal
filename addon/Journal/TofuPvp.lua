@@ -1,14 +1,703 @@
--- Tofu Worldview fork: the PvP tab (batch dec18-journal, built in wave 3 from T8's spec). Server prefix PVP (src/JournalTofuPvp.cpp).
--- Until the wave 3 build replaces this file, the tab shows "Coming soon." so the H key and the PvP micro button have a page to open (T7, Chris 2026-12-18); the "Default window" button in the title bar (TofuRedirect.lua) opens the stock PvP window.
+-- Tofu Worldview fork: the PvP tab (batch dec18-journal, wave 3, from T8's spec in claude/todo/mod-forever-journal-expansion.md). Server prefix PVP (src/JournalTofuPvp.cpp).
+--
+-- A PvP record and checklist for the character: honor, ranks and titles, battlegrounds, arena teams, world PvP, PvP achievements, and currencies. It queues for nothing; the "Default window" button in the title bar (TofuRedirect.lua) opens the stock PvP window for that.
+-- Titles come from the Achievements tab's title list (TTL, src/JournalTofuAchievements.cpp) and achievements from the client, so the tab keeps no copy of either. Gear waits for the Gear tab (T4).
 
-local function build(panel)
-	local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-	title:SetPoint("CENTER", panel, "CENTER", 0, 30)
-	title:SetText("Coming soon.")
-	local sub = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	sub:SetPoint("TOP", title, "BOTTOM", 0, -12)
-	sub:SetWidth(520)
-	sub:SetText("This page will show your PvP record, ranks, titles, and gear. For honor, arena teams, and battleground queues, use Default window at the top left.")
+local J = Journal
+
+local SECTIONS = {
+	{ key = "overview", name = "Overview" },
+	{ key = "battlegrounds", name = "Battlegrounds" },
+	{ key = "arena", name = "Arena" },
+	{ key = "world", name = "World PvP" },
+	{ key = "titles", name = "Ranks and Titles" },
+	{ key = "achievements", name = "Achievements" },
+	{ key = "gear", name = "Gear" },
+	{ key = "currencies", name = "Currencies" },
+}
+
+local ARENA_SEASON_TITLES = {
+	["Gladiator"] = true, ["Merciless Gladiator"] = true, ["Vengeful Gladiator"] = true, ["Brutal Gladiator"] = true,
+	["Deadly Gladiator"] = true, ["Furious Gladiator"] = true, ["Relentless Gladiator"] = true, ["Wrathful Gladiator"] = true,
+	["Duelist"] = true, ["Rival"] = true, ["Challenger"] = true,
+}
+
+-- What holding each world PvP objective gives (3.3.5a, from recall), by the server's zone key.
+local WORLD_GIVES = {
+	WG = "Holding Wintergrasp opens the Vault of Archavon to your faction and the fortress vendors, who take Wintergrasp Marks of Honor and Stone Keeper's Shards.",
+	HP = "Holding the three towers gives your faction a damage buff in Hellfire Peninsula and its dungeons; capturing them earns Marks of Honor Hold or Marks of Thrallmar.",
+	ZM = "Holding both beacons lets your faction take the battle standard at Twin Spire Ruins, which opens its graveyard and gives a damage buff in Zangarmarsh and its dungeons.",
+	TF = "Holding all five spirit towers gives your faction a buff in Terokkar Forest and its dungeons; Spirit Shards from Auchindoun buy gear from the tower vendors.",
+	NA = "Holding Halaa opens its vendors, who take Halaa Battle Tokens and Halaa Research Tokens, and its bombing-run wyverns.",
+	EP = "Each of the four towers your faction holds gives a damage buff in Eastern Plaguelands, and each one adds a reward of its own (flight path, guards, graveyard).",
+	SI = "Bringing Silithyst to your faction's camp gives honor, reputation, and a damage buff in Silithus.",
+	GH = "Holding Venture Bay gives your faction a buff in Grizzly Hills; Venture Coins from its quests buy goods there.",
+}
+
+-- What each currency is spent on, by the server's group (a battleground type, WG, or a world PvP zone key).
+local CURRENCY_USE = {
+	["1"] = "Alterac Valley", ["2"] = "Warsong Gulch", ["3"] = "Arathi Basin", ["7"] = "Eye of the Storm", ["9"] = "Strand of the Ancients", ["30"] = "Isle of Conquest",
+	WG = "Wintergrasp vendors", HP = "Hellfire Peninsula vendors", NA = "Halaa vendors", TF = "Terokkar Forest vendors", GH = "Venture Bay vendors",
+}
+
+local CLASS_FILE = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", nil, "DRUID" }
+
+local function eraName(era)
+	if era >= 13 then return "Wrath of the Lich King" end
+	if era >= 8 then return "The Burning Crusade" end
+	return "Classic"
 end
 
-Journal.TofuTab("pvp", { enabled = true, build = build })
+local function lockText(era)
+	return "|cffff5555Locked: " .. eraName(era) .. ". Your progression has not reached this yet.|r"
+end
+
+local function factionName(letter)
+	if letter == "A" then return "|cff4a9effAlliance|r" end
+	if letter == "H" then return "|cffff4a4aHorde|r" end
+	return "Neutral"
+end
+
+local function n(v) return tonumber(v) or 0 end
+
+-----------------------------------------
+-- data
+
+local function loadPvp(done)
+	J.Request("PVP", nil, function (result)
+		if not result then done(nil) return end
+		local out = { team = tostring(result.meta[2] or "A"), teams = {}, bySlot = {}, battlegrounds = {}, zones = {}, currencies = {}, arena = { locked = false, era = 0 } }
+		for _, r in ipairs(result.rows) do
+			local kind = r[1]
+			if kind == "S" then
+				out.honor, out.honorCap, out.arenaPoints, out.arenaCap = n(r[2]), n(r[3]), n(r[4]), n(r[5])
+				out.kills, out.today, out.yesterday, out.season = n(r[6]), n(r[7]), n(r[8]), n(r[9])
+			elseif kind == "W" then
+				out.wg = { loaded = n(r[2]) == 1, defender = tostring(r[3] or "N"), war = n(r[4]) == 1, seconds = n(r[5]), locked = n(r[6]) == 1, era = n(r[7]) }
+			elseif kind == "T" then
+				local t = { slot = n(r[2]), size = n(r[3]), rating = n(r[4]), weekGames = n(r[5]), weekWins = n(r[6]), seasonGames = n(r[7]), seasonWins = n(r[8]), rank = n(r[9]), name = J.Unescape(tostring(r[10] or "-")), members = {} }
+				table.insert(out.teams, t)
+				out.bySlot[t.slot] = t
+			elseif kind == "M" then
+				local t = out.bySlot[n(r[2])]
+				if t then table.insert(t.members, { class = n(r[3]), rating = n(r[4]), seasonGames = n(r[5]), seasonWins = n(r[6]), name = J.Unescape(tostring(r[7] or "-")) }) end
+			elseif kind == "B" then
+				table.insert(out.battlegrounds, { type = tostring(r[2] or ""), map = n(r[3]), minLevel = n(r[4]), maxLevel = n(r[5]), played = n(r[6]), won = n(r[7]), locked = n(r[8]) == 1, era = n(r[9]), name = J.Unescape(tostring(r[10] or "-")) })
+			elseif kind == "A" then
+				out.arena = { locked = n(r[2]) == 1, era = n(r[3]) }
+			elseif kind == "Z" then
+				table.insert(out.zones, { key = tostring(r[2] or ""), zone = n(r[3]), loaded = n(r[4]) == 1, locked = n(r[5]) == 1, era = n(r[6]), name = J.Unescape(tostring(r[7] or "-")) })
+			elseif kind == "C" then
+				table.insert(out.currencies, { item = n(r[2]), count = n(r[3]), group = tostring(r[4] or ""), name = J.Unescape(tostring(r[5] or "-")) })
+			end
+		end
+		done(out)
+	end)
+end
+
+-- The Achievements tab's title list (TTL): { titles = { ... }, kills = lifetime honorable kills }, or nil when that tab's server part doesn't answer.
+local function loadTitles(done)
+	J.Request("TTL", nil, function (result)
+		if not result then done(nil) return end
+		local out = { titles = {}, kills = n(result.meta[2]) }
+		for _, r in ipairs(result.rows) do
+			table.insert(out.titles, {
+				id = n(r[1]), bit = n(r[2]), known = n(r[3]) == 1, kind = tostring(r[4] or "-"), source = n(r[5]), need = n(r[6]),
+				faction = tostring(r[7] or "-"), name = J.Unescape(tostring(r[8] or "-")), sourceName = J.Unescape(tostring(r[9] or "-")),
+			})
+		end
+		done(out)
+	end)
+end
+
+-- The client's PvP achievement categories: the "Player vs. Player" category and its children, as { id, name, parent }.
+local function pvpCategories()
+	local ok, ids = pcall(GetCategoryList)
+	if not ok or type(ids) ~= "table" then return {}, nil end
+	local root
+	for _, id in ipairs(ids) do
+		local okc, name, parent = pcall(GetCategoryInfo, id)
+		if okc and name == "Player vs. Player" and (parent or -1) == -1 then root = id break end
+	end
+	if not root then return {}, nil end
+	local out, set = {}, { [root] = true }
+	for _, id in ipairs(ids) do
+		local okc, name, parent = pcall(GetCategoryInfo, id)
+		if okc and (id == root or parent == root) then
+			table.insert(out, { id = id, name = name or ("Category " .. id), parent = parent })
+			set[id] = true
+		end
+	end
+	return out, set
+end
+
+-- Every achievement the client lists in a category: { id, name, completed }.
+local function categoryAchievements(cat)
+	local list = {}
+	local ok, total = pcall(GetCategoryNumAchievements, cat)
+	if not ok then return list end
+	for i = 1, total or 0 do
+		local oka, id, name, _, completed = pcall(GetAchievementInfo, cat, i)
+		if oka and id then table.insert(list, { id = id, name = name or ("Achievement " .. id), completed = completed and true or false }) end
+	end
+	return list
+end
+
+local function statistic(id)
+	if not id or id == 0 then return nil end
+	local ok, value = pcall(GetStatistic, id)
+	if not ok or value == nil then return nil end
+	local v = tonumber((tostring(value):gsub("[^%d]", "")))
+	return v or 0
+end
+
+local function titleText(t)
+	local name = t.name ~= "" and t.name ~= "-" and t.name or ((GetTitleName and GetTitleName(t.bit)) or ("Title " .. t.id))
+	return (name:gsub("%%s", UnitName("player") or ""):gsub("^%s+", ""):gsub("[%s,]+$", ""))
+end
+
+local function titleBareName(t)
+	return ((t.name or ""):gsub("%%s", ""):gsub("^[%s,]+", ""):gsub("[%s,]+$", ""))
+end
+
+-----------------------------------------
+-- the page
+
+local function build(panel)
+	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	status:SetPoint("CENTER", panel, "CENTER", 0, 20)
+	status:SetWidth(560)
+
+	local body = CreateFrame("Frame", nil, panel)
+	body:SetAllPoints(panel)
+
+	-- header line: honor, arena points, kills
+	local head = J.CreateInset(body)
+	head:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
+	head:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, 0)
+	head:SetHeight(30)
+	local headText = head:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	headText:SetPoint("LEFT", head, "LEFT", 12, 0)
+	headText:SetPoint("RIGHT", head, "RIGHT", -12, 0)
+	headText:SetJustifyH("LEFT")
+
+	-- the section list on the left
+	local nav = J.CreateInset(body)
+	nav:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
+	nav:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
+	nav:SetWidth(150)
+	local navButtons = {}
+
+	-- the section itself
+	local area = J.CreateScrollArea(body)
+	area:SetPoint("TOPLEFT", nav, "TOPRIGHT", 10, -4)
+	area:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -22, 0)
+	local content = area.content
+
+	local fonts = J.CreatePool(function ()
+		local fs = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		fs:SetJustifyH("LEFT")
+		return fs
+	end)
+	local links = J.CreatePool(function ()
+		local b = CreateFrame("Button", nil, content)
+		b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.text:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+		b.text:SetJustifyH("LEFT")
+		local hl = b:CreateTexture(nil, "HIGHLIGHT")
+		hl:SetAllPoints(b)
+		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+		hl:SetBlendMode("ADD")
+		return b
+	end)
+	local bars = J.CreatePool(function ()
+		local bar = CreateFrame("StatusBar", nil, content)
+		bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+		bar:SetHeight(14)
+		bar.bg = bar:CreateTexture(nil, "BACKGROUND")
+		bar.bg:SetAllPoints(bar)
+		bar.bg:SetTexture(0, 0, 0, 0.5)
+		bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		bar.text:SetPoint("CENTER", bar, "CENTER", 0, 0)
+		return bar
+	end)
+	local insets = J.CreatePool(function ()
+		local f = J.CreateInset(content)
+		f:SetFrameLevel(content:GetFrameLevel())
+		return f
+	end)
+
+	local data, titles
+	local loading = false
+	local current = "overview"
+	local y, width = 0, 600
+
+	-- layout helpers: everything is placed top to bottom at y, indented by x
+	local function line(str, font, x, r, g, b)
+		local fs = fonts:Get()
+		fs:SetFontObject(font or GameFontHighlightSmall)
+		fs:SetTextColor(r or 1, g or 1, b or 1)
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", content, "TOPLEFT", x or 0, y)
+		fs:SetWidth(width - (x or 0))
+		fs:SetText(str)
+		y = y - fs:GetStringHeight() - 4
+		return fs
+	end
+	local function heading(str)
+		if y < 0 then y = y - 6 end
+		line(str, GameFontNormalLarge, 0, 1, 0.82, 0)
+		y = y - 2
+	end
+	local function link(str, x, onClick, tip)
+		local b = links:Get()
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", content, "TOPLEFT", x or 0, y)
+		b:SetWidth(width - (x or 0))
+		b.text:SetWidth(width - (x or 0))
+		b.text:SetText(str)
+		b:SetHeight(b.text:GetStringHeight() + 2)
+		b:SetScript("OnClick", onClick)
+		J.SetTooltip(b, tip or "Click to open it.")
+		y = y - b:GetHeight() - 3
+		return b
+	end
+	local function bar(value, max, label, x, r, g, b)
+		local s = bars:Get()
+		s:ClearAllPoints()
+		s:SetPoint("TOPLEFT", content, "TOPLEFT", x or 0, y)
+		s:SetWidth(math.min(380, width - (x or 0)))
+		s:SetMinMaxValues(0, math.max(1, max))
+		s:SetValue(math.min(value, max))
+		s:SetStatusBarColor(r or 0.9, g or 0.7, b or 0.1)
+		s.text:SetText(label)
+		y = y - 20
+		return s
+	end
+	local function box(startY)
+		-- a card behind everything placed since startY
+		local f = insets:Get()
+		f:ClearAllPoints()
+		f:SetPoint("TOPLEFT", content, "TOPLEFT", -6, startY + 6)
+		f:SetWidth(width + 12)
+		f:SetHeight(startY - y + 6)
+		y = y - 14
+		return f
+	end
+
+	local function openAchievement(id)
+		return function () if Journal.OpenAchievement then Journal.OpenAchievement(id) end end
+	end
+
+	-----------------------------------------
+	-- the sections
+
+	-- Vanilla ranks for the character's faction, lowest first.
+	local function ranks()
+		local list = {}
+		if not titles then return list end
+		for _, t in ipairs(titles.titles) do
+			if t.kind == "H" and (t.faction == data.team or t.faction == "-") then table.insert(list, t) end
+		end
+		table.sort(list, function (a, b) return a.need < b.need end)
+		return list
+	end
+
+	local function rankCard()
+		local start = y
+		line("Rank", GameFontNormalLarge, 0, 1, 0.82, 0)
+		local list = ranks()
+		if #list == 0 then
+			line(titles and "Honor ranks are off on this server." or "Ranks will show once the Achievements tab's titles load.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+		else
+			local have, nextRank
+			for _, t in ipairs(list) do
+				if t.known then have = t elseif not nextRank then nextRank = t end
+			end
+			line(have and ("Highest rank: " .. titleText(have)) or "No rank yet.", GameFontHighlight)
+			if nextRank then
+				line("Next: " .. titleText(nextRank), GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
+				local base = have and have.need or 0
+				local s = bar(data.kills - base, nextRank.need - base, J.Number(data.kills) .. " / " .. J.Number(nextRank.need) .. " honorable kills", 0)
+				J.SetTooltip(s, "Every honorable kill counts toward your rank, bots included. Ranks are kept for life.")
+				s:EnableMouse(true)
+			else
+				line("You hold every rank.", GameFontHighlightSmall, 0, 0.4, 1, 0.4)
+			end
+		end
+		box(start)
+	end
+
+	local function teamLines(t, withMembers)
+		line(string.format("%dv%d: %s", t.size, t.size, t.name), GameFontHighlight, 8)
+		line(string.format("Team rating %d.  This week %d games, %d wins.  This season %d games, %d wins.", t.rating, t.weekGames, t.weekWins, t.seasonGames, t.seasonWins), GameFontHighlightSmall, 16, 0.85, 0.85, 0.85)
+		if withMembers then
+			table.sort(t.members, function (a, b) return a.rating > b.rating end)
+			for _, m in ipairs(t.members) do
+				local file = CLASS_FILE[m.class]
+				local c = file and RAID_CLASS_COLORS and RAID_CLASS_COLORS[file]
+				local name = c and string.format("|cff%02x%02x%02x%s|r", math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255), m.name) or m.name
+				line(string.format("%s  personal rating %d, %d of %d won this season", name, m.rating, m.seasonWins, m.seasonGames), GameFontHighlightSmall, 24)
+			end
+		end
+	end
+
+	local function arenaCard(withMembers)
+		local start = y
+		line("Arena", GameFontNormalLarge, 0, 1, 0.82, 0)
+		if data.arena.locked then
+			line(lockText(data.arena.era), GameFontHighlightSmall)
+		elseif #data.teams == 0 then
+			line("You have no arena team yet. Make one with an Arena Organizer in a capital city or Dalaran.", GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
+		else
+			table.sort(data.teams, function (a, b) return a.size < b.size end)
+			for _, t in ipairs(data.teams) do teamLines(t, withMembers) end
+		end
+		box(start)
+	end
+
+	local function wintergraspCard()
+		local start = y
+		line("Wintergrasp", GameFontNormalLarge, 0, 1, 0.82, 0)
+		local wg = data.wg
+		if not wg or not wg.loaded then
+			line("Off on this server.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+		elseif wg.locked then
+			line(lockText(wg.era), GameFontHighlightSmall)
+		else
+			line("Held by " .. factionName(wg.defender) .. ".", GameFontHighlight)
+			if wg.war then
+				line("The battle is on: " .. J.Duration(wg.seconds) .. " left.", GameFontHighlightSmall, 0, 1, 0.5, 0.2)
+			else
+				line("Next battle in " .. J.Duration(wg.seconds) .. ".", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
+			end
+		end
+		box(start)
+	end
+
+	local function countTitles()
+		if not titles then return nil end
+		local _, set = pvpCategories()
+		local known, total = 0, 0
+		for _, t in ipairs(titles.titles) do
+			local pvp = t.kind == "H" and (t.faction == data.team or t.faction == "-") or t.kind == "X"
+			if not pvp and t.kind == "A" and set then
+				local ok, cat = pcall(GetAchievementCategory, t.source)
+				pvp = ok and set[cat] or false
+			end
+			if pvp then
+				total = total + 1
+				if t.known then known = known + 1 end
+			end
+		end
+		return known, total
+	end
+
+	local function countAchievements()
+		local cats = pvpCategories()
+		local done, total = 0, 0
+		for _, c in ipairs(cats) do
+			for _, a in ipairs(categoryAchievements(c.id)) do
+				total = total + 1
+				if a.completed then done = done + 1 end
+			end
+		end
+		return done, total
+	end
+
+	local selectSection
+
+	local function overview()
+		rankCard()
+		arenaCard(false)
+		wintergraspCard()
+		local done, total = countAchievements()
+		link(string.format("PvP achievements: %d / %d", done, total), 0, function () selectSection("achievements") end, "Click to see them.")
+		local known, totalT = countTitles()
+		if known then
+			link(string.format("PvP titles: %d / %d", known, totalT), 0, function () selectSection("titles") end, "Click to see them.")
+		end
+	end
+
+	-- The achievements in a category the client names like this battleground: { done, total, list }.
+	local function bgAchievements(name)
+		local cats = pvpCategories()
+		for _, c in ipairs(cats) do
+			if c.name == name then
+				local list = categoryAchievements(c.id)
+				local done = 0
+				for _, a in ipairs(list) do if a.completed then done = done + 1 end end
+				return done, #list
+			end
+		end
+		return nil
+	end
+
+	local function marksOf(group)
+		for _, c in ipairs(data.currencies) do
+			if c.group == group then return c end
+		end
+	end
+
+	local function battlegrounds()
+		for _, bg in ipairs(data.battlegrounds) do
+			local start = y
+			line(bg.name, GameFontNormalLarge, 0, 1, 0.82, 0)
+			if bg.minLevel > 0 then line(string.format("Levels %d to %d", bg.minLevel, bg.maxLevel), GameFontHighlightSmall, 0, 0.8, 0.8, 0.8) end
+			if bg.locked then line(lockText(bg.era), GameFontHighlightSmall) end
+			local played, won = statistic(bg.played), statistic(bg.won)
+			if played or won then
+				line(string.format("Played %s, won %s", J.Number(played or 0), J.Number(won or 0)), GameFontHighlight)
+			end
+			local done, total = bgAchievements(bg.name)
+			if done then line(string.format("Achievements: %d / %d", done, total), GameFontHighlightSmall) end
+			local mark = marksOf(bg.type)
+			if mark then line(string.format("%s: %s", mark.name, J.Number(mark.count)), GameFontHighlightSmall) end
+			box(start)
+		end
+	end
+
+	local function arena()
+		local start = y
+		line(string.format("Arena season %d", data.season), GameFontNormalLarge, 0, 1, 0.82, 0)
+		line("Season titles (Gladiator, Duelist, Rival, Challenger, and the rest) are given only when a season ends. This server doesn't end seasons, so they are unobtainable here.", GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
+		box(start)
+		arenaCard(true)
+		heading("Arena achievements")
+		local done, total = bgAchievements("Arena")
+		if done then
+			local cats = pvpCategories()
+			for _, c in ipairs(cats) do
+				if c.name == "Arena" then
+					for _, a in ipairs(categoryAchievements(c.id)) do
+						link((a.completed and "|cff40ff40" or "|cff808080") .. a.name .. "|r", 8, openAchievement(a.id))
+					end
+				end
+			end
+		else
+			line("None found.", GameFontHighlightSmall, 8, 0.7, 0.7, 0.7)
+		end
+	end
+
+	-- The zone's world state lines (the capture bars' text), while the player is in it.
+	local function worldStateLines()
+		local out = {}
+		local okn, count = pcall(GetNumWorldStateUI)
+		if not okn or not count then return out end
+		for i = 1, count do
+			local ok, _, state, text = pcall(GetWorldStateUIInfo, i)
+			if ok and state and state > 0 and text and text ~= "" then table.insert(out, text) end
+		end
+		return out
+	end
+
+	local function zoneCard(name, key, loaded, locked, era, extra)
+		local start = y
+		line(name, GameFontNormalLarge, 0, 1, 0.82, 0)
+		if not loaded then
+			line("Off on this server.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+		elseif locked then
+			line(lockText(era), GameFontHighlightSmall)
+		else
+			if extra then extra() end
+			if WORLD_GIVES[key] then line(WORLD_GIVES[key], GameFontHighlightSmall, 0, 0.85, 0.85, 0.85) end
+			for _, c in ipairs(data.currencies) do
+				if c.group == key then line(string.format("%s: %s", c.name, J.Number(c.count)), GameFontHighlightSmall, 8) end
+			end
+		end
+		box(start)
+	end
+
+	local function world()
+		local wg = data.wg or {}
+		zoneCard("Wintergrasp", "WG", wg.loaded, wg.locked, wg.era or 0, function ()
+			line("Held by " .. factionName(wg.defender) .. (wg.war and (". The battle is on: " .. J.Duration(wg.seconds) .. " left.") or (". Next battle in " .. J.Duration(wg.seconds) .. ".")), GameFontHighlight)
+		end)
+		local here = GetRealZoneText and GetRealZoneText() or ""
+		for _, z in ipairs(data.zones) do
+			zoneCard(z.name, z.key, z.loaded, z.locked, z.era, function ()
+				if here == z.name then
+					local lines = worldStateLines()
+					if #lines > 0 then
+						for _, l in ipairs(lines) do line(l, GameFontHighlight) end
+					else
+						line("No objective is being fought over right now.", GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
+					end
+				else
+					line("Visit the zone to see who holds it.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+				end
+			end)
+		end
+	end
+
+	local function titleSection(name, list, sourceText)
+		if #list == 0 then return end
+		heading(name)
+		for _, t in ipairs(list) do
+			local mark = t.known and "|cff40ff40" or "|cff808080"
+			local text = mark .. titleText(t) .. "|r  |cffb0b0b0" .. sourceText(t) .. "|r"
+			if t.kind == "A" then
+				link(text, 8, openAchievement(t.source))
+			else
+				line(text, GameFontHighlightSmall, 8)
+			end
+		end
+	end
+
+	local function titleSectionAll()
+		if not titles then
+			line("The titles come from the Achievements tab, and its server part isn't answering.", GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
+			return
+		end
+		local rankList = ranks()
+		if #rankList > 0 then
+			heading("Honor ranks")
+			line("Every honorable kill counts toward your rank, bots included. Ranks are kept for life.", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
+			for _, t in ipairs(rankList) do
+				local mark = t.known and "|cff40ff40" or "|cff808080"
+				line(mark .. titleText(t) .. "|r", GameFontHighlight, 8)
+				if not t.known then bar(data.kills, t.need, J.Number(math.min(data.kills, t.need)) .. " / " .. J.Number(t.need), 16) end
+			end
+		end
+		local cats, set = pvpCategories()
+		local catName = {}
+		for _, c in ipairs(cats) do catName[c.id] = c.name end
+		local season, battleground, arenaList = {}, {}, {}
+		for _, t in ipairs(titles.titles) do
+			if t.kind == "X" or ARENA_SEASON_TITLES[titleBareName(t)] then
+				table.insert(season, t)
+			elseif t.kind == "A" and set then
+				local ok, cat = pcall(GetAchievementCategory, t.source)
+				if ok and set[cat] then
+					if catName[cat] == "Arena" then table.insert(arenaList, t) else table.insert(battleground, t) end
+				end
+			end
+		end
+		local function achievementSource(t)
+			return "Achievement: " .. (t.sourceName ~= "" and t.sourceName ~= "-" and t.sourceName or ("#" .. t.source))
+		end
+		titleSection("Battleground and world PvP titles", battleground, achievementSource)
+		titleSection("Arena titles", arenaList, achievementSource)
+		titleSection("Arena season titles", season, function () return "Unobtainable" end)
+	end
+
+	local function achievements()
+		local cats = pvpCategories()
+		if #cats == 0 then
+			line("The client has no Player vs. Player achievement category.", GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
+			return
+		end
+		for _, c in ipairs(cats) do
+			local list = categoryAchievements(c.id)
+			if #list > 0 then
+				local done = 0
+				for _, a in ipairs(list) do if a.completed then done = done + 1 end end
+				heading(string.format("%s  (%d / %d)", c.name, done, #list))
+				for _, a in ipairs(list) do
+					link((a.completed and "|cff40ff40" or "|cffc0c0c0") .. a.name .. "|r", 8, openAchievement(a.id))
+				end
+			end
+		end
+	end
+
+	local function gear()
+		line("Coming soon.", GameFontNormalHuge, 0)
+		line("PvP gear by season will show here once the Gear tab is built.", GameFontHighlight, 0, 0.85, 0.85, 0.85)
+	end
+
+	local function currencies()
+		heading("Honor and arena points")
+		line(string.format("Honor: %s / %s", J.Number(data.honor), J.Number(data.honorCap)), GameFontHighlight, 8)
+		line(string.format("Arena points: %s / %s", J.Number(data.arenaPoints), J.Number(data.arenaCap)), GameFontHighlight, 8)
+		line("Honor and arena points buy PvP gear from the vendors in the capital cities, Dalaran, and Wintergrasp.", GameFontHighlightSmall, 8, 0.85, 0.85, 0.85)
+		heading("Marks and tokens")
+		for _, c in ipairs(data.currencies) do
+			local use = CURRENCY_USE[c.group]
+			line(string.format("%s: %s", c.name, J.Number(c.count)) .. (use and ("  |cffb0b0b0(" .. use .. ")|r") or ""), GameFontHighlight, 8)
+		end
+	end
+
+	local RENDER = {
+		overview = overview, battlegrounds = battlegrounds, arena = arena, world = world,
+		titles = titleSectionAll, achievements = achievements, gear = gear, currencies = currencies,
+	}
+
+	local function renderSection()
+		fonts:Reset()
+		links:Reset()
+		bars:Reset()
+		insets:Reset()
+		y = 0
+		width = math.max(400, (area:GetWidth() or 640) - 16)
+		for key, b in pairs(navButtons) do
+			if key == current then b:LockHighlight() else b:UnlockHighlight() end
+		end
+		local ok, err = pcall(RENDER[current] or overview)
+		if not ok then line("This page couldn't be drawn: " .. tostring(err), GameFontHighlightSmall, 0, 1, 0.3, 0.3) end
+		area:SetContentHeight(-y + 8)
+	end
+
+	selectSection = function (key)
+		current = key
+		area:ScrollToTop()
+		renderSection()
+	end
+
+	local navY = -8
+	for _, s in ipairs(SECTIONS) do
+		local b = J.CreateButton(nav, s.name, 134, 24)
+		b:SetPoint("TOP", nav, "TOP", 0, navY)
+		b:SetScript("OnClick", function () selectSection(s.key) end)
+		navButtons[s.key] = b
+		navY = navY - 28
+	end
+
+	local function render()
+		if not J.serverReady then
+			body:Hide()
+			status:SetText(J.noServer and "The journal's server part isn't answering." or "Loading...")
+			status:Show()
+			return
+		end
+		if not data then
+			body:Hide()
+			status:SetText("Loading your PvP record...")
+			status:Show()
+			if loading then return end
+			loading = true
+			loadPvp(function (d)
+				if not d then
+					loading = false
+					status:SetText("Your PvP record couldn't be loaded. Try again in a moment.")
+					return
+				end
+				loadTitles(function (t)
+					loading = false
+					data, titles = d, t
+					render()
+				end)
+			end)
+			return
+		end
+		status:Hide()
+		body:Show()
+		headText:SetText(string.format("Honor %s / %s     Arena points %s / %s     Lifetime honorable kills %s     Today %s",
+			J.Number(data.honor), J.Number(data.honorCap), J.Number(data.arenaPoints), J.Number(data.arenaCap), J.Number(data.kills), J.Number(data.today)))
+		renderSection()
+	end
+
+	panel.Render = function ()
+		-- Honor, kills, teams, and Wintergrasp change as you play: ask again each time the tab is shown.
+		data, titles = nil, nil
+		render()
+	end
+
+	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
+end
+
+Journal.TofuTab("pvp", {
+	enabled = true,
+	icon = "Interface\\Icons\\INV_BannerPVP_02",
+	build = build,
+	onShow = function (p) if p.Render then p.Render() end end,
+})
