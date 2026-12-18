@@ -18,7 +18,7 @@
  *   ACHM:<req>:<criterion>      -> ACHMR:<req>:<ok|none>:<where>, ACHME   flags the criterion's creature or object on the map
  *   TTL:<req>                   -> TTLR:<req>:<rows>:<lifetime honorable kills>, TTLD rows, TTLE   every title
  *       row  <title id>,<bit index>,<known 0/1>,<kind>,<id>,<need>,<faction>,<name>,<source name>
- *            kind    A achievement reward (id = achievement), Q quest reward (id = quest), H vanilla honor rank (mod-individual-progression; need = lifetime honorable kills), - no source in this server's data
+ *            kind    A achievement reward (id = achievement), Q quest reward (id = quest), H vanilla honor rank (mod-individual-progression; need = lifetime honorable kills), X unobtainable on this server (the arena season titles), - no source in this server's data
  *            faction A, H or - : the title's source is for that faction only
  *            name    the male name (%s is the character), for clients without the title in their CharTitles.dbc; source name: the achievement's or quest's name
  *
@@ -334,6 +334,34 @@ namespace
                 }
         }
 #endif
+        // Arena season titles (Chris, 2026-12-18): stock gives them only at a season's end to the top of the ladder, and this server ends no season, so they are unobtainable here whatever achievement rewards them. Matched by the title's name with "%s" taken out. Bringing them back: claude/todo/ideas.md, Arena season titles.
+        static char const* const ARENA_SEASON_TITLES[] =
+        {
+            "Gladiator", "Merciless Gladiator", "Vengeful Gladiator", "Brutal Gladiator", "Deadly Gladiator",
+            "Furious Gladiator", "Relentless Gladiator", "Wrathful Gladiator", "Duelist", "Rival", "Challenger",
+        };
+        for (uint32 id = 0; id < sCharTitlesStore.GetNumRows(); ++id)
+        {
+            CharTitlesEntry const* title = sCharTitlesStore.LookupEntry(id);
+            if (!title)
+                continue;
+            std::string name = DbcString(title->nameMale);
+            std::size_t mark = name.find("%s");
+            if (mark != std::string::npos)
+                name.erase(mark, 2);
+            while (!name.empty() && (name.back() == ' ' || name.back() == ','))
+                name.pop_back();
+            while (!name.empty() && name.front() == ' ')
+                name.erase(0, 1);
+            for (char const* arena : ARENA_SEASON_TITLES)
+                if (name == arena)
+                {
+                    TitleSource s;
+                    s.kind = 'X';
+                    sTitleSources[id] = s;
+                    break;
+                }
+        }
     }
 
     void EnsureBuilt()

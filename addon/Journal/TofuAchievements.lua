@@ -482,6 +482,8 @@ local function build(panel)
 		elseif t.kind == "H" then
 			local kills = state.titles and state.titles.kills or 0
 			return string.format("Honor rank: %s of %s lifetime honorable kills", J.Number(math.min(kills, t.need)), J.Number(t.need))
+		elseif t.kind == "X" then
+			return "|cff808080Unobtainable|r"
 		end
 		return "|cff808080No source in this server's data|r"
 	end
@@ -803,6 +805,8 @@ local function build(panel)
 			y = y - b:GetHeight() - 6
 		elseif t.kind == "H" then
 			text("Every honorable kill counts, bots included. Ranks are kept for life.", GameFontHighlightSmall, 0.8, 0.8, 0.8)
+		elseif t.kind == "X" then
+			text("Unobtainable: arena season titles are given only when an arena season ends, and this server doesn't end seasons.", GameFontHighlightSmall, 0.8, 0.8, 0.8)
 		end
 		if t.known then
 			useTitle:ClearAllPoints()
