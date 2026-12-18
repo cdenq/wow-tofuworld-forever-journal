@@ -6,6 +6,8 @@
  *           or a quest teaches (class mounts, custom mounts without a skill line row)
  *   pets    spells of the Companion Pets skill line (778), and any other companion an item teaches
  *   toys    the items in mod_forever_journal_toy (retail's toy box, as far as 3.3.5 has them)
+ *   consumables (Tofu, letter K) the items in mod_forever_journal_tofu_collections_consumable: food,
+ *           drink, potions, elixirs, flasks, scrolls and bandages
  *
  * Where each entry comes from:
  *   V  vendors (npc_vendor and the vendor lists it references; price, honor, arena points and
@@ -41,8 +43,9 @@
  *       <id>,<creature>,<item>,<quality>,<flags>,<class mask>,<source bits>,<era state>
  *       id = the spell for mounts and pets, the item for toys
  *   W:<req>:<kind>:<id>   -> WR:<req>:<kind>:<id>:<sources>, WD rows (below), WE
- *   O:<req>               -> OR:<req>:<toys>, OD rows, OE              toys the character has
- *       <item>,<in bags 0/1>   (0 = only in the bank: collected, but it can't be used from there)
+ *   O:<req>               -> OR:<req>:<rows>, OD rows, OE              toys the account has, consumables used
+ *       <item>,<state>[,<character>]   (states at HandleOwnedToys: 0 bank, 1 bags, 2 another
+ *       character's, 3 used before, 4 a consumable this character used)
  *   M:<req>:S:<kind>:<id>:<source> -> M:<req>:ok:<where>               a map flag on a source
  *   T:<req>:<kind>:<id>   -> T:<req>:<coins>:<coins in bags>:<bid>:<bids>:<seconds left>
  *       coins: the account's coin wallet (-1 without a coin shop); bid: the entry's Black Market
@@ -79,6 +82,7 @@
 #include "DisableMgr.h"
 #include "DatabaseEnv.h"
 #include "GameObject.h"
+#include "Item.h"
 #include "ItemTemplate.h"
 #include "Log.h"
 #include "MapMgr.h"
@@ -86,6 +90,8 @@
 #include "Player.h"
 #include "QueryResult.h"
 #include "QuestDef.h"
+#include "ScriptMgr.h"
+#include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "StringFormat.h"
@@ -103,6 +109,12 @@
 #include <unordered_map>
 #include <unordered_set>
 
+// Tofu: random and addclass bots are not recorded (T2).
+#if __has_include("RandomPlayerbotMgr.h")
+#include "RandomPlayerbotMgr.h"
+#define TOFU_COLLECTIONS_HAS_PLAYERBOTS 1
+#endif
+
 namespace Journal::Collections
 {
     namespace
@@ -116,13 +128,19 @@ namespace Journal::Collections
             // like the others, never in a catalog.
             KIND_ITEM  = 3,
             KIND_SPELL = 4,
-            KIND_COUNT = 5,
+            // Tofu: the Consumables tab (mod_forever_journal_tofu_collections_consumable).
+            KIND_CONSUMABLE = 5,
+            KIND_COUNT = 6,
         };
 
-        // The kinds the C command sends (mounts, pets and toys).
+        // The kinds the C command sends (mounts, pets and toys, and the Tofu consumables).
         constexpr uint8 CATALOG_KINDS = 3;
+        bool IsCatalogKind(uint8 kind)
+        {
+            return kind < CATALOG_KINDS || kind == KIND_CONSUMABLE;
+        }
 
-        constexpr char KIND_LETTERS[KIND_COUNT] = { 'M', 'P', 'T', 'I', 'S' };
+        constexpr char KIND_LETTERS[KIND_COUNT] = { 'M', 'P', 'T', 'I', 'S', 'K' };
 
         static_assert(uint8(KIND_MOUNT) == uint8(Sources::KIND_MOUNT) && uint8(KIND_PET) == uint8(Sources::KIND_PET)
             && uint8(KIND_TOY) == uint8(Sources::KIND_TOY) && uint8(KIND_ITEM) == uint8(Sources::KIND_ITEM)
@@ -645,16 +663,20 @@ namespace Journal::Collections
                     classes = (classes && sla->ClassMask) ? (classes | sla->ClassMask) : 0;
                 }
 
-            // Toys.
-            if (QueryResult result = WorldDatabase.Query("SELECT ItemID FROM mod_forever_journal_toy ORDER BY ItemID"))
+            // Toys, and (Tofu) the consumables: one item each, read from their table.
+            auto loadItems = [](char const* query, uint8 kind)
+            {
+                QueryResult result = WorldDatabase.Query(query);
+                if (!result)
+                    return;
                 do
                 {
                     uint32 itemId = result->Fetch()[0].Get<uint32>();
                     ItemTemplate const* proto = sObjectMgr->GetItemTemplate(itemId);
-                    if (!proto || Find(KIND_TOY, itemId))
+                    if (!proto || Find(kind, itemId))
                         continue;
                     Entry e;
-                    e.kind = KIND_TOY;
+                    e.kind = kind;
                     e.id = itemId;
                     for (auto const& s : proto->Spells)
                         if (s.SpellId > 0 && s.SpellTrigger == ITEM_SPELLTRIGGER_ON_USE)
@@ -662,11 +684,14 @@ namespace Journal::Collections
                             e.spell = uint32(s.SpellId);
                             break;
                         }
-                    std::size_t index = sData.entries[KIND_TOY].size();
-                    sData.byId[KIND_TOY][itemId] = index;
-                    sData.entries[KIND_TOY].push_back(std::move(e));
-                    LinkItem(sData.entries[KIND_TOY][index], KIND_TOY, index, itemId);
+                    std::size_t index = sData.entries[kind].size();
+                    sData.byId[kind][itemId] = index;
+                    sData.entries[kind].push_back(std::move(e));
+                    LinkItem(sData.entries[kind][index], kind, index, itemId);
                 } while (result->NextRow());
+            };
+            loadItems("SELECT ItemID FROM mod_forever_journal_toy ORDER BY ItemID", KIND_TOY);
+            loadItems("SELECT ItemID FROM mod_forever_journal_tofu_collections_consumable ORDER BY ItemID", KIND_CONSUMABLE);
 
             // Item details: quality, faction and class.
             for (uint8 kind = 0; kind < KIND_COUNT; ++kind)
@@ -1905,7 +1930,7 @@ namespace Journal::Collections
             auto& list = sData.entries[kind];
             for (Entry& e : list)
                 Finish(e);
-            if (!GetConfig().showUnobtainable && kind < CATALOG_KINDS)
+            if (!GetConfig().showUnobtainable && IsCatalogKind(kind))
                 list.erase(std::remove_if(list.begin(), list.end(), [](Entry const& e) { return e.list.empty(); }), list.end());
             std::sort(list.begin(), list.end(), [](Entry const& a, Entry const& b) { return a.id < b.id; });
             sData.byId[kind].clear();
@@ -1931,8 +1956,8 @@ namespace Journal::Collections
 
         sBuilt = true;
 
-        LOG_INFO("server.loading", ">> mod-forever-journal: {} mounts, {} pets and {} toys, and sources of {} items and {} spells for the Tofu tabs, in {} ms",
-            shown[KIND_MOUNT], shown[KIND_PET], shown[KIND_TOY], shown[KIND_ITEM], shown[KIND_SPELL], GetMSTimeDiffToNow(start));
+        LOG_INFO("server.loading", ">> mod-forever-journal: {} mounts, {} pets, {} toys and {} consumables, and sources of {} items and {} spells for the Tofu tabs, in {} ms",
+            shown[KIND_MOUNT], shown[KIND_PET], shown[KIND_TOY], shown[KIND_CONSUMABLE], shown[KIND_ITEM], shown[KIND_SPELL], GetMSTimeDiffToNow(start));
     }
 
     uint32 Hash(uint32 seed)
@@ -2054,7 +2079,7 @@ namespace Journal::Collections
     void HandleCatalog(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         uint8 kind = 0;
-        if (args.size() < 3 || !ParseKind(args[2], kind, CATALOG_KINDS))
+        if (args.size() < 3 || !ParseKind(args[2], kind) || !IsCatalogKind(kind))
         {
             SendError(player, req, "bad");
             return;
@@ -2085,16 +2110,134 @@ namespace Journal::Collections
         Send(player, "WE:" + req);
     }
 
+    // ---- Tofu: toys and consumables used (T2) ------------------------------------------------
+
+    namespace
+    {
+        // Items each character used this run, so an answer shows a use before its row is written.
+        // OnPlayerSpellCast runs on the map threads.
+        std::mutex sUsedLock;
+        std::unordered_map<uint32, std::unordered_set<uint32>> sUsedRun;
+
+        std::vector<uint32> UsedThisRun(uint32 guid)
+        {
+            std::lock_guard<std::mutex> guard(sUsedLock);
+            auto itr = sUsedRun.find(guid);
+            return itr == sUsedRun.end() ? std::vector<uint32>() : std::vector<uint32>(itr->second.begin(), itr->second.end());
+        }
+    }
+
+    // A toy or a consumable: used ones are recorded.
+    bool TofuTracksUse(uint32 item)
+    {
+        return sBuilt && (Find(KIND_TOY, item) || Find(KIND_CONSUMABLE, item));
+    }
+
+    // True the first time this run the character uses the item.
+    bool TofuMarkUsed(uint32 guid, uint32 item)
+    {
+        std::lock_guard<std::mutex> guard(sUsedLock);
+        return sUsedRun[guid].insert(item).second;
+    }
+
+    void TofuForgetCharacter(uint32 guid)
+    {
+        std::lock_guard<std::mutex> guard(sUsedLock);
+        sUsedRun.erase(guid);
+    }
+
+    // Tofu: toys are the account's and count once used, consumables count once eaten or drunk
+    // (JournalCollections.cpp, end of file). The rows are "<item>,<state>[,<character>]":
+    //   1  in this character's bags (or worn): it can be used
+    //   0  only in this character's bank: collected, but it can't be used from there
+    //   2  in the bags or bank of another of the account's characters (named)
+    //   3  used before by one of the account's characters, held by none now (a used-up toy)
+    //   4  a consumable this character has used
+    // 0 and 1 are upstream's; an old addon reads 2 and 3 as collected, and lists no consumables.
     void HandleOwnedToys(Player* player, std::string const& req)
     {
-        // In the bags (or worn) it can be used; in the bank it is only collected.
-        std::vector<std::string> rows;
+        std::map<uint32, std::string> rows;
         for (Entry const& e : sData.entries[KIND_TOY])
             if (player->HasItemCount(e.id, 1, true))
-                rows.push_back(Acore::StringFormat("{},{}", e.id, player->HasItemCount(e.id, 1, false) ? 1 : 0));
-        Send(player, "OR:" + req + ":" + std::to_string(rows.size()));
-        SendRows(player, "OD:" + req, rows);
-        Send(player, "OE:" + req);
+                rows[e.id] = Acore::StringFormat("{},{}", e.id, player->HasItemCount(e.id, 1, false) ? 1 : 0);
+        auto send = [](Player* player, std::string const& req, std::map<uint32, std::string> const& rows)
+        {
+            std::vector<std::string> list;
+            list.reserve(rows.size());
+            for (auto const& [item, row] : rows)
+                list.push_back(row);
+            Send(player, "OR:" + req + ":" + std::to_string(list.size()));
+            SendRows(player, "OD:" + req, list);
+            Send(player, "OE:" + req);
+        };
+        if (sData.entries[KIND_TOY].empty() && sData.entries[KIND_CONSUMABLE].empty())
+        {
+            send(player, req, rows);
+            return;
+        }
+
+        // One round trip: the toys the account's other characters hold, and everything the
+        // account's characters have used. Items used this run are added from memory, so a use
+        // shows before its row is written.
+        static std::string const toyList = []
+        {
+            std::vector<uint32> ids;
+            for (Entry const& e : sData.entries[KIND_TOY])
+                ids.push_back(e.id);
+            return ids.empty() ? std::string("0") : IdList(ids, 0, ids.size());
+        }();
+        WorldSession* session = player->GetSession();
+        ObjectGuid const guid = player->GetGUID();
+        uint32 const account = session->GetAccountId();
+        uint32 const me = guid.GetCounter();
+        std::string query = Acore::StringFormat(
+            "SELECT CAST(0 AS UNSIGNED), CAST(c.guid AS UNSIGNED), c.name, CAST(ii.itemEntry AS UNSIGNED) FROM characters c "
+            "JOIN character_inventory ci ON ci.guid = c.guid JOIN item_instance ii ON ii.guid = ci.item "
+            "WHERE c.account = {} AND c.guid <> {} AND ii.itemEntry IN ({}) "
+            "UNION ALL SELECT CAST(1 AS UNSIGNED), CAST(u.guid AS UNSIGNED), c.name, CAST(u.item AS UNSIGNED) "
+            "FROM mod_forever_journal_tofu_collections_used u JOIN characters c ON c.guid = u.guid WHERE c.account = {}",
+            account, me, toyList, account);
+        session->GetQueryProcessor().AddCallback(CharacterDatabase.AsyncQuery(query)
+            .WithCallback([session, guid, req, rows, send, me](QueryResult result) mutable
+            {
+                Player* player = session->GetPlayer();
+                if (!player || player->GetGUID() != guid)
+                    return;
+                std::map<uint32, std::pair<uint32, std::string>> elsewhere; // toy -> (guid, name)
+                std::set<uint32> usedToys;
+                std::set<uint32> consumed;
+                if (result)
+                    do
+                    {
+                        Field* f = result->Fetch();
+                        uint32 kind = uint32(f[0].Get<uint64>());
+                        uint32 owner = uint32(f[1].Get<uint64>());
+                        std::string name = f[2].Get<std::string>();
+                        uint32 item = uint32(f[3].Get<uint64>());
+                        if (kind == 0)
+                            elsewhere.try_emplace(item, owner, name);
+                        else if (Find(KIND_TOY, item))
+                            usedToys.insert(item);
+                        else if (owner == me && Find(KIND_CONSUMABLE, item))
+                            consumed.insert(item);
+                    } while (result->NextRow());
+                for (uint32 item : UsedThisRun(me))
+                {
+                    if (Find(KIND_TOY, item))
+                        usedToys.insert(item);
+                    else if (Find(KIND_CONSUMABLE, item))
+                        consumed.insert(item);
+                }
+                for (auto const& [item, who] : elsewhere)
+                    if (!rows.count(item))
+                        rows[item] = Acore::StringFormat("{},2,{}", item, Escape(who.second, 24));
+                for (uint32 item : usedToys)
+                    if (!rows.count(item))
+                        rows[item] = Acore::StringFormat("{},3", item);
+                for (uint32 item : consumed)
+                    rows[item] = Acore::StringFormat("{},4", item);
+                send(player, req, rows);
+            }));
     }
 
     void HandleMapPin(Player* player, std::string const& req, std::vector<std::string_view> const& args)
@@ -2326,4 +2469,49 @@ namespace Journal::Era
     {
         return Of(Sources::KIND_TOY, item);
     }
+}
+
+// ---- Tofu: recording toy and consumable use (T2) --------------------------------------------------
+
+class JournalTofuCollectionsPlayerScript : public PlayerScript
+{
+public:
+    JournalTofuCollectionsPlayerScript() : PlayerScript("JournalTofuCollectionsPlayerScript",
+        {
+            PLAYERHOOK_ON_SPELL_CAST,
+            PLAYERHOOK_ON_DELETE
+        }) { }
+
+    // A spell cast from an item (eating, drinking, a toy's use, a trinket put on and used): the
+    // first use of a toy or consumable is written, once per character and item. Random and
+    // addclass bots are never recorded; the account's own altbots are.
+    void OnPlayerSpellCast(Player* player, Spell* spell, bool /*skipCheck*/) override
+    {
+        Item* item = spell ? spell->m_CastItem : nullptr;
+        if (!item || !player)
+            return;
+        uint32 const entry = item->GetEntry();
+        if (!Journal::Collections::TofuTracksUse(entry))
+            return;
+#ifdef TOFU_COLLECTIONS_HAS_PLAYERBOTS
+        if (sRandomPlayerbotMgr.IsRandomBot(player) || sRandomPlayerbotMgr.IsAddclassBot(player))
+            return;
+#endif
+        uint32 const guid = player->GetGUID().GetCounter();
+        if (!Journal::Collections::TofuMarkUsed(guid, entry))
+            return;
+        CharacterDatabase.Execute("INSERT IGNORE INTO mod_forever_journal_tofu_collections_used (guid, item, first_used) "
+            "VALUES ({}, {}, UNIX_TIMESTAMP())", guid, entry);
+    }
+
+    void OnPlayerDelete(ObjectGuid guid, uint32 /*accountId*/) override
+    {
+        CharacterDatabase.Execute("DELETE FROM mod_forever_journal_tofu_collections_used WHERE guid = {}", guid.GetCounter());
+        Journal::Collections::TofuForgetCharacter(guid.GetCounter());
+    }
+};
+
+void AddJournalTofuCollections()
+{
+    new JournalTofuCollectionsPlayerScript();
 }

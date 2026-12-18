@@ -24,4 +24,5 @@ void Addmod_forever_journalScripts()
     AddJournalTofuPvp();
     AddJournalTofuRedirect();
     AddJournalTofuServer();
+    AddJournalTofuCollections();
 }

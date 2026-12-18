@@ -73,5 +73,7 @@ void AddJournalTofuBounty();
 void AddJournalTofuPvp();
 void AddJournalTofuRedirect();
 void AddJournalTofuServer();
+// Not a tab: records toy and consumable use for the Toys and Consumables tabs (JournalCollections.cpp, T2).
+void AddJournalTofuCollections();
 
 #endif
