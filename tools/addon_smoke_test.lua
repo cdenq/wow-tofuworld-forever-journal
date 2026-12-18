@@ -539,9 +539,12 @@ local function serve(msg)
 	elseif cmd == "Z" then
 		list("Z", req, args[3] .. ":3", {
 			"Q,166,0,22,14,8,2650,1800,C,234,The Defias Brotherhood,Gryan Stoutmantle,-,0,0",
-			"R,166,-,5193*1/2874*1",
+			"R,166,-,5193*1/2874*1", "S,166,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
+			"N,166,The Defias Brotherhood",
 			"Q,167,5,22,14,8,2650,1800,C,234,The Defias Brotherhood,Gryan Stoutmantle,-,1,0",
-			"R,167,-,-", "S,167,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall",
+			"R,167,-,-", "S,167,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
+			"B,167,7777,8,C,Go to Westfall,Guard Thomas,Elwynn Forest,166",
+			"Q,7778,0,10,10,133,0,0,C,261,Daily Thing,Guard Thomas,Elwynn Forest,0,0", "R,7778,-,-",
 			"Q,9999,7,60,58,0,0,0,C,16820,Arrival in Outland,Thrallmar Scout,Hellfire Peninsula,0,8",
 			"R,9999,-,-",
 		})
@@ -1320,7 +1323,16 @@ step("quests tab: headings, where you are, chains, era, search, filters", functi
 	assert(textShown("^Eastern Kingdoms$") and textShown("^Outland$") and textShown("^Classes$"), "group rows missing")
 	assert(textShown("^Westfall"), "zone row missing")
 	assert(textShown("Quests done: |cffffffff34|r / 170"), "overall count wrong")
+	-- Tofu: a chain is one group under a header, closed until clicked; its breadcrumb (from
+	-- another zone) counts in it and shows first; a repeatable done before is tagged.
+	assert(textShown("^The Defias Brotherhood") and textShown("0/3 done"), "chain group header missing")
+	assert(not textShown("%(Part 2"), "a closed chain group shows its steps")
+	assert(textShown("Done before, can repeat"), "repeatable done before not tagged")
+	local header = find(function (f) return f.__kind == "Button" and rawget(f, "key") == 166 and f:IsVisible() end)
+	header.__scripts.OnClick(header)
 	assert(textShown("%(Part 2"), "chain step missing")
+	assert(textShown("^Go to Westfall |cff9d9d9d%(Breadcrumb, optional%)") and textShown("^Missed$"), "breadcrumb missing from its chain group")
+	assert(JournalCharDB.questGroups[166] == true, "open group not remembered")
 	assert(textShown("Progression stage 8"), "era-locked quest not marked")
 	assert(textShown("Needs an earlier quest"), "prerequisite state missing")
 	local row = find(function (f) return f.__kind == "Button" and type(rawget(f, "quest")) == "table" and f.quest.id == 167 and f:IsVisible() end)
@@ -1396,15 +1408,12 @@ step("quests: Journal.OpenQuest, chain starts", function ()
 	assert(results[2] == true, "OpenQuest didn't report the quest shown")
 	assert(textShown("Needs an earlier quest"), "the quest hidden by the filter")
 	assert(textShown("Part 2 of 2"), "step of the chain missing")
-	assert(textShown("Chain starts with"), "chain start missing")
+	-- Tofu: the quest's chain group was opened for it; its first quest is in the group, so the
+	-- header names the chain and no "Chain starts with" line is needed.
+	assert(textShown("^The Defias Brotherhood"), "chain group header missing")
 	local asked = false
 	for _, m in ipairs(sent) do if m:match("^QD:%d+:167$") then asked = true end end
 	assert(asked, "the quest wasn't opened")
-	local start = find(function (f) return f.__kind == "Button" and rawget(f, "pin") == true and f:IsVisible() end)
-	assert(start, "chain start can't be clicked")
-	start.__scripts.OnClick(start)
-	tick(0.5)
-	assert(sent[#sent]:match("^M:%d+:Q:166$"), "chain start map flag not asked: " .. sent[#sent])
 	JournalCharDB.questTab.onlyAvailable = nil
 	J.OpenSection("dungeons", true)
 	tick(0.5)

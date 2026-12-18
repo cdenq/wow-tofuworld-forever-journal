@@ -475,9 +475,10 @@ end
 -- Q and R rows (and the Quests tab's C rows, the heading a search result is under, and S rows,
 -- where a quest's chain starts) into quests, in the order the server sent them. Tofu: B rows (a
 -- breadcrumb into the quest's chain) into q.breadcrumbs, a T row (the quest a breadcrumb leads to)
--- into q.leadsTo.
+-- into q.leadsTo. Tofu: the S row's group (the chain's first quest at startup) into q.group, and
+-- N rows (a chain's name) into q.chainName.
 local function parseQuests(rows)
-	local list, byId, headingOf = {}, {}, {}
+	local list, byId, headingOf, chainNames = {}, {}, {}, {}
 	local function items(text, into)
 		if type(text) ~= "string" then return end
 		for id, n in text:gmatch("(%d+)%*(%d+)") do table.insert(into, { id = tonumber(id), n = tonumber(n) }) end
@@ -500,6 +501,9 @@ local function parseQuests(rows)
 			q.steps = tonumber(r[4]) or 0
 			q.start = { id = r[3], giverKind = tostring(r[5] or "-"), name = Unescape(tostring(r[6])),
 				giver = Unescape(tostring(r[7] or "-")), where = Unescape(tostring(r[8] or "-")) }
+			q.group = tonumber(r[9]) or r[3]
+		elseif r[1] == "N" then
+			chainNames[r[2]] = Unescape(tostring(r[3]))
 		elseif r[1] == "B" and byId[r[2]] then
 			local q = byId[r[2]]
 			q.breadcrumbs = q.breadcrumbs or {}
@@ -509,6 +513,9 @@ local function parseQuests(rows)
 		elseif r[1] == "T" and byId[r[2]] then
 			byId[r[2]].leadsTo = { id = r[3], name = Unescape(tostring(r[4])) }
 		end
+	end
+	for _, q in ipairs(list) do
+		if q.group then q.chainName = chainNames[q.group] or (q.start and q.start.name) end
 	end
 	return list
 end

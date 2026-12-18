@@ -20,6 +20,8 @@
  * has up to two B rows after its S row, a breadcrumb has a T row (the quest it leads to):
  *   B,<quest>,<breadcrumb>,<state>,<giver kind>,<title>,<giver>,<where>,<the quest it leads into>
  *   T,<breadcrumb>,<the quest it leads to>,<its title>
+ * Tofu: chains. The S row ends with the chain's group (its first quest at startup, the same for
+ * every player), and each answer has one N,<group>,<chain name> row per chain in it.
  * A breadcrumb the player went past (not taken, the quest it leads to taken or turned in) is in
  * state QSTATE_MISSED.
  *
@@ -293,6 +295,7 @@ namespace Journal::Quests
             std::unordered_map<uint32, std::vector<uint32>> twins; // group -> the versions of a quest
             std::vector<Heading> headings;
             std::unordered_map<uint32, std::size_t> byId;
+            std::unordered_map<uint32, std::string> chainNames; // Tofu: first quest -> its chain's name
         };
 
         Data sData;
@@ -471,6 +474,52 @@ namespace Journal::Quests
                     spot.zone = ZoneAt(spot.map, spot.x, spot.y, spot.z);
                     ApplyEraPhase(spot);
                 }
+        }
+
+        // Tofu: a quest title without its part marker ("(Part 2)", "Part II", a trailing numeral),
+        // so the steps of "The Missing Diplomat" share one stem.
+        std::string ChainStem(std::string title)
+        {
+            auto trim = [](std::string& t)
+            {
+                while (!t.empty() && (t.back() == ' ' || t.back() == '-' || t.back() == ':' || t.back() == ','))
+                    t.pop_back();
+            };
+            auto isNumber = [](std::string const& w)
+            {
+                static char const* const ROMAN[] = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
+                if (!w.empty() && std::all_of(w.begin(), w.end(), [](char c) { return c >= '0' && c <= '9'; }))
+                    return true;
+                for (char const* r : ROMAN)
+                    if (w == r)
+                        return true;
+                return false;
+            };
+            trim(title);
+            // "(Part 2)", "(2)", "(II)"
+            if (!title.empty() && title.back() == ')')
+                if (std::size_t open = title.rfind('('); open != std::string::npos)
+                {
+                    std::string inner = title.substr(open + 1, title.size() - open - 2);
+                    if (inner.rfind("Part ", 0) == 0)
+                        inner = inner.substr(5);
+                    if (isNumber(inner))
+                    {
+                        title.resize(open);
+                        trim(title);
+                        return title;
+                    }
+                }
+            // "... Part 2", "... II", "... 2"
+            if (std::size_t space = title.rfind(' '); space != std::string::npos && isNumber(title.substr(space + 1)))
+            {
+                title.resize(space);
+                trim(title);
+                if (title.size() > 5 && title.compare(title.size() - 5, 5, " Part") == 0)
+                    title.resize(title.size() - 5);
+                trim(title);
+            }
+            return title;
         }
 
         // The quest before this one: the one it asks for, or the one that offers it on turn-in.
@@ -967,6 +1016,52 @@ namespace Journal::Quests
             e.steps = chainSteps[c.first];
         }
 
+        // Tofu: a name for each chain of two or more quests: the title that two or more of its
+        // quests share once their part markers are cut (the most such quests, then the earliest
+        // step), else its first quest's title. 3.3.5a has no quest line names of its own.
+        {
+            struct Stem
+            {
+                std::unordered_set<std::string> titles;
+                uint8 step = 255;
+            };
+            std::unordered_map<uint32, std::map<std::string, Stem>> stems;
+            for (auto const& [questId, c] : chain)
+            {
+                if (chainSteps[c.first] < 2)
+                    continue;
+                Quest const* q = sObjectMgr->GetQuestTemplate(questId);
+                if (!q)
+                    continue;
+                std::string stem = ChainStem(q->GetTitle());
+                if (stem.empty())
+                    continue;
+                Stem& s = stems[c.first][stem];
+                s.titles.insert(q->GetTitle());
+                s.step = std::min(s.step, c.second);
+            }
+            for (auto const& [root, steps] : chainSteps)
+            {
+                if (steps < 2)
+                    continue;
+                Quest const* first = sObjectMgr->GetQuestTemplate(root);
+                if (!first)
+                    continue;
+                std::string name = first->GetTitle();
+                std::size_t bestCount = 1;
+                uint8 bestStep = 255;
+                if (auto itr = stems.find(root); itr != stems.end())
+                    for (auto const& [stem, s] : itr->second)
+                        if (s.titles.size() > bestCount || (s.titles.size() == bestCount && bestCount > 1 && s.step < bestStep))
+                        {
+                            name = stem;
+                            bestCount = s.titles.size();
+                            bestStep = s.step;
+                        }
+                sData.chainNames[root] = name;
+            }
+        }
+
         auto levelOf = [](Quest const* q) { return uint32(q->GetQuestLevel() > 0 ? q->GetQuestLevel() : q->GetMinLevel()); };
         for (Heading& h : sData.headings)
         {
@@ -1058,6 +1153,7 @@ namespace Journal::Quests
             first = itr->second.first;
             steps = itr->second.steps;
         }
+        uint32 group = first; // Tofu: the chain's first quest at startup, the same for every player
         QuestState state = StateOf(player, q, era, eraEnd);
 
         uint32 flags = 0;
@@ -1122,8 +1218,15 @@ namespace Journal::Quests
                 giverOfFirst = g.name;
                 whereOfFirst = WhereOf(g.spot, nullptr);
             }
-            rows.push_back(Acore::StringFormat("S,{},{},{},{},{},{},{}", questId, first, uint32(steps), kind,
-                Escape(firstQuest->GetTitle(), 60), Escape(giverOfFirst, 30), Escape(whereOfFirst, 30)));
+            rows.push_back(Acore::StringFormat("S,{},{},{},{},{},{},{},{}", questId, first, uint32(steps), kind,
+                Escape(firstQuest->GetTitle(), 60), Escape(giverOfFirst, 30), Escape(whereOfFirst, 30), group));
+            // Tofu: the chain's name, once per answer.
+            if (auto name = sData.chainNames.find(group); name != sData.chainNames.end())
+            {
+                std::string prefix = Acore::StringFormat("N,{},", group);
+                if (std::none_of(rows.begin(), rows.end(), [&](std::string const& r) { return r.rfind(prefix, 0) == 0; }))
+                    rows.push_back(prefix + Escape(name->second, 60));
+            }
         }
 
         AppendBreadcrumbRows(player, q, rows);

@@ -1,11 +1,12 @@
 -- Quest lists: each quest with your status on it (to pick up, in your log, ready to turn in,
 -- done, too low, needs an earlier quest, not in your era yet; Tofu: a breadcrumb you went past is
--- Missed, a repeatable done before shows "Done before", and each quest lists the breadcrumbs that
--- lead into its chain), who gives it and where, the XP and
+-- Missed, a repeatable done before shows "Done before"), who gives it and where, the XP and
 -- money it pays you and its reward items, and for a quest in a chain where the chain starts (click
 -- it for a map flag on that giver). Click a quest for its objectives and a map flag on its
 -- giver. J.CreateQuestList makes one; the instance page's Quests tab (below) and the journal's
--- Quests window tab (QuestTab.lua) both use it.
+-- Quests window tab (QuestTab.lua) both use it. Tofu: a chain's quests are drawn as one group
+-- under a header (its name, how many of its quests and breadcrumbs are done, where it starts),
+-- collapsed until clicked open; its breadcrumbs come first in the group.
 
 local J = Journal
 local Q = J.QUEST
@@ -28,8 +29,28 @@ local function doneBefore(q)
 	return bit.band(q.flags or 0, 128) ~= 0
 end
 
--- Tofu: up to two breadcrumb lines per quest row.
-local MAX_CRUMBS = 2
+-- Tofu: which chain groups are open: JournalCharDB.questGroups[group] true or false, else
+-- JournalCharDB.questGroupsOpen (Expand all / Collapse all); closed by default.
+local function groupOpen(key)
+	local open = JournalCharDB.questGroups and JournalCharDB.questGroups[key]
+	if open == nil then open = JournalCharDB.questGroupsOpen and true or false end
+	return open
+end
+
+local function setGroupOpen(key, open)
+	JournalCharDB.questGroups = JournalCharDB.questGroups or {}
+	JournalCharDB.questGroups[key] = open
+end
+
+function J.SetAllQuestGroups(open)
+	JournalCharDB.questGroups = {}
+	JournalCharDB.questGroupsOpen = open or nil
+end
+
+-- Tofu: a quest or breadcrumb that counts as done in its group.
+local function memberDone(m)
+	return m.state == Q.DONE or doneBefore(m)
+end
 J.QUEST_STATES = STATE
 
 -----------------------------------------
@@ -93,36 +114,6 @@ local function makeRow(c, list)
 		GameTooltip:Show()
 	end)
 	r.chain:SetScript("OnLeave", function () GameTooltip:Hide() end)
-	-- Tofu: the breadcrumbs that lead into this quest's chain, one line each.
-	r.crumbs = {}
-	for i = 1, MAX_CRUMBS do
-		local b = CreateFrame("Button", nil, r)
-		b:SetHeight(14)
-		b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		b.text:SetAllPoints(b)
-		b.text:SetJustifyH("LEFT")
-		b:SetScript("OnClick", function (self)
-			if self.crumb and self.pin then J.ShowOnMap("Q", self.crumb.id) end
-		end)
-		b:SetScript("OnEnter", function (self)
-			local c = self.crumb
-			if not c then return end
-			local st = STATE[c.state] or STATE[Q.LOCKED]
-			GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-			GameTooltip:SetText(c.name, 1, 0.82, 0)
-			GameTooltip:AddLine("A breadcrumb: an optional quest that sends you to this chain.", 1, 1, 1, true)
-			GameTooltip:AddLine(st.text, st.color[1], st.color[2], st.color[3])
-			if c.state == Q.MISSED then
-				GameTooltip:AddLine("You took the quest it leads to first, so it can't be taken any more.", 0.8, 0.8, 0.8, true)
-			elseif c.state ~= Q.DONE then
-				GameTooltip:AddLine("Take it before the quest it leads to, or it is missed.", 0.8, 0.8, 0.8, true)
-			end
-			if self.pin then GameTooltip:AddLine("Click to flag " .. c.giver .. " on your map.", 0.5, 0.85, 1, true) end
-			GameTooltip:Show()
-		end)
-		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
-		r.crumbs[i] = b
-	end
 	r.mapButton = J.CreateButton(r, "Show giver on map", 150, 20)
 	r.mapButton:SetScript("OnClick", function (self)
 		local q = self:GetParent().quest
@@ -150,6 +141,164 @@ local function makeRow(c, list)
 	return r
 end
 
+-- Tofu: a breadcrumb of a chain group that isn't in the list itself (another zone's): icon,
+-- name, giver and where, state; click flags its giver.
+local function makeCrumbRow(c)
+	local b = CreateFrame("Button", nil, c)
+	b:SetHeight(30)
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetSize(16, 16)
+	b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 4, -5)
+	b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 26, -5)
+	b.name:SetJustifyH("LEFT")
+	b.giver = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	b.giver:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
+	b.giver:SetJustifyH("LEFT")
+	b.giver:SetTextColor(0.75, 0.75, 0.75)
+	b.status = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	b.status:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -6)
+	b.status:SetJustifyH("RIGHT")
+	b.band = b:CreateTexture(nil, "BACKGROUND")
+	b.band:SetAllPoints(b)
+	b.band:SetTexture(1, 1, 1, 0.03)
+	local hl = b:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+	hl:SetBlendMode("ADD")
+	hl:SetVertexColor(1, 1, 1, 0.15)
+	hl:SetAllPoints(b)
+	b:SetScript("OnClick", function (self)
+		if self.crumb and self.pin then J.ShowOnMap("Q", self.crumb.id) end
+	end)
+	b:SetScript("OnEnter", function (self)
+		local cr = self.crumb
+		if not cr then return end
+		local st = STATE[cr.state] or STATE[Q.LOCKED]
+		GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+		GameTooltip:SetText(cr.name, 1, 0.82, 0)
+		GameTooltip:AddLine("A breadcrumb: an optional quest that sends you to this chain. It counts as a quest.", 1, 1, 1, true)
+		GameTooltip:AddLine(st.text, st.color[1], st.color[2], st.color[3])
+		if cr.state == Q.MISSED then
+			GameTooltip:AddLine("You took the quest it leads to first, so it can't be taken any more.", 0.8, 0.8, 0.8, true)
+		elseif cr.state ~= Q.DONE then
+			GameTooltip:AddLine("Take it before the quest it leads to, or it is missed.", 0.8, 0.8, 0.8, true)
+		end
+		if self.pin then GameTooltip:AddLine("Click to flag " .. cr.giver .. " on your map.", 0.5, 0.85, 1, true) end
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function () GameTooltip:Hide() end)
+	return b
+end
+
+-- Tofu: a chain group's header: open or closed, the chain's name, done of total, level range,
+-- the next step's state, and where the chain starts when its first quest is elsewhere.
+local function makeGroupRow(c, list)
+	local g = CreateFrame("Button", nil, c)
+	g.toggle = g:CreateTexture(nil, "ARTWORK")
+	g.toggle:SetSize(14, 14)
+	g.toggle:SetPoint("TOPLEFT", g, "TOPLEFT", 4, -6)
+	g.icon = g:CreateTexture(nil, "ARTWORK")
+	g.icon:SetSize(16, 16)
+	g.icon:SetPoint("LEFT", g.toggle, "RIGHT", 4, 0)
+	g.name = g:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	g.name:SetPoint("LEFT", g.icon, "RIGHT", 6, 0)
+	g.name:SetJustifyH("LEFT")
+	g.count = g:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	g.count:SetPoint("TOPRIGHT", g, "TOPRIGHT", -6, -7)
+	g.count:SetJustifyH("RIGHT")
+	g.start = g:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	g.start:SetPoint("TOPLEFT", g, "TOPLEFT", 44, -24)
+	g.start:SetJustifyH("LEFT")
+	g.start:SetTextColor(0.75, 0.75, 0.75)
+	g.band = g:CreateTexture(nil, "BACKGROUND")
+	g.band:SetAllPoints(g)
+	g.band:SetTexture(1, 0.82, 0, 0.08)
+	local hl = g:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+	hl:SetBlendMode("ADD")
+	hl:SetVertexColor(1, 1, 1, 0.15)
+	hl:SetAllPoints(g)
+	g:SetScript("OnClick", function (self)
+		if not self.key then return end
+		setGroupOpen(self.key, not self.open)
+		list:Render(list.quests, list.all)
+	end)
+	return g
+end
+
+-- Tofu: the list as items in the order given: { quest = q } for a quest in no chain, else one
+-- { group = key, quests = {...}, crumbs = {...} } per chain where its first quest in the list is.
+-- A breadcrumb that's in the list itself goes into its chain's group, first. all: every quest of
+-- the heading, filtered or not, for the groups' done counts.
+local function groupKey(q)
+	if q.group then return q.group end
+	if q.breadcrumbs and #q.breadcrumbs > 0 then return q.id end
+	return nil
+end
+
+local function buildItems(quests, all)
+	local crumbGroup = {}
+	for _, q in ipairs(all) do
+		local key = groupKey(q)
+		if key then
+			for _, b in ipairs(q.breadcrumbs or {}) do crumbGroup[b.id] = crumbGroup[b.id] or key end
+		end
+	end
+	local items, groups = {}, {}
+	local function groupFor(key)
+		local g = groups[key]
+		if not g then
+			g = { group = key, quests = {}, crumbs = {}, seen = {}, counted = {}, total = 0, done = 0 }
+			groups[key] = g
+			table.insert(items, g)
+		end
+		return g
+	end
+	for _, q in ipairs(quests) do
+		local key = groupKey(q) or crumbGroup[q.id]
+		if key then
+			local g = groupFor(key)
+			if crumbGroup[q.id] == key and not q.group then
+				table.insert(g.crumbs, q)      -- a breadcrumb in the list itself: a full row, first
+			else
+				table.insert(g.quests, q)
+			end
+			g.seen[q.id] = true
+		else
+			table.insert(items, { quest = q })
+		end
+	end
+	-- Breadcrumbs from other zones (B rows), and the counts over every quest of the heading.
+	for _, q in ipairs(all) do
+		local key = groupKey(q) or crumbGroup[q.id]
+		local g = key and groups[key]
+		if g then
+			if not g.counted[q.id] then
+				g.counted[q.id] = true
+				g.total = g.total + 1
+				if memberDone(q) then g.done = g.done + 1 end
+			end
+			for _, b in ipairs(q.breadcrumbs or {}) do
+				if not g.counted[b.id] then
+					g.counted[b.id] = true
+					g.total = g.total + 1
+					if b.state == Q.DONE then g.done = g.done + 1 end
+				end
+				if not g.seen[b.id] then
+					g.seen[b.id] = true
+					table.insert(g.crumbs, { crumb = b })
+				end
+			end
+		end
+	end
+	-- A group shows when one of its quests passed the filters.
+	local out = {}
+	for _, item in ipairs(items) do
+		if item.quest or #item.quests > 0 then table.insert(out, item) end
+	end
+	return out
+end
+
 local function payText(q)
 	local parts = {}
 	if q.xp and q.xp > 0 then table.insert(parts, J.Number(q.xp) .. " XP") end
@@ -166,22 +315,6 @@ local function giverText(q)
 	end
 	if q.note and q.note ~= "" then
 		text = text ~= "" and (text .. "  |cff808080(" .. q.note .. ")|r") or ("|cff808080" .. q.note .. "|r")
-	end
-	return text
-end
-
--- Tofu: one breadcrumb line: its name, who gives it and where, and its state when not open to take.
-local function crumbText(c)
-	local st = STATE[c.state] or STATE[Q.LOCKED]
-	local text = "Breadcrumb |cffffd200" .. c.name .. "|r"
-	if c.giverKind == "I" then
-		text = text .. ", from " .. c.giver
-	elseif c.giver ~= "" then
-		text = text .. "  -  " .. c.giver .. (c.where ~= "" and (", " .. c.where) or "")
-	end
-	if c.state ~= Q.AVAILABLE then
-		local hex = string.format("%02x%02x%02x", math.floor(st.color[1] * 255), math.floor(st.color[2] * 255), math.floor(st.color[3] * 255))
-		text = text .. "  |cff" .. hex .. "(" .. st.text .. ")|r"
 	end
 	return text
 end
@@ -262,6 +395,8 @@ function J.CreateQuestList(parent, lazyItems)
 	list.scroll = scroll
 	local c = scroll.content
 	local rows = J.CreatePool(function () return makeRow(c, list) end)
+	local crumbRows = J.CreatePool(function () return makeCrumbRow(c) end)    -- Tofu
+	local groupRows = J.CreatePool(function () return makeGroupRow(c, list) end) -- Tofu
 	local serial = 0
 
 	function list:Reset()
@@ -278,20 +413,24 @@ function J.CreateQuestList(parent, lazyItems)
 		return true
 	end
 
-	function list:Render(quests)
+	function list:Render(quests, all)
 		self.quests = quests or {}
+		self.all = all or self.quests
 		serial = serial + 1
 		local mine = serial
 		rows:Reset()
-		local width = math.max(200, scroll:GetWidth() - 8)
+		crumbRows:Reset()
+		groupRows:Reset()
+		local full = math.max(200, scroll:GetWidth() - 8)
 		local y = 0
 		self.rowY = {}
-		for _, q in ipairs(self.quests) do
+
+		local function placeQuest(q, x, width, inGroup)
 			local st = STATE[q.state] or STATE[Q.LOCKED]
 			local r = rows:Get()
 			r.quest = q
 			r:ClearAllPoints()
-			r:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y)
+			r:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y)
 			r:SetWidth(width)
 			self.rowY[q.id] = y
 			if q.id == list.highlight then r.band:SetTexture(1, 0.82, 0, 0.18) else r.band:SetTexture(1, 1, 1, 0.04) end
@@ -314,7 +453,7 @@ function J.CreateQuestList(parent, lazyItems)
 			r.status:SetTextColor(st.color[1], st.color[2], st.color[3])
 
 			local top = 42
-			if q.start and (q.step or 0) > 0 then
+			if not inGroup and q.start and (q.step or 0) > 0 then
 				r.chain.text:SetText(chainText(q))
 				r.chain.pin = q.start.giverKind ~= "I" and q.start.giver ~= "" and J.Has(J.HELLO_MAP_PINS)
 				r.chain:ClearAllPoints()
@@ -324,25 +463,6 @@ function J.CreateQuestList(parent, lazyItems)
 				top = 54
 			else
 				r.chain:Hide()
-			end
-			-- Tofu: breadcrumb lines under the chain line.
-			local crumbs = q.breadcrumbs or {}
-			for i, b in ipairs(r.crumbs) do
-				local crumb = crumbs[i]
-				if crumb then
-					b.crumb = crumb
-					b.pin = crumb.giverKind ~= "I" and crumb.giver ~= "" and J.Has(J.HELLO_MAP_PINS)
-					b.text:SetText(crumbText(crumb))
-					b.text:SetTextColor(0.75, 0.75, 0.75)
-					b:ClearAllPoints()
-					b:SetPoint("TOPLEFT", r, "TOPLEFT", 28, -(top - 4))
-					b:SetWidth(width - 40)
-					b:Show()
-					top = top + 12
-				else
-					b.crumb = nil
-					b:Hide()
-				end
 			end
 			local h = placeRewards(r, q, width, top, lazyItems)
 			if list.open == q.id then
@@ -377,7 +497,7 @@ function J.CreateQuestList(parent, lazyItems)
 					fill(detail)
 					-- The detail arrived after the layout: lay out again with its height. Not
 					-- after a failure, which would only ask again.
-					if detail and not waiting then list:Render(list.quests) end
+					if detail and not waiting then list:Render(list.quests, list.all) end
 				end)
 				waiting = false
 				h = h + 4 + d:GetStringHeight() + 6
@@ -394,7 +514,103 @@ function J.CreateQuestList(parent, lazyItems)
 				r.mapButton:Hide()
 			end
 			r:SetHeight(h + 4)
-			y = y + h + 8
+			return h + 8
+				end
+
+		local function placeCrumb(cr, x, width)
+			local st = STATE[cr.state] or STATE[Q.LOCKED]
+			local b = crumbRows:Get()
+			b.crumb = cr
+			b.pin = cr.giverKind ~= "I" and cr.giver ~= "" and J.Has(J.HELLO_MAP_PINS)
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y)
+			b:SetWidth(width)
+			b.icon:SetTexture(st.icon)
+			b.name:SetText(cr.name .. " |cff9d9d9d(Breadcrumb, optional)|r")
+			b.name:SetWidth(width - 160)
+			b.giver:SetText(cr.giverKind == "I" and ("Starts from " .. cr.giver) or (cr.giver ~= "" and (cr.giver .. (cr.where ~= "" and ("  -  " .. cr.where) or "")) or ""))
+			b.giver:SetWidth(width - 40)
+			b.status:SetText(st.text)
+			b.status:SetTextColor(st.color[1], st.color[2], st.color[3])
+			self.rowY[cr.id] = self.rowY[cr.id] or y
+			return 34
+		end
+
+		local function placeGroup(item)
+			local first = item.quests[1]
+			local members = {}
+			for _, m in ipairs(item.crumbs) do table.insert(members, m) end
+			for _, m in ipairs(item.quests) do table.insert(members, m) end
+			local open = groupOpen(item.group)
+			for _, m in ipairs(members) do
+				local id = m.crumb and m.crumb.id or m.id
+				if id == list.highlight or id == list.open or id == list.focus then open = true end
+			end
+			-- the next step: the first one you can do now, else the first not done
+			local nextState, low, high
+			for _, m in ipairs(members) do
+				local st = m.crumb and m.crumb.state or m.state
+				if not nextState and (st == Q.AVAILABLE or st == Q.ACTIVE or st == Q.COMPLETE) then nextState = st end
+				if not m.crumb then
+					local level = m.level and m.level > 0 and m.level or m.minLevel or 0
+					if level > 0 then
+						low = math.min(low or level, level)
+						high = math.max(high or level, level)
+					end
+				end
+			end
+			if not nextState then
+				for _, m in ipairs(members) do
+					local st = m.crumb and m.crumb.state or m.state
+					if st ~= Q.DONE and not (not m.crumb and doneBefore(m)) then nextState = st break end
+				end
+			end
+			local g = groupRows:Get()
+			g.key, g.open = item.group, open
+			g:ClearAllPoints()
+			g:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y)
+			g:SetWidth(full)
+			g.toggle:SetTexture(open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+			local st = STATE[nextState or Q.DONE] or STATE[Q.LOCKED]
+			g.icon:SetTexture(st.icon)
+			local levels = low and (low == high and (" [" .. low .. "]") or (" [" .. low .. "-" .. high .. "]")) or ""
+			g.name:SetText((first.chainName or first.name) .. "|cff9d9d9d" .. levels .. "|r")
+			g.name:SetWidth(full - 170)
+			local text = item.done .. "/" .. item.total .. " done"
+			g.count:SetText(item.done >= item.total and ("|cff40ff40" .. text .. "|r") or text)
+			-- where the chain starts, when its first quest isn't in this group
+			local startHere = false
+			for _, m in ipairs(item.quests) do
+				if first.start and m.id == first.start.id then startHere = true end
+			end
+			local h = 26
+			if first.start and not startHere then
+				g.start:SetText(chainText(first))
+				g.start:SetWidth(full - 60)
+				g.start:Show()
+				h = 40
+			else
+				g.start:Hide()
+			end
+			g:SetHeight(h)
+			y = y + h + 4
+			if open then
+				for _, m in ipairs(members) do
+					if m.crumb then
+						y = y + placeCrumb(m.crumb, 16, full - 16)
+					else
+						y = y + placeQuest(m, 16, full - 16, true)
+					end
+				end
+			end
+		end
+
+		for _, item in ipairs(buildItems(self.quests, self.all)) do
+			if item.quest then
+				y = y + placeQuest(item.quest, 0, full, false)
+			else
+				placeGroup(item)
+			end
 		end
 		scroll:SetContentHeight(y)
 	end
@@ -445,7 +661,7 @@ function pane:Refresh(ctx)
 			if q.state == Q.DONE or doneBefore(q) then done = done + 1 end
 			if not (JournalCharDB.hideDoneQuests and q.state == Q.DONE) then table.insert(shown, q) end
 		end
-		list:Render(shown)
+		list:Render(shown, quests)
 		countText:SetText(quests and (#quests .. " quests, " .. done .. " done") or "")
 		if not quests then
 			empty:SetText("The quests couldn't be loaded.")

@@ -95,6 +95,9 @@ local function build(panel)
 				func = toggle("onlyAvailable") },
 			{ text = "Hide headings I've finished", checked = db.hideFinished and true or false, keepShownOnClick = true,
 				func = toggle("hideFinished") },
+			-- Tofu: open or close every quest chain group.
+			{ text = "Expand all chains", notCheckable = true, func = function () J.SetAllQuestGroups(true) renderRight() end },
+			{ text = "Collapse all chains", notCheckable = true, func = function () J.SetAllQuestGroups(false) renderRight() end },
 		}
 	end)
 	filter:SetPoint("LEFT", search, "RIGHT", 6, 0)
@@ -350,7 +353,8 @@ local function build(panel)
 			return
 		end
 		local shown = filtered(quests)
-		list:Render(shown)
+		list.focus = state.focus and state.focus.id or nil -- Tofu: opens the focused quest's chain group
+		list:Render(shown, quests)
 		if #shown == 0 then
 			empty:SetText(#quests == 0 and none or "No quests here match the filters.")
 			empty:Show()
