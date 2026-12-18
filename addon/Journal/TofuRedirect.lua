@@ -1,2 +1,220 @@
--- Tofu Worldview fork: the Y, H, and I keys and micro buttons open the matching Journal tab instead of the stock window (batch dec18-journal, T7). Not a tab: the Dungeon Finder tab is TofuLfd.lua. Server side, if needed: src/JournalTofuRedirect.cpp (prefix LFD).
--- Empty until T7 builds it.
+-- Tofu Worldview fork: the Achievements (Y), PvP (H), and Dungeon Finder (I) keys and micro buttons open the matching Journal tab instead of the stock window (batch dec18-journal, T7). Not a tab: the Dungeon Finder tab is TofuLfd.lua, the PvP tab TofuPvp.lua, the Achievements tab TofuAchievements.lua. No server side.
+--
+-- Keys: override bindings (SetOverrideBinding) on whatever keys the player bound to the stock actions, pointed at hidden buttons, so the player's own key set and Bindings.xml are untouched. Micro buttons: their scripts are wrapped. The stock Toggle functions are never replaced, so the "Default window" button and every other way into the stock windows (achievement toasts, the minimap eye, gossip) open them as before.
+--
+-- Setting: JournalDB.tofuRedirect[key] = false turns one window's redirect off (account-wide; missing means on). The "Open with <key>" check box in the title bar and /jredirect change it.
+
+local J = Journal
+
+local WINDOWS = {
+	achievements = { binding = "TOGGLEACHIEVEMENT", label = "Achievements", stock = "ToggleAchievementFrame" },
+	pvp = { binding = "TOGGLECHARACTER4", label = "PvP", stock = "TogglePVPFrame" },
+	lfd = { binding = "TOGGLELFGPARENT", label = "Dungeon Finder", stock = "ToggleLFDParentFrame" },
+}
+local ORDER = { "achievements", "pvp", "lfd" }
+
+local function isOn(key)
+	local s = JournalDB and JournalDB.tofuRedirect
+	return not (s and s[key] == false)
+end
+
+-- Opens the stock window; looked up at call time, so another addon's hook on it still runs.
+local function openStock(key)
+	local fn = _G[WINDOWS[key].stock]
+	if type(fn) == "function" then fn() end
+end
+
+-- What the key and the micro button do: the Journal tab, or the Journal closes when it already shows that tab (as the stock keys toggle). A tab that is not registered falls back to the stock window.
+local function openKey(key)
+	if not isOn(key) then openStock(key) return end
+	if J.frame:IsShown() and J.view.section == key then
+		J.frame:Hide()
+		return
+	end
+	if not J.OpenSection(key) then openStock(key) end
+end
+J.TofuRedirectOpen = openKey
+
+-- Journal.TofuStockWindow(key): closes the journal and opens the stock window (the "Default window" button).
+function Journal.TofuStockWindow(key)
+	if not WINDOWS[key] then return false end
+	J.frame:Hide()
+	openStock(key)
+	return true
+end
+
+-----------------------------------------
+-- keys
+
+local owner = CreateFrame("Frame", "JournalTofuRedirectOwner", UIParent)
+for _, key in ipairs(ORDER) do
+	local b = CreateFrame("Button", "JournalTofuRedirect_" .. key, UIParent)
+	b:Hide()
+	b:SetScript("OnClick", function () openKey(key) end)
+end
+
+local pendingBindings = false
+local lastApplied = 0
+
+local function applyBindings()
+	if not (ClearOverrideBindings and SetOverrideBinding and GetBindingKey) then return end
+	-- Override bindings cannot change in combat; done when it ends.
+	if InCombatLockdown() then pendingBindings = true return end
+	pendingBindings = false
+	lastApplied = GetTime()
+	ClearOverrideBindings(owner)
+	for _, key in ipairs(ORDER) do
+		if isOn(key) then
+			for _, k in ipairs({ GetBindingKey(WINDOWS[key].binding) }) do
+				SetOverrideBinding(owner, false, k, "CLICK JournalTofuRedirect_" .. key .. ":LeftButton")
+			end
+		end
+	end
+end
+
+owner:RegisterEvent("UPDATE_BINDINGS")
+owner:RegisterEvent("PLAYER_REGEN_ENABLED")
+owner:SetScript("OnEvent", function (self, event)
+	if event == "PLAYER_REGEN_ENABLED" then
+		if pendingBindings then applyBindings() end
+	elseif event == "UPDATE_BINDINGS" then
+		-- Our own override changes fire UPDATE_BINDINGS too; only a change the player made afterwards is applied again.
+		if GetTime() - lastApplied > 1 then J.Debounce("tofuRedirectBindings", 0.2, applyBindings) end
+	end
+end)
+
+-----------------------------------------
+-- micro buttons
+
+local function wrapClick(buttonName, key)
+	local b = _G[buttonName]
+	if not b then return end
+	local orig = b:GetScript("OnClick")
+	b:SetScript("OnClick", function (self, ...)
+		if isOn(key) then openKey(key) elseif orig then orig(self, ...) end
+	end)
+end
+
+-- The PvP micro button opens its window from OnMouseDown and OnMouseUp, not OnClick.
+local function wrapPvp()
+	local b = PVPMicroButton
+	if not b then return end
+	local down, up = b:GetScript("OnMouseDown"), b:GetScript("OnMouseUp")
+	b:SetScript("OnMouseDown", function (self, ...)
+		if not isOn("pvp") then if down then down(self, ...) end return end
+		if self:IsEnabled() ~= 0 and PVPMicroButton_SetPushed then PVPMicroButton_SetPushed() end
+	end)
+	b:SetScript("OnMouseUp", function (self, ...)
+		if not isOn("pvp") then if up then up(self, ...) end return end
+		if self:IsEnabled() == 0 then return end
+		self.down = nil
+		if PVPMicroButton_SetNormal then PVPMicroButton_SetNormal() end
+		if self:IsMouseOver() then openKey("pvp") end
+	end)
+end
+
+-----------------------------------------
+-- the title bar: "Default window" and "Open with <key>"
+
+local bar = CreateFrame("Frame", nil, J.frame.chrome or J.frame)
+bar:SetSize(300, 22)
+bar:SetPoint("TOPLEFT", J.frame, "TOPLEFT", J.dragon and 8 or 14, J.dragon and -1 or -8)
+bar:SetFrameLevel(J.frame:GetFrameLevel() + 40)
+bar:Hide()
+
+local stockButton = J.CreateButton(bar, "Default window", 110, 20)
+stockButton:SetPoint("LEFT", bar, "LEFT", 0, 0)
+local openWith = J.CreateCheck(bar, "")
+openWith:SetPoint("LEFT", stockButton, "RIGHT", 6, 0)
+
+local shownKey
+
+local function keyText(key)
+	local k = GetBindingKey and GetBindingKey(WINDOWS[key].binding)
+	if k and GetBindingText then return GetBindingText(k, "KEY_") end
+	return k
+end
+
+local function updateBar()
+	local key = J.frame:IsShown() and J.view.section
+	if not (key and WINDOWS[key]) then
+		shownKey = nil
+		bar:Hide()
+		return
+	end
+	shownKey = key
+	local k = keyText(key)
+	openWith.label:SetText(k and ("Open with " .. k) or "Open from the menu bar")
+	openWith:SetChecked(isOn(key))
+	bar:Show()
+end
+
+stockButton:SetScript("OnClick", function ()
+	if shownKey then Journal.TofuStockWindow(shownKey) end
+end)
+stockButton:SetScript("OnEnter", function (self)
+	if not shownKey then return end
+	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+	GameTooltip:AddLine("Default window")
+	GameTooltip:AddLine("Opens the game's own " .. WINDOWS[shownKey].label .. " window.", 1, 1, 1, true)
+	GameTooltip:Show()
+end)
+stockButton:SetScript("OnLeave", function () GameTooltip:Hide() end)
+
+local function setOn(key, on)
+	JournalDB.tofuRedirect = JournalDB.tofuRedirect or {}
+	JournalDB.tofuRedirect[key] = on and true or false
+	applyBindings()
+	updateBar()
+end
+
+openWith:SetScript("OnClick", function (self)
+	if shownKey then setOn(shownKey, self:GetChecked() and true or false) end
+end)
+openWith:SetScript("OnEnter", function (self)
+	if not shownKey then return end
+	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+	GameTooltip:AddLine("Open with the key")
+	GameTooltip:AddLine("Checked: the " .. WINDOWS[shownKey].label .. " key and menu bar button open this page. Unchecked: they open the game's own window. For every character on this account.", 1, 1, 1, true)
+	GameTooltip:Show()
+end)
+openWith:SetScript("OnLeave", function () GameTooltip:Hide() end)
+
+J.On("VIEW", updateBar)
+J.frame:HookScript("OnShow", updateBar)
+J.frame:HookScript("OnHide", updateBar)
+
+-----------------------------------------
+-- setup and /jredirect
+
+J.On("LOGIN", function ()
+	JournalDB.tofuRedirect = JournalDB.tofuRedirect or {}
+	wrapClick("AchievementMicroButton", "achievements")
+	wrapClick("LFDMicroButton", "lfd")
+	wrapPvp()
+	applyBindings()
+end)
+
+local function status()
+	local parts = {}
+	for _, key in ipairs(ORDER) do
+		table.insert(parts, key .. " " .. (isOn(key) and "on" or "off"))
+	end
+	J.Print("the keys and menu bar buttons open the journal for: " .. table.concat(parts, ", ") .. ". |cffffd200/jredirect <achievements|pvp|lfd|all> <on|off>|r changes it.")
+end
+
+SLASH_JOURNALREDIRECT1 = "/jredirect"
+SlashCmdList.JOURNALREDIRECT = function (msg)
+	local what, onoff = tostring(msg or ""):lower():match("^%s*(%S*)%s*(%S*)")
+	if (what == "all" or WINDOWS[what]) and (onoff == "on" or onoff == "off") then
+		for _, key in ipairs(ORDER) do
+			if what == "all" or what == key then
+				JournalDB.tofuRedirect = JournalDB.tofuRedirect or {}
+				JournalDB.tofuRedirect[key] = onoff == "on"
+			end
+		end
+		applyBindings()
+		updateBar()
+	end
+	status()
+end
