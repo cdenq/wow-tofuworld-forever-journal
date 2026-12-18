@@ -1,4 +1,981 @@
--- Tofu Worldview fork: the Achievements tab: achievements, titles, and statistics (batch dec18-journal, T3). Server prefix ACH, TTL (src/JournalTofuAchievements.cpp).
--- Hidden until T3 sets enabled = true (TofuTabs.lua).
+-- Tofu Worldview fork: the Achievements tab: achievements, statistics, and titles (batch dec18-journal, T3). Server prefix ACH, TTL (src/JournalTofuAchievements.cpp).
+--
+-- Achievements: every achievement the server has, the ones the stock window hides included (Feats of Strength not yet earned, every step of a series, mod-retail-achievements' and the Tofu challenge achievements), by the client's own categories, with the character's progress from the client and, for each criterion, what to do and where from the server. Statistics: the stock statistics, the same numbers. Titles: every title, known or missing, with where it comes from. The stock window (Y) stays as it is.
 
-Journal.TofuTab("achievements", { enabled = false })
+local J = Journal
+local setShown = J.SetShown
+local Unescape = J.Unescape
+
+local FLAG_STATISTIC, FLAG_REALM_FIRST, FLAG_FEAT, FLAG_TOFU, FLAG_RETAIL = 0x01, 0x02, 0x04, 0x08, 0x10
+local OTHER_CATEGORY = -2 -- achievements the client has no category for
+
+local LIST_WIDTH = 190
+local CAT_ROW = 18
+local CAT_ROWS = 25
+local ACH_ROW = 42
+local ACH_ROWS = 11
+local TITLE_ROW = 34
+local TITLE_ROWS = 13
+
+local function has(flags, bit_) return bit.band(flags or 0, bit_) ~= 0 end
+
+local function myFaction()
+	local f = UnitFactionGroup("player")
+	return f == "Alliance" and "A" or f == "Horde" and "H" or "-"
+end
+
+local function forMe(faction)
+	return faction == nil or faction == "-" or faction == myFaction()
+end
+
+local function lockedEra(era)
+	return (era or 0) > 0 and J.Has(J.HELLO_PROGRESSION) and era > (J.state or 18)
+end
+
+-----------------------------------------
+-- talking to the server
+
+-- The server's achievement list: { list = { { id, flags, faction, era } }, byId = { [id] = entry } }. Kept with the other data that only changes with the server's data stamp.
+local function loadIndex(done)
+	local cache = J.Cache()
+	if cache and cache.tofuAchievements then done(cache.tofuAchievements) return end
+	J.Request("ACH", nil, function (result)
+		if not result then done(nil) return end
+		local idx = { list = {}, byId = {} }
+		for _, r in ipairs(result.rows) do
+			local first, last = tostring(r[1]):match("^(%d+)%-?(%d*)$")
+			first = tonumber(first)
+			last = tonumber(last) or first
+			if first then
+				for id = first, last do
+					local e = { id = id, flags = tonumber(r[2]) or 0, faction = tostring(r[3] or "-"), era = tonumber(r[4]) or 0 }
+					table.insert(idx.list, e)
+					idx.byId[id] = e
+				end
+			end
+		end
+		if cache then cache.tofuAchievements = idx end
+		done(idx)
+	end)
+end
+
+-- What to do for each criterion of an achievement: { [criterion id] = row }, plus .ordered. Asked again each time (where is nearest changes with where you stand).
+local function loadHowTo(id, done)
+	J.Request("ACHW", { tostring(id) }, function (result)
+		if not result then done(nil) return end
+		local out = { ordered = {} }
+		for _, r in ipairs(result.rows) do
+			local row = {
+				criterion = tonumber(r[1]) or 0, type = tonumber(r[2]) or 0, kind = tostring(r[3] or "-"), id = tonumber(r[4]) or 0,
+				count = tonumber(r[5]) or 0, pin = tonumber(r[6]) == 1,
+				name = Unescape(tostring(r[7] or "-")), where = Unescape(tostring(r[8] or "-")), conditions = Unescape(tostring(r[9] or "-")),
+			}
+			out[row.criterion] = row
+			table.insert(out.ordered, row)
+		end
+		done(out)
+	end)
+end
+
+local function pinCriterion(criterion)
+	J.Request("ACHM", { tostring(criterion) }, function (result)
+		local meta = result and result.meta or {}
+		if meta[1] == "ok" then
+			J.Print(Unescape(meta[2] or "") .. ". Flagged on your map.")
+		else
+			J.Print("that can't be flagged on the map.")
+		end
+	end)
+end
+
+-- Every title: { titles = { ... }, kills = lifetime honorable kills }.
+local function loadTitles(done)
+	J.Request("TTL", nil, function (result)
+		if not result then done(nil) return end
+		local out = { titles = {}, kills = tonumber(result.meta[2]) or 0 }
+		for _, r in ipairs(result.rows) do
+			table.insert(out.titles, {
+				id = tonumber(r[1]) or 0, bit = tonumber(r[2]) or 0, known = tonumber(r[3]) == 1, kind = tostring(r[4] or "-"),
+				source = tonumber(r[5]) or 0, need = tonumber(r[6]) or 0, faction = tostring(r[7] or "-"),
+				name = Unescape(tostring(r[8] or "-")), sourceName = Unescape(tostring(r[9] or "-")),
+			})
+		end
+		done(out)
+	end)
+end
+
+-----------------------------------------
+-- the client's side of an achievement
+
+local function info(id)
+	local ok, _, name, points, completed, month, day, year, description, flags, icon, rewardText = pcall(GetAchievementInfo, id)
+	if not ok or not name then
+		return { name = "Achievement " .. id, points = 0, completed = false, description = "", icon = "Interface\\Icons\\INV_Misc_QuestionMark", reward = "" }
+	end
+	return {
+		name = name, points = points or 0, completed = completed and true or false, month = month, day = day, year = year,
+		description = description or "", flags = flags, icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark", reward = rewardText or "",
+	}
+end
+
+local function categoryOf(id)
+	local ok, cat = pcall(GetAchievementCategory, id)
+	return ok and cat or nil
+end
+
+-- The client's criteria with the character's progress: { { description, completed, quantity, required, id } }.
+local function criteria(id)
+	local out = {}
+	local ok, n = pcall(GetAchievementNumCriteria, id)
+	if not ok or not n then return out end
+	for i = 1, n do
+		local okc, description, _, completed, quantity, required, _, _, _, quantityString, criteriaId = pcall(GetAchievementCriteriaInfo, id, i)
+		if okc then
+			table.insert(out, { description = description or "", completed = completed and true or false, quantity = quantity or 0,
+				required = required or 0, quantityString = quantityString, id = criteriaId })
+		end
+	end
+	return out
+end
+
+local function progressText(id, inf)
+	if inf.completed then
+		if inf.month then return string.format("%d/%d/%02d", inf.month, inf.day, inf.year) end
+		return "Earned"
+	end
+	local list = criteria(id)
+	if #list == 1 and (list[1].required or 0) > 1 then
+		return list[1].quantity .. " / " .. list[1].required
+	end
+	if #list > 1 then
+		local done = 0
+		for _, c in ipairs(list) do if c.completed then done = done + 1 end end
+		return done .. " / " .. #list
+	end
+	return ""
+end
+
+local function dateText(inf)
+	if inf.month then return string.format("Earned %d/%d/%02d", inf.month, inf.day, inf.year) end
+	return "Earned"
+end
+
+-----------------------------------------
+-- the tab
+
+local function build(panel)
+	local db = JournalCharDB.tofuAchievements or {}
+	JournalCharDB.tofuAchievements = db
+	db.view = db.view or "achievements"
+	db.filter = db.filter or "all"
+	db.collapsed = db.collapsed or {}
+
+	local state = {
+		index = nil, categories = {}, entries = {}, selectedCategory = db.category, selected = nil,
+		titles = nil, titleRows = {}, howTo = {},
+	}
+
+	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	status:SetPoint("CENTER", panel, "CENTER", 0, 20)
+	status:SetWidth(520)
+
+	local body = CreateFrame("Frame", nil, panel)
+	body:SetAllPoints(panel)
+
+	-----------------------------------------
+	-- top: the views, the search, the filter, the totals
+
+	local viewTabs = {}
+	local renderAll
+	local function setView(view)
+		db.view = view
+		state.selected = nil
+		for key, t in pairs(viewTabs) do t:SetSelected(key == view) end
+		renderAll()
+	end
+	local prevTab
+	for _, v in ipairs({ { "achievements", "Achievements" }, { "statistics", "Statistics" }, { "titles", "Titles" } }) do
+		local t = J.CreateTab(body, v[2], function () setView(v[1]) end)
+		if prevTab then t:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) else t:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -2) end
+		viewTabs[v[1]] = t
+		prevTab = t
+	end
+
+	local search = J.CreateEditBox(body, 160)
+	search:SetPoint("TOPRIGHT", body, "TOPRIGHT", -130, -4)
+	search.hint = search:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	search.hint:SetPoint("LEFT", search, "LEFT", 2, 0)
+	search.hint:SetText("Search")
+	search.hint:SetTextColor(0.6, 0.6, 0.6)
+
+	local FILTER_NAMES = { all = "All", done = "Earned", todo = "Not earned" }
+	local filter
+	filter = J.CreateDropdown(body, 110, function ()
+		local items = {}
+		for _, key in ipairs({ "all", "done", "todo" }) do
+			table.insert(items, { text = (db.view == "titles" and key == "done") and "Known" or (db.view == "titles" and key == "todo") and "Missing" or FILTER_NAMES[key],
+				checked = db.filter == key, func = function () db.filter = key; CloseDropDownMenus(); renderAll() end })
+		end
+		return items
+	end)
+	filter:SetPoint("TOPRIGHT", body, "TOPRIGHT", -8, -3)
+
+	local totals = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	totals:SetPoint("RIGHT", search, "LEFT", -14, 0)
+	totals:SetJustifyH("RIGHT")
+
+	-----------------------------------------
+	-- left: categories
+
+	local left = J.CreateInset(body)
+	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -30)
+	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
+	left:SetWidth(LIST_WIDTH)
+
+	local catScrollName = J.UniqueName("TofuAchCatScroll")
+	local catScroll = CreateFrame("ScrollFrame", catScrollName, left, "FauxScrollFrameTemplate")
+	catScroll:SetPoint("TOPLEFT", left, "TOPLEFT", 4, -4)
+	catScroll:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -26, 4)
+	J.SkinScrollBar(catScroll, catScrollName)
+
+	-----------------------------------------
+	-- middle: the list; right: the selected one
+
+	local middle = J.CreateInset(body)
+	middle:SetPoint("TOPLEFT", left, "TOPRIGHT", 6, 0)
+	middle:SetPoint("BOTTOMLEFT", left, "BOTTOMRIGHT", 6, 0)
+	middle:SetWidth(360)
+
+	local listScrollName = J.UniqueName("TofuAchListScroll")
+	local listScroll = CreateFrame("ScrollFrame", listScrollName, middle, "FauxScrollFrameTemplate")
+	listScroll:SetPoint("TOPLEFT", middle, "TOPLEFT", 4, -4)
+	listScroll:SetPoint("BOTTOMRIGHT", middle, "BOTTOMRIGHT", -26, 4)
+	J.SkinScrollBar(listScroll, listScrollName)
+
+	local empty = middle:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+	empty:SetPoint("TOP", middle, "TOP", 0, -60)
+	empty:SetWidth(300)
+
+	local right = J.CreateInset(body)
+	right:SetPoint("TOPLEFT", middle, "TOPRIGHT", 6, 0)
+	right:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
+
+	local detail = J.CreateScrollArea(right)
+	detail:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -8)
+	detail:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -28, 8)
+	local dc = detail.content
+
+	local renderCategories, renderList, renderDetail
+
+	-----------------------------------------
+	-- categories
+
+	local catRows = {}
+	for i = 1, CAT_ROWS do
+		local b = CreateFrame("Button", nil, left)
+		b:SetHeight(CAT_ROW)
+		b:SetPoint("TOPLEFT", left, "TOPLEFT", 6, -6 - (i - 1) * CAT_ROW)
+		b:SetPoint("RIGHT", catScroll, "RIGHT", 0, 0)
+		b.expand = b:CreateTexture(nil, "ARTWORK")
+		b.expand:SetSize(12, 12)
+		b.expand:SetPoint("LEFT", b, "LEFT", 2, 0)
+		b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.count:SetPoint("RIGHT", b, "RIGHT", -2, 0)
+		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		b.name:SetPoint("LEFT", b, "LEFT", 16, 0)
+		b.name:SetPoint("RIGHT", b.count, "LEFT", -4, 0)
+		b.name:SetJustifyH("LEFT")
+		b.selectedBg = b:CreateTexture(nil, "BACKGROUND")
+		b.selectedBg:SetAllPoints(b)
+		b.selectedBg:SetTexture("Interface\\QuestFrame\\UI-QuestLogTitleHighlight")
+		b.selectedBg:SetBlendMode("ADD")
+		b.selectedBg:SetVertexColor(1, 0.82, 0, 0.5)
+		local hl = b:CreateTexture(nil, "HIGHLIGHT")
+		hl:SetAllPoints(b)
+		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+		hl:SetBlendMode("ADD")
+		b:SetScript("OnClick", function (self)
+			local c = self.category
+			if not c then return end
+			if c.children and #c.children > 0 and state.selectedCategory == c.id then
+				db.collapsed[c.id] = not db.collapsed[c.id] or nil
+			end
+			state.selectedCategory = c.id
+			db.category = c.id
+			state.selected = nil
+			if search:GetText() ~= "" then search:SetText("") search:ClearFocus() end
+			renderAll()
+		end)
+		catRows[i] = b
+	end
+
+	-- The client's category tree for the view, with the server's achievements of each (my faction).
+	local function buildCategories()
+		local stats = db.view == "statistics"
+		local ok, ids = pcall(stats and GetStatisticsCategoryList or GetCategoryList)
+		ids = ok and ids or {}
+		local byId, top = {}, {}
+		for _, cid in ipairs(ids) do
+			local okc, name, parent = pcall(GetCategoryInfo, cid)
+			byId[cid] = { id = cid, name = okc and name or ("Category " .. cid), parent = okc and parent or -1, children = {}, achievements = {} }
+		end
+		for _, cid in ipairs(ids) do
+			local c = byId[cid]
+			local p = c.parent and c.parent > 0 and byId[c.parent]
+			if p then table.insert(p.children, c) else table.insert(top, c) end
+		end
+		local other = { id = OTHER_CATEGORY, name = "Other", parent = -1, children = {}, achievements = {} }
+		for _, e in ipairs(state.index and state.index.list or {}) do
+			if has(e.flags, FLAG_STATISTIC) == stats and forMe(e.faction) then
+				local c = byId[categoryOf(e.id) or 0] or other
+				table.insert(c.achievements, e)
+			end
+		end
+		if #other.achievements > 0 then
+			byId[OTHER_CATEGORY] = other
+			table.insert(top, other)
+		end
+		-- The client's own order inside a category, then the rest by id.
+		for _, c in pairs(byId) do
+			local order = {}
+			local okn, n = pcall(GetCategoryNumAchievements, c.id)
+			for i = 1, (okn and n or 0) do
+				local oki, aid = pcall(GetAchievementInfo, c.id, i)
+				if oki and aid and not order[aid] then order[aid] = i end
+			end
+			table.sort(c.achievements, function (a, b)
+				local oa, ob = order[a.id] or 100000 + a.id, order[b.id] or 100000 + b.id
+				return oa < ob
+			end)
+		end
+		state.categoryById = byId
+		state.topCategories = top
+		if not byId[state.selectedCategory or 0] then state.selectedCategory = top[1] and top[1].id or nil end
+	end
+
+	local function visibleCategories()
+		local out = {}
+		local function add(c, depth)
+			c.depth = depth
+			table.insert(out, c)
+			if not db.collapsed[c.id] then
+				for _, child in ipairs(c.children) do add(child, depth + 1) end
+			end
+		end
+		for _, c in ipairs(state.topCategories or {}) do add(c, 0) end
+		return out
+	end
+
+	local function countDone(c)
+		local done, total = 0, 0
+		local function walk(cat)
+			for _, e in ipairs(cat.achievements) do
+				total = total + 1
+				if info(e.id).completed then done = done + 1 end
+			end
+			for _, child in ipairs(cat.children) do walk(child) end
+		end
+		walk(c)
+		return done, total
+	end
+
+	renderCategories = function ()
+		state.categories = visibleCategories()
+		local offset = FauxScrollFrame_GetOffset(catScroll)
+		for i = 1, CAT_ROWS do
+			local b = catRows[i]
+			local c = state.categories[offset + i]
+			b.category = c
+			if not c then
+				b:Hide()
+			else
+				b:Show()
+				b.name:SetText(c.name)
+				b.name:ClearAllPoints()
+				b.name:SetPoint("LEFT", b, "LEFT", 16 + c.depth * 10, 0)
+				b.name:SetPoint("RIGHT", b.count, "LEFT", -4, 0)
+				if #c.children > 0 then
+					b.expand:SetTexture(db.collapsed[c.id] and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+					b.expand:Show()
+				else
+					b.expand:Hide()
+				end
+				if db.view == "statistics" then
+					b.count:SetText("")
+				else
+					local done, total = countDone(c)
+					b.count:SetText(total > 0 and ("|cff808080" .. done .. "/" .. total .. "|r") or "")
+				end
+				setShown(b.selectedBg, c.id == state.selectedCategory and search:GetText() == "")
+			end
+		end
+		FauxScrollFrame_Update(catScroll, #state.categories, CAT_ROWS, CAT_ROW)
+	end
+	catScroll:SetScript("OnVerticalScroll", function (self, offset)
+		FauxScrollFrame_OnVerticalScroll(self, offset, CAT_ROW, renderCategories)
+	end)
+
+	-----------------------------------------
+	-- the list
+
+	local achRows = {}
+	for i = 1, ACH_ROWS do
+		local b = CreateFrame("Button", nil, middle)
+		b:SetHeight(ACH_ROW)
+		b:SetPoint("TOPLEFT", middle, "TOPLEFT", 6, -6 - (i - 1) * ACH_ROW)
+		b:SetPoint("RIGHT", listScroll, "RIGHT", 0, 0)
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetSize(32, 32)
+		b.icon:SetPoint("LEFT", b, "LEFT", 2, 0)
+		b.lock = b:CreateTexture(nil, "OVERLAY")
+		b.lock:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
+		b.lock:SetTexCoord(0, 0.71875, 0, 0.875)
+		b.lock:SetSize(12, 14)
+		b.lock:SetPoint("BOTTOMRIGHT", b.icon, "BOTTOMRIGHT", 3, -2)
+		b.points = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		b.points:SetPoint("TOPRIGHT", b, "TOPRIGHT", -4, -4)
+		b.right = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.right:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -4, 4)
+		b.right:SetJustifyH("RIGHT")
+		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		b.name:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 6, -1)
+		b.name:SetPoint("RIGHT", b.points, "LEFT", -6, 0)
+		b.name:SetJustifyH("LEFT")
+		b.desc = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.desc:SetPoint("BOTTOMLEFT", b.icon, "BOTTOMRIGHT", 6, 1)
+		b.desc:SetPoint("RIGHT", b.right, "LEFT", -6, 0)
+		b.desc:SetJustifyH("LEFT")
+		b.desc:SetTextColor(0.8, 0.8, 0.8)
+		b.selectedBg = b:CreateTexture(nil, "BACKGROUND")
+		b.selectedBg:SetAllPoints(b)
+		b.selectedBg:SetTexture("Interface\\QuestFrame\\UI-QuestLogTitleHighlight")
+		b.selectedBg:SetBlendMode("ADD")
+		b.selectedBg:SetVertexColor(1, 0.82, 0, 0.5)
+		local hl = b:CreateTexture(nil, "HIGHLIGHT")
+		hl:SetAllPoints(b)
+		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+		hl:SetBlendMode("ADD")
+		b:SetScript("OnClick", function (self)
+			if not self.entry then return end
+			if IsModifiedClick("CHATLINK") and self.entry.id then
+				local okl, link = pcall(GetAchievementLink, self.entry.id)
+				if okl and link then ChatEdit_InsertLink(link) end
+				return
+			end
+			state.selected = self.entry
+			renderList()
+			renderDetail()
+		end)
+		achRows[i] = b
+	end
+
+	local function titleRowText(t)
+		local name = t.name ~= "" and t.name or ((GetTitleName and GetTitleName(t.bit)) or ("Title " .. t.id))
+		return (name:gsub("%%s", UnitName("player")))
+	end
+
+	local function titleSourceText(t)
+		if t.kind == "A" then
+			return "Achievement: " .. (t.sourceName ~= "" and t.sourceName or info(t.source).name)
+		elseif t.kind == "Q" then
+			return "Quest: " .. (t.sourceName ~= "" and t.sourceName or ("#" .. t.source))
+		elseif t.kind == "H" then
+			local kills = state.titles and state.titles.kills or 0
+			return string.format("Honor rank: %s of %s lifetime honorable kills", J.Number(math.min(kills, t.need)), J.Number(t.need))
+		end
+		return "|cff808080No source in this server's data|r"
+	end
+
+	local function passes(done, text, name)
+		if db.filter == "done" and not done then return false end
+		if db.filter == "todo" and done then return false end
+		if text ~= "" and not (name or ""):lower():find(text, 1, true) then return false end
+		return true
+	end
+
+	local function buildEntries()
+		local out = {}
+		local text = (search:GetText() or ""):lower()
+		if db.view == "titles" then
+			for _, t in ipairs(state.titles and state.titles.titles or {}) do
+				if forMe(t.faction) and passes(t.known, text, titleRowText(t)) then table.insert(out, t) end
+			end
+			table.sort(out, function (a, b)
+				if a.known ~= b.known then return a.known end
+				return titleRowText(a) < titleRowText(b)
+			end)
+			return out
+		end
+		if text ~= "" then
+			-- Searching looks through every category of the view.
+			for _, c in pairs(state.categoryById or {}) do
+				for _, e in ipairs(c.achievements) do
+					if passes(info(e.id).completed, text, info(e.id).name) then table.insert(out, e) end
+				end
+			end
+			table.sort(out, function (a, b) return a.id < b.id end)
+			return out
+		end
+		local c = state.categoryById and state.categoryById[state.selectedCategory or 0]
+		for _, e in ipairs(c and c.achievements or {}) do
+			if db.view == "statistics" or passes(info(e.id).completed, "", nil) then table.insert(out, e) end
+		end
+		return out
+	end
+
+	local function renderTitleRow(b, t)
+		b.icon:SetTexture(t.known and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-NotReady")
+		b.lock:Hide()
+		b.name:SetText(titleRowText(t))
+		if t.known then b.name:SetTextColor(1, 0.82, 0) else b.name:SetTextColor(0.6, 0.6, 0.6) end
+		b.desc:SetText(titleSourceText(t))
+		local current = GetCurrentTitle and GetCurrentTitle() or -1
+		b.points:SetText(t.known and current == t.bit and "|cff66ff66In use|r" or "")
+		b.right:SetText("")
+	end
+
+	renderList = function ()
+		state.entries = buildEntries()
+		local offset = FauxScrollFrame_GetOffset(listScroll)
+		for i = 1, ACH_ROWS do
+			local b = achRows[i]
+			local e = state.entries[offset + i]
+			b.entry = e
+			if not e then
+				b:Hide()
+			else
+				b:Show()
+				if db.view == "titles" then
+					renderTitleRow(b, e)
+				else
+					local inf = info(e.id)
+					b.icon:SetTexture(inf.icon)
+					b.name:SetText(inf.name)
+					if inf.completed or db.view == "statistics" then b.name:SetTextColor(1, 0.82, 0) else b.name:SetTextColor(0.75, 0.75, 0.75) end
+					setShown(b.lock, lockedEra(e.era))
+					if db.view == "statistics" then
+						local okv, value = pcall(GetStatistic, e.id)
+						b.points:SetText(okv and value or "--")
+						b.desc:SetText("")
+						b.right:SetText("")
+					else
+						b.points:SetText(inf.points > 0 and inf.points or "")
+						local tags = {}
+						if has(e.flags, FLAG_FEAT) then table.insert(tags, "Feat of Strength") end
+						if has(e.flags, FLAG_REALM_FIRST) then table.insert(tags, "Realm First") end
+						if has(e.flags, FLAG_TOFU) then table.insert(tags, "|cff66ccffTofu|r") end
+						b.desc:SetText(#tags > 0 and table.concat(tags, ", ") or inf.description)
+						b.right:SetText(progressText(e.id, inf))
+					end
+				end
+				setShown(b.selectedBg, state.selected == e)
+			end
+		end
+		FauxScrollFrame_Update(listScroll, #state.entries, ACH_ROWS, ACH_ROW)
+		if #state.entries == 0 then
+			empty:SetText(db.view == "titles" and "No titles match." or search:GetText() ~= "" and "Nothing matches." or "Nothing here.")
+			empty:Show()
+		else
+			empty:Hide()
+		end
+	end
+	listScroll:SetScript("OnVerticalScroll", function (self, offset)
+		FauxScrollFrame_OnVerticalScroll(self, offset, ACH_ROW, renderList)
+	end)
+
+	-----------------------------------------
+	-- the selected one
+
+	local texts = J.CreatePool(function ()
+		local fs = dc:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		fs:SetJustifyH("LEFT")
+		return fs
+	end)
+	local lines = J.CreatePool(function ()
+		local b = CreateFrame("Button", nil, dc)
+		b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.text:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+		b.text:SetJustifyH("LEFT")
+		local hl = b:CreateTexture(nil, "HIGHLIGHT")
+		hl:SetAllPoints(b)
+		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+		hl:SetBlendMode("ADD")
+		b:SetScript("OnEnter", function (self)
+			if self.item then J.ShowItemTooltip(self, self.item) return end
+			if not self.hint then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(self.hint, 1, 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
+		return b
+	end)
+	local mapButtons = J.CreatePool(function ()
+		local b = J.CreateButton(dc, "Map", 44, 18)
+		b:SetScript("OnClick", function (self) pinCriterion(self.criterion) end)
+		return b
+	end)
+	local icon = dc:CreateTexture(nil, "ARTWORK")
+	icon:SetSize(40, 40)
+	local useTitle = J.CreateButton(dc, "Use title", 90, 22)
+
+	local function selectAchievement(id)
+		local e = state.index and state.index.byId[id]
+		if not e then return end
+		db.view = has(e.flags, FLAG_STATISTIC) and "statistics" or "achievements"
+		state.selectedCategory = categoryOf(id) or OTHER_CATEGORY
+		db.category = state.selectedCategory
+		db.collapsed[state.selectedCategory] = nil
+		if search:GetText() ~= "" then search:SetText("") end
+		if db.filter ~= "all" and info(id).completed ~= (db.filter == "done") then db.filter = "all" end
+		state.selected = e
+		renderAll()
+	end
+
+	local function criterionLine(c, how)
+		local mark = c and (c.completed and "|cff66ff66+|r " or "|cff808080-|r ") or "|cff808080-|r "
+		local text = mark .. (c and c.description ~= "" and c.description or (how and how.name ~= "" and how.name) or "Criterion")
+		if c and (c.required or 0) > 1 and not c.completed then
+			text = text .. "  |cffc0c0c0" .. (c.quantityString or (c.quantity .. " / " .. c.required)) .. "|r"
+		end
+		local sub = {}
+		if how then
+			if how.name ~= "" and (not c or c.description ~= how.name) and how.kind ~= "-" then table.insert(sub, how.name) end
+			if how.where ~= "" then table.insert(sub, how.where) end
+			if how.conditions ~= "" then table.insert(sub, "|cffff9933" .. how.conditions .. "|r") end
+		end
+		if #sub > 0 then text = text .. "\n   |cffa0a0a0" .. table.concat(sub, " - ") .. "|r" end
+		return text
+	end
+
+	local function layoutAchievement(e)
+		local width = math.max(200, (detail:GetWidth() or 300) - 8)
+		local inf = info(e.id)
+		local y = -4
+		icon:ClearAllPoints()
+		icon:SetPoint("TOPLEFT", dc, "TOPLEFT", 0, y)
+		icon:SetTexture(inf.icon)
+		icon:Show()
+		local function text(str, font, r, g, b_, indent, w)
+			local fs = texts:Get()
+			fs:SetFontObject(font or GameFontHighlightSmall)
+			fs:SetTextColor(r or 1, g or 1, b_ or 1)
+			fs:ClearAllPoints()
+			fs:SetPoint("TOPLEFT", dc, "TOPLEFT", indent or 0, y)
+			fs:SetWidth(w or width - (indent or 0))
+			fs:SetText(str)
+			return fs
+		end
+		local title = text(inf.name, GameFontNormalLarge, 1, 0.82, 0, 46, width - 46)
+		y = y - math.max(18, title:GetStringHeight()) - 2
+		local sub = {}
+		if inf.points > 0 then table.insert(sub, inf.points .. " points") end
+		if has(e.flags, FLAG_FEAT) then table.insert(sub, "Feat of Strength") end
+		if has(e.flags, FLAG_REALM_FIRST) then table.insert(sub, "Realm First") end
+		if has(e.flags, FLAG_TOFU) then table.insert(sub, "Tofu challenge") end
+		if has(e.flags, FLAG_RETAIL) then table.insert(sub, "Retail") end
+		local fs = text(table.concat(sub, " - "), GameFontHighlightSmall, 0.8, 0.8, 0.8, 46, width - 46)
+		y = math.min(y - fs:GetStringHeight() - 4, -48)
+		fs = text(inf.description, GameFontHighlight)
+		y = y - fs:GetStringHeight() - 6
+		if db.view == "statistics" then
+			local okv, value = pcall(GetStatistic, e.id)
+			fs = text("Value: " .. (okv and value or "--"), GameFontNormal, 1, 0.82, 0)
+			y = y - fs:GetStringHeight() - 6
+		end
+		if inf.completed then
+			fs = text(dateText(inf), GameFontNormal, 0.4, 1, 0.4)
+			y = y - fs:GetStringHeight() - 4
+		end
+		if inf.reward ~= "" then
+			fs = text(inf.reward, GameFontNormal, 1, 0.82, 0)
+			y = y - fs:GetStringHeight() - 4
+		end
+		if lockedEra(e.era) then
+			fs = text("Locked: your progression has not reached this yet.", GameFontHighlightSmall, 1, 0.33, 0.33)
+			y = y - fs:GetStringHeight() - 4
+		end
+		-- A series: the step before and after, clickable.
+		for _, step in ipairs({ { GetPreviousAchievement, "Previous step: " }, { GetNextAchievement, "Next step: " } }) do
+			local okp, other = pcall(step[1], e.id)
+			if okp and other and state.index.byId[other] then
+				local b = lines:Get()
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", dc, "TOPLEFT", 0, y)
+				b:SetWidth(width)
+				b.text:SetWidth(width)
+				b.text:SetText(step[2] .. "|cffffd200" .. info(other).name .. "|r")
+				b:SetHeight(b.text:GetStringHeight() + 2)
+				b.item, b.hint = nil, "Click to open it."
+				b:SetScript("OnClick", function () selectAchievement(other) end)
+				y = y - b:GetHeight() - 2
+			end
+		end
+		if db.view ~= "statistics" then
+			y = y - 6
+			fs = text("Criteria", GameFontNormal, 1, 0.82, 0)
+			y = y - fs:GetStringHeight() - 4
+			local how = state.howTo[e.id]
+			local list = criteria(e.id)
+			local shown = {}
+			local function line(c, h)
+				local b = lines:Get()
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", dc, "TOPLEFT", 4, y)
+				b:SetWidth(width - 54)
+				b.text:SetWidth(width - 54)
+				b.text:SetText(criterionLine(c, h))
+				b:SetHeight(b.text:GetStringHeight() + 2)
+				b.item = h and h.kind == "I" and h.id or nil
+				b.hint = nil
+				b:SetScript("OnClick", nil)
+				if h and h.kind == "A" and state.index.byId[h.id] then
+					b.hint = "Click to open this achievement."
+					b:SetScript("OnClick", function () selectAchievement(h.id) end)
+				elseif h and h.kind == "Q" and Journal.OpenQuest then
+					b.hint = "Click to open this quest in the Quests tab."
+					b:SetScript("OnClick", function () Journal.OpenQuest(h.id) end)
+				end
+				if h and h.pin then
+					local m = mapButtons:Get()
+					m:ClearAllPoints()
+					m:SetPoint("TOPRIGHT", dc, "TOPLEFT", width, y)
+					m.criterion = h.criterion
+				end
+				y = y - b:GetHeight() - 4
+			end
+			for _, c in ipairs(list) do
+				local h = how and c.id and how[c.id]
+				if h then shown[c.id] = true end
+				line(c, h)
+			end
+			-- Criteria the client doesn't list (no client data for this achievement): the server's alone.
+			for _, h in ipairs(how and how.ordered or {}) do
+				if not shown[h.criterion] and #list == 0 then line(nil, h) end
+			end
+			if #list == 0 and not (how and #how.ordered > 0) then
+				fs = text(how and "Earned by a script, a module, or a GM: no criteria to track." or "Loading...", GameFontDisable)
+				y = y - fs:GetStringHeight() - 4
+			end
+		end
+		return -y
+	end
+
+	local function layoutTitle(t)
+		local width = math.max(200, (detail:GetWidth() or 300) - 8)
+		local y = -4
+		icon:Hide()
+		local function text(str, font, r, g, b_)
+			local fs = texts:Get()
+			fs:SetFontObject(font or GameFontHighlightSmall)
+			fs:SetTextColor(r or 1, g or 1, b_ or 1)
+			fs:ClearAllPoints()
+			fs:SetPoint("TOPLEFT", dc, "TOPLEFT", 0, y)
+			fs:SetWidth(width)
+			fs:SetText(str)
+			y = y - fs:GetStringHeight() - 6
+			return fs
+		end
+		text(titleRowText(t), GameFontNormalLarge, 1, 0.82, 0)
+		text(t.known and "You have this title." or "You don't have this title yet.", GameFontNormal, t.known and 0.4 or 0.8, t.known and 1 or 0.8, t.known and 0.4 or 0.8)
+		text(titleSourceText(t), GameFontHighlight)
+		if t.kind == "A" and state.index and state.index.byId[t.source] then
+			local b = lines:Get()
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", dc, "TOPLEFT", 0, y)
+			b:SetWidth(width)
+			b.text:SetWidth(width)
+			b.text:SetText("|cffffd200Open the achievement|r")
+			b:SetHeight(b.text:GetStringHeight() + 2)
+			b.item, b.hint = nil, nil
+			b:SetScript("OnClick", function () selectAchievement(t.source) end)
+			y = y - b:GetHeight() - 6
+		elseif t.kind == "Q" and Journal.OpenQuest then
+			local b = lines:Get()
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", dc, "TOPLEFT", 0, y)
+			b:SetWidth(width)
+			b.text:SetWidth(width)
+			b.text:SetText("|cffffd200Open the quest|r")
+			b:SetHeight(b.text:GetStringHeight() + 2)
+			b.item, b.hint = nil, nil
+			b:SetScript("OnClick", function () Journal.OpenQuest(t.source) end)
+			y = y - b:GetHeight() - 6
+		elseif t.kind == "H" then
+			text("Every honorable kill counts, bots included. Ranks are kept for life.", GameFontHighlightSmall, 0.8, 0.8, 0.8)
+		end
+		if t.known then
+			useTitle:ClearAllPoints()
+			useTitle:SetPoint("TOPLEFT", dc, "TOPLEFT", 0, y - 4)
+			useTitle:SetScript("OnClick", function ()
+				if SetCurrentTitle then SetCurrentTitle(t.bit) end
+				J.After(0.5, renderList)
+			end)
+			useTitle:Show()
+			y = y - 30
+		end
+		return -y
+	end
+
+	renderDetail = function ()
+		texts:Reset()
+		lines:Reset()
+		mapButtons:Reset()
+		useTitle:Hide()
+		icon:Hide()
+		local e = state.selected
+		if not e then
+			local fs = texts:Get()
+			fs:SetFontObject(GameFontDisable)
+			fs:ClearAllPoints()
+			fs:SetPoint("TOPLEFT", dc, "TOPLEFT", 0, -20)
+			fs:SetWidth(math.max(200, (detail:GetWidth() or 300) - 8))
+			fs:SetText(db.view == "titles" and "Pick a title to see where it comes from." or "Pick one to see what it asks for and where to do it.")
+			detail:SetContentHeight(60)
+			return
+		end
+		local h
+		if db.view == "titles" then
+			h = layoutTitle(e)
+		else
+			h = layoutAchievement(e)
+			if db.view == "achievements" and not state.howTo[e.id] then
+				loadHowTo(e.id, function (how)
+					state.howTo[e.id] = how or { ordered = {} }
+					if state.selected == e then renderDetail() end
+				end)
+			end
+		end
+		detail:SetContentHeight(h + 8)
+		detail:ScrollToTop()
+	end
+
+	-----------------------------------------
+
+	local function renderTotals()
+		if db.view == "titles" then
+			local known, total = 0, 0
+			for _, t in ipairs(state.titles and state.titles.titles or {}) do
+				if forMe(t.faction) then
+					total = total + 1
+					if t.known then known = known + 1 end
+				end
+			end
+			totals:SetText(known .. " / " .. total .. " titles")
+		elseif db.view == "achievements" then
+			local okp, points = pcall(GetTotalAchievementPoints)
+			local done, total = 0, 0
+			for _, c in ipairs(state.topCategories or {}) do
+				local d, t = countDone(c)
+				done, total = done + d, total + t
+			end
+			totals:SetText(done .. " / " .. total .. " earned" .. (okp and points and ("  |cffffd200" .. points .. " points|r") or ""))
+		else
+			totals:SetText("")
+		end
+	end
+
+	renderAll = function ()
+		if not J.serverReady then
+			body:Hide()
+			status:SetText(J.noServer and "The journal's server part isn't answering." or "Loading...")
+			status:Show()
+			return
+		end
+		if not state.index then
+			body:Hide()
+			status:SetText("Loading achievements...")
+			status:Show()
+			if state.loading then return end
+			state.loading = true
+			loadIndex(function (idx)
+				state.loading = nil
+				if not idx then
+					status:SetText("The achievement list couldn't be loaded. Try again in a moment with /journal refresh.")
+					return
+				end
+				state.index = idx
+				renderAll()
+			end)
+			return
+		end
+		if db.view == "titles" and not state.titles and not state.loadingTitles then
+			state.loadingTitles = true
+			loadTitles(function (titles)
+				state.loadingTitles = nil
+				state.titles = titles or { titles = {}, kills = 0 }
+				renderAll()
+			end)
+		end
+		status:Hide()
+		body:Show()
+		for key, t in pairs(viewTabs) do t:SetSelected(key == db.view) end
+		filter:SetText(db.view == "titles" and (db.filter == "done" and "Known" or db.filter == "todo" and "Missing" or "All") or FILTER_NAMES[db.filter])
+		local titlesView = db.view == "titles"
+		setShown(left, not titlesView)
+		middle:ClearAllPoints()
+		if titlesView then
+			middle:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -30)
+			middle:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
+		else
+			middle:SetPoint("TOPLEFT", left, "TOPRIGHT", 6, 0)
+			middle:SetPoint("BOTTOMLEFT", left, "BOTTOMRIGHT", 6, 0)
+			buildCategories()
+			renderCategories()
+		end
+		renderList()
+		renderDetail()
+		renderTotals()
+	end
+
+	search:SetScript("OnTextChanged", function (self)
+		setShown(self.hint, self:GetText() == "" and not self:HasFocus())
+		J.Debounce("tofu-achievements-search", 0.25, function ()
+			if panel:IsVisible() then
+				if db.view ~= "titles" then renderCategories() end
+				renderList()
+			end
+		end)
+	end)
+	search:SetScript("OnEditFocusGained", function (self) self.hint:Hide() end)
+	search:SetScript("OnEditFocusLost", function (self) setShown(self.hint, self:GetText() == "") end)
+
+	panel.Render = renderAll
+	panel.SelectAchievement = function (id)
+		if state.index then selectAchievement(id) end
+	end
+
+	local events = CreateFrame("Frame", nil, panel)
+	events:RegisterEvent("ACHIEVEMENT_EARNED")
+	events:RegisterEvent("CRITERIA_UPDATE")
+	events:RegisterEvent("KNOWN_TITLES_UPDATE")
+	events:SetScript("OnEvent", function (self, event)
+		if event == "KNOWN_TITLES_UPDATE" then state.titles = nil end
+		if panel:IsVisible() then J.Debounce("tofu-achievements-update", 1.0, renderAll) end
+	end)
+
+	J.On("READY", function () if panel:IsVisible() then renderAll() end end)
+	J.On("CACHE_RESET", function ()
+		state.index = nil
+		state.howTo = {}
+	end)
+
+	renderAll()
+end
+
+local panel = Journal.TofuTab("achievements", {
+	enabled = true,
+	icon = "Interface\\Icons\\Achievement_General",
+	build = build,
+	onShow = function (p)
+		if p.Render then p.Render() end
+	end,
+})
+
+-- Journal.OpenAchievement(id): the journal on that achievement (the other Tofu tabs link here).
+function Journal.OpenAchievement(id)
+	if not panel then return false end
+	Journal.OpenTab("achievements")
+	if panel.SelectAchievement then panel.SelectAchievement(id) end
+	return true
+end

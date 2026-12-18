@@ -1,13 +1,829 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the Achievements tab (achievements, titles, statistics), server side (batch dec18-journal, T3).
- * Command prefix: ACH, TTL (Journal::RegisterCommand, JournalTofu.h). Addon side: addon/Journal/TofuAchievements.lua.
- * Empty until T3 builds it.
+ * mod-forever-journal, Tofu Worldview fork: the Achievements tab (achievements, statistics and titles), server side (batch dec18-journal, T3). Addon side: addon/Journal/TofuAchievements.lua.
+ *
+ * The client already knows every achievement it has in its Achievement.dbc (name, description, icon, points, criteria, the character's progress and dates) and every title in its CharTitles.dbc. What only the server knows is sent here:
+ *
+ *   ACH:<req>                   -> ACHR:<req>:<rows>, ACHD rows, ACHE   every achievement and statistic the server has
+ *       row  <id>[-<last id>],<flags>,<faction>,<era>   (consecutive ids with the same flags, faction and era share a row)
+ *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 Tofu challenge (60000 and up), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799)
+ *            faction A Alliance only, H Horde only, - both
+ *            era     the mod-individual-progression state it can be earned at (Journal::Era::Achievement), 0 without era locks
+ *   ACHW:<req>:<achievement>    -> ACHWR:<req>:<achievement>:<rows>, ACHWD rows, ACHWE   how to do each criterion
+ *       row  <criterion>,<type>,<kind>,<id>,<count>,<pin>,<name>,<where>,<conditions>
+ *            kind    U creature, O game object, I item, Q quest, A achievement, S spell, Z zone or area, F faction, K skill, M map, - nothing to point at (the client's criterion text says it all)
+ *            id      the creature, object, item, quest, achievement, spell, area, faction, skill or map
+ *            count   how many the criterion asks for (0 when it doesn't say)
+ *            pin     1 when ACHM can flag it on the map
+ *            name    the thing's name; where: where it is (dungeon boss, nearest spawn, zone, how to get an item); conditions: the server's extra requirements (difficulty, class, race, holiday, scripted)
+ *   ACHM:<req>:<criterion>      -> ACHMR:<req>:<ok|none>:<where>, ACHME   flags the criterion's creature or object on the map
+ *   TTL:<req>                   -> TTLR:<req>:<rows>:<lifetime honorable kills>, TTLD rows, TTLE   every title
+ *       row  <title id>,<bit index>,<known 0/1>,<kind>,<id>,<need>,<faction>,<name>,<source name>
+ *            kind    A achievement reward (id = achievement), Q quest reward (id = quest), H vanilla honor rank (mod-individual-progression; need = lifetime honorable kills), - no source in this server's data
+ *            faction A, H or - : the title's source is for that faction only
+ *            name    the male name (%s is the character), for clients without the title in their CharTitles.dbc; source name: the achievement's or quest's name
+ *
+ * Statistics are counter achievements: the addon reads their values from the client (GetStatistic), as the stock window does.
  *
  * Released under the MIT License.
  */
 
+#include "Journal.h"
+#include "JournalSources.h"
 #include "JournalTofu.h"
+#include "AchievementMgr.h"
+#include "DBCStores.h"
+#include "DatabaseEnv.h"
+#include "GameObject.h"
+#include "MapMgr.h"
+#include "ObjectMgr.h"
+#include "Player.h"
+#include "QuestDef.h"
+#include "ScriptMgr.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "StringFormat.h"
+#include "World.h"
+#include <algorithm>
+#include <cctype>
+#include <map>
+#include <set>
+#include <unordered_map>
+#include <vector>
+
+#if __has_include("IndividualProgression.h")
+#include "IndividualProgression.h"
+#define TOFU_JOURNAL_HAS_PROGRESSION 1
+#endif
+
+namespace
+{
+    using namespace Journal;
+
+    constexpr uint32 CATEGORY_FEATS_OF_STRENGTH = 81;
+    constexpr uint32 FIRST_TOFU_ACHIEVEMENT = 60000;
+    constexpr uint32 FIRST_RETAIL_ACHIEVEMENT = 9200;
+    constexpr uint32 LAST_RETAIL_ACHIEVEMENT = 9799;
+    constexpr std::size_t MAX_SPOTS = 64; // spawns kept per creature or object; the nearest of them is shown
+
+    enum IndexFlags : uint32
+    {
+        FLAG_STATISTIC   = 0x01,
+        FLAG_REALM_FIRST = 0x02,
+        FLAG_FEAT        = 0x04,
+        FLAG_TOFU        = 0x08,
+        FLAG_RETAIL      = 0x10,
+    };
+
+    struct Spot
+    {
+        uint32 map = 0;
+        float x = 0.0f;
+        float y = 0.0f;
+        uint32 zone = 0;
+    };
+
+    struct CriteriaCondition
+    {
+        uint32 type = 0;
+        uint32 value1 = 0;
+        uint32 value2 = 0;
+    };
+
+    struct TitleSource
+    {
+        char kind = '-';
+        uint32 id = 0;
+        uint32 need = 0;
+        char faction = '-';
+    };
+
+    // Filled at startup (OnStartup, while it is safe to ask the map files which zone a spot is in).
+    std::unordered_map<uint32, std::vector<Spot>> sCreatureSpots;
+    std::unordered_map<uint32, std::vector<Spot>> sObjectSpots;
+    std::unordered_map<uint32, std::vector<CriteriaCondition>> sConditions; // achievement_criteria_data by criterion
+
+    // Built on the first request (after startup, so the dungeon index and the era helpers are ready).
+    bool sBuilt = false;
+    std::vector<std::string> sIndexRows;
+    std::map<uint32, TitleSource> sTitleSources; // CharTitles id -> where it comes from
+
+    bool Listed(AchievementEntry const* ach)
+    {
+        return ach && !(ach->flags & ACHIEVEMENT_FLAG_HIDDEN);
+    }
+
+    // The criteria an achievement is counted by: its own, or the achievement it refers to.
+    AchievementCriteriaEntryList const* CriteriaOf(AchievementEntry const* ach)
+    {
+        return sAchievementMgr->GetAchievementCriteriaByAchievement(ach->refAchievement ? ach->refAchievement : ach->ID);
+    }
+
+    // The creature a criterion points at (kill, killed by), or 0.
+    uint32 CreatureOf(AchievementCriteriaEntry const* c)
+    {
+        switch (c->requiredType)
+        {
+            case ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE: return c->kill_creature.creatureID;
+            case ACHIEVEMENT_CRITERIA_TYPE_KILLED_BY_CREATURE: return c->killed_by_creature.creatureEntry;
+            default: return 0;
+        }
+    }
+
+    uint32 ObjectOf(AchievementCriteriaEntry const* c)
+    {
+        switch (c->requiredType)
+        {
+            case ACHIEVEMENT_CRITERIA_TYPE_USE_GAMEOBJECT: return c->use_gameobject.goEntry;
+            case ACHIEVEMENT_CRITERIA_TYPE_FISH_IN_GAMEOBJECT: return c->fish_in_gameobject.goEntry;
+            default: return 0;
+        }
+    }
+
+    uint32 ItemOf(AchievementCriteriaEntry const* c)
+    {
+        switch (c->requiredType)
+        {
+            case ACHIEVEMENT_CRITERIA_TYPE_OWN_ITEM: return c->own_item.itemID;
+            case ACHIEVEMENT_CRITERIA_TYPE_USE_ITEM: return c->use_item.itemID;
+            case ACHIEVEMENT_CRITERIA_TYPE_LOOT_ITEM: return c->loot_item.itemID;
+            case ACHIEVEMENT_CRITERIA_TYPE_EQUIP_ITEM: return c->equip_item.itemID;
+            default: return 0;
+        }
+    }
+
+    // The creature an emote or other criterion must target (achievement_criteria_data type 1), or 0.
+    uint32 TargetCreatureOf(uint32 criterion)
+    {
+        auto itr = sConditions.find(criterion);
+        if (itr == sConditions.end())
+            return 0;
+        for (CriteriaCondition const& d : itr->second)
+            if (d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_T_CREATURE && d.value1)
+                return d.value1;
+        return 0;
+    }
+
+    // Every criterion of a listed achievement.
+    template <typename Fn>
+    void ForEachCriterion(Fn fn)
+    {
+        for (uint32 i = 0; i < sAchievementCriteriaStore.GetNumRows(); ++i)
+            if (AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(i))
+                if (Listed(sAchievementStore.LookupEntry(c->referredAchievement)))
+                    fn(c);
+    }
+
+    // ---- startup ---------------------------------------------------------------------------------
+
+    void LoadConditions()
+    {
+        sConditions.clear();
+        if (QueryResult result = WorldDatabase.Query("SELECT criteria_id, type, value1, value2 FROM achievement_criteria_data"))
+        {
+            do
+            {
+                Field* f = result->Fetch();
+                sConditions[f[0].Get<uint32>()].push_back({ f[1].Get<uint32>(), f[2].Get<uint32>(), f[3].Get<uint32>() });
+            } while (result->NextRow());
+        }
+    }
+
+    void AddSpot(std::vector<Spot>& spots, uint32 map, float x, float y, float z)
+    {
+        if (spots.size() >= MAX_SPOTS)
+            return;
+        Spot s;
+        s.map = map;
+        s.x = x;
+        s.y = y;
+        MapEntry const* entry = sMapStore.LookupEntry(map);
+        if (entry && !entry->Instanceable())
+        {
+            uint32 area = 0;
+            sMapMgr->GetZoneAndAreaId(PHASEMASK_NORMAL, s.zone, area, map, x, y, z);
+        }
+        spots.push_back(s);
+    }
+
+    void LoadSpots()
+    {
+        std::set<uint32> creatures;
+        std::set<uint32> objects;
+        ForEachCriterion([&](AchievementCriteriaEntry const* c)
+        {
+            if (uint32 creature = CreatureOf(c))
+                creatures.insert(creature);
+            if (uint32 object = ObjectOf(c))
+                objects.insert(object);
+        });
+        for (auto const& [criterion, conditions] : sConditions)
+            for (CriteriaCondition const& d : conditions)
+                if (d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_T_CREATURE && d.value1)
+                    creatures.insert(d.value1);
+
+        sCreatureSpots.clear();
+        sObjectSpots.clear();
+        for (auto const& [spawnId, data] : sObjectMgr->GetAllCreatureData())
+            if (creatures.count(data.id))
+                AddSpot(sCreatureSpots[data.id], data.mapid, data.posX, data.posY, data.posZ);
+        for (auto const& [spawnId, data] : sObjectMgr->GetAllGOData())
+            if (objects.count(data.id))
+                AddSpot(sObjectSpots[data.id], data.mapid, data.posX, data.posY, data.posZ);
+    }
+
+    // ---- on the first request ----------------------------------------------------------------------
+
+    std::string IndexRow(uint32 first, uint32 last, uint32 flags, char faction, uint8 era)
+    {
+        std::string row = std::to_string(first);
+        if (last != first)
+            row += "-" + std::to_string(last);
+        return row + "," + std::to_string(flags) + "," + faction + "," + std::to_string(era);
+    }
+
+    void BuildIndex()
+    {
+        sIndexRows.clear();
+        bool open = false;
+        uint32 first = 0, last = 0, flags = 0;
+        char faction = '-';
+        uint8 era = 0;
+        for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
+        {
+            AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
+            if (!Listed(ach))
+                continue;
+            uint32 f = 0;
+            if (ach->flags & ACHIEVEMENT_FLAG_COUNTER)
+                f |= FLAG_STATISTIC;
+            if (ach->flags & (ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL))
+                f |= FLAG_REALM_FIRST;
+            if (ach->categoryId == CATEGORY_FEATS_OF_STRENGTH)
+                f |= FLAG_FEAT;
+            if (id >= FIRST_TOFU_ACHIEVEMENT)
+                f |= FLAG_TOFU;
+            if (id >= FIRST_RETAIL_ACHIEVEMENT && id <= LAST_RETAIL_ACHIEVEMENT)
+                f |= FLAG_RETAIL;
+            // Achievement.dbc's faction: 0 Horde, 1 Alliance, -1 both (DBCStructure.h).
+            char fac = ach->requiredFaction == 0 ? 'H' : ach->requiredFaction == 1 ? 'A' : '-';
+            uint8 e = Era::On() ? Era::Achievement(id) : 0;
+            if (open && id == last + 1 && f == flags && fac == faction && e == era)
+            {
+                last = id;
+                continue;
+            }
+            if (open)
+                sIndexRows.push_back(IndexRow(first, last, flags, faction, era));
+            open = true;
+            first = last = id;
+            flags = f;
+            faction = fac;
+            era = e;
+        }
+        if (open)
+            sIndexRows.push_back(IndexRow(first, last, flags, faction, era));
+    }
+
+    void BuildTitleSources()
+    {
+        sTitleSources.clear();
+        for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
+        {
+            AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
+            if (!Listed(ach))
+                continue;
+            AchievementReward const* reward = sAchievementMgr->GetAchievementReward(ach);
+            if (!reward)
+                continue;
+            // titleId[0] is the Alliance title, titleId[1] the Horde one (AchievementMgr.cpp, CompletedAchievement).
+            for (uint8 side = 0; side < 2; ++side)
+            {
+                uint32 title = reward->titleId[side];
+                if (!title || sTitleSources.count(title))
+                    continue;
+                TitleSource s;
+                s.kind = 'A';
+                s.id = id;
+                if (reward->titleId[0] != reward->titleId[1])
+                    s.faction = side == 0 ? 'A' : 'H';
+                sTitleSources[title] = s;
+            }
+        }
+        for (auto const& [questId, quest] : sObjectMgr->GetQuestTemplates())
+        {
+            uint32 title = quest ? quest->GetCharTitleId() : 0;
+            if (!title || sTitleSources.count(title))
+                continue;
+            TitleSource s;
+            s.kind = 'Q';
+            s.id = questId;
+            sTitleSources[title] = s;
+        }
+#ifdef TOFU_JOURNAL_HAS_PROGRESSION
+        // mod-individual-progression gives the vanilla rank titles for lifetime honorable kills (IndividualProgression.cpp, AwardEarnedVanillaPvpTitles).
+        if (sIndividualProgression->enabled)
+        {
+            for (uint8 rank = 0; rank < IPP_PVP_RANK_COUNT; ++rank)
+                for (uint8 side = 0; side < 2; ++side)
+                {
+                    TitleSource s;
+                    s.kind = 'H';
+                    s.need = sIndividualProgression->GetVanillaPvpKillRequirement(rank);
+                    s.faction = side == TEAM_ALLIANCE ? 'A' : 'H';
+                    sTitleSources[TitleData[rank].TitleId[side]] = s;
+                }
+        }
+#endif
+    }
+
+    void EnsureBuilt()
+    {
+        if (sBuilt)
+            return;
+        sBuilt = true;
+        BuildIndex();
+        BuildTitleSources();
+    }
+
+    // ---- how-to text ----------------------------------------------------------------------------
+
+    std::string CreatureName(uint32 entry)
+    {
+        CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(entry);
+        return t ? t->Name : "";
+    }
+
+    std::string ObjectName(uint32 entry)
+    {
+        GameObjectTemplate const* t = sObjectMgr->GetGameObjectTemplate(entry);
+        return t ? t->name : "";
+    }
+
+    std::string ItemName(uint32 entry)
+    {
+        ItemTemplate const* t = sObjectMgr->GetItemTemplate(entry);
+        return t ? t->Name1 : "";
+    }
+
+    std::string SpellName(uint32 id)
+    {
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(id);
+        return info ? DbcString(info->SpellName) : "";
+    }
+
+    std::string QuestName(uint32 id)
+    {
+        Quest const* quest = sObjectMgr->GetQuestTemplate(id);
+        return quest ? quest->GetTitle() : "";
+    }
+
+    std::string AchievementName(uint32 id)
+    {
+        AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
+        return ach ? DbcString(ach->name) : "";
+    }
+
+    std::string FactionName(uint32 id)
+    {
+        FactionEntry const* faction = sFactionStore.LookupEntry(id);
+        return faction ? DbcString(faction->name) : "";
+    }
+
+    std::string SkillName(uint32 id)
+    {
+        SkillLineEntry const* skill = sSkillLineStore.LookupEntry(id);
+        return skill ? DbcString(skill->name) : "";
+    }
+
+    std::string StandingName(uint32 amount)
+    {
+        // Reputation totals from neutral 0 (ReputationMgr.h): friendly 3000, honored 9000, revered 21000, exalted 42000.
+        if (amount >= 42000) return "Exalted";
+        if (amount >= 21000) return "Revered";
+        if (amount >= 9000) return "Honored";
+        if (amount >= 3000) return "Friendly";
+        return std::to_string(amount) + " reputation";
+    }
+
+    // The spot nearest the player: on the player's map when there is one, else the first.
+    Spot const* Nearest(Player* player, std::vector<Spot> const* spots)
+    {
+        if (!spots || spots->empty())
+            return nullptr;
+        Spot const* best = nullptr;
+        float bestDist = 0.0f;
+        for (Spot const& s : *spots)
+        {
+            if (s.map != player->GetMapId())
+                continue;
+            float d = player->GetExactDist2d(s.x, s.y);
+            if (!best || d < bestDist)
+            {
+                best = &s;
+                bestDist = d;
+            }
+        }
+        return best ? best : &spots->front();
+    }
+
+    std::vector<Spot> const* SpotsOf(char kind, uint32 id)
+    {
+        auto& map = kind == 'O' ? sObjectSpots : sCreatureSpots;
+        auto itr = map.find(id);
+        return itr == map.end() ? nullptr : &itr->second;
+    }
+
+    // Where a creature or object is: the journal boss it is, else its nearest spawn.
+    std::string WhereOf(Player* player, char kind, uint32 id, bool& pin)
+    {
+        pin = false;
+        Index::Place place;
+        if (kind == 'U' && Index::FindBossOf(id, place))
+            return place.label.empty() ? place.name : place.name + " (" + place.label + ")";
+        if (kind == 'O' && Index::FindBossOfChest(id, place))
+            return place.label.empty() ? place.name : place.name + " (" + place.label + ")";
+        Spot const* s = Nearest(player, SpotsOf(kind, id));
+        if (!s)
+            return kind == 'U' ? "No fixed spawn: summoned or scripted" : "No fixed spawn";
+        pin = true;
+        std::vector<Spot> const* spots = SpotsOf(kind, id);
+        std::string text = Index::WhereText(player, s->map, s->x, s->y, s->zone);
+        if (spots->size() > 1)
+            text += Acore::StringFormat(" (+{}{} more)", spots->size() - 1, spots->size() >= MAX_SPOTS ? "+" : "");
+        return text;
+    }
+
+    // How an item is had, from the collections' source lookup (JournalSources.h).
+    std::string ItemSourceText(uint32 item)
+    {
+        uint32 bits = Sources::SourceBits(Sources::KIND_ITEM, item);
+        static std::pair<uint32, char const*> const NAMES[] =
+        {
+            { 0x001, "vendor" }, { 0x002, "drop" }, { 0x004, "quest" }, { 0x008, "achievement" }, { 0x010, "crafted" },
+            { 0x020, "trainer" }, { 0x040, "container" }, { 0x080, "fishing" }, { 0x100, "world event vendor" },
+            { 0x400, "coin shop" }, { 0x800, "Black Market" }, { 0x1000, "guild vendor" },
+        };
+        std::string out;
+        for (auto const& [bit, name] : NAMES)
+            if (bits & bit)
+                out += (out.empty() ? "" : ", ") + std::string(name);
+        if (out.empty())
+            return Sources::Ready() ? "No source found in this server's data" : "";
+        out[0] = char(std::toupper(uint8(out[0])));
+        return out;
+    }
+
+    std::string ConditionsText(uint32 criterion)
+    {
+        auto itr = sConditions.find(criterion);
+        if (itr == sConditions.end())
+            return "";
+        std::vector<std::string> parts;
+        for (CriteriaCondition const& d : itr->second)
+        {
+            switch (d.type)
+            {
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_MAP_DIFFICULTY:
+                    // Map difficulty: 0 10 player or normal, 1 25 player or heroic, 2 10 heroic, 3 25 heroic.
+                    parts.push_back(d.value1 == 0 ? "Normal or 10 player" : d.value1 == 1 ? "Heroic or 25 player" : d.value1 == 2 ? "10 player heroic" : "25 player heroic");
+                    break;
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE:
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_T_PLAYER_CLASS_RACE:
+                {
+                    std::string who = d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_T_PLAYER_CLASS_RACE ? "Target " : "";
+                    if (ChrClassesEntry const* cls = sChrClassesStore.LookupEntry(d.value1))
+                        parts.push_back(who + DbcString(cls->name));
+                    if (ChrRacesEntry const* race = sChrRacesStore.LookupEntry(d.value2))
+                        parts.push_back(who + DbcString(race->name));
+                    break;
+                }
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_HOLIDAY:
+                    parts.push_back("During its holiday");
+                    break;
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_SCRIPT:
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_INSTANCE_SCRIPT:
+                    parts.push_back("Special condition");
+                    break;
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_MAP_ID:
+                    parts.push_back("In " + Index::MapName(d.value1));
+                    break;
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_S_AREA:
+                    parts.push_back("In " + Index::AreaName(d.value1));
+                    break;
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_MAP_PLAYER_COUNT:
+                    parts.push_back(Acore::StringFormat("At most {} players", d.value1));
+                    break;
+                case ACHIEVEMENT_CRITERIA_DATA_TYPE_T_LEVEL:
+                    parts.push_back(Acore::StringFormat("Target level {}+", d.value1));
+                    break;
+                default:
+                    break;
+            }
+        }
+        std::string out;
+        for (std::string const& p : parts)
+            out += (out.empty() ? "" : ", ") + p;
+        return out;
+    }
+
+    // One ACHWD row, shortened until it fits a message.
+    std::string HowToRow(AchievementCriteriaEntry const* c, char kind, uint32 id, uint32 count, bool pin, std::string const& name, std::string const& where, std::string const& conditions, std::size_t budget)
+    {
+        std::string head = std::to_string(c->ID) + "," + std::to_string(c->requiredType) + "," + kind + "," + std::to_string(id) + "," + std::to_string(count) + "," + (pin ? "1" : "0") + ",";
+        for (std::size_t cap : { std::size_t(60), std::size_t(40), std::size_t(24), std::size_t(12) })
+        {
+            std::string row = head + Escape(name, cap) + "," + Escape(where, cap + 20) + "," + Escape(conditions, cap);
+            if (row.size() <= budget)
+                return row;
+        }
+        return head + "-,-,-";
+    }
+
+    // ---- handlers ---------------------------------------------------------------------------------
+
+    void HandleIndex(Player* player, std::string const& req)
+    {
+        EnsureBuilt();
+        Send(player, "ACHR:" + req + ":" + std::to_string(sIndexRows.size()));
+        SendRows(player, "ACHD:" + req, sIndexRows);
+        Send(player, "ACHE:" + req);
+    }
+
+    void HandleHowTo(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        uint32 achId = 0;
+        AchievementEntry const* ach = args.size() > 2 && ParseUInt(args[2], achId) ? sAchievementStore.LookupEntry(achId) : nullptr;
+        if (!Listed(ach))
+        {
+            SendError(player, req, "none");
+            return;
+        }
+        std::string const header = "ACHWD:" + req;
+        std::size_t const budget = MAX_PAYLOAD - header.size() - 1;
+        std::vector<std::string> rows;
+        if (AchievementCriteriaEntryList const* criteria = CriteriaOf(ach))
+        {
+            for (AchievementCriteriaEntry const* c : *criteria)
+            {
+                char kind = '-';
+                uint32 id = 0;
+                uint32 count = 0;
+                bool pin = false;
+                std::string name, where;
+                switch (c->requiredType)
+                {
+                    case ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE:
+                    case ACHIEVEMENT_CRITERIA_TYPE_KILLED_BY_CREATURE:
+                        kind = 'U';
+                        id = CreatureOf(c);
+                        count = c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE ? c->kill_creature.creatureCount : 0;
+                        name = CreatureName(id);
+                        where = WhereOf(player, kind, id, pin);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_USE_GAMEOBJECT:
+                    case ACHIEVEMENT_CRITERIA_TYPE_FISH_IN_GAMEOBJECT:
+                        kind = 'O';
+                        id = ObjectOf(c);
+                        count = c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_USE_GAMEOBJECT ? c->use_gameobject.useCount : c->fish_in_gameobject.lootCount;
+                        name = ObjectName(id);
+                        where = WhereOf(player, kind, id, pin);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_OWN_ITEM:
+                    case ACHIEVEMENT_CRITERIA_TYPE_USE_ITEM:
+                    case ACHIEVEMENT_CRITERIA_TYPE_LOOT_ITEM:
+                    case ACHIEVEMENT_CRITERIA_TYPE_EQUIP_ITEM:
+                        kind = 'I';
+                        id = ItemOf(c);
+                        count = c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_OWN_ITEM ? c->own_item.itemCount
+                            : c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_USE_ITEM ? c->use_item.itemCount
+                            : c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_LOOT_ITEM ? c->loot_item.itemCount : c->equip_item.count;
+                        name = ItemName(id);
+                        where = ItemSourceText(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUEST:
+                    {
+                        kind = 'Q';
+                        id = c->complete_quest.questID;
+                        name = QuestName(id);
+                        if (Quest const* quest = sObjectMgr->GetQuestTemplate(id))
+                            if (quest->GetZoneOrSort() > 0)
+                                where = Index::AreaName(uint32(quest->GetZoneOrSort()));
+                        break;
+                    }
+                    case ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_ACHIEVEMENT:
+                        kind = 'A';
+                        id = c->complete_achievement.linkedAchievement;
+                        name = AchievementName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_BE_SPELL_TARGET:
+                    case ACHIEVEMENT_CRITERIA_TYPE_BE_SPELL_TARGET2:
+                        kind = 'S';
+                        id = c->be_spell_target.spellID;
+                        count = c->be_spell_target.spellCount;
+                        name = SpellName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_CAST_SPELL:
+                    case ACHIEVEMENT_CRITERIA_TYPE_CAST_SPELL2:
+                        kind = 'S';
+                        id = c->cast_spell.spellID;
+                        count = c->cast_spell.castCount;
+                        name = SpellName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_LEARN_SPELL:
+                        kind = 'S';
+                        id = c->learn_spell.spellID;
+                        name = SpellName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_EXPLORE_AREA:
+                    {
+                        kind = 'Z';
+                        if (WorldMapOverlayEntry const* overlay = sWorldMapOverlayStore.LookupEntry(c->explore_area.areaReference))
+                            for (uint32 area : overlay->areatableID)
+                                if (area)
+                                {
+                                    id = area;
+                                    break;
+                                }
+                        name = id ? Index::AreaName(id) : "";
+                        break;
+                    }
+                    case ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUESTS_IN_ZONE:
+                        kind = 'Z';
+                        id = c->complete_quests_in_zone.zoneID;
+                        count = c->complete_quests_in_zone.questCount;
+                        name = Index::AreaName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_HONORABLE_KILL_AT_AREA:
+                        kind = 'Z';
+                        id = c->honorable_kill_at_area.areaID;
+                        count = c->honorable_kill_at_area.killCount;
+                        name = Index::AreaName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_GAIN_REPUTATION:
+                        kind = 'F';
+                        id = c->gain_reputation.factionID;
+                        name = FactionName(id);
+                        where = StandingName(c->gain_reputation.reputationAmount);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_REACH_SKILL_LEVEL:
+                        kind = 'K';
+                        id = c->reach_skill_level.skillID;
+                        count = c->reach_skill_level.skillLevel;
+                        name = SkillName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_LEARN_SKILL_LEVEL:
+                        kind = 'K';
+                        id = c->learn_skill_level.skillID;
+                        count = c->learn_skill_level.skillLevel * 75; // apprentice 1 to grand master 6
+                        name = SkillName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_LEARN_SKILLLINE_SPELLS:
+                    case ACHIEVEMENT_CRITERIA_TYPE_LEARN_SKILL_LINE:
+                        kind = 'K';
+                        id = c->learn_skillline_spell.skillLine;
+                        count = c->learn_skillline_spell.spellCount;
+                        name = SkillName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_WIN_BG:
+                        kind = 'M';
+                        id = c->win_bg.bgMapID;
+                        count = c->win_bg.winCount;
+                        name = Index::MapName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_BATTLEGROUND:
+                    case ACHIEVEMENT_CRITERIA_TYPE_DEATH_AT_MAP:
+                    case ACHIEVEMENT_CRITERIA_TYPE_PLAY_ARENA:
+                        kind = 'M';
+                        id = c->complete_battleground.mapID;
+                        name = Index::MapName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_WIN_ARENA:
+                        kind = 'M';
+                        id = c->win_arena.mapID;
+                        count = c->win_arena.count;
+                        name = Index::MapName(id);
+                        break;
+                    case ACHIEVEMENT_CRITERIA_TYPE_DO_EMOTE:
+                        if (uint32 target = TargetCreatureOf(c->ID))
+                        {
+                            kind = 'U';
+                            id = target;
+                            name = CreatureName(id);
+                            where = WhereOf(player, kind, id, pin);
+                        }
+                        count = c->do_emote.count;
+                        break;
+                    default:
+                        break;
+                }
+                if (id == 0)
+                    kind = '-';
+                rows.push_back(HowToRow(c, kind, id, count, pin, name, where, ConditionsText(c->ID), budget));
+            }
+        }
+        Send(player, "ACHWR:" + req + ":" + std::to_string(ach->ID) + ":" + std::to_string(rows.size()));
+        SendRows(player, header, rows);
+        Send(player, "ACHWE:" + req);
+    }
+
+    void HandlePin(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        uint32 criterion = 0;
+        AchievementCriteriaEntry const* c = args.size() > 2 && ParseUInt(args[2], criterion) ? sAchievementCriteriaStore.LookupEntry(criterion) : nullptr;
+        char kind = 'U';
+        uint32 id = 0;
+        if (c)
+        {
+            id = CreatureOf(c);
+            if (!id && c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_DO_EMOTE)
+                id = TargetCreatureOf(c->ID);
+            if (!id && (id = ObjectOf(c)))
+                kind = 'O';
+        }
+        Spot const* s = id ? Nearest(player, SpotsOf(kind, id)) : nullptr;
+        if (!s || !Listed(sAchievementStore.LookupEntry(c->referredAchievement)))
+        {
+            Send(player, "ACHMR:" + req + ":none:-");
+            Send(player, "ACHME:" + req);
+            return;
+        }
+        std::string name = kind == 'O' ? ObjectName(id) : CreatureName(id);
+        Index::SendPoi(player, s->map, s->x, s->y, name);
+        Send(player, "ACHMR:" + req + ":ok:" + Escape(Index::WhereText(player, s->map, s->x, s->y, s->zone), 120));
+        Send(player, "ACHME:" + req);
+    }
+
+    void HandleAchievementCommand(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        if (command == "ACH")
+            HandleIndex(player, req);
+        else if (command == "ACHW")
+            HandleHowTo(player, req, args);
+        else if (command == "ACHM")
+            HandlePin(player, req, args);
+        else
+            SendError(player, req, "unknown");
+    }
+
+    void HandleTitles(Player* player, std::string_view /*command*/, std::string const& req, std::vector<std::string_view> const& /*args*/)
+    {
+        EnsureBuilt();
+        std::string const header = "TTLD:" + req;
+        std::size_t const budget = MAX_PAYLOAD - header.size() - 1;
+        std::vector<std::string> rows;
+        for (uint32 id = 0; id < sCharTitlesStore.GetNumRows(); ++id)
+        {
+            CharTitlesEntry const* title = sCharTitlesStore.LookupEntry(id);
+            if (!title)
+                continue;
+            TitleSource s;
+            auto itr = sTitleSources.find(id);
+            if (itr != sTitleSources.end())
+                s = itr->second;
+            std::string head = std::to_string(id) + "," + std::to_string(title->bit_index) + "," + (player->HasTitle(title) ? "1" : "0") + "," + s.kind + "," + std::to_string(s.id) + "," + std::to_string(s.need) + "," + s.faction + ",";
+            std::string source = s.kind == 'A' ? AchievementName(s.id) : s.kind == 'Q' ? QuestName(s.id) : "";
+            std::string row = head + Escape(DbcString(title->nameMale), 60) + "," + Escape(source, 60);
+            if (row.size() > budget)
+                row = head + Escape(DbcString(title->nameMale), 30) + "," + Escape(source, 30);
+            if (row.size() > budget)
+                row = head + "-,-";
+            rows.push_back(row);
+        }
+        Send(player, "TTLR:" + req + ":" + std::to_string(rows.size()) + ":" + std::to_string(player->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS)));
+        SendRows(player, header, rows);
+        Send(player, "TTLE:" + req);
+    }
+
+    class JournalTofuAchievementsWorld : public WorldScript
+    {
+    public:
+        JournalTofuAchievementsWorld() : WorldScript("JournalTofuAchievementsWorld", { WORLDHOOK_ON_STARTUP }) { }
+
+        // While the map files may still be read for zones (as the upstream index does in OnStartup).
+        void OnStartup() override
+        {
+            if (!GetConfig().enabled)
+                return;
+            LoadConditions();
+            LoadSpots();
+        }
+    };
+}
 
 void AddJournalTofuAchievements()
 {
+    // Items the criteria ask for, so the collections' source lookup works out where each comes from.
+    Journal::Sources::AddProvider([](std::vector<uint32>& items, std::vector<uint32>& /*spells*/)
+    {
+        ForEachCriterion([&](AchievementCriteriaEntry const* c)
+        {
+            if (uint32 item = ItemOf(c))
+                if (sObjectMgr->GetItemTemplate(item))
+                    items.push_back(item);
+        });
+    });
+    // ACH, ACHW and ACHM are long or walk every criterion; TTL is one short list.
+    Journal::RegisterCommand("ACH", HandleAchievementCommand, 2.0f);
+    Journal::RegisterCommand("TTL", HandleTitles, 2.0f);
+    new JournalTofuAchievementsWorld();
 }
