@@ -1,13 +1,1309 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the Bounty tab (rares, world bosses, faction leaders), server side (batch dec18-journal, T6).
- * Command prefix: BTY (Journal::RegisterCommand, JournalTofu.h). Addon side: addon/Journal/TofuBounty.lua.
- * Empty until T6 builds it.
+ * mod-forever-journal, Tofu Worldview fork: the Bounty tab, server side (batch dec18-journal, T6). Addon side: addon/Journal/TofuBounty.lua.
+ *
+ * Three lists, each a checklist for the character:
+ *
+ *   Rares            every rare and rare elite (creature_template.rank 4 and 2) players can reach: a spawn on an open map or in an instance the journal lists, or a summon by something they can reach (SmartAI, a summon group, an item, a boss or script the journal knows of)
+ *   Faction leaders  Varian, Magni, Tyrande, Velen; Thrall, Cairne, Sylvanas, Lor'themar
+ *   Critters         every critter (creature_template.type 8) players can reach, by spawn or by a SmartAI or summon group summon (companion pets have neither, so they stay out); one row per creature entry
+ *
+ * Grouped by where they are: open world by continent and zone, dungeons and raids by instance. A creature that lives in several zones is in each of their groups and counted once in the totals. Difficulty versions count as their normal creature.
+ *
+ * Kills are recorded from install in mod_forever_journal_tofu_bounty_kill (characters database) by OnPlayerCreatureKillCredit, for the credited player and every group member that gets the kill credit the way KillRewarder gives it (on the map, at group reward distance, alive or without a corpse). /love on a listed critter is recorded there too (first_love). Earlier kills and loves come from the achievement criteria that name the creature (Bloody Rare, Frostbitten, For the Horde, For the Alliance, the two squirrel /love achievements, and any other), read live from the character's achievements, never stored. Random and addclass bots are never recorded.
+ *
+ *   BTY:<req>                        -> BTYR:<req>:<groups>:<rares>:<rares killed>:<leaders>:<leaders killed>:<critters>:<critters loved>:<critters killed>, BTYD rows, BTYE
+ *       row  G,<group>,<section>,<where>,<instance>,<era>,<total>,<killed>,<loved>,<label>,<parent>
+ *            section  R rares, L faction leaders, C critters
+ *            where    O open world (label: zone, parent: continent), I instance (instance = journal instance id), S summoned with no known place, L the leaders' list
+ *   BTYG:<req>:<group>               -> BTYGR:<req>:<group>:<rows>, BTYGD rows, BTYGE        the group's creatures
+ *   BTYF:<req>:<text>                -> BTYFR:<req>:<rows>, BTYFD rows, BTYFE                search by name or entry, at most 100
+ *       row  <group>,<entry>,<rank>,<min level>,<max level>,<era>,<state>,<kills>,<last kill>,<first love>,<spawns here>,<spawns>,<summoned>,<name>,<areas>
+ *            state    0x1 killed (recorded), 0x2 killed (achievement), 0x4 loved (recorded), 0x8 loved (achievement)
+ *            summoned 1 when it has no spawn of its own in this group (it is summoned there)
+ *            areas    the subzones it spawns in here, most spawns first, or how it is summoned
+ *   BTYW:<req>:<entry>:<group>       -> BTYWR:<req>:<entry>:<rows>:<how it is summoned>, BTYWD rows, BTYWE    its spots in the group (0: all), at most 60
+ *       row  <index>,<map>,<x x10>,<y x10>,<zone>,<area>    (x, y: zone map coordinates, -1 when unknown)
+ *   BTYM:<req>:<entry>:<group>:<index> -> BTYMR:<req>:<ok|none>:<where>, BTYME              flags that spot on the map
  *
  * Released under the MIT License.
  */
 
+#include "Journal.h"
+#include "JournalSources.h"
 #include "JournalTofu.h"
+#include "AchievementMgr.h"
+#include "Creature.h"
+#include "DBCStores.h"
+#include "DatabaseEnv.h"
+#include "DisableMgr.h"
+#include "GameTime.h"
+#include "Group.h"
+#include "Log.h"
+#include "MapMgr.h"
+#include "ObjectAccessor.h"
+#include "ObjectMgr.h"
+#include "Player.h"
+#include "ScriptMgr.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "StringFormat.h"
+#include "World.h"
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <mutex>
+#include <set>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#if __has_include("RandomPlayerbotMgr.h")
+#include "RandomPlayerbotMgr.h"
+#define TOFU_BOUNTY_HAS_PLAYERBOTS 1
+#endif
+
+namespace
+{
+    using namespace Journal;
+
+    constexpr char SECTION_RARE = 'R';
+    constexpr char SECTION_LEADER = 'L';
+    constexpr char SECTION_CRITTER = 'C';
+
+    constexpr char WHERE_OPEN = 'O';
+    constexpr char WHERE_INSTANCE = 'I';
+    constexpr char WHERE_SUMMONED = 'S';
+    constexpr char WHERE_LEADERS = 'L';
+
+    constexpr uint8 STATE_KILLED = 0x1;
+    constexpr uint8 STATE_KILLED_ACH = 0x2;
+    constexpr uint8 STATE_LOVED = 0x4;
+    constexpr uint8 STATE_LOVED_ACH = 0x8;
+
+    constexpr uint32 GM_ISLAND_ZONE = 876;
+    constexpr std::size_t MAX_SPOTS_SENT = 60;
+    constexpr std::size_t MAX_SEARCH = 100;
+    constexpr std::size_t SUMMONER_SPOTS = 16; // spots kept per summoner
+
+    // Varian Wrynn, Magni Bronzebeard, Tyrande Whisperwind, Prophet Velen; Thrall, Cairne Bloodhoof, Lady Sylvanas Windrunner, Lor'themar Theron.
+    constexpr uint32 LEADERS[] = { 29611, 2784, 7999, 17468, 4949, 3057, 10181, 16802 };
+
+    bool IsOpenMap(uint32 map)
+    {
+        return map == 0 || map == 1 || map == 530 || map == 571 || map == 609;
+    }
+
+    struct Spot
+    {
+        uint32 map = 0;
+        uint32 zone = 0;
+        uint32 area = 0;
+        float x = 0.0f;
+        float y = 0.0f;
+    };
+
+    // Who summons a creature that has no spawn of its own.
+    struct Summoner
+    {
+        char kind = 'U';    // U creature, O game object, M map (a summon group of the map itself)
+        uint32 id = 0;
+    };
+
+    // ---- filled at startup (OnStartup, while the map files may be read for zones) ---------------
+
+    struct Candidate
+    {
+        char section = SECTION_RARE;
+        std::vector<Spot> spots;
+        std::vector<Summoner> summoners;
+    };
+
+    std::unordered_map<uint32, uint32> sBaseOf;             // difficulty entry -> its normal entry
+    std::unordered_map<uint32, Candidate> sCandidates;      // normal entry -> what it is and where it spawns
+    std::unordered_map<uint32, std::vector<Spot>> sSummonerSpots; // 'U' entries and ('O' entries | 0x80000000)
+    std::unordered_set<uint32> sDisabledMaps;
+
+    // ---- built on the first request (the journal index and the era helpers are ready then) ------
+
+    struct Placement
+    {
+        uint32 group = 0;
+        std::vector<uint32> spots;      // indexes into Entry::spots (its own spots in this group)
+        bool summoned = false;          // in this group through its summoner, not a spawn of its own
+        std::string areas;              // subzones here, most spawns first, or how it is summoned
+    };
+
+    struct Entry
+    {
+        uint32 entry = 0;
+        char section = SECTION_RARE;
+        uint8 rank = 0;
+        uint8 minLevel = 0;
+        uint8 maxLevel = 0;
+        std::string name;
+        std::vector<Spot> spots;        // its own spots on reachable maps
+        std::vector<Spot> summonSpots;  // where its summoners are, when it has no spot of its own
+        std::string how;                // how it is summoned, when it has no spot of its own
+        std::vector<Placement> placements;
+    };
+
+    struct GroupData
+    {
+        uint32 id = 0;
+        char section = SECTION_RARE;
+        char where = WHERE_OPEN;
+        uint32 map = 0;
+        uint32 zone = 0;
+        uint32 instance = 0;
+        uint8 era = 0;
+        std::string label;
+        std::string parent;
+        std::vector<uint32> members;    // indexes into sEntries
+    };
+
+    bool sBuilt = false;
+    std::vector<Entry> sEntries;
+    std::unordered_map<uint32, uint32> sEntryIndex;         // creature entry -> index into sEntries
+    std::vector<GroupData> sGroups;                         // sGroups[id - 1]
+    std::unordered_map<uint32, std::vector<AchievementCriteriaEntry const*>> sKillCriteria;
+    std::unordered_map<uint32, std::vector<AchievementCriteriaEntry const*>> sLoveCriteria;
+
+    // ---- the characters' records -----------------------------------------------------------------
+
+    struct Record
+    {
+        uint32 kills = 0;
+        uint32 firstKill = 0;
+        uint32 lastKill = 0;
+        uint32 firstLove = 0;
+    };
+
+    std::mutex sRecordLock; // kill credit runs on map threads
+    std::unordered_map<uint32, std::unordered_map<uint32, Record>> sRecords; // character guid -> entry -> record
+
+    // ---- helpers ---------------------------------------------------------------------------------
+
+    uint32 BaseOf(uint32 entry)
+    {
+        auto itr = sBaseOf.find(entry);
+        return itr == sBaseOf.end() ? entry : itr->second;
+    }
+
+    bool Tracked(Player* player)
+    {
+        if (!player)
+            return false;
+#ifdef TOFU_BOUNTY_HAS_PLAYERBOTS
+        if (sRandomPlayerbotMgr.IsRandomBot(player) || sRandomPlayerbotMgr.IsAddclassBot(player))
+            return false;
+#endif
+        return true;
+    }
+
+    bool Unlisted(std::string const& name)
+    {
+        std::string lower = Lower(name);
+        for (char const* mark : { "unused", "[ph]", "(ph)", "zzold", "(dnd)", "[dnd]", " test ", "(test)", "[test]" })
+            if (lower.find(mark) != std::string::npos)
+                return true;
+        for (char const* start : { "zz", "test ", "dnd " })
+            if (lower.rfind(start, 0) == 0)
+                return true;
+        return name.empty() || name[0] == '[';
+    }
+
+    std::string ContinentName(uint32 map, uint32 zone)
+    {
+        switch (zone)
+        {
+            case 3430: case 3433: case 3487: case 4080: // Eversong Woods, Ghostlands, Silvermoon, Isle of Quel'Danas
+                return "Eastern Kingdoms";
+            case 3524: case 3525: case 3557:            // Azuremyst Isle, Bloodmyst Isle, the Exodar
+                return "Kalimdor";
+            default:
+                break;
+        }
+        switch (map)
+        {
+            case 0: case 609: return "Eastern Kingdoms";
+            case 1: return "Kalimdor";
+            case 530: return "Outland";
+            case 571: return "Northrend";
+            default: return Index::MapName(map);
+        }
+    }
+
+    uint8 ContinentOrder(std::string const& name)
+    {
+        if (name == "Eastern Kingdoms") return 0;
+        if (name == "Kalimdor") return 1;
+        if (name == "Outland") return 2;
+        if (name == "Northrend") return 3;
+        return 4;
+    }
+
+    void BumpLoop()
+    {
+        static uint32 computed = 0;
+        if (++computed % 50 == 0)
+            ++World::m_worldLoopCounter;
+    }
+
+    // ---- startup -----------------------------------------------------------------------------------
+
+    void LoadDisabledMaps()
+    {
+        sDisabledMaps.clear();
+        if (QueryResult result = WorldDatabase.Query("SELECT CAST(entry AS UNSIGNED) FROM disables WHERE sourceType = {}", uint32(DISABLE_TYPE_MAP)))
+        {
+            do
+                sDisabledMaps.insert(result->Fetch()[0].Get<uint32>());
+            while (result->NextRow());
+        }
+    }
+
+    // Who summons each creature through SmartAI (action 12) or a summon group.
+    std::unordered_map<uint32, std::vector<Summoner>> LoadSummoners()
+    {
+        std::unordered_map<uint32, std::vector<Summoner>> out;
+        std::unordered_map<uint32, uint32> spawnEntry; // creature spawn guid -> entry, for per-spawn SmartAI
+        for (auto const& [spawnId, data] : sObjectMgr->GetAllCreatureData())
+            spawnEntry[uint32(spawnId)] = data.id;
+        std::unordered_map<uint32, uint32> objectSpawnEntry;
+        for (auto const& [spawnId, data] : sObjectMgr->GetAllGOData())
+            objectSpawnEntry[uint32(spawnId)] = data.id;
+
+        if (QueryResult result = WorldDatabase.Query("SELECT CAST(entryorguid AS SIGNED), CAST(source_type AS UNSIGNED), CAST(action_param1 AS UNSIGNED) "
+            "FROM smart_scripts WHERE action_type = 12"))
+        {
+            do
+            {
+                Field* f = result->Fetch();
+                int64 source = f[0].Get<int64>();
+                uint32 type = f[1].Get<uint32>();
+                uint32 summoned = BaseOf(f[2].Get<uint32>());
+                Summoner s;
+                if (type == 0)          // creature: an entry, or minus a spawn
+                {
+                    s.kind = 'U';
+                    if (source < 0)
+                    {
+                        auto itr = spawnEntry.find(uint32(-source));
+                        if (itr == spawnEntry.end())
+                            continue;
+                        s.id = itr->second;
+                    }
+                    else
+                        s.id = uint32(source);
+                }
+                else if (type == 1)     // game object
+                {
+                    s.kind = 'O';
+                    if (source < 0)
+                    {
+                        auto itr = objectSpawnEntry.find(uint32(-source));
+                        if (itr == objectSpawnEntry.end())
+                            continue;
+                        s.id = itr->second;
+                    }
+                    else
+                        s.id = uint32(source);
+                }
+                else if (type == 9 && source > 0) // timed action list: AzerothCore names them <creature entry> x 100 + n
+                {
+                    s.kind = 'U';
+                    s.id = uint32(source / 100);
+                }
+                else
+                    continue;
+                if (s.id && summoned)
+                    out[summoned].push_back(s);
+            } while (result->NextRow());
+        }
+
+        if (QueryResult result = WorldDatabase.Query("SELECT CAST(summonerId AS UNSIGNED), CAST(summonerType AS UNSIGNED), CAST(entry AS UNSIGNED) FROM creature_summon_groups"))
+        {
+            do
+            {
+                Field* f = result->Fetch();
+                uint32 type = f[1].Get<uint32>();
+                Summoner s;
+                s.kind = type == 0 ? 'U' : type == 1 ? 'O' : 'M';
+                s.id = f[0].Get<uint32>();
+                if (uint32 summoned = BaseOf(f[2].Get<uint32>()))
+                    out[summoned].push_back(s);
+            } while (result->NextRow());
+        }
+        return out;
+    }
+
+    // A spawn players can reach, with its zone and area. False for spawns on test and unused maps,
+    // maps turned off in `disables`, GM Island, and spawns that never appear (spawnMask 0).
+    bool ReachableSpot(SpawnData const& data, std::unordered_map<uint32, std::pair<uint32, uint32>> const& savedZones, Spot& out)
+    {
+        if (!data.spawnMask || sDisabledMaps.count(data.mapid))
+            return false;
+        MapEntry const* map = sMapStore.LookupEntry(data.mapid);
+        if (!map)
+            return false;
+        bool open = IsOpenMap(data.mapid);
+        if (!open && !map->Instanceable())
+            return false;
+        out.map = data.mapid;
+        out.x = data.posX;
+        out.y = data.posY;
+        out.zone = 0;
+        out.area = 0;
+        auto saved = savedZones.find(uint32(data.spawnId));
+        if (saved != savedZones.end())
+        {
+            out.zone = saved->second.first;
+            out.area = saved->second.second;
+        }
+        else if (open)
+        {
+            sMapMgr->GetZoneAndAreaId(PHASEMASK_NORMAL, out.zone, out.area, data.mapid, data.posX, data.posY, data.posZ);
+            BumpLoop();
+        }
+        return !(open && out.zone == GM_ISLAND_ZONE);
+    }
+
+    void LoadCandidates()
+    {
+        sBaseOf.clear();
+        sCandidates.clear();
+        sSummonerSpots.clear();
+        LoadDisabledMaps();
+
+        CreatureTemplateContainer const* templates = sObjectMgr->GetCreatureTemplates();
+        for (auto const& [entry, t] : *templates)
+            for (uint32 variant : t.DifficultyEntry)
+                if (variant && variant != entry)
+                    sBaseOf[variant] = entry;
+
+        for (auto const& [entry, t] : *templates)
+        {
+            if (sBaseOf.count(entry) || Unlisted(t.Name))
+                continue;
+            if (t.rank == CREATURE_ELITE_RARE || t.rank == CREATURE_ELITE_RAREELITE)
+                sCandidates[entry].section = SECTION_RARE;
+            else if (t.type == CREATURE_TYPE_CRITTER && !(t.unit_flags & UNIT_FLAG_NOT_SELECTABLE) && !(t.flags_extra & CREATURE_FLAG_EXTRA_TRIGGER))
+                sCandidates[entry].section = SECTION_CRITTER;
+        }
+        for (uint32 entry : LEADERS)
+        {
+            if (sObjectMgr->GetCreatureTemplate(entry))
+                sCandidates[entry].section = SECTION_LEADER;
+            else
+                LOG_ERROR("module", "mod-forever-journal: Bounty: faction leader {} has no creature_template row", entry);
+        }
+
+        // Zones the world database already knows (the Directory saves them), so fewer spots read the map files.
+        std::unordered_map<uint32, std::pair<uint32, uint32>> savedZones;
+        if (QueryResult result = WorldDatabase.Query("SELECT CAST(guid AS UNSIGNED), CAST(zoneId AS UNSIGNED), CAST(areaId AS UNSIGNED) FROM creature WHERE zoneId <> 0"))
+        {
+            do
+            {
+                Field* f = result->Fetch();
+                savedZones[f[0].Get<uint32>()] = { f[1].Get<uint32>(), f[2].Get<uint32>() };
+            } while (result->NextRow());
+        }
+
+        // Summoners of candidates that may have no spawn of their own.
+        std::unordered_map<uint32, std::vector<Summoner>> summoners = LoadSummoners();
+        std::unordered_set<uint32> summonerCreatures;
+        std::unordered_set<uint32> summonerObjects;
+        for (auto& [entry, c] : sCandidates)
+        {
+            auto itr = summoners.find(entry);
+            if (itr == summoners.end())
+                continue;
+            c.summoners = itr->second;
+            for (Summoner const& s : c.summoners)
+            {
+                if (s.kind == 'U')
+                    summonerCreatures.insert(s.id);
+                else if (s.kind == 'O')
+                    summonerObjects.insert(s.id);
+            }
+        }
+
+        for (auto const& [spawnId, data] : sObjectMgr->GetAllCreatureData())
+        {
+            for (uint32 id : { data.id, data.id2, data.id3 })
+            {
+                if (!id)
+                    continue;
+                uint32 base = BaseOf(id);
+                auto c = sCandidates.find(base);
+                bool summoner = summonerCreatures.count(id) > 0;
+                if (c == sCandidates.end() && !summoner)
+                    continue;
+                Spot spot;
+                if (!ReachableSpot(data, savedZones, spot))
+                    continue;
+                if (c != sCandidates.end())
+                    c->second.spots.push_back(spot);
+                if (summoner)
+                {
+                    std::vector<Spot>& list = sSummonerSpots[id];
+                    if (list.size() < SUMMONER_SPOTS)
+                        list.push_back(spot);
+                }
+            }
+        }
+        for (auto const& [spawnId, data] : sObjectMgr->GetAllGOData())
+        {
+            if (!summonerObjects.count(data.id))
+                continue;
+            std::vector<Spot>& list = sSummonerSpots[data.id | 0x80000000u];
+            if (list.size() >= SUMMONER_SPOTS)
+                continue;
+            Spot spot;
+            if (ReachableSpot(data, savedZones, spot))
+                list.push_back(spot);
+        }
+        LOG_INFO("module", "mod-forever-journal: Bounty: {} candidate rares, leaders and critters", sCandidates.size());
+    }
+
+    // ---- the first request -------------------------------------------------------------------------
+
+    // A spot on an open map, or in an instance the journal lists (battlegrounds and unused instances are not).
+    bool Reachable(Spot const& s)
+    {
+        Index::Place place;
+        return IsOpenMap(s.map) || Index::FindInstanceOnMap(s.map, place);
+    }
+
+    // Items whose use summons the creature: "Use <item>".
+    std::unordered_map<uint32, std::string> ItemSummons(std::unordered_set<uint32> const& wanted)
+    {
+        std::unordered_map<uint32, uint32> bySpell; // summon spell -> creature
+        for (uint32 i = 0; i < sSpellMgr->GetSpellInfoStoreSize(); ++i)
+            if (SpellInfo const* spell = sSpellMgr->GetSpellInfo(i))
+                for (SpellEffectInfo const& eff : spell->Effects)
+                    if (eff.Effect == SPELL_EFFECT_SUMMON && eff.MiscValue > 0 && wanted.count(BaseOf(uint32(eff.MiscValue))))
+                        bySpell[i] = BaseOf(uint32(eff.MiscValue));
+        std::unordered_map<uint32, std::string> out;
+        if (bySpell.empty())
+            return out;
+        for (auto const& [itemId, item] : *sObjectMgr->GetItemTemplateStore())
+            for (auto const& s : item.Spells)
+                if (s.SpellId > 0)
+                {
+                    auto itr = bySpell.find(uint32(s.SpellId));
+                    if (itr != bySpell.end() && !out.count(itr->second))
+                        out[itr->second] = "Use " + item.Name1;
+                }
+        return out;
+    }
+
+    std::string SummonerName(Summoner const& s)
+    {
+        if (s.kind == 'U')
+            if (CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(s.id))
+                return t->Name;
+        if (s.kind == 'O')
+            if (GameObjectTemplate const* t = sObjectMgr->GetGameObjectTemplate(s.id))
+                return t->name;
+        if (s.kind == 'M')
+            return Index::MapName(s.id);
+        return "";
+    }
+
+    // The subzones of a set of spots, most spots first: "Goldshire, Crystal Lake (+3 more)".
+    std::string AreaList(std::vector<Spot> const& spots, std::vector<uint32> const& indexes)
+    {
+        std::map<uint32, uint32> counts;
+        for (uint32 i : indexes)
+        {
+            Spot const& s = spots[i];
+            uint32 area = s.area && s.area != s.zone ? s.area : 0;
+            ++counts[area];
+        }
+        std::vector<std::pair<uint32, uint32>> ordered(counts.begin(), counts.end());
+        std::stable_sort(ordered.begin(), ordered.end(), [](auto const& a, auto const& b) { return a.second > b.second; });
+        std::string out;
+        uint32 shown = 0;
+        for (auto const& [area, n] : ordered)
+        {
+            if (!area)
+                continue;
+            if (shown == 2)
+            {
+                out += Acore::StringFormat(" (+{} more)", ordered.size() - shown - (counts.count(0) ? 1 : 0));
+                break;
+            }
+            std::string name = Index::AreaName(area);
+            if (name.empty())
+                continue;
+            if (!out.empty())
+                out += ", ";
+            out += name;
+            ++shown;
+        }
+        return out;
+    }
+
+    uint32 GroupFor(std::map<std::tuple<char, char, uint32>, uint32>& keys, char section, Spot const& spot)
+    {
+        char where = WHERE_OPEN;
+        uint32 key = spot.zone;
+        Index::Place place;
+        if (section == SECTION_LEADER)
+        {
+            where = WHERE_LEADERS;
+            key = 0;
+        }
+        else if (!IsOpenMap(spot.map))
+        {
+            if (!Index::FindInstanceOnMap(spot.map, place))
+                return 0;
+            where = WHERE_INSTANCE;
+            key = place.instance;
+        }
+        auto itr = keys.find({ section, where, key });
+        if (itr != keys.end())
+            return itr->second;
+
+        GroupData g;
+        g.id = uint32(sGroups.size() + 1);
+        g.section = section;
+        g.where = where;
+        g.map = spot.map;
+        if (where == WHERE_LEADERS)
+        {
+            g.label = "Faction leaders";
+            g.parent = "-";
+        }
+        else if (where == WHERE_INSTANCE)
+        {
+            g.instance = place.instance;
+            g.era = Era::Map(spot.map);
+            g.label = place.name;
+            g.parent = "Dungeons and raids";
+        }
+        else
+        {
+            g.zone = spot.zone;
+            g.era = Era::Zone(spot.map, spot.zone);
+            g.parent = ContinentName(spot.map, spot.zone);
+            g.label = spot.zone ? Index::AreaName(spot.zone) : "";
+            if (g.label.empty())
+                g.label = g.parent + ", zone unknown";
+        }
+        sGroups.push_back(g);
+        keys[{ section, where, key }] = g.id;
+        return g.id;
+    }
+
+    uint32 SummonedGroup(std::map<std::tuple<char, char, uint32>, uint32>& keys, char section)
+    {
+        auto itr = keys.find({ section, WHERE_SUMMONED, 0 });
+        if (itr != keys.end())
+            return itr->second;
+        GroupData g;
+        g.id = uint32(sGroups.size() + 1);
+        g.section = section;
+        g.where = WHERE_SUMMONED;
+        g.label = "Summoned, place unknown";
+        g.parent = "Summoned";
+        sGroups.push_back(g);
+        keys[{ section, WHERE_SUMMONED, 0 }] = g.id;
+        return g.id;
+    }
+
+    void Place(Entry& e, uint32 index, std::map<std::tuple<char, char, uint32>, uint32>& keys)
+    {
+        std::map<uint32, Placement> byGroup;
+        for (uint32 i = 0; i < e.spots.size(); ++i)
+            if (uint32 group = GroupFor(keys, e.section, e.spots[i]))
+            {
+                Placement& p = byGroup[group];
+                p.group = group;
+                p.spots.push_back(i);
+            }
+        for (auto& [group, p] : byGroup)
+            p.areas = AreaList(e.spots, p.spots);
+
+        if (byGroup.empty())
+        {
+            // No spot of its own: where its summoners are, else the summoned list.
+            for (Spot const& s : e.summonSpots)
+                if (uint32 group = GroupFor(keys, e.section, s))
+                {
+                    Placement& p = byGroup[group];
+                    p.group = group;
+                    p.summoned = true;
+                    p.areas = e.how;
+                }
+            if (byGroup.empty())
+            {
+                Index::Place boss;
+                uint32 group = 0;
+                if (Index::FindBossOf(e.entry, boss))
+                {
+                    // A boss's own add or summon: under its instance.
+                    for (GroupData const& g : sGroups)
+                        if (g.section == e.section && g.where == WHERE_INSTANCE && g.instance == boss.instance)
+                            group = g.id;
+                    if (!group)
+                    {
+                        GroupData g;
+                        g.id = uint32(sGroups.size() + 1);
+                        g.section = e.section;
+                        g.where = WHERE_INSTANCE;
+                        g.instance = boss.instance;
+                        g.label = boss.name;
+                        g.parent = "Dungeons and raids";
+                        sGroups.push_back(g);
+                        keys[{ e.section, WHERE_INSTANCE, boss.instance }] = g.id;
+                        group = g.id;
+                    }
+                }
+                else
+                    group = SummonedGroup(keys, e.section);
+                Placement& p = byGroup[group];
+                p.group = group;
+                p.summoned = true;
+                p.areas = e.how;
+            }
+        }
+
+        for (auto& [group, p] : byGroup)
+        {
+            sGroups[group - 1].members.push_back(index);
+            e.placements.push_back(std::move(p));
+        }
+    }
+
+    void LoadLoveCriteria()
+    {
+        std::unordered_map<uint32, std::vector<uint32>> creaturesOf; // criterion -> creatures it asks for
+        if (QueryResult result = WorldDatabase.Query("SELECT CAST(criteria_id AS UNSIGNED), CAST(value1 AS UNSIGNED) FROM achievement_criteria_data WHERE type = {}",
+            uint32(ACHIEVEMENT_CRITERIA_DATA_TYPE_T_CREATURE)))
+        {
+            do
+            {
+                Field* f = result->Fetch();
+                creaturesOf[f[0].Get<uint32>()].push_back(f[1].Get<uint32>());
+            } while (result->NextRow());
+        }
+        for (uint32 i = 0; i < sAchievementCriteriaStore.GetNumRows(); ++i)
+        {
+            AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(i);
+            if (!c)
+                continue;
+            if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE)
+            {
+                uint32 base = BaseOf(c->kill_creature.creatureID);
+                if (sEntryIndex.count(base))
+                    sKillCriteria[base].push_back(c);
+            }
+            else if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_DO_EMOTE && c->do_emote.emoteID == TEXT_EMOTE_LOVE)
+            {
+                auto itr = creaturesOf.find(c->ID);
+                if (itr == creaturesOf.end())
+                    continue;
+                for (uint32 creature : itr->second)
+                {
+                    uint32 base = BaseOf(creature);
+                    if (sEntryIndex.count(base))
+                        sLoveCriteria[base].push_back(c);
+                }
+            }
+        }
+    }
+
+    void Build()
+    {
+        sBuilt = true;
+        sEntries.clear();
+        sEntryIndex.clear();
+        sGroups.clear();
+        sKillCriteria.clear();
+        sLoveCriteria.clear();
+
+        std::unordered_set<uint32> noSpot;
+        for (auto const& [entry, c] : sCandidates)
+            if (std::none_of(c.spots.begin(), c.spots.end(), Reachable))
+                noSpot.insert(entry);
+        std::unordered_map<uint32, std::string> items = ItemSummons(noSpot);
+
+        std::vector<uint32> order;
+        for (auto const& [entry, c] : sCandidates)
+            order.push_back(entry);
+        std::sort(order.begin(), order.end());
+
+        for (uint32 entry : order)
+        {
+            Candidate const& c = sCandidates[entry];
+            CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(entry);
+            if (!t)
+                continue;
+            Entry e;
+            e.entry = entry;
+            e.section = c.section;
+            e.rank = uint8(t->rank);
+            e.minLevel = t->minlevel;
+            e.maxLevel = t->maxlevel;
+            e.name = t->Name;
+            for (Spot const& s : c.spots)
+                if (Reachable(s))
+                    e.spots.push_back(s);
+
+            if (e.spots.empty())
+            {
+                // Reachable only through a summoner players can reach.
+                std::vector<std::string> names;
+                for (Summoner const& s : c.summoners)
+                {
+                    std::vector<Spot> const* spots = nullptr;
+                    if (s.kind == 'U' || s.kind == 'O')
+                    {
+                        auto itr = sSummonerSpots.find(s.kind == 'O' ? (s.id | 0x80000000u) : s.id);
+                        if (itr != sSummonerSpots.end())
+                            spots = &itr->second;
+                    }
+                    Index::Place summonPlace;
+                    if (s.kind == 'M' && Index::FindInstanceOnMap(s.id, summonPlace))
+                    {
+                        Spot spot;
+                        spot.map = s.id;
+                        e.summonSpots.push_back(spot);
+                        names.push_back(Index::MapName(s.id));
+                        continue;
+                    }
+                    if (!spots)
+                        continue;
+                    std::size_t before = e.summonSpots.size();
+                    for (Spot const& sp : *spots)
+                        if (Reachable(sp))
+                            e.summonSpots.push_back(sp);
+                    if (e.summonSpots.size() == before)
+                        continue;
+                    std::string name = SummonerName(s);
+                    if (!name.empty() && std::find(names.begin(), names.end(), name) == names.end())
+                        names.push_back(name);
+                }
+                if (!names.empty())
+                    e.how = "Summoned by " + names.front() + (names.size() > 1 ? Acore::StringFormat(" (+{} more)", names.size() - 1) : "");
+                else if (e.section == SECTION_RARE && items.count(entry))
+                    e.how = "Summoned: " + items[entry];
+                else if (e.section == SECTION_RARE && Index::IsSummonable(entry))
+                    e.how = "Summoned by a boss or a script";
+                else
+                    continue; // nothing players can reach summons it: not in the game
+            }
+
+            uint32 index = uint32(sEntries.size());
+            sEntryIndex[entry] = index;
+            sEntries.push_back(std::move(e));
+        }
+
+        std::map<std::tuple<char, char, uint32>, uint32> keys;
+        for (uint32 i = 0; i < sEntries.size(); ++i)
+            Place(sEntries[i], i, keys);
+
+        // Members of each group by level, then name.
+        for (GroupData& g : sGroups)
+            std::sort(g.members.begin(), g.members.end(), [](uint32 a, uint32 b)
+            {
+                Entry const& ea = sEntries[a];
+                Entry const& eb = sEntries[b];
+                if (ea.minLevel != eb.minLevel)
+                    return ea.minLevel < eb.minLevel;
+                if (ea.name != eb.name)
+                    return ea.name < eb.name;
+                return ea.entry < eb.entry;
+            });
+
+        LoadLoveCriteria();
+
+        std::size_t rares = 0, critters = 0;
+        for (Entry const& e : sEntries)
+            (e.section == SECTION_CRITTER ? critters : rares) += 1;
+        LOG_INFO("module", "mod-forever-journal: Bounty: {} rares and leaders, {} critters in {} groups", rares, critters, sGroups.size());
+    }
+
+    // ---- the character's state -----------------------------------------------------------------------
+
+    bool AnyDone(Player* player, std::vector<AchievementCriteriaEntry const*> const* criteria)
+    {
+        if (!criteria)
+            return false;
+        AchievementMgr* mgr = player->GetAchievementMgr();
+        if (!mgr)
+            return false;
+        for (AchievementCriteriaEntry const* c : *criteria)
+        {
+            if (mgr->HasAchieved(c->referredAchievement))
+                return true;
+            if (CriteriaProgress* progress = mgr->GetCriteriaProgress(c))
+                if (progress->counter > 0)
+                    return true;
+        }
+        return false;
+    }
+
+    struct View
+    {
+        std::vector<uint8> state;                    // by entry index
+        std::unordered_map<uint32, Record> records;  // by creature entry
+    };
+
+    View ViewOf(Player* player)
+    {
+        View v;
+        v.state.assign(sEntries.size(), 0);
+        {
+            std::lock_guard<std::mutex> lock(sRecordLock);
+            auto itr = sRecords.find(player->GetGUID().GetCounter());
+            if (itr != sRecords.end())
+                v.records = itr->second;
+        }
+        for (uint32 i = 0; i < sEntries.size(); ++i)
+        {
+            Entry const& e = sEntries[i];
+            uint8 s = 0;
+            auto r = v.records.find(e.entry);
+            if (r != v.records.end())
+            {
+                if (r->second.kills)
+                    s |= STATE_KILLED;
+                if (r->second.firstLove)
+                    s |= STATE_LOVED;
+            }
+            if (!(s & STATE_KILLED))
+            {
+                auto k = sKillCriteria.find(e.entry);
+                if (k != sKillCriteria.end() && AnyDone(player, &k->second))
+                    s |= STATE_KILLED_ACH;
+            }
+            if (e.section == SECTION_CRITTER && !(s & STATE_LOVED))
+            {
+                auto l = sLoveCriteria.find(e.entry);
+                if (l != sLoveCriteria.end() && AnyDone(player, &l->second))
+                    s |= STATE_LOVED_ACH;
+            }
+            v.state[i] = s;
+        }
+        return v;
+    }
+
+    bool Killed(uint8 s) { return s & (STATE_KILLED | STATE_KILLED_ACH); }
+    bool Loved(uint8 s) { return s & (STATE_LOVED | STATE_LOVED_ACH); }
+
+    // ---- requests ------------------------------------------------------------------------------------
+
+    void Ensure()
+    {
+        if (!sBuilt)
+            Build();
+    }
+
+    std::string EntryRow(View const& v, uint32 index, Placement const& p)
+    {
+        Entry const& e = sEntries[index];
+        Record r;
+        auto itr = v.records.find(e.entry);
+        if (itr != v.records.end())
+            r = itr->second;
+        GroupData const& g = sGroups[p.group - 1];
+        uint8 era = g.era;
+        if (g.where == WHERE_LEADERS && !e.spots.empty())
+            era = Era::Zone(e.spots.front().map, e.spots.front().zone);
+        return Acore::StringFormat("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+            p.group, e.entry, uint32(e.rank), uint32(e.minLevel), uint32(e.maxLevel), uint32(era), uint32(v.state[index]),
+            r.kills, r.lastKill, r.firstLove, uint32(p.summoned ? 0 : p.spots.size()), uint32(e.spots.size()), p.summoned ? 1 : 0,
+            Escape(e.name, 40), Escape(p.areas, 60));
+    }
+
+    void HandleOverview(Player* player, std::string const& req)
+    {
+        View v = ViewOf(player);
+        uint32 rares = 0, raresKilled = 0, leaders = 0, leadersKilled = 0, critters = 0, crittersLoved = 0, crittersKilled = 0;
+        for (uint32 i = 0; i < sEntries.size(); ++i)
+        {
+            Entry const& e = sEntries[i];
+            uint8 s = v.state[i];
+            if (e.section == SECTION_RARE)
+            {
+                ++rares;
+                raresKilled += Killed(s) ? 1 : 0;
+            }
+            else if (e.section == SECTION_LEADER)
+            {
+                ++leaders;
+                leadersKilled += Killed(s) ? 1 : 0;
+            }
+            else
+            {
+                ++critters;
+                crittersLoved += Loved(s) ? 1 : 0;
+                crittersKilled += Killed(s) ? 1 : 0;
+            }
+        }
+
+        std::vector<std::string> rows;
+        rows.reserve(sGroups.size());
+        for (GroupData const& g : sGroups)
+        {
+            uint32 killed = 0, loved = 0;
+            for (uint32 m : g.members)
+            {
+                killed += Killed(v.state[m]) ? 1 : 0;
+                loved += Loved(v.state[m]) ? 1 : 0;
+            }
+            rows.push_back(Acore::StringFormat("G,{},{},{},{},{},{},{},{},{},{}", g.id, g.section, g.where, g.instance, uint32(g.era),
+                g.members.size(), killed, loved, Escape(g.label, 40), Escape(g.parent, 30)));
+        }
+        Send(player, Acore::StringFormat("BTYR:{}:{}:{}:{}:{}:{}:{}:{}:{}", req, rows.size(), rares, raresKilled, leaders, leadersKilled,
+            critters, crittersLoved, crittersKilled));
+        SendRows(player, "BTYD:" + req, rows);
+        Send(player, "BTYE:" + req);
+    }
+
+    void HandleGroup(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        uint32 group = 0;
+        if (args.size() < 3 || !ParseUInt(args[2], group) || !group || group > sGroups.size())
+        {
+            SendError(player, req, "bad group");
+            return;
+        }
+        View v = ViewOf(player);
+        std::vector<std::string> rows;
+        for (uint32 m : sGroups[group - 1].members)
+            for (Placement const& p : sEntries[m].placements)
+                if (p.group == group)
+                    rows.push_back(EntryRow(v, m, p));
+        Send(player, Acore::StringFormat("BTYGR:{}:{}:{}", req, group, rows.size()));
+        SendRows(player, "BTYGD:" + req, rows);
+        Send(player, "BTYGE:" + req);
+    }
+
+    void HandleSearch(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        std::string text = args.size() > 2 ? Lower(args[2]) : "";
+        std::vector<std::string> rows;
+        if (!text.empty())
+        {
+            uint32 wantedEntry = 0;
+            bool byEntry = ParseUInt(text, wantedEntry);
+            View v = ViewOf(player);
+            for (uint32 i = 0; i < sEntries.size() && rows.size() < MAX_SEARCH; ++i)
+            {
+                Entry const& e = sEntries[i];
+                if (byEntry ? e.entry != wantedEntry : Lower(e.name).find(text) == std::string::npos)
+                    continue;
+                for (Placement const& p : e.placements)
+                {
+                    if (rows.size() >= MAX_SEARCH)
+                        break;
+                    rows.push_back(EntryRow(v, i, p));
+                }
+            }
+        }
+        Send(player, Acore::StringFormat("BTYFR:{}:{}", req, rows.size()));
+        SendRows(player, "BTYFD:" + req, rows);
+        Send(player, "BTYFE:" + req);
+    }
+
+    // The spots of an entry in a group (0: all of them), in the order BTYW lists them.
+    std::vector<Spot const*> SpotsIn(Entry const& e, uint32 group)
+    {
+        std::vector<Spot const*> out;
+        for (Placement const& p : e.placements)
+        {
+            if (group && p.group != group)
+                continue;
+            if (p.summoned)
+                continue;
+            for (uint32 i : p.spots)
+                out.push_back(&e.spots[i]);
+        }
+        if (out.empty())
+        {
+            // Summoned: where its summoners are.
+            for (Spot const& s : e.summonSpots)
+            {
+                if (group)
+                {
+                    bool here = false;
+                    for (Placement const& p : e.placements)
+                        here = here || (p.group == group && p.summoned);
+                    if (!here)
+                        continue;
+                    GroupData const& g = sGroups[group - 1];
+                    if (g.where == WHERE_OPEN && (s.map != g.map || s.zone != g.zone))
+                        continue;
+                    if (g.where == WHERE_INSTANCE && IsOpenMap(s.map))
+                        continue;
+                }
+                out.push_back(&s);
+            }
+        }
+        if (out.size() > MAX_SPOTS_SENT)
+            out.resize(MAX_SPOTS_SENT);
+        return out;
+    }
+
+    Entry const* EntryOf(std::vector<std::string_view> const& args, uint32& group)
+    {
+        uint32 entry = 0;
+        group = 0;
+        if (args.size() < 3 || !ParseUInt(args[2], entry))
+            return nullptr;
+        if (args.size() > 3)
+            ParseUInt(args[3], group);
+        if (group > sGroups.size())
+            group = 0;
+        auto itr = sEntryIndex.find(entry);
+        return itr == sEntryIndex.end() ? nullptr : &sEntries[itr->second];
+    }
+
+    void HandleWhere(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        uint32 group = 0;
+        Entry const* e = EntryOf(args, group);
+        if (!e)
+        {
+            SendError(player, req, "bad entry");
+            return;
+        }
+        std::vector<std::string> rows;
+        uint32 index = 0;
+        for (Spot const* s : SpotsIn(*e, group))
+        {
+            int32 x = -1, y = -1;
+            if (s->zone && IsOpenMap(s->map))
+            {
+                float zx = s->x, zy = s->y;
+                Map2ZoneCoordinates(zx, zy, s->zone);
+                if (zx >= 0.0f && zx <= 100.0f && zy >= 0.0f && zy <= 100.0f)
+                {
+                    x = int32(std::lround(zx * 10.0f));
+                    y = int32(std::lround(zy * 10.0f));
+                }
+            }
+            std::string zone = s->zone ? Index::AreaName(s->zone) : "";
+            Index::Place place;
+            if (zone.empty() && !IsOpenMap(s->map) && Index::FindInstanceOnMap(s->map, place))
+                zone = place.name;
+            std::string area = s->area && s->area != s->zone ? Index::AreaName(s->area) : "";
+            rows.push_back(Acore::StringFormat("{},{},{},{},{},{}", index++, s->map, x, y, Escape(zone, 36), Escape(area, 36)));
+        }
+        Send(player, Acore::StringFormat("BTYWR:{}:{}:{}:{}", req, e->entry, rows.size(), Escape(e->how, 80)));
+        SendRows(player, "BTYWD:" + req, rows);
+        Send(player, "BTYWE:" + req);
+    }
+
+    void HandleMapPin(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        uint32 group = 0;
+        uint32 index = 0;
+        Entry const* e = EntryOf(args, group);
+        std::vector<Spot const*> spots = e ? SpotsIn(*e, group) : std::vector<Spot const*>();
+        if (!e || args.size() < 5 || !ParseUInt(args[4], index) || index >= spots.size())
+        {
+            Send(player, "BTYMR:" + req + ":none:-");
+            Send(player, "BTYME:" + req);
+            return;
+        }
+        Spot const* s = spots[index];
+        Index::SendPoi(player, s->map, s->x, s->y, e->name);
+        Send(player, "BTYMR:" + req + ":ok:" + Escape(Index::WhereText(player, s->map, s->x, s->y, s->zone), 120));
+        Send(player, "BTYME:" + req);
+    }
+
+    void HandleCommand(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        if (!GetConfig().enabled || sCandidates.empty())
+        {
+            SendError(player, req, "unknown");
+            return;
+        }
+        Ensure();
+        if (command == "BTY")
+            HandleOverview(player, req);
+        else if (command == "BTYG")
+            HandleGroup(player, req, args);
+        else if (command == "BTYF")
+            HandleSearch(player, req, args);
+        else if (command == "BTYW")
+            HandleWhere(player, req, args);
+        else if (command == "BTYM")
+            HandleMapPin(player, req, args);
+        else
+            SendError(player, req, "unknown");
+    }
+
+    // ---- recording -----------------------------------------------------------------------------------
+
+    void LoadRecords(Player* player)
+    {
+        uint32 guid = player->GetGUID().GetCounter();
+        std::unordered_map<uint32, Record> records;
+        if (QueryResult result = CharacterDatabase.Query("SELECT `entry`, `kills`, `first_kill`, `last_kill`, `first_love` FROM `mod_forever_journal_tofu_bounty_kill` WHERE `guid` = {}", guid))
+        {
+            do
+            {
+                Field* f = result->Fetch();
+                Record& r = records[f[0].Get<uint32>()];
+                r.kills = f[1].Get<uint32>();
+                r.firstKill = f[2].Get<uint32>();
+                r.lastKill = f[3].Get<uint32>();
+                r.firstLove = f[4].Get<uint32>();
+            } while (result->NextRow());
+        }
+        std::lock_guard<std::mutex> lock(sRecordLock);
+        sRecords[guid] = std::move(records);
+    }
+
+    void RecordKill(Player* player, uint32 entry)
+    {
+        if (!Tracked(player))
+            return;
+        uint32 guid = player->GetGUID().GetCounter();
+        uint32 now = uint32(GameTime::GetGameTime().count());
+        {
+            std::lock_guard<std::mutex> lock(sRecordLock);
+            Record& r = sRecords[guid][entry];
+            ++r.kills;
+            if (!r.firstKill)
+                r.firstKill = now;
+            r.lastKill = now;
+        }
+        CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_bounty_kill` (`guid`, `entry`, `kills`, `first_kill`, `last_kill`, `first_love`) VALUES ({}, {}, 1, {}, {}, 0) "
+            "ON DUPLICATE KEY UPDATE `kills` = `kills` + 1, `first_kill` = IF(`first_kill` = 0, VALUES(`first_kill`), `first_kill`), `last_kill` = VALUES(`last_kill`)",
+            guid, entry, now, now);
+    }
+
+    void RecordLove(Player* player, uint32 entry)
+    {
+        if (!Tracked(player))
+            return;
+        uint32 guid = player->GetGUID().GetCounter();
+        uint32 now = uint32(GameTime::GetGameTime().count());
+        {
+            std::lock_guard<std::mutex> lock(sRecordLock);
+            Record& r = sRecords[guid][entry];
+            if (r.firstLove)
+                return;
+            r.firstLove = now;
+        }
+        CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_bounty_kill` (`guid`, `entry`, `kills`, `first_kill`, `last_kill`, `first_love`) VALUES ({}, {}, 0, 0, 0, {}) "
+            "ON DUPLICATE KEY UPDATE `first_love` = IF(`first_love` = 0, VALUES(`first_love`), `first_love`)",
+            guid, entry, now);
+    }
+
+    // The startup candidates decide (they never change after startup, so map threads may read them);
+    // a kill of a candidate the list later leaves out is recorded and simply not shown.
+    bool Listed(uint32 base)
+    {
+        return sCandidates.count(base) > 0;
+    }
+
+    char SectionOf(uint32 base)
+    {
+        auto itr = sCandidates.find(base);
+        return itr == sCandidates.end() ? 0 : itr->second.section;
+    }
+
+    class JournalTofuBountyPlayer : public PlayerScript
+    {
+    public:
+        JournalTofuBountyPlayer() : PlayerScript("JournalTofuBountyPlayer",
+            {
+                PLAYERHOOK_ON_LOGIN,
+                PLAYERHOOK_ON_LOGOUT,
+                PLAYERHOOK_ON_CREATURE_KILL_CREDIT,
+                PLAYERHOOK_ON_TEXT_EMOTE,
+                PLAYERHOOK_ON_DELETE_FROM_DB,
+            }) { }
+
+        void OnPlayerLogin(Player* player) override
+        {
+            if (GetConfig().enabled && Tracked(player))
+                LoadRecords(player);
+        }
+
+        void OnPlayerLogout(Player* player) override
+        {
+            std::lock_guard<std::mutex> lock(sRecordLock);
+            sRecords.erase(player->GetGUID().GetCounter());
+        }
+
+        // The credited player and every group member that gets the kill credit, as KillRewarder gives it.
+        void OnPlayerCreatureKillCredit(Player* player, Creature* killed) override
+        {
+            if (!player || !killed || !GetConfig().enabled)
+                return;
+            uint32 base = BaseOf(killed->GetEntry());
+            if (!Listed(base))
+                return;
+            Group* group = player->GetGroup();
+            if (!group)
+            {
+                RecordKill(player, base);
+                return;
+            }
+            for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
+            {
+                Player* member = itr->GetSource();
+                if (!member || !member->IsInMap(killed))
+                    continue;
+                if (member != player && !member->IsAtGroupRewardDistance(killed))
+                    continue;
+                if (!member->IsAlive() && member->GetCorpse())
+                    continue;
+                RecordKill(member, base);
+            }
+        }
+
+        // /love on a listed critter, at any distance, as the squirrel achievements count it.
+        void OnPlayerTextEmote(Player* player, uint32 textEmote, uint32 /*emoteNum*/, ObjectGuid guid) override
+        {
+            if (textEmote != TEXT_EMOTE_LOVE || !player || !GetConfig().enabled || !guid.IsCreatureOrVehicle())
+                return;
+            Creature* target = ObjectAccessor::GetCreature(*player, guid);
+            if (!target)
+                return;
+            uint32 base = BaseOf(target->GetEntry());
+            if (SectionOf(base) != SECTION_CRITTER || !Listed(base))
+                return;
+            RecordLove(player, base);
+        }
+
+        void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
+        {
+            trans->Append("DELETE FROM `mod_forever_journal_tofu_bounty_kill` WHERE `guid` = {}", guid);
+        }
+    };
+
+    class JournalTofuBountyWorld : public WorldScript
+    {
+    public:
+        JournalTofuBountyWorld() : WorldScript("JournalTofuBountyWorld", { WORLDHOOK_ON_STARTUP }) { }
+
+        // While the map files may still be read for zones (as the upstream index does in OnStartup).
+        void OnStartup() override
+        {
+            if (!GetConfig().enabled)
+                return;
+            // Rows of characters deleted with plain SQL (random bot accounts), before their GUIDs are reused.
+            CharacterDatabase.Execute("DELETE b FROM `mod_forever_journal_tofu_bounty_kill` b LEFT JOIN `characters` c ON c.`guid` = b.`guid` WHERE c.`guid` IS NULL");
+            LoadCandidates();
+        }
+    };
+}
 
 void AddJournalTofuBounty()
 {
+    // BTY and BTYG walk every listed creature for the character's state; the rest are short.
+    Journal::RegisterCommand("BTY", HandleCommand, 2.0f);
+    new JournalTofuBountyPlayer();
+    new JournalTofuBountyWorld();
 }
