@@ -23,7 +23,9 @@
  * groups: E Eastern Kingdoms, K Kalimdor, O Outland, N Northrend, D dungeons, R raids,
  * B battlegrounds, C classes, P professions, W world events, X the rest. Headings are a zone's
  * area id, SORT_BASE + a quest sort, INSTANCE_BASE + a map, or 0 for quests with no place at all.
- * countable leaves out repeatable quests, which are never done for good.
+ * countable (Tofu) counts repeatable, daily, weekly, monthly, and seasonal quests too, done once
+ * turned in at least once (the core keeps them in character_queststatus_rewarded for good), and
+ * breadcrumbs the player went past, as not done; it leaves out Dungeon Finder reward quests.
  */
 
 #include "Journal.h"
@@ -473,6 +475,21 @@ namespace Journal::Quests
             return 0;
         }
 
+        // Tofu: a breadcrumb the player went past: not taken or turned in, and the quest it leads to
+        // is in their log or turned in, so the core won't give it any more (SatisfyQuestBreadcrumb).
+        bool IsMissedBreadcrumb(Player* player, Quest const* q)
+        {
+            uint32 target = q->GetBreadcrumbForQuestId();
+            if (!target || player->IsQuestRewarded(q->GetQuestId()))
+                return false;
+            QuestStatus own = player->GetQuestStatus(q->GetQuestId());
+            if (own == QUEST_STATUS_INCOMPLETE || own == QUEST_STATUS_COMPLETE || own == QUEST_STATUS_FAILED)
+                return false;
+            QuestStatus status = player->GetQuestStatus(target);
+            return player->IsQuestRewarded(target) || status == QUEST_STATUS_INCOMPLETE || status == QUEST_STATUS_COMPLETE
+                || status == QUEST_STATUS_FAILED;
+        }
+
         QuestState StateOf(Player* player, Quest const* q, uint8 era, uint8 eraEnd)
         {
             uint32 questId = q->GetQuestId();
@@ -481,8 +498,16 @@ namespace Journal::Quests
                 return QSTATE_COMPLETE;
             if (status == QUEST_STATUS_INCOMPLETE || status == QUEST_STATUS_FAILED)
                 return QSTATE_ACTIVE;
-            if (!q->IsRepeatable() && player->IsQuestRewarded(questId))
+            bool rewarded = player->IsQuestRewarded(questId);
+            if (rewarded && !q->IsRepeatable())
                 return QSTATE_DONE;
+            // Tofu: a repeatable turned in before is done, unless it can be taken again now (then
+            // Available, with the "done before" flag on its Q row).
+            if (rewarded)
+                return player->CanTakeQuest(q, false) ? QSTATE_AVAILABLE : QSTATE_DONE;
+            // Tofu: a breadcrumb the player went past.
+            if (IsMissedBreadcrumb(player, q))
+                return QSTATE_MISSED;
             if (era && ProgressionState(player) < era)
                 return QSTATE_ERA;
             // Its giver is gone at the character's stage (game masters see every spawn).
@@ -497,20 +522,18 @@ namespace Journal::Quests
             return QSTATE_LOCKED;
         }
 
-        // A quest that can still be done for good by the character, or was: not repeatable, its
-        // giver not gone at their stage, not a breadcrumb they've gone past.
+        // A quest the character can do, or did: its giver not gone at their stage. Tofu: repeatables
+        // count (done once turned in), and so do breadcrumbs they went past (as not done); Dungeon
+        // Finder reward quests don't.
         bool Countable(Player* player, Quest const* q, Entry const& e)
         {
-            if (q->IsRepeatable())
+            if (q->IsDFQuest())
                 return false;
             uint32 questId = q->GetQuestId();
             if (player->IsQuestRewarded(questId))
                 return true;
             if (e.eraEnd < 255 && !player->IsGameMaster() && ProgressionState(player) >= e.eraEnd)
                 return false;
-            if (uint32 target = q->GetBreadcrumbForQuestId())
-                if (player->IsQuestRewarded(target) || player->GetQuestStatus(target) != QUEST_STATUS_NONE)
-                    return false;
             return true;
         }
 
@@ -628,7 +651,8 @@ namespace Journal::Quests
                 case QSTATE_PREREQ: return 4;
                 case QSTATE_LOW_LEVEL: return 5;
                 case QSTATE_LOCKED: return 6;
-                default: return 7;
+                case QSTATE_MISSED: return 7;
+                default: return 8;
             }
         }
 
@@ -1043,6 +1067,9 @@ namespace Journal::Quests
         }
         if (q->GetRequiredClasses() || (q->GetZoneOrSort() < 0 && ClassByQuestSort(-q->GetZoneOrSort())))
             flags |= 64;
+        // Tofu: a repeatable the player has turned in before ("done before").
+        if (q->IsRepeatable() && player->IsQuestRewarded(questId))
+            flags |= 128;
 
         uint32 xp = 0;
         int64 money = q->GetRewOrReqMoney(player->GetLevel());

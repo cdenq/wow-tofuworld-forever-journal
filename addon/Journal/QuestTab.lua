@@ -200,7 +200,9 @@ local function build(panel)
 			if levelText(h) ~= "" then GameTooltip:AddLine("Level " .. levelText(h), 1, 1, 1) end
 			GameTooltip:AddLine(h.total .. " quests" .. (h.countable > 0 and (", " .. h.done .. " of " .. h.countable .. " done") or ""),
 				0.8, 0.8, 0.8)
-			if h.total > h.countable then GameTooltip:AddLine("Repeatable quests, and quests you can no longer get, aren't counted.", 0.6, 0.6, 0.6, true) end
+			-- Tofu: repeatables count once turned in, and missed breadcrumbs count as not done.
+			GameTooltip:AddLine("Repeatable quests count once you've turned them in. Breadcrumbs you went past count as not done.", 0.6, 0.6, 0.6, true)
+			if h.total > h.countable then GameTooltip:AddLine("Dungeon Finder reward quests, and quests you can no longer get, aren't counted.", 0.6, 0.6, 0.6, true) end
 			if locked(h) then GameTooltip:AddLine("Opens at progression stage " .. h.era, 1, 0.33, 0.33) end
 			GameTooltip:Show()
 		end)

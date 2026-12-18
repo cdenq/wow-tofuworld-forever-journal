@@ -127,6 +127,7 @@ namespace Journal
         QSTATE_PREREQ     = 5, // an earlier quest of the chain first
         QSTATE_LOCKED     = 6, // anything else: reputation, skill, exclusive group, daily done...
         QSTATE_ERA        = 7, // the character's mod-individual-progression era hasn't reached it
+        QSTATE_MISSED     = 8, // Tofu: a breadcrumb gone past (the quest it leads to taken or turned in)
     };
 
     struct Config

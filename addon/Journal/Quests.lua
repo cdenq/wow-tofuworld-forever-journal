@@ -17,7 +17,14 @@ local STATE = {
 	[Q.PREREQ] = { icon = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", text = "Needs an earlier quest", color = { 0.8, 0.6, 0.4 } },
 	[Q.LOCKED] = { icon = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", text = "Not available to you now", color = { 0.6, 0.6, 0.6 } },
 	[Q.ERA] = { icon = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", text = "Later progression stage", color = { 1, 0.33, 0.33 } },
+	-- Tofu: a breadcrumb gone past (the quest it leads to taken or turned in).
+	[Q.MISSED] = { icon = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", text = "Missed", color = { 1, 0.5, 0.25 } },
 }
+
+-- Tofu: a repeatable turned in before (flag 128 on its Q row).
+local function doneBefore(q)
+	return bit.band(q.flags or 0, 128) ~= 0
+end
 J.QUEST_STATES = STATE
 
 -----------------------------------------
@@ -250,6 +257,7 @@ function J.CreateQuestList(parent, lazyItems)
 			local status = st.text
 			if q.state == Q.LOW_LEVEL then status = "Needs level " .. (q.minLevel or "?") end
 			if q.state == Q.ERA and q.era and q.era > 0 then status = "Progression stage " .. q.era end
+			if q.state == Q.AVAILABLE and doneBefore(q) then status = "Done before, can repeat" end
 			r.status:SetText(status)
 			r.status:SetTextColor(st.color[1], st.color[2], st.color[3])
 
