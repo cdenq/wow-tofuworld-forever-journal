@@ -546,12 +546,12 @@ namespace Journal::Quests
             for (GiverOption const& g : e.others)
             {
                 bool friendly = Friendly(player, g.faction);
-                bool near = here(g);
-                if ((friendly && !bestFriendly) || (friendly == bestFriendly && near && !bestHere))
+                bool onContinent = here(g);
+                if ((friendly && !bestFriendly) || (friendly == bestFriendly && onContinent && !bestHere))
                 {
                     best = g;
                     bestFriendly = friendly;
-                    bestHere = near;
+                    bestHere = onContinent;
                 }
             }
             return best;
