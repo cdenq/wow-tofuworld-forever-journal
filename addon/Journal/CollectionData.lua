@@ -1,7 +1,8 @@
--- Collections data: the server's catalog of mounts, pets and toys, where each comes from, and
--- which ones this character has. The catalog is kept across sessions until the server's data
--- stamp changes; sources for the session. Mounts and pets the character knows come from the
--- client (GetCompanionInfo); toys in the bags or bank from the server.
+-- Collections data: the server's catalog of mounts, pets, toys and (Tofu) consumables, where each
+-- comes from, and which ones this character has. The catalog is kept across sessions until the
+-- server's data stamp changes; sources for the session. Mounts and pets the character knows come
+-- from the client (GetCompanionInfo); toys the account holds or has used, and the consumables this
+-- character has used, from the server.
 
 local J = Journal
 
@@ -10,7 +11,10 @@ local Unescape = J.Unescape
 J.KINDS = {
 	mounts = { letter = "M", companion = "MOUNT", name = "Mounts", noun = "mount" },
 	pets = { letter = "P", companion = "CRITTER", name = "Pets", noun = "pet" },
-	toys = { letter = "T", name = "Toys", noun = "toy" },
+	toys = { letter = "T", name = "Toys", noun = "toy", item = true },
+	-- Tofu: food, drink, potions, elixirs, flasks, scrolls and bandages, collected once used.
+	consumables = { letter = "K", name = "Consumables", noun = "consumable", item = true, consumable = true,
+		have = "Consumed", missing = "Not consumed" },
 }
 
 -- Catalog row flags (EntryFlags in JournalCollections.cpp).
@@ -86,7 +90,7 @@ J.On("CACHE_RESET", function () catalogs = {} end)
 -- names and icons: mounts and pets from their spell, toys from their item
 
 function J.EntryName(kind, e)
-	if kind == "toys" then
+	if J.KINDS[kind] and J.KINDS[kind].item then
 		local name = GetItemInfo(e.id)
 		if not name then J.QueryItem(e.id) end
 		return name
@@ -95,7 +99,7 @@ function J.EntryName(kind, e)
 end
 
 function J.EntryIcon(kind, e)
-	if kind == "toys" then return J.ItemIcon(e.id) end
+	if J.KINDS[kind] and J.KINDS[kind].item then return J.ItemIcon(e.id) end
 	local _, _, icon = GetSpellInfo(e.id)
 	return icon or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
@@ -103,7 +107,9 @@ end
 -----------------------------------------
 -- what this character has
 
-local owned = { mounts = {}, pets = {}, toys = {} }
+local owned = { mounts = {}, pets = {}, toys = {}, consumables = {} }
+-- Tofu: the character holding a toy this one doesn't (state 2 below).
+local toyOwners = {}
 local ownedToysAt = nil
 -- Dates what is owned (below, with the Newest / Oldest sort).
 local stampOwned
@@ -148,25 +154,50 @@ function J.CompanionNow(kind, e)
 	return nil
 end
 
--- A toy in the bags (or worn) can be used; one only in the bank is collected but can't.
+-- A toy in the bags (or worn) can be used; one only in the bank, on another character or used up
+-- is collected but can't.
 function J.ToyInBags(e)
-	local t = owned.toys[e.id]
-	return t ~= nil and t ~= false and t ~= 0
+	return owned.toys[e.id] == 1
 end
 
--- Asks the server which toys are in the bags or bank, at most every few seconds.
+-- Tofu: how a toy is held: 1 in the bags, 0 in the bank, 2 on another of the account's characters
+-- (and which), 3 used before and held by none now; nil when not collected.
+function J.ToyState(e)
+	return owned.toys[e.id], toyOwners[e.id]
+end
+
+-- Tofu: an item kind's entry can be used from the bags right now (a toy held here, a consumable
+-- carried).
+function J.ItemInBags(kind, e)
+	if kind == "toys" then return J.ToyInBags(e) end
+	return (GetItemCount and GetItemCount(e.id) or 0) > 0
+end
+
+-- Asks the server which toys the account holds or has used, and which consumables this character
+-- has used, at most every few seconds.
 function J.RefreshToys(done)
 	if not J.Has(J.HELLO_COLLECTIONS) then if done then done() end return end
 	if ownedToysAt and GetTime() - ownedToysAt < 3 then if done then done() end return end
 	ownedToysAt = GetTime()
 	J.Request("O", nil, function (result)
 		if result then
-			local have = {}
-			-- "<item>,<in bags>"; a server without the second field only counted the bags and bank.
-			for _, r in ipairs(result.rows) do have[r[1]] = r[2] == nil and 1 or r[2] end
-			owned.toys = have
+			local have, used, owners = {}, {}, {}
+			-- "<item>,<state>[,<character>]" (HandleOwnedToys in JournalCollections.cpp); a server
+			-- without the second field only counted the bags and bank.
+			for _, r in ipairs(result.rows) do
+				local state = r[2] == nil and 1 or r[2]
+				if state == 4 then
+					used[r[1]] = true
+				else
+					have[r[1]] = state
+					if state == 2 and r[3] then owners[r[1]] = Unescape(tostring(r[3])) end
+				end
+			end
+			owned.toys, owned.consumables, toyOwners = have, used, owners
 			stampOwned("toys")
+			stampOwned("consumables")
 			J.Fire("COLLECTION_OWNED", "toys")
+			J.Fire("COLLECTION_OWNED", "consumables")
 		end
 		if done then done() end
 	end)
@@ -181,7 +212,7 @@ end
 -- them), so per realm in JournalDB; toys sit in one character's bags, so per character.
 local function stamps(kind)
 	local root
-	if kind == "toys" then
+	if J.KINDS[kind] and J.KINDS[kind].item then
 		JournalCharDB.acquired = JournalCharDB.acquired or {}
 		root = JournalCharDB.acquired
 	else
@@ -265,7 +296,7 @@ end)
 
 J.On("BAGS", function ()
 	ownedToysAt = nil
-	if J.frame:IsShown() and J.view.section == "toys" then J.RefreshToys() end
+	if J.frame:IsShown() and (J.view.section == "toys" or J.view.section == "consumables") then J.RefreshToys() end
 	if J.Has(J.HELLO_COLLECTIONS) then stampToysInBags() end
 end)
 
@@ -329,7 +360,7 @@ local function withOwned(kind, catalog)
 		if not catalog.byId[spell] then
 			local e = catalog.extras[spell]
 			if not e then
-				e = { id = spell, creature = c.creature or 0, item = 0, quality = 1, flags = J.ENTRY.UNOBTAINABLE,
+				e = { id = spell, creature = type(c) == "table" and c.creature or 0, item = 0, quality = 1, flags = J.ENTRY.UNOBTAINABLE,
 					classMask = 0, sources = 0, reqState = 0, extra = true }
 				catalog.extras[spell] = e
 			end
@@ -357,7 +388,7 @@ function J.FilteredEntries(kind, catalog, text)
 		-- Nothing gives it and the character hasn't got it: left out of the list and the count
 		-- unless asked for, so a new player sees what they can go and get.
 		local hidden = not mine and not f.unobtainable and band(e.flags, J.ENTRY.UNOBTAINABLE) ~= 0
-		if (name or kind == "toys") and not hidden then
+		if (name or J.KINDS[kind].item) and not hidden then
 			total = total + 1
 			if mine then have = have + 1 end
 			local ok = (mine and f.collected) or (not mine and f.missing)

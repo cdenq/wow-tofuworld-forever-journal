@@ -292,8 +292,8 @@ local function buildTab(kind, panel)
 		local f = J.Filters(kind)
 		local function toggle(key) return function () f[key] = not f[key]; J.Fire("COLLECTION_FILTER", kind) end end
 		local items = {
-			{ text = "Collected", checked = f.collected, keepShownOnClick = true, func = toggle("collected") },
-			{ text = "Not collected", checked = f.missing, keepShownOnClick = true, func = toggle("missing") },
+			{ text = info.have or "Collected", checked = f.collected, keepShownOnClick = true, func = toggle("collected") },
+			{ text = info.missing or "Not collected", checked = f.missing, keepShownOnClick = true, func = toggle("missing") },
 			{ text = "Only usable by me", checked = f.usable, keepShownOnClick = true, func = toggle("usable") },
 		}
 		if J.Has(J.HELLO_PROGRESSION) then
@@ -394,8 +394,14 @@ local function buildTab(kind, panel)
 	-- Dragged onto an action bar like the stock companion buttons: one you own, by the index
 	-- the client lists it at right now; a toy as its item.
 	local function pickup(e)
-		if not (e and e.mine) then return end
-		if kind == "toys" then
+		if not e then return end
+		-- A consumable is dragged whenever it's carried, used before or not.
+		if info.consumable then
+			if J.ItemInBags(kind, e) then PickupItem(e.id) end
+			return
+		end
+		if not e.mine then return end
+		if info.item then
 			PickupItem(e.id)
 		else
 			local c = J.CompanionNow(kind, e)
@@ -488,7 +494,7 @@ local function buildTab(kind, panel)
 			local e = self.entry
 			if not e then return end
 			if IsModifiedClick("CHATLINK") then
-				local link = kind == "toys" and J.ItemLink(e.id, J.EntryName(kind, e), e.quality)
+				local link = info.item and J.ItemLink(e.id, J.EntryName(kind, e), e.quality)
 					or (GetSpellLink and GetSpellLink(e.id))
 				if link and not ChatEdit_InsertLink(link) then ChatFrame_OpenChat(link) end
 				return
@@ -501,7 +507,7 @@ local function buildTab(kind, panel)
 			local e = self.entry
 			if not e then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			GameTooltip:SetHyperlink(kind == "toys" and ("item:" .. e.id) or ("spell:" .. e.id))
+			GameTooltip:SetHyperlink(info.item and ("item:" .. e.id) or ("spell:" .. e.id))
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
@@ -627,7 +633,7 @@ local function buildTab(kind, panel)
 	J.SetTooltip(iconDrag, function (tip)
 		local e = state.selected
 		if not e then return end
-		tip:SetHyperlink(kind == "toys" and ("item:" .. e.id) or ("spell:" .. e.id))
+		tip:SetHyperlink(info.item and ("item:" .. e.id) or ("spell:" .. e.id))
 		if e.mine then tip:AddLine("Drag to place it on an action bar.", 0.6, 0.8, 1, true) end
 	end, "ANCHOR_RIGHT")
 	local subtitle = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -739,7 +745,8 @@ local function buildTab(kind, panel)
 	local function syncGoal()
 		local e = state.selected
 		goalButton:SetFrameLevel(model:GetFrameLevel() + 1)
-		local can = e and not e.mine and band(e.flags, J.ENTRY.UNOBTAINABLE) == 0 and J.Usable(e)
+		-- (Not for consumables: their Use button sits where this one does.)
+		local can = e and not info.consumable and not e.mine and band(e.flags, J.ENTRY.UNOBTAINABLE) == 0 and J.Usable(e)
 		setShown(goalButton, can)
 		if can then goalButton:SetText(J.GoalIs(kind, e) and "Stop tracking" or "Set as goal") end
 	end
@@ -805,7 +812,7 @@ local function buildTab(kind, panel)
 	local function syncUse()
 		if not use or InCombatLockdown() then return end
 		local e = state.selected
-		if e and e.mine and J.ToyInBags(e) and panel:IsVisible() and right:IsVisible() then
+		if e and (e.mine or info.consumable) and J.ItemInBags(kind, e) and panel:IsVisible() and right:IsVisible() then
 			use:SetAttribute("item", "item:" .. e.id)
 			-- A trinket (Orb of Deception) is put on first: using it from the bags equips it.
 			local equip = IsEquippableItem and IsEquippableItem(e.id) and not (IsEquippedItem and IsEquippedItem(e.id))
@@ -818,7 +825,7 @@ local function buildTab(kind, panel)
 			use:ClearAllPoints()
 		end
 	end
-	if kind == "toys" then
+	if info.item then
 		use = CreateFrame("Button", J.UniqueName("ToyUse"), UIParent, "SecureActionButtonTemplate,UIPanelButtonTemplate")
 		use:SetSize(110, 24)
 		use:SetText("Use")
@@ -1010,10 +1017,17 @@ local function buildTab(kind, panel)
 			end
 			if #names > 0 then table.insert(bits, table.concat(names, ", ") .. " only") end
 		end
-		if e.mine and kind == "toys" and not J.ToyInBags(e) then
+		local toyState, toyOwner
+		if kind == "toys" and e.mine then toyState, toyOwner = J.ToyState(e) end
+		if toyState == 0 then
 			table.insert(bits, "|cff66ff66Collected|r (in your bank)")
+		elseif toyState == 2 then
+			table.insert(bits, "|cff66ff66Collected|r (on " .. (toyOwner or "another character") .. ")")
+		elseif toyState == 3 then
+			table.insert(bits, "|cff66ff66Collected|r (used before)")
 		else
-			table.insert(bits, e.mine and "|cff66ff66Collected|r" or "|cff9d9d9dNot collected|r")
+			table.insert(bits, e.mine and ("|cff66ff66" .. (info.have or "Collected") .. "|r")
+				or ("|cff9d9d9d" .. (info.missing or "Not collected") .. "|r"))
 		end
 		if kind == "pets" and J.autoSummon == e.id then table.insert(bits, "|cff66ccffAuto-summoned|r") end
 		if J.EntryLocked(e) then table.insert(bits, lockText(e.reqState)) end
@@ -1035,7 +1049,7 @@ local function buildTab(kind, panel)
 			end
 		end
 
-		if kind == "toys" then
+		if info.item then
 			model:Hide()
 			toyIcon:SetTexture(J.ItemIcon(e.id))
 			toyIcon:Show()
@@ -1109,7 +1123,7 @@ local function buildTab(kind, panel)
 			for _, e in ipairs(rest) do table.insert(favs, e) end
 			state.entries = favs
 		end
-		count:SetText(string.format("Collected: |cffffffff%d|r / %d", have, total))
+		count:SetText(string.format("%s: |cffffffff%%d|r / %%d", info.have or "Collected"):format(have, total))
 		if not state.selected and JournalCharDB.collectionSelected then
 			state.selected = entryById(JournalCharDB.collectionSelected[kind] or -1)
 		end
@@ -1144,7 +1158,7 @@ local function buildTab(kind, panel)
 	local function load()
 		if J.ServerStatus() or not J.Has(J.HELLO_COLLECTIONS) then render() return end
 		J.Fire("COMPANIONS")
-		if kind == "toys" then J.RefreshToys() end
+		if info.item then J.RefreshToys() end
 		if kind == "pets" and J.autoSummon == nil then sendAutoSummon("G") end
 		if kind == "pets" and not J.HasCompanionAuras() then J.SyncCompanions() end
 		if state.catalog then render() return end
@@ -1209,7 +1223,7 @@ local function buildTab(kind, panel)
 		-- account). Owned read from the client's list now: the toast can beat the COMPANIONS refresh.
 		local f = J.Filters(kind)
 		local mine
-		if kind == "toys" then mine = J.Owned(kind, { id = id }) else mine = J.CompanionNow(kind, { id = id }) ~= nil end
+		if info.item then mine = J.Owned(kind, { id = id }) else mine = J.CompanionNow(kind, { id = id }) ~= nil end
 		if mine then
 			f.collected, f.usable = true, false
 		else
@@ -1257,6 +1271,8 @@ for _, def in ipairs({
 	{ key = "mounts", order = 30, icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
 	{ key = "pets", order = 40, icon = "Interface\\Icons\\INV_Box_PetCarrier_01" },
 	{ key = "toys", order = 50, icon = "Interface\\Icons\\INV_Misc_Toy_10" },
+	-- Tofu: right after Toys.
+	{ key = "consumables", order = 55, icon = "Interface\\Icons\\INV_Misc_Food_15" },
 }) do
 	local load
 	J.AddSection({
