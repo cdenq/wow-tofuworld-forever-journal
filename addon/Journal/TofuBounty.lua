@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the Bounty tab (batch dec18-journal, T6). Server prefix BTY (src/JournalTofuBounty.cpp).
 --
--- Three checklists: every rare players can reach, the eight faction leaders, and every critter, each creature entry its own row. Rares and critters are grouped by where they live: open world by continent and zone, dungeons and raids by instance. Each shows whether this character killed it (and, for critters, gave it a /love), counting from install plus what its achievements already prove, and every spawn with its zone map coordinates and a Map button.
+-- Four checklists: every rare players can reach, every world boss, the eight faction leaders, and every critter, each creature entry its own row. Rares and critters are grouped by where they live: open world by continent and zone, dungeons and raids by instance. Each shows whether this character killed it (and, for critters, gave it a /love), counting from install plus what its achievements already prove, and every spawn with its zone map coordinates and a Map button.
 
 local J = Journal
 local setShown = J.SetShown
@@ -18,6 +18,7 @@ local LIST_WIDTH = 330
 
 local SECTIONS = {
 	{ key = "R", name = "Rares" },
+	{ key = "W", name = "World bosses" },
 	{ key = "L", name = "Faction leaders" },
 	{ key = "C", name = "Critters" },
 }
@@ -25,6 +26,7 @@ local SECTIONS = {
 local FILTERS = {
 	R = { { "all", "All" }, { "todo", "Not killed" }, { "done", "Killed" } },
 	L = { { "all", "All" }, { "todo", "Not killed" }, { "done", "Killed" } },
+	W = { { "all", "All" }, { "todo", "Not killed" }, { "done", "Killed" } },
 	C = { { "all", "All" }, { "unloved", "Not loved" }, { "loved", "Loved" }, { "todo", "Not killed" }, { "done", "Killed" } },
 }
 
@@ -79,6 +81,7 @@ local function loadOverview(done)
 				R = { total = tonumber(m[2]) or 0, killed = tonumber(m[3]) or 0 },
 				L = { total = tonumber(m[4]) or 0, killed = tonumber(m[5]) or 0 },
 				C = { total = tonumber(m[6]) or 0, loved = tonumber(m[7]) or 0, killed = tonumber(m[8]) or 0 },
+				W = { total = tonumber(m[9]) or 0, killed = tonumber(m[10]) or 0 },
 			},
 			groups = {}, byId = {},
 		}

@@ -1,9 +1,10 @@
 /*
  * mod-forever-journal, Tofu Worldview fork: the Bounty tab, server side (batch dec18-journal, T6). Addon side: addon/Journal/TofuBounty.lua.
  *
- * Three lists, each a checklist for the character:
+ * Four lists, each a checklist for the character:
  *
  *   Rares            every rare and rare elite (creature_template.rank 4 and 2) players can reach: a spawn on an open map or in an instance the journal lists, or a summon by something they can reach (SmartAI, a summon group, an item, a boss or script the journal knows of)
+ *   World bosses     every boss-rank creature (creature_template.rank 3) with a reachable open-world spawn whose faction is hostile to every player (so the faction leaders and friendly city NPCs are not in it)
  *   Faction leaders  Varian, Magni, Tyrande, Velen; Thrall, Cairne, Sylvanas, Lor'themar
  *   Critters         every critter (creature_template.type 8) players can reach, by spawn or by a SmartAI or summon group summon (companion pets have neither, so they stay out); one row per creature entry
  *
@@ -11,9 +12,9 @@
  *
  * Kills are recorded from install in mod_forever_journal_tofu_bounty_kill (characters database) by OnPlayerCreatureKillCredit, for the credited player and every group member that gets the kill credit the way KillRewarder gives it (on the map, at group reward distance, alive or without a corpse). /love on a listed critter is recorded there too (first_love). Earlier kills and loves come from the achievement criteria that name the creature (Bloody Rare, Frostbitten, For the Horde, For the Alliance, the two squirrel /love achievements, and any other), read live from the character's achievements, never stored. Random and addclass bots are never recorded.
  *
- *   BTY:<req>                        -> BTYR:<req>:<groups>:<rares>:<rares killed>:<leaders>:<leaders killed>:<critters>:<critters loved>:<critters killed>, BTYD rows, BTYE
+ *   BTY:<req>                        -> BTYR:<req>:<groups>:<rares>:<rares killed>:<leaders>:<leaders killed>:<critters>:<critters loved>:<critters killed>:<world bosses>:<world bosses killed>, BTYD rows, BTYE
  *       row  G,<group>,<section>,<where>,<instance>,<era>,<total>,<killed>,<loved>,<label>,<parent>
- *            section  R rares, L faction leaders, C critters
+ *            section  R rares, W world bosses, L faction leaders, C critters
  *            where    O open world (label: zone, parent: continent), I instance (instance = journal instance id), S summoned with no known place, L the leaders' list
  *   BTYG:<req>:<group>               -> BTYGR:<req>:<group>:<rows>, BTYGD rows, BTYGE        the group's creatures
  *   BTYF:<req>:<text>                -> BTYFR:<req>:<rows>, BTYFD rows, BTYFE                search by name or entry, at most 100
@@ -70,6 +71,7 @@ namespace
     constexpr char SECTION_RARE = 'R';
     constexpr char SECTION_LEADER = 'L';
     constexpr char SECTION_CRITTER = 'C';
+    constexpr char SECTION_WORLD_BOSS = 'W';
 
     constexpr char WHERE_OPEN = 'O';
     constexpr char WHERE_INSTANCE = 'I';
@@ -369,6 +371,13 @@ namespace
         return !(open && out.zone == GM_ISLAND_ZONE);
     }
 
+    // A faction that attacks players of both teams (world bosses), not one team's leaders or a city's own NPCs.
+    bool HostileToAllPlayers(uint32 factionTemplate)
+    {
+        FactionTemplateEntry const* ft = sFactionTemplateStore.LookupEntry(factionTemplate);
+        return ft && (ft->IsHostileToPlayers() || (ft->IsHostileToAlliancePlayers() && ft->IsHostileToHordePlayers()));
+    }
+
     void LoadCandidates()
     {
         sBaseOf.clear();
@@ -388,6 +397,8 @@ namespace
                 continue;
             if (t.rank == CREATURE_ELITE_RARE || t.rank == CREATURE_ELITE_RAREELITE)
                 sCandidates[entry].section = SECTION_RARE;
+            else if (t.rank == CREATURE_ELITE_WORLDBOSS && HostileToAllPlayers(t.faction))
+                sCandidates[entry].section = SECTION_WORLD_BOSS;
             else if (t.type == CREATURE_TYPE_CRITTER && !(t.unit_flags & UNIT_FLAG_NOT_SELECTABLE) && !(t.flags_extra & CREATURE_FLAG_EXTRA_TRIGGER))
                 sCandidates[entry].section = SECTION_CRITTER;
         }
@@ -464,7 +475,7 @@ namespace
             if (ReachableSpot(data, savedZones, spot))
                 list.push_back(spot);
         }
-        LOG_INFO("module", "mod-forever-journal: Bounty: {} candidate rares, leaders and critters", sCandidates.size());
+        LOG_INFO("module", "mod-forever-journal: Bounty: {} candidate rares, world bosses, leaders and critters", sCandidates.size());
     }
 
     // ---- the first request -------------------------------------------------------------------------
@@ -750,8 +761,10 @@ namespace
             e.maxLevel = t->maxlevel;
             e.name = t->Name;
             for (Spot const& s : c.spots)
-                if (Reachable(s))
+                if (Reachable(s) && (c.section != SECTION_WORLD_BOSS || IsOpenMap(s.map)))
                     e.spots.push_back(s);
+            if (e.spots.empty() && c.section == SECTION_WORLD_BOSS)
+                continue; // a raid boss, or one no player can reach
 
             if (e.spots.empty())
             {
@@ -821,10 +834,10 @@ namespace
 
         LoadLoveCriteria();
 
-        std::size_t rares = 0, critters = 0;
+        std::size_t rares = 0, bosses = 0, critters = 0;
         for (Entry const& e : sEntries)
-            (e.section == SECTION_CRITTER ? critters : rares) += 1;
-        LOG_INFO("module", "mod-forever-journal: Bounty: {} rares and leaders, {} critters in {} groups", rares, critters, sGroups.size());
+            (e.section == SECTION_CRITTER ? critters : e.section == SECTION_WORLD_BOSS ? bosses : rares) += 1;
+        LOG_INFO("module", "mod-forever-journal: Bounty: {} rares and leaders, {} world bosses, {} critters in {} groups", rares, bosses, critters, sGroups.size());
     }
 
     // ---- the character's state -----------------------------------------------------------------------
@@ -923,7 +936,7 @@ namespace
     void HandleOverview(Player* player, std::string const& req)
     {
         View v = ViewOf(player);
-        uint32 rares = 0, raresKilled = 0, leaders = 0, leadersKilled = 0, critters = 0, crittersLoved = 0, crittersKilled = 0;
+        uint32 rares = 0, raresKilled = 0, leaders = 0, leadersKilled = 0, critters = 0, crittersLoved = 0, crittersKilled = 0, bosses = 0, bossesKilled = 0;
         for (uint32 i = 0; i < sEntries.size(); ++i)
         {
             Entry const& e = sEntries[i];
@@ -937,6 +950,11 @@ namespace
             {
                 ++leaders;
                 leadersKilled += Killed(s) ? 1 : 0;
+            }
+            else if (e.section == SECTION_WORLD_BOSS)
+            {
+                ++bosses;
+                bossesKilled += Killed(s) ? 1 : 0;
             }
             else
             {
@@ -959,8 +977,8 @@ namespace
             rows.push_back(Acore::StringFormat("G,{},{},{},{},{},{},{},{},{},{}", g.id, g.section, g.where, g.instance, uint32(g.era),
                 g.members.size(), killed, loved, Escape(g.label, 40), Escape(g.parent, 30)));
         }
-        Send(player, Acore::StringFormat("BTYR:{}:{}:{}:{}:{}:{}:{}:{}:{}", req, rows.size(), rares, raresKilled, leaders, leadersKilled,
-            critters, crittersLoved, crittersKilled));
+        Send(player, Acore::StringFormat("BTYR:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}", req, rows.size(), rares, raresKilled, leaders, leadersKilled,
+            critters, crittersLoved, crittersKilled, bosses, bossesKilled));
         SendRows(player, "BTYD:" + req, rows);
         Send(player, "BTYE:" + req);
     }
