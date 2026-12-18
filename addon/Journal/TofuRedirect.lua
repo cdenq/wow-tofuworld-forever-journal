@@ -1,0 +1,2 @@
+-- Tofu Worldview fork: the Y, H, and I keys and micro buttons open the matching Journal tab instead of the stock window (batch dec18-journal, T7). Not a tab: the Dungeon Finder tab is TofuLfd.lua. Server side, if needed: src/JournalTofuRedirect.cpp (prefix LFD).
+-- Empty until T7 builds it.

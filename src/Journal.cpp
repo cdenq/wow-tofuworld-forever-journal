@@ -48,6 +48,7 @@
  */
 
 #include "Journal.h"
+#include "JournalTofu.h"
 #include "Chat.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
@@ -365,6 +366,9 @@ namespace Journal
                 return 4.0f;
             if (command == "L" || command == "Q" || command == "F" || command == "K" || command == "X" || command == "N" || command == "Y" || command == "P")
                 return 2.0f;
+            // Tofu: a registered command's own cost (JournalTofu.h).
+            if (Tofu::Command const* tofu = Tofu::FindCommand(command))
+                return tofu->cost;
             return 1.0f;
         }
 
@@ -552,6 +556,9 @@ namespace Journal
                 HandleCreatureRecords(player, req, args);
             else if (command == "UQ" && sConfig.questDrops)
                 Loot::HandleQuestDrops(player, req, args);
+            // Tofu: the Tofu tabs' commands (JournalTofu.h), after every upstream one.
+            else if (Tofu::Command const* tofu = Tofu::FindCommand(command))
+                tofu->handler(player, command, req, args);
             else
                 SendError(player, req, "unknown");
         }

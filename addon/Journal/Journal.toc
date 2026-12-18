@@ -28,3 +28,13 @@ Collections.lua
 GoalTracker.lua
 TooltipHints.lua
 Minimap.lua
+TofuTabs.lua
+TofuAchievements.lua
+TofuChallenges.lua
+TofuGear.lua
+TofuProfessions.lua
+TofuBounty.lua
+TofuPvp.lua
+TofuLfd.lua
+TofuServer.lua
+TofuRedirect.lua

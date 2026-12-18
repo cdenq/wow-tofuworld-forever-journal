@@ -8,9 +8,20 @@
  * Released under the MIT License.
  */
 
+#include "JournalTofu.h"
+
 void AddJournalScripts();
 
 void Addmod_forever_journalScripts()
 {
     AddJournalScripts();
+    // Tofu: one per Tofu tab (JournalTofu.h).
+    AddJournalTofuAchievements();
+    AddJournalTofuChallenges();
+    AddJournalTofuGear();
+    AddJournalTofuProfessions();
+    AddJournalTofuBounty();
+    AddJournalTofuPvp();
+    AddJournalTofuRedirect();
+    AddJournalTofuServer();
 }

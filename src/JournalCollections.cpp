@@ -71,6 +71,7 @@
  */
 
 #include "Journal.h"
+#include "JournalSources.h"
 #include "AchievementMgr.h"
 #include "Config.h"
 #include "CreatureData.h"
@@ -95,6 +96,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <tuple>
@@ -110,10 +112,29 @@ namespace Journal::Collections
             KIND_MOUNT = 0,
             KIND_PET   = 1,
             KIND_TOY   = 2,
-            KIND_COUNT = 3,
+            // Tofu: items and spells the Tofu tabs' providers add (JournalSources.h); looked up
+            // like the others, never in a catalog.
+            KIND_ITEM  = 3,
+            KIND_SPELL = 4,
+            KIND_COUNT = 5,
         };
 
-        constexpr char KIND_LETTERS[KIND_COUNT] = { 'M', 'P', 'T' };
+        // The kinds the C command sends (mounts, pets and toys).
+        constexpr uint8 CATALOG_KINDS = 3;
+
+        constexpr char KIND_LETTERS[KIND_COUNT] = { 'M', 'P', 'T', 'I', 'S' };
+
+        static_assert(uint8(KIND_MOUNT) == uint8(Sources::KIND_MOUNT) && uint8(KIND_PET) == uint8(Sources::KIND_PET)
+            && uint8(KIND_TOY) == uint8(Sources::KIND_TOY) && uint8(KIND_ITEM) == uint8(Sources::KIND_ITEM)
+            && uint8(KIND_SPELL) == uint8(Sources::KIND_SPELL), "JournalSources.h kinds");
+
+        // Tofu: the providers (JournalSources.h), and whether Build has run.
+        std::vector<Sources::Provider>& Providers()
+        {
+            static std::vector<Sources::Provider> providers;
+            return providers;
+        }
+        bool sBuilt = false;
 
         // The <flags> field of a catalog row.
         enum EntryFlags : uint32
@@ -501,8 +522,40 @@ namespace Journal::Collections
             }
         }
 
-        void BuildCatalog()
+        // Tofu: the items and spells the providers add (JournalSources.h). A spell that is a mount
+        // or a companion joins the mounts or pets instead.
+        void AddProvided(std::vector<uint32> const& items, std::vector<uint32> const& spells)
         {
+            for (uint32 itemId : items)
+            {
+                if (!sObjectMgr->GetItemTemplate(itemId) || Find(KIND_ITEM, itemId))
+                    continue;
+                Entry e;
+                e.kind = KIND_ITEM;
+                e.id = itemId;
+                std::size_t index = sData.entries[KIND_ITEM].size();
+                sData.byId[KIND_ITEM][itemId] = index;
+                sData.entries[KIND_ITEM].push_back(std::move(e));
+                LinkItem(sData.entries[KIND_ITEM][index], KIND_ITEM, index, itemId);
+            }
+            for (uint32 spellId : spells)
+            {
+                if (!sSpellMgr->GetSpellInfo(spellId) || AddSpellEntry(spellId) || Find(KIND_SPELL, spellId))
+                    continue;
+                Entry e;
+                e.kind = KIND_SPELL;
+                e.id = spellId;
+                e.spell = spellId;
+                sData.byId[KIND_SPELL][spellId] = sData.entries[KIND_SPELL].size();
+                sData.bySpell[spellId].push_back({ KIND_SPELL, sData.entries[KIND_SPELL].size() });
+                sData.entries[KIND_SPELL].push_back(std::move(e));
+            }
+        }
+
+        void BuildCatalog(std::vector<uint32> const& providedItems, std::vector<uint32> const& providedSpells)
+        {
+            AddProvided(providedItems, providedSpells);
+
             // The skill lines first: their spells are the mounts and pets, whatever teaches them.
             for (uint32 i = 0; i < sSkillLineAbilityStore.GetNumRows(); ++i)
             {
@@ -528,6 +581,8 @@ namespace Journal::Collections
                     if (!taught)
                         continue;
                     Entry* e = AddSpellEntry(taught);
+                    if (!e)
+                        e = Find(KIND_SPELL, taught); // Tofu: a provided spell (a recipe's)
                     if (!e)
                         continue;
                     LinkItem(*e, e->kind, sData.byId[e->kind][e->id], itemId);
@@ -1787,7 +1842,12 @@ namespace Journal::Collections
 
         ReadTrainers();
         ReadQuestRewards();
-        BuildCatalog();
+        sBuilt = false;
+        std::vector<uint32> providedItems;
+        std::vector<uint32> providedSpells;
+        for (Sources::Provider const& provider : Providers())
+            provider(providedItems, providedSpells);
+        BuildCatalog(providedItems, providedSpells);
         FindLoot(lootIds);
     }
 
@@ -1845,7 +1905,7 @@ namespace Journal::Collections
             auto& list = sData.entries[kind];
             for (Entry& e : list)
                 Finish(e);
-            if (!GetConfig().showUnobtainable)
+            if (!GetConfig().showUnobtainable && kind < CATALOG_KINDS)
                 list.erase(std::remove_if(list.begin(), list.end(), [](Entry const& e) { return e.list.empty(); }), list.end());
             std::sort(list.begin(), list.end(), [](Entry const& a, Entry const& b) { return a.id < b.id; });
             sData.byId[kind].clear();
@@ -1869,8 +1929,10 @@ namespace Journal::Collections
         sQuestTaught.clear();
         sData.hash = Fnv(h, uint32(GetConfig().showUnobtainable));
 
-        LOG_INFO("server.loading", ">> mod-forever-journal: {} mounts, {} pets and {} toys in {} ms",
-            shown[KIND_MOUNT], shown[KIND_PET], shown[KIND_TOY], GetMSTimeDiffToNow(start));
+        sBuilt = true;
+
+        LOG_INFO("server.loading", ">> mod-forever-journal: {} mounts, {} pets and {} toys, and sources of {} items and {} spells for the Tofu tabs, in {} ms",
+            shown[KIND_MOUNT], shown[KIND_PET], shown[KIND_TOY], shown[KIND_ITEM], shown[KIND_SPELL], GetMSTimeDiffToNow(start));
     }
 
     uint32 Hash(uint32 seed)
@@ -1887,9 +1949,9 @@ namespace Journal::Collections
 
     namespace
     {
-        bool ParseKind(std::string_view text, uint8& kind)
+        bool ParseKind(std::string_view text, uint8& kind, uint8 kinds = KIND_COUNT)
         {
-            for (uint8 k = 0; k < KIND_COUNT; ++k)
+            for (uint8 k = 0; k < kinds; ++k)
                 if (text.size() == 1 && text[0] == KIND_LETTERS[k])
                 {
                     kind = k;
@@ -1974,10 +2036,25 @@ namespace Journal::Collections
         }
     }
 
+    namespace
+    {
+        // An entry's WD rows (W and JournalSources.h's Sources::Rows).
+        std::vector<std::string> EntryRows(Entry const& e)
+        {
+            std::vector<std::string> rows;
+            for (std::size_t i = 0; i < e.list.size(); ++i)
+                rows.push_back(Row(e.list[i], i));
+            std::size_t i = e.list.size();
+            for (auto const& [letter, more] : e.more)
+                rows.push_back(Acore::StringFormat("+,{},{},{}", i++, letter, more));
+            return rows;
+        }
+    }
+
     void HandleCatalog(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         uint8 kind = 0;
-        if (args.size() < 3 || !ParseKind(args[2], kind))
+        if (args.size() < 3 || !ParseKind(args[2], kind, CATALOG_KINDS))
         {
             SendError(player, req, "bad");
             return;
@@ -2002,12 +2079,7 @@ namespace Journal::Collections
             SendError(player, req, "none");
             return;
         }
-        std::vector<std::string> rows;
-        for (std::size_t i = 0; i < e->list.size(); ++i)
-            rows.push_back(Row(e->list[i], i));
-        std::size_t i = e->list.size();
-        for (auto const& [letter, more] : e->more)
-            rows.push_back(Acore::StringFormat("+,{},{},{}", i++, letter, more));
+        std::vector<std::string> rows = EntryRows(*e);
         Send(player, "WR:" + req + ":" + std::string(1, KIND_LETTERS[kind]) + ":" + std::to_string(e->id) + ":" + std::to_string(rows.size()));
         SendRows(player, "WD:" + req, rows);
         Send(player, "WE:" + req);
@@ -2153,5 +2225,105 @@ namespace Journal::Collections
                 }
                 Send(player, Acore::StringFormat("T:{}:{}:{}:{}", req, coins, bags, auctionText));
             }));
+    }
+}
+
+// ---- Tofu: JournalSources.h ---------------------------------------------------------------------
+
+namespace Journal::Sources
+{
+    using namespace Journal::Collections;
+
+    void AddProvider(Provider provider)
+    {
+        if (provider)
+            Providers().push_back(std::move(provider));
+    }
+
+    bool Ready()
+    {
+        return sBuilt;
+    }
+
+    bool Has(Kind kind, uint32 id)
+    {
+        return uint8(kind) < uint8(KIND_COUNT) && Find(kind, id);
+    }
+
+    uint32 SourceBits(Kind kind, uint32 id)
+    {
+        Entry const* e = uint8(kind) < uint8(KIND_COUNT) ? Find(kind, id) : nullptr;
+        return e ? e->sources : 0;
+    }
+
+    std::vector<std::string> Rows(Kind kind, uint32 id)
+    {
+        Entry const* e = uint8(kind) < uint8(KIND_COUNT) ? Find(kind, id) : nullptr;
+        return e ? EntryRows(*e) : std::vector<std::string>();
+    }
+}
+
+namespace Journal::Era
+{
+    using namespace Journal::Collections;
+
+    bool On()
+    {
+        return GetConfig().progressionEnabled && GetConfig().eraLocks;
+    }
+
+    uint8 State(Player* player)
+    {
+        return ProgressionState(player);
+    }
+
+    bool Locked(Player* player, uint8 era)
+    {
+        return State(player) < era;
+    }
+
+    uint8 Map(uint32 map)
+    {
+        return Index::MapEra(map);
+    }
+
+    uint8 Zone(uint32 map, uint32 zone)
+    {
+        return Collections::ZoneEra(map, zone);
+    }
+
+    uint8 Skill(uint32 skillLevel)
+    {
+        return On() ? SkillEra(skillLevel) : 0;
+    }
+
+    uint8 Achievement(uint32 achievementId)
+    {
+        // Worked out once per achievement; asked from the world thread and from map threads alike.
+        static std::mutex lock;
+        static std::unordered_map<uint32, uint8> memo;
+        std::lock_guard<std::mutex> guard(lock);
+        return AchievementEra(achievementId, memo);
+    }
+
+    uint8 Of(Sources::Kind kind, uint32 id)
+    {
+        Entry const* e = uint8(kind) < uint8(KIND_COUNT) ? Find(kind, id) : nullptr;
+        return e ? e->reqState : 0;
+    }
+
+    uint8 Mount(uint32 spell)
+    {
+        return Of(Sources::KIND_MOUNT, spell);
+    }
+
+    uint8 Pet(uint32 spell)
+    {
+        return Of(Sources::KIND_PET, spell);
+    }
+
+    uint8 Toy(uint32 item)
+    {
+        return Of(Sources::KIND_TOY, item);
     }
 }
