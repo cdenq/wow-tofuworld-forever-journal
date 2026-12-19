@@ -7,8 +7,9 @@
 local J = Journal
 
 local WINDOWS = {
-	achievements = { binding = "TOGGLEACHIEVEMENT", label = "Achievements", stock = "ToggleAchievementFrame" },
-	pvp = { binding = "TOGGLECHARACTER4", label = "PvP", stock = "TogglePVPFrame" },
+	-- top: the key opens this top tab (J.TOP_TABS) on the sub-tab last shown under it, and closes the journal when that top tab is shown (Shell S2). Without top it opens the section itself: I opens PvE on Dungeon Finder.
+	achievements = { binding = "TOGGLEACHIEVEMENT", label = "Achievements", stock = "ToggleAchievementFrame", top = "achievements" },
+	pvp = { binding = "TOGGLECHARACTER4", label = "PvP", stock = "TogglePVPFrame", top = "pvp" },
 	lfd = { binding = "TOGGLELFGPARENT", label = "Dungeon Finder", stock = "ToggleLFDParentFrame" },
 }
 local ORDER = { "achievements", "pvp", "lfd" }
@@ -27,6 +28,15 @@ end
 -- What the key and the micro button do: the Journal tab, or the Journal closes when it already shows that tab (as the stock keys toggle). A tab that is not registered falls back to the stock window.
 local function openKey(key)
 	if not isOn(key) then openStock(key) return end
+	local top = WINDOWS[key].top
+	if top and J.OpenTop then
+		if J.frame:IsShown() and J.TopTabOf(J.view.section) == top then
+			J.frame:Hide()
+			return
+		end
+		if not J.OpenTop(top) then openStock(key) end
+		return
+	end
 	if J.frame:IsShown() and J.view.section == key then
 		J.frame:Hide()
 		return

@@ -9,9 +9,29 @@
 --       onHide = function (panel) end,   -- (optional)
 --   })
 --
--- The key, order, and name come from J.TOFU_TABS; spec.name overrides the name.
+-- The key, order, and name come from J.TOFU_TABS; spec.name overrides the name. Which top tab it sits under comes from J.TOP_TABS above, not from order.
 
 local J = Journal
+
+-- The window's two levels (Shell S1): seven top tabs along the bottom, and each top tab's sub-tabs in a row under the window title. Every section (built-in, Tofu, or another addon's) keeps its own key and registers as before; this map alone places it. subs lists the sub-tabs in the order they show; a sub-tab that is not registered (its file disabled or not written yet) is skipped, and a top tab with none is hidden. A key with no row here goes to Info, after Info's own sub-tabs, with a log line. Titles and Statistics are views inside the Achievements tab until the Achievements silo registers them as tabs (its item A1).
+--
+-- This file loads before Frame.lua (Journal.toc), so the map is in place when Frame.lua adds the upstream tabs.
+J.TOP_TABS = {
+	{ key = "achievements", name = "Achievements", subs = { "achievements", "titles", "statistics", "challenges" } },
+	{ key = "world", name = "World", subs = { "quests", "lore", "bounty" } },
+	{ key = "pve", name = "PvE", subs = { "dungeons", "raids", "lfd" } },
+	{ key = "pvp", name = "PvP", subs = { "pvp" } },
+	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "gear" } },
+	{ key = "professions", name = "Professions", subs = { "professions" } },
+	{ key = "info", name = "Info", subs = { "server", "directory" } },
+}
+J.TOP_TAB_DEFAULT = "info"
+
+-- Section key to { top = top tab key, rank = place in its row }.
+J.TAB_GROUP = {}
+for _, top in ipairs(J.TOP_TABS) do
+	for rank, key in ipairs(top.subs) do J.TAB_GROUP[key] = { top = top.key, rank = rank } end
+end
 
 J.TOFU_TABS = {
 	achievements = { name = "Achievements", order = 60, prefixes = { "ACH", "TTL" }, file = "TofuAchievements.lua" }, -- titles and statistics are views inside it

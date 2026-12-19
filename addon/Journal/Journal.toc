@@ -10,6 +10,7 @@
 Core.lua
 ModelView.lua
 Widgets.lua
+TofuTabs.lua
 Data.lua
 CollectionData.lua
 Companions.lua
@@ -28,7 +29,6 @@ Collections.lua
 GoalTracker.lua
 TooltipHints.lua
 Minimap.lua
-TofuTabs.lua
 TofuAchievements.lua
 TofuChallenges.lua
 TofuGear.lua

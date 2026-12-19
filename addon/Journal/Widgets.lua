@@ -256,6 +256,116 @@ function J.CreateCheck(parent, label)
 	return cb
 end
 
+-----------------------------------------
+-- Progression gating (Tofu Worldview fork, Shell S5): one look, in every tab, for anything past the character's progression stage. Locked things always show (padlock, gray text, an "Opens at" line); a tab hides them only while the player ticks its "Hide locked" filter, off by default.
+--
+--   J.StageLocked(stage)             true when stage is past the character's (only with a server that sends progression)
+--   J.EraName(stage)                 "Classic", "The Burning Crusade", or "Wrath of the Lich King"
+--   J.LockLine(stage)                "Opens at The Burning Crusade (stage 9)", for tooltips and detail panes
+--   J.AddLockLine(tooltip, stage)    adds that line in red when locked; true when it did
+--   J.SetLocked(host, locked, opts)  padlock on host, gray opts.texts (font strings), desaturated opts.icon; opts.size, opts.point
+--   J.HideLocked(scope)              the tab's "Hide locked" filter (scope: the tab's key), per character
+--   J.SetHideLocked(scope, on)       sets it and fires HIDE_LOCKED (scope, on)
+--   J.HideLockedMenuItem(scope, fn)  the filter's entry for a tab's EasyMenu Filter dropdown; fn() after a change
+--   J.CreateHideLockedCheck(parent, scope, fn)   the same as a check box
+--   J.FilterLocked(list, scope, isLocked)        list without its locked entries while the scope hides them; isLocked(entry) defaults to J.StageLocked(entry.era)
+
+J.LOCK_TEXTURE = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK"
+J.LOCK_COORDS = { 0, 0.71875, 0, 0.875 }
+J.LOCKED_TEXT_COLOR = { 0.5, 0.5, 0.5 }
+J.LOCK_LINE_COLOR = { 1, 0.33, 0.33 }
+
+-- Stage numbers as the Tofu tabs already read them (TofuPvp.lua, TofuProfessions.lua): 13 and up Wrath, 8 to 12 Burning Crusade, below that Classic.
+function J.EraName(stage)
+	stage = tonumber(stage) or 0
+	if stage >= 13 then return "Wrath of the Lich King" end
+	if stage >= 8 then return "The Burning Crusade" end
+	return "Classic"
+end
+
+function J.StageLocked(stage)
+	stage = tonumber(stage) or 0
+	return stage > 0 and J.Has(J.HELLO_PROGRESSION) and stage > (J.state or 18)
+end
+
+function J.LockLine(stage)
+	return "Opens at " .. J.EraName(stage) .. " (stage " .. (tonumber(stage) or 0) .. ")"
+end
+
+function J.AddLockLine(tooltip, stage)
+	if not J.StageLocked(stage) then return false end
+	local c = J.LOCK_LINE_COLOR
+	tooltip:AddLine(J.LockLine(stage), c[1], c[2], c[3], true)
+	return true
+end
+
+function J.SetLocked(host, locked, opts)
+	opts = opts or {}
+	local lock = host.tofuLock
+	if locked and not lock then
+		lock = host:CreateTexture(nil, "OVERLAY")
+		lock:SetTexture(J.LOCK_TEXTURE)
+		lock:SetTexCoord(J.LOCK_COORDS[1], J.LOCK_COORDS[2], J.LOCK_COORDS[3], J.LOCK_COORDS[4])
+		local size = opts.size or 14
+		lock:SetSize(size * 0.82, size)
+		local p = opts.point or { "TOPRIGHT", host, "TOPRIGHT", -2, -2 }
+		lock:SetPoint(p[1], p[2], p[3], p[4], p[5])
+		host.tofuLock = lock
+	end
+	if lock then if locked then lock:Show() else lock:Hide() end end
+	for _, fs in ipairs(opts.texts or {}) do
+		if locked then
+			if not fs.tofuColor then fs.tofuColor = { fs:GetTextColor() } end
+			local c = J.LOCKED_TEXT_COLOR
+			fs:SetTextColor(c[1], c[2], c[3])
+		elseif fs.tofuColor then
+			fs:SetTextColor(fs.tofuColor[1], fs.tofuColor[2], fs.tofuColor[3])
+			fs.tofuColor = nil
+		end
+	end
+	if opts.icon and opts.icon.SetDesaturated then opts.icon:SetDesaturated(locked and true or false) end
+	host.tofuLocked = locked and true or false
+end
+
+function J.HideLocked(scope)
+	local t = JournalCharDB and JournalCharDB.hideLocked
+	return t ~= nil and t[scope] == true
+end
+
+function J.SetHideLocked(scope, on)
+	if not JournalCharDB then return end
+	JournalCharDB.hideLocked = JournalCharDB.hideLocked or {}
+	JournalCharDB.hideLocked[scope] = on and true or nil
+	J.Fire("HIDE_LOCKED", scope, on and true or false)
+end
+
+function J.HideLockedMenuItem(scope, onChange)
+	return { text = "Hide locked by progression", checked = J.HideLocked(scope), keepShownOnClick = true, isNotRadio = true,
+		func = function ()
+			J.SetHideLocked(scope, not J.HideLocked(scope))
+			if onChange then onChange() end
+		end }
+end
+
+function J.CreateHideLockedCheck(parent, scope, onChange)
+	local cb = J.CreateCheck(parent, "Hide locked")
+	cb:SetChecked(J.HideLocked(scope))
+	cb:SetScript("OnClick", function (self)
+		J.SetHideLocked(scope, self:GetChecked() and true or false)
+		if onChange then onChange() end
+	end)
+	J.SetTooltip(cb, "Hides what your progression has not reached yet. Off: it shows, locked.")
+	return cb
+end
+
+function J.FilterLocked(list, scope, isLocked)
+	if not J.HideLocked(scope) then return list end
+	isLocked = isLocked or function (e) return J.StageLocked(e and e.era) end
+	local out = {}
+	for _, e in ipairs(list) do if not isLocked(e) then table.insert(out, e) end end
+	return out
+end
+
 -- A square item button with a quality border.
 function J.CreateItemButton(parent, size)
 	local btn = CreateFrame("Button", nil, parent)

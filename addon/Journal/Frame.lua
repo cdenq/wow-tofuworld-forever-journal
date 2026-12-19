@@ -51,8 +51,16 @@ local dragon, contentTop = J.DressWindow(frame, {
 frame.title:SetText("Journal")
 J.dragon = dragon
 
+-- Tofu (Shell S1): the sub-tab row sits where the content area used to start, and the content area starts one row lower, for every tab alike, so no tab's layout changes size when it moves between top tabs.
+local SUBBAR_H = 28
+local subBar = CreateFrame("Frame", nil, frame)
+subBar:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 10 or 16, contentTop - (dragon and 8 or 0))
+subBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", dragon and -10 or -16, contentTop - (dragon and 8 or 0))
+subBar:SetHeight(SUBBAR_H)
+J.subBar = subBar
+
 local content = CreateFrame("Frame", nil, frame)
-content:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 10 or 16, contentTop - (dragon and 8 or 0))
+content:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 10 or 16, contentTop - (dragon and 8 or 0) - SUBBAR_H)
 content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", dragon and -10 or -16, dragon and 10 or 16)
 J.content = content
 
@@ -73,7 +81,7 @@ local function saveView()
 	if JournalCharDB then
 		local v = J.view
 		JournalCharDB.view = { section = v.section, page = v.page, tier = v.tier, raids = v.raids, instance = v.instance,
-			boss = v.boss, variant = v.variant, tab = v.tab, collection = v.collection }
+			boss = v.boss, variant = v.variant, tab = v.tab, collection = v.collection, lastSub = v.lastSub }
 	end
 end
 
@@ -413,8 +421,8 @@ end
 -----------------------------------------
 -- the window's tabs (sections)
 --
--- Every part of the journal is a section with a tab along the bottom of the window. Built-in
--- sections come first; other addons add theirs with Journal.RegisterTab:
+-- Every part of the journal is a section. Built-in sections come first; other addons add theirs
+-- with Journal.RegisterTab:
 --
 --   Journal.RegisterTab({
 --       key = "beasts",            -- unique; Journal.OpenTab("beasts") opens the journal on it
@@ -426,6 +434,8 @@ end
 --       onHide = function (panel) end,   -- (optional)
 --   })
 --
+-- Tofu Worldview fork (Shell S1): two levels. The top tabs hang along the bottom of the window (J.TOP_TABS in TofuTabs.lua: Achievements, World, PvE, PvP, Collections, Professions, Info); the shown top tab's sections are a row of sub-tabs under the window title. J.TAB_GROUP places each section key; a key with no row goes under Info, after Info's own, ordered by order. A top tab shows while one of its sections is registered and opens the one last shown under it (per character, J.view.lastSub), else its first. J.view.section stays the section's key, so Journal.OpenTab, J.OpenSection, and every slash command open the right top tab by themselves.
+--
 -- panel fills the window's content area. Journal.API tells registrants which version of this
 -- interface they talk to: 2 adds Journal.OpenQuest (QuestTab.lua), 3 Journal.InstanceLevels and
 -- Journal.OnInstanceLevels (Data.lua), 4 Journal.CreatureQuestDrops and Journal.OnCreatureQuestDrops
@@ -433,32 +443,109 @@ end
 
 Journal.API = 4
 
-local sections, ordered = {}, {}
+local sections = {}
+local tops, topByKey = {}, {}
 local tabCount = 0
+local loggedUnmapped = {}
 
-local function layoutTabs()
-	table.sort(ordered, function (a, b)
+local function groupOf(key)
+	local g = J.TAB_GROUP and J.TAB_GROUP[key]
+	if g then return g.top, g.rank end
+	return J.TOP_TAB_DEFAULT or "info", 1000
+end
+J.TopTabOf = function (key) return (groupOf(key)) end
+
+local function sortSubs(list)
+	table.sort(list, function (a, b)
+		if a.rank ~= b.rank then return a.rank < b.rank end
 		if a.order ~= b.order then return a.order < b.order end
 		return a.key < b.key
 	end)
+end
+
+-- Top tabs along the bottom: only those with a section, in J.TOP_TABS order.
+local function layoutTabs()
 	local prev
-	for _, s in ipairs(ordered) do
-		s.tab:ClearAllPoints()
-		if prev then
-			s.tab:SetPoint("TOPLEFT", prev.tab, "TOPRIGHT", dragon and 1 or -15, 0)
+	for _, t in ipairs(tops) do
+		t.tab:ClearAllPoints()
+		if #t.subs > 0 then
+			if prev then
+				t.tab:SetPoint("TOPLEFT", prev.tab, "TOPRIGHT", dragon and 1 or -15, 0)
+			else
+				t.tab:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 11, dragon and 2 or 4)
+			end
+			t.tab:Show()
+			prev = t
 		else
-			s.tab:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 11, dragon and 2 or 4)
+			t.tab:Hide()
 		end
+	end
+end
+
+-- The sub-tab row of the shown top tab. A top tab with one section still shows it, so every tab's content area is the same size.
+local SUB_GAP = 4
+local function layoutSubs(top)
+	for _, t in ipairs(tops) do
+		for _, s in ipairs(t.subs) do
+			if t ~= top then s.subTab:Hide() end
+		end
+	end
+	if not top then return end
+	local prev
+	for _, s in ipairs(top.subs) do
+		s.subTab:ClearAllPoints()
+		if prev then
+			s.subTab:SetPoint("LEFT", prev.subTab, "RIGHT", dragon and SUB_GAP or -SUB_GAP * 2, 0)
+		else
+			s.subTab:SetPoint("BOTTOMLEFT", subBar, "BOTTOMLEFT", 2, dragon and 4 or 0)
+		end
+		s.subTab:Show()
 		prev = s
 	end
 end
 
 local function updateTabs()
-	for _, s in ipairs(ordered) do
-		local selected = s.key == J.view.section
-		if selected then PanelTemplates_SelectTab(s.tab) else PanelTemplates_DeselectTab(s.tab) end
+	local current = sections[J.view.section]
+	local currentTop = current and topByKey[current.top]
+	for _, t in ipairs(tops) do
+		if t == currentTop then PanelTemplates_SelectTab(t.tab) else PanelTemplates_DeselectTab(t.tab) end
+	end
+	layoutSubs(currentTop)
+	if currentTop then
+		for _, s in ipairs(currentTop.subs) do s.subTab:SetSelected(s == current) end
 	end
 end
+
+local function makeTopTab(def)
+	tabCount = tabCount + 1
+	local tab = CreateFrame("Button", "JournalFrameTab" .. tabCount, frame, "CharacterFrameTabButtonTemplate")
+	tab:SetID(tabCount)
+	tab:SetText(def.name)
+	PanelTemplates_TabResize(tab, 0)
+	local _, CP = J.Dragon()
+	if CP and CP.ReskinTab then
+		pcall(CP.ReskinTab, tab)
+		-- Every tab's OnShow runs PanelTemplates_TabResize, which sizes for Blizzard's 20px caps,
+		-- not DragonUI's 35px ones: each tab grew by 30px and the strip ran past the window's
+		-- edge. DragonUI's resize hook calls this to size and chain a strip that isn't its own.
+		tab._duiRelayout = function ()
+			for _, o in ipairs(tops) do pcall(CP.ReskinTab, o.tab) end
+			layoutTabs()
+		end
+	end
+	local t = { key = def.key, name = def.name, tab = tab, subs = {} }
+	tab:SetScript("OnClick", function ()
+		PlaySound("igCharacterInfoTab")
+		J.OpenTop(t.key, true)
+	end)
+	tab:Hide()
+	table.insert(tops, t)
+	topByKey[t.key] = t
+	return t
+end
+
+for _, def in ipairs(J.TOP_TABS or {}) do makeTopTab(def) end
+if not topByKey[J.TOP_TAB_DEFAULT or "info"] then makeTopTab({ key = J.TOP_TAB_DEFAULT or "info", name = "Info" }) end
 
 local function addSection(spec)
 	assert(type(spec) == "table" and type(spec.key) == "string" and type(spec.name) == "string",
@@ -473,29 +560,19 @@ local function addSection(spec)
 		s.panel:SetAllPoints(content)
 	end
 	s.panel:Hide()
-	tabCount = tabCount + 1
-	local tab = CreateFrame("Button", "JournalFrameTab" .. tabCount, frame, "CharacterFrameTabButtonTemplate")
-	tab:SetID(tabCount)
-	tab:SetText(s.name)
-	PanelTemplates_TabResize(tab, 0)
-	local _, CP = J.Dragon()
-	if CP and CP.ReskinTab then
-		pcall(CP.ReskinTab, tab)
-		-- Every tab's OnShow runs PanelTemplates_TabResize, which sizes for Blizzard's 20px caps,
-		-- not DragonUI's 35px ones: each tab grew by 30px and the strip ran past the window's
-		-- edge. DragonUI's resize hook calls this to size and chain a strip that isn't its own.
-		tab._duiRelayout = function ()
-			for _, o in ipairs(ordered) do pcall(CP.ReskinTab, o.tab) end
-			layoutTabs()
-		end
+	local topKey, rank = groupOf(s.key)
+	if not (J.TAB_GROUP and J.TAB_GROUP[s.key]) and not loggedUnmapped[s.key] then
+		loggedUnmapped[s.key] = true
+		J.tabLog = J.tabLog or {}
+		table.insert(J.tabLog, "tab '" .. s.key .. "' has no top tab in J.TOP_TABS; shown under Info")
 	end
-	tab:SetScript("OnClick", function ()
-		PlaySound("igCharacterInfoTab")
-		J.OpenSection(s.key, true)
-	end)
-	s.tab = tab
+	s.top, s.rank = topKey, rank
+	s.subTab = J.CreateTab(subBar, s.name, function () J.OpenSection(s.key, true) end)
+	s.subTab:Hide()
 	sections[s.key] = s
-	table.insert(ordered, s)
+	local top = topByKey[topKey]
+	table.insert(top.subs, s)
+	sortSubs(top.subs)
 	layoutTabs()
 	updateTabs()
 	return s.panel
@@ -515,7 +592,12 @@ local function showSection()
 		shownSection.panel:Hide()
 		if shownSection.onHide then pcall(shownSection.onHide, shownSection.panel) end
 	end
+	local top = topByKey[s.top]
 	frame.title:SetText(s.name)
+	if top then
+		J.view.lastSub = J.view.lastSub or {}
+		J.view.lastSub[top.key] = s.key
+	end
 	if s.build then
 		local build = s.build
 		s.build = nil
@@ -557,6 +639,31 @@ function J.OpenSection(key, fromTab)
 	end
 	J.Show(changes)
 	return true
+end
+
+-- Opens a top tab on the section last shown under it, else its first. fromTab: its tab was clicked (passed on to J.OpenSection, which takes Dungeons and Raids home only when the section changes).
+function J.OpenTop(topKey, fromTab)
+	local top = topByKey[topKey]
+	if not top or #top.subs == 0 then return false end
+	local last = J.view.lastSub and J.view.lastSub[topKey]
+	local key = top.subs[1].key
+	for _, s in ipairs(top.subs) do if s.key == last then key = last break end end
+	if fromTab and frame:IsShown() and sections[J.view.section] and sections[J.view.section].top == topKey then
+		-- The top tab already shown: stay on its section.
+		return true
+	end
+	return J.OpenSection(key, false)
+end
+
+-- The top tabs and their registered sections, for the smoke test and other silos: { { key, name, subs = { key, ... } }, ... }, hidden top tabs included with empty subs.
+function J.TopTabs()
+	local out = {}
+	for _, t in ipairs(tops) do
+		local subs = {}
+		for _, s in ipairs(t.subs) do table.insert(subs, s.key) end
+		table.insert(out, { key = t.key, name = t.name, subs = subs, shown = #subs > 0 })
+	end
+	return out
 end
 
 function Journal.RegisterTab(spec)
