@@ -11,6 +11,7 @@ Core.lua
 ModelView.lua
 Widgets.lua
 TofuTabs.lua
+TofuAccount.lua
 Data.lua
 CollectionData.lua
 Companions.lua
