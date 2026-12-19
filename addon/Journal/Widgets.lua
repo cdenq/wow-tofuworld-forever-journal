@@ -257,23 +257,50 @@ function J.CreateCheck(parent, label)
 end
 
 -----------------------------------------
--- Progression gating (Tofu Worldview fork, Shell S5): one look, in every tab, for anything past the character's progression stage. Locked things always show (padlock, gray text, an "Opens at" line); a tab hides them only while the player ticks its "Hide locked" filter, off by default.
+-- Progression gating (Tofu Worldview fork, Shell S5): one look, in every tab, for anything past the character's progression stage. Locked things always show (padlock, gray text, a lock line); a tab hides them only while the player unticks "Locked by progression" in its Filter menu, shown by default.
 --
+--   J.TIER_NAMES[stage]              raid tier of each progression stage 0 to 18 (mod-individual-progression's ProgressionState)
 --   J.StageLocked(stage)             true when stage is past the character's (only with a server that sends progression)
 --   J.EraName(stage)                 "Classic", "The Burning Crusade", or "Wrath of the Lich King"
---   J.LockLine(stage)                "Opens at The Burning Crusade (stage 9)", for tooltips and detail panes
+--   J.LockLine(stage)                "Advance to progression stage 9/18 (Serpentshrine Cavern and Tempest Keep) to unlock."
 --   J.AddLockLine(tooltip, stage)    adds that line in red when locked; true when it did
 --   J.SetLocked(host, locked, opts)  padlock on host, gray opts.texts (font strings), desaturated opts.icon; opts.size, opts.point
---   J.HideLocked(scope)              the tab's "Hide locked" filter (scope: the tab's key), per character
+--   J.HideLocked(scope)              true while the tab (scope: the tab's key) hides locked entries, per character (the "locked" filter category below)
 --   J.SetHideLocked(scope, on)       sets it and fires HIDE_LOCKED (scope, on)
---   J.HideLockedMenuItem(scope, fn)  the filter's entry for a tab's EasyMenu Filter dropdown; fn() after a change
+--   J.HideLockedMenuItem(scope, fn)  a single "Hide locked by progression" entry for a tab's EasyMenu Filter dropdown; fn() after a change
 --   J.CreateHideLockedCheck(parent, scope, fn)   the same as a check box
 --   J.FilterLocked(list, scope, isLocked)        list without its locked entries while the scope hides them; isLocked(entry) defaults to J.StageLocked(entry.era)
+--
+-- Account-wide display (Shell S9; the rule: claude/todo/journal/index.md, Account-wide display). A tab maps each row to an entry with these fields:
+--   era (stage it opens at), doneHere (this character did it), first ({ guid, date, name } of the account's first character to do it, from J.Account.Who; date 0 = not kept), faction ("A", "H", or nil for both), classMask (bit 2^(class-1); nil or 0 for every class).
+--
+--   J.DoneState(entry)               "here", "account" (another character did it), "locked" (past the stage and not done on the account), or nil (open, not done)
+--   J.DoneButLocked(entry)           done on the account but past this character's stage: shows done, lock line in its tooltip only
+--   J.ApplyDoneLook(host, entry, opts)   J.SetLocked for state "locked" only; returns the state
+--   J.AddFirstDoneLine(tooltip, first)   "First done 12/19/26 by <name>" (no date when it isn't kept)
+--   J.AddAccountLines(tooltip, entry)    the first-done line, then the lock line when locked or done but locked
+--   J.OtherFaction(entry), J.OtherClass(entry), J.OtherTag(entry)   whether the entry is another faction's or class's, and its tag ("Horde", "Warlock", or "Horde, Warlock"), else nil
+--   J.CountDone(list)                { account = done, total = all, here = done here, hereTotal = this character's faction and class only }
+--   J.TotalsText(counts)             "Account 40/120 - This character 12/90"
+--
+-- Filters (Chris, 2026-12-19): a tab's Filter menu has "Show all" and one check per category, all shown by default; an entry is hidden when any category it belongs to is unticked. Categories are { key, text, test = function (entry) } tables; J.FILTERS holds the standard ones (keys doneHere, doneAccount, notDone, otherFaction, otherClass, locked) and a tab adds its own (repeatable done before, missed, and so on).
+--   J.FilterCategories(extra, omit)          J.FILTERS plus the extra categories, without the keys in omit (a set)
+--   J.FilterShown(scope, key)        whether that category shows (per character, JournalCharDB.filters[scope][key])
+--   J.SetFilterShown(scope, key, on) sets it and fires FILTER_CHANGED (scope, key, on)
+--   J.ShowAll(scope, cats)           every category shown
+--   J.FilterMenuItems(scope, cats, fn)   EasyMenu entries: "Show all", then a check per category; fn() after a change
+--   J.FilterEntries(list, scope, cats)   the entries no unticked category holds
 
 J.LOCK_TEXTURE = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK"
 J.LOCK_COORDS = { 0, 0.71875, 0, 0.875 }
 J.LOCKED_TEXT_COLOR = { 0.5, 0.5, 0.5 }
 J.LOCK_LINE_COLOR = { 1, 0.33, 0.33 }
+
+J.TIER_NAMES = {
+	[0] = "Classic", "Molten Core", "Onyxia", "Blackwing Lair", "Ahn'Qiraj War Effort", "Gates of Ahn'Qiraj", "Ahn'Qiraj", "Naxxramas (level 60)",
+	"Karazhan, Gruul, and Magtheridon", "Serpentshrine Cavern and Tempest Keep", "Mount Hyjal and Black Temple", "Zul'Aman", "Sunwell Plateau",
+	"Naxxramas, Eye of Eternity, and Obsidian Sanctum", "Ulduar", "Trial of the Crusader", "Icecrown Citadel", "Ruby Sanctum", "Ruby Sanctum",
+}
 
 -- Stage numbers as the Tofu tabs already read them (TofuPvp.lua, TofuProfessions.lua): 13 and up Wrath, 8 to 12 Burning Crusade, below that Classic.
 function J.EraName(stage)
@@ -289,7 +316,8 @@ function J.StageLocked(stage)
 end
 
 function J.LockLine(stage)
-	return "Opens at " .. J.EraName(stage) .. " (stage " .. (tonumber(stage) or 0) .. ")"
+	stage = tonumber(stage) or 0
+	return "Advance to progression stage " .. stage .. "/18 (" .. (J.TIER_NAMES[stage] or J.EraName(stage)) .. ") to unlock."
 end
 
 function J.AddLockLine(tooltip, stage)
@@ -327,16 +355,30 @@ function J.SetLocked(host, locked, opts)
 	host.tofuLocked = locked and true or false
 end
 
+function J.FilterShown(scope, key)
+	local f = JournalCharDB and JournalCharDB.filters and JournalCharDB.filters[scope]
+	if f and f[key] ~= nil then return f[key] end
+	-- before S9 the locked filter was its own setting
+	if key == "locked" and JournalCharDB and JournalCharDB.hideLocked and JournalCharDB.hideLocked[scope] then return false end
+	return true
+end
+
+function J.SetFilterShown(scope, key, on)
+	if not JournalCharDB then return end
+	JournalCharDB.filters = JournalCharDB.filters or {}
+	JournalCharDB.filters[scope] = JournalCharDB.filters[scope] or {}
+	if on then JournalCharDB.filters[scope][key] = nil else JournalCharDB.filters[scope][key] = false end
+	if key == "locked" and JournalCharDB.hideLocked then JournalCharDB.hideLocked[scope] = nil end
+	J.Fire("FILTER_CHANGED", scope, key, on and true or false)
+	if key == "locked" then J.Fire("HIDE_LOCKED", scope, not on) end
+end
+
 function J.HideLocked(scope)
-	local t = JournalCharDB and JournalCharDB.hideLocked
-	return t ~= nil and t[scope] == true
+	return not J.FilterShown(scope, "locked")
 end
 
 function J.SetHideLocked(scope, on)
-	if not JournalCharDB then return end
-	JournalCharDB.hideLocked = JournalCharDB.hideLocked or {}
-	JournalCharDB.hideLocked[scope] = on and true or nil
-	J.Fire("HIDE_LOCKED", scope, on and true or false)
+	J.SetFilterShown(scope, "locked", not on)
 end
 
 function J.HideLockedMenuItem(scope, onChange)
@@ -363,6 +405,168 @@ function J.FilterLocked(list, scope, isLocked)
 	isLocked = isLocked or function (e) return J.StageLocked(e and e.era) end
 	local out = {}
 	for _, e in ipairs(list) do if not isLocked(e) then table.insert(out, e) end end
+	return out
+end
+
+-- Account-wide display (Shell S9).
+local CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
+local CLASS_TOKENS = {}
+for token, id in pairs(CLASS_IDS) do CLASS_TOKENS[id] = token end
+
+local function playerClassId()
+	local _, token = UnitClass("player")
+	return CLASS_IDS[token or ""] or 0
+end
+
+local function playerFaction()
+	local f = UnitFactionGroup("player")
+	if f == "Horde" then return "H" end
+	if f == "Alliance" then return "A" end
+	return nil
+end
+
+local function className(mask)
+	local names = {}
+	for id = 1, 11 do
+		local token = CLASS_TOKENS[id]
+		if token and bit.band(mask, 2 ^ (id - 1)) ~= 0 then
+			table.insert(names, (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[token]) or (token:sub(1, 1) .. token:sub(2):lower()))
+		end
+	end
+	return table.concat(names, " or ")
+end
+
+function J.OtherFaction(entry)
+	local f = entry and entry.faction
+	local mine = playerFaction()
+	return f ~= nil and mine ~= nil and f ~= mine
+end
+
+function J.OtherClass(entry)
+	local mask = tonumber(entry and entry.classMask) or 0
+	local id = playerClassId()
+	return mask ~= 0 and id ~= 0 and bit.band(mask, 2 ^ (id - 1)) == 0
+end
+
+function J.OtherTag(entry)
+	local parts = {}
+	if J.OtherFaction(entry) then table.insert(parts, entry.faction == "H" and "Horde" or "Alliance") end
+	if J.OtherClass(entry) then table.insert(parts, className(tonumber(entry.classMask) or 0)) end
+	if #parts == 0 then return nil end
+	return table.concat(parts, ", ")
+end
+
+local function doneOnAccount(entry)
+	return entry and (entry.doneHere or entry.first ~= nil)
+end
+
+function J.DoneState(entry)
+	if not entry then return nil end
+	if entry.doneHere then return "here" end
+	if entry.first then return "account" end
+	if J.StageLocked(entry.era) then return "locked" end
+	return nil
+end
+
+function J.DoneButLocked(entry)
+	return doneOnAccount(entry) and J.StageLocked(entry.era) or false
+end
+
+function J.ApplyDoneLook(host, entry, opts)
+	local state = J.DoneState(entry)
+	J.SetLocked(host, state == "locked", opts)
+	return state
+end
+
+function J.FormatDate(t)
+	t = tonumber(t) or 0
+	if t <= 0 then return nil end
+	return date("%m/%d/%y", t)
+end
+
+function J.AddFirstDoneLine(tooltip, first)
+	if not first then return false end
+	local name = first.name or (J.Account and J.Account.Name(first.guid)) or "another character"
+	local when = J.FormatDate(first.date)
+	tooltip:AddLine(when and ("First done " .. when .. " by " .. name) or ("First done by " .. name), 1, 0.82, 0, true)
+	return true
+end
+
+function J.AddAccountLines(tooltip, entry)
+	if not entry then return end
+	J.AddFirstDoneLine(tooltip, entry.first)
+	if J.StageLocked(entry.era) then
+		local c = J.LOCK_LINE_COLOR
+		tooltip:AddLine(J.LockLine(entry.era), c[1], c[2], c[3], true)
+	end
+end
+
+function J.CountDone(list)
+	local c = { account = 0, total = 0, here = 0, hereTotal = 0 }
+	for _, e in ipairs(list or {}) do
+		c.total = c.total + 1
+		if doneOnAccount(e) then c.account = c.account + 1 end
+		if not J.OtherFaction(e) and not J.OtherClass(e) then
+			c.hereTotal = c.hereTotal + 1
+			if e.doneHere then c.here = c.here + 1 end
+		end
+	end
+	return c
+end
+
+function J.TotalsText(c)
+	return "Account " .. c.account .. "/" .. c.total .. " - This character " .. c.here .. "/" .. c.hereTotal
+end
+
+J.FILTERS = {
+	{ key = "doneHere", text = "Done by this character", test = function (e) return e.doneHere and true or false end },
+	{ key = "doneAccount", text = "Done on another character", test = function (e) return (not e.doneHere) and e.first ~= nil end },
+	{ key = "notDone", text = "Not done", test = function (e) return not doneOnAccount(e) end },
+	{ key = "otherFaction", text = "Other faction", test = function (e) return J.OtherFaction(e) end },
+	{ key = "otherClass", text = "Other class", test = function (e) return J.OtherClass(e) end },
+	{ key = "locked", text = "Locked by progression", test = function (e) return J.DoneState(e) == "locked" end },
+}
+
+function J.FilterCategories(extra, omit)
+	local out = {}
+	for _, c in ipairs(J.FILTERS) do if not (omit and omit[c.key]) then table.insert(out, c) end end
+	for _, c in ipairs(extra or {}) do table.insert(out, c) end
+	return out
+end
+
+function J.ShowAll(scope, cats)
+	for _, c in ipairs(cats or J.FILTERS) do
+		if not J.FilterShown(scope, c.key) then J.SetFilterShown(scope, c.key, true) end
+	end
+end
+
+function J.FilterMenuItems(scope, cats, onChange)
+	cats = cats or J.FILTERS
+	local items = { { text = "Show all", notCheckable = true, func = function ()
+		J.ShowAll(scope, cats)
+		if onChange then onChange() end
+	end } }
+	for _, c in ipairs(cats) do
+		table.insert(items, { text = c.text, checked = J.FilterShown(scope, c.key), keepShownOnClick = true, isNotRadio = true,
+			func = function ()
+				J.SetFilterShown(scope, c.key, not J.FilterShown(scope, c.key))
+				if onChange then onChange() end
+			end })
+	end
+	return items
+end
+
+function J.FilterEntries(list, scope, cats)
+	cats = cats or J.FILTERS
+	local hidden = {}
+	for _, c in ipairs(cats) do if not J.FilterShown(scope, c.key) then table.insert(hidden, c) end end
+	if #hidden == 0 then return list end
+	local out = {}
+	for _, e in ipairs(list) do
+		local keep = true
+		for _, c in ipairs(hidden) do if c.test(e) then keep = false break end end
+		if keep then table.insert(out, e) end
+	end
 	return out
 end
 

@@ -1667,7 +1667,7 @@ step("two-level tabs", function ()
 	assert(J.TopTabOf("lfd") == "pve" and J.TopTabOf("achievements") == "achievements" and J.TopTabOf("nope") == "info", "TopTabOf")
 	-- lock helpers: the test server's stage is 3
 	assert(not J.StageLocked(3) and J.StageLocked(8) and not J.StageLocked(0), "StageLocked")
-	assert(J.LockLine(9) == "Opens at The Burning Crusade (stage 9)" and J.EraName(13) == "Wrath of the Lich King", "LockLine")
+	assert(J.LockLine(9) == "Advance to progression stage 9/18 (Serpentshrine Cavern and Tempest Keep) to unlock." and J.EraName(13) == "Wrath of the Lich King", "LockLine")
 	local host = CreateFrame("Button", nil, UIParent)
 	local fs = host:CreateFontString()
 	J.SetLocked(host, true, { texts = { fs } })
@@ -1682,6 +1682,56 @@ step("two-level tabs", function ()
 	assert(not J.HideLocked("smoke"), "the menu entry didn't turn it off")
 	J.OpenSection("dungeons", true)
 	tick(0.5)
+end)
+
+step("account-wide display", function ()
+	date = date or os.date
+	-- the test server's stage is 3; the player is an Alliance warrior
+	local here = { era = 1, doneHere = true, first = { guid = 1, date = 1766102400, name = "Smokey" } }
+	local acct = { era = 2, first = { guid = 2, date = 0, name = "Alty" } }
+	local open = { era = 3 }
+	local locked = { era = 9 }
+	local doneLocked = { era = 12, first = { guid = 2, date = 1766102400, name = "Alty" } }
+	local horde = { era = 1, faction = "H" }
+	local mage = { era = 1, classMask = 128 }
+	assert(J.DoneState(here) == "here" and J.DoneState(acct) == "account" and J.DoneState(open) == nil and J.DoneState(locked) == "locked" and J.DoneState(doneLocked) == "account", "DoneState")
+	assert(J.DoneButLocked(doneLocked) and not J.DoneButLocked(here) and not J.DoneButLocked(locked), "DoneButLocked")
+	local host = CreateFrame("Button", nil, UIParent)
+	assert(J.ApplyDoneLook(host, locked) == "locked" and host.tofuLocked, "locked entry not grayed")
+	assert(J.ApplyDoneLook(host, doneLocked) == "account" and not host.tofuLocked, "done-but-locked entry grayed")
+	assert(J.OtherTag(horde) == "Horde" and J.OtherTag(mage) == "Mage" and J.OtherTag(here) == nil and J.OtherTag({ faction = "H", classMask = 128 }) == "Horde, Mage", "OtherTag")
+	assert(J.OtherTag({ classMask = 1 }) == nil, "own class tagged")
+	assert(J.TIER_NAMES[13] == "Naxxramas, Eye of Eternity, and Obsidian Sanctum" and J.TIER_NAMES[18] == "Ruby Sanctum" and J.TIER_NAMES[0] == "Classic", "TIER_NAMES")
+	GameTooltip:ClearLines()
+	local before = #tipLines
+	J.AddAccountLines(GameTooltip, doneLocked)
+	J.AddAccountLines(GameTooltip, acct)
+	local got = table.concat(tipLines, "|", before + 1)
+	assert(got:find("First done %d%d/%d%d/%d%d by Alty") and got:find("Advance to progression stage 12/18 %(Sunwell Plateau%) to unlock.") and got:find("First done by Alty", 1, true), "tooltip lines: " .. got)
+	local all = { here, acct, open, locked, doneLocked, horde, mage }
+	local c = J.CountDone(all)
+	assert(c.account == 3 and c.total == 7 and c.here == 1 and c.hereTotal == 5, "CountDone")
+	assert(J.TotalsText(c) == "Account 3/7 - This character 1/5", "TotalsText")
+	local scope = "smokeacct"
+	local missed = { era = 1, missed = true }
+	local cats = J.FilterCategories({ { key = "missed", text = "No longer available", test = function (e) return e.missed end } })
+	table.insert(all, missed)
+	assert(#J.FilterEntries(all, scope, cats) == 8, "Show all by default")
+	J.SetFilterShown(scope, "otherFaction", false)
+	J.SetFilterShown(scope, "missed", false)
+	J.SetFilterShown(scope, "doneHere", false)
+	assert(#J.FilterEntries(all, scope, cats) == 5, "filters didn't hide")
+	assert(not J.HideLocked(scope), "locked hidden")
+	J.SetHideLocked(scope, true)
+	assert(not J.FilterShown(scope, "locked") and #J.FilterEntries(all, scope, cats) == 4, "Hide locked not the locked category")
+	local items = J.FilterMenuItems(scope, cats)
+	assert(items[1].text == "Show all" and #items == #cats + 1, "menu items")
+	items[1].func()
+	assert(#J.FilterEntries(all, scope, cats) == 8 and not J.HideLocked(scope), "Show all didn't show all")
+	JournalCharDB.hideLocked = { old = true }
+	assert(J.HideLocked("old") and not J.FilterShown("old", "locked"), "old Hide locked setting lost")
+	J.SetHideLocked("old", false)
+	assert(not J.HideLocked("old") and JournalCharDB.hideLocked.old == nil, "old setting not cleared")
 end)
 
 step("slash commands", function ()
