@@ -51,6 +51,13 @@ local dragon, contentTop = J.DressWindow(frame, {
 frame.title:SetText("Journal")
 J.dragon = dragon
 
+-- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar where the shown tab puts its own controls (the PvP tabs' faction toggle and Sync). A tab parents its controls to J.titleLeft, shows them in its onShow, and hides them in its onHide. Default window and "Open with" sit at the right end (TofuRedirect.lua).
+local titleLeft = CreateFrame("Frame", nil, frame.chrome or frame)
+titleLeft:SetSize(dragon and 330 or 280, 22)
+titleLeft:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 8 or 14, dragon and -1 or -8)
+titleLeft:SetFrameLevel(frame:GetFrameLevel() + 40)
+J.titleLeft = titleLeft
+
 -- Tofu (Shell S1): the sub-tab row sits where the content area used to start, and the content area starts one row lower, for every tab alike, so no tab's layout changes size when it moves between top tabs.
 local SUBBAR_H = 28
 local subBar = CreateFrame("Frame", nil, frame)
@@ -504,11 +511,15 @@ local function layoutSubs(top)
 	end
 end
 
+local labelSub, titleText -- defined below, after the sections table is filled
 local function updateTabs()
 	local current = sections[J.view.section]
 	local currentTop = current and topByKey[current.top]
 	for _, t in ipairs(tops) do
 		if t == currentTop then PanelTemplates_SelectTab(t.tab) else PanelTemplates_DeselectTab(t.tab) end
+	end
+	if currentTop then
+		for _, s in ipairs(currentTop.subs) do labelSub(s, s == current) end
 	end
 	layoutSubs(currentTop)
 	if currentTop then
@@ -569,6 +580,15 @@ local function addSection(spec)
 	s.top, s.rank = topKey, rank
 	s.subTab = J.CreateTab(subBar, s.name, function () J.OpenSection(s.key, true) end)
 	s.subTab:Hide()
+	s.subTab:HookScript("OnEnter", function (self)
+		local p = s.progress
+		if not (p and p.total and p.total > 0 and p.tip) then return end
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:AddLine(string.format("%s: %d / %d", s.name, p.done, p.total))
+		GameTooltip:AddLine(p.tip, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	s.subTab:HookScript("OnLeave", function () GameTooltip:Hide() end)
 	sections[s.key] = s
 	local top = topByKey[topKey]
 	table.insert(top.subs, s)
@@ -580,6 +600,37 @@ end
 J.AddSection = addSection
 
 local shownSection
+
+-- Tofu (Shell, PvP silo build 1): the window title is the top tab's name, plus the completion text its silo reports (Journal.SetTopProgress); a sub-tab's label carries its own completion (Journal.SetTabProgress).
+function titleText(s)
+	local top = s and topByKey[s.top]
+	if not top then return s and s.name or "Journal" end
+	return top.progress and (top.name .. " (" .. top.progress .. ")") or top.name
+end
+
+local function setTabText(tab, text)
+	tab:SetText(text)
+	if dragon then
+		tab:SetWidth(math.max(70, tab:GetFontString():GetStringWidth() + 24))
+	elseif PanelTemplates_TabResize then
+		PanelTemplates_TabResize(tab, 4)
+	end
+end
+
+-- "Name (pct%)", or "Name (done/total)" on the sub-tab that is shown; green once complete.
+function labelSub(s, selected)
+	local p = s.progress
+	local text = s.name
+	if p and p.total and p.total > 0 then
+		local count = selected and (p.done .. "/" .. p.total) or (math.floor(100 * p.done / p.total) .. "%")
+		text = text .. " (" .. count .. ")"
+		if p.done >= p.total then text = "|cff40ff40" .. text .. "|r" end
+	end
+	if s.label ~= text then
+		s.label = text
+		setTabText(s.subTab, text)
+	end
+end
 
 local function showSection()
 	local s = sections[J.view.section]
@@ -593,7 +644,7 @@ local function showSection()
 		if shownSection.onHide then pcall(shownSection.onHide, shownSection.panel) end
 	end
 	local top = topByKey[s.top]
-	frame.title:SetText(s.name)
+	frame.title:SetText(titleText(s))
 	if top then
 		J.view.lastSub = J.view.lastSub or {}
 		J.view.lastSub[top.key] = s.key
@@ -790,3 +841,28 @@ J.On("LOGIN", function ()
 	if saved then for k, val in pairs(saved) do J.view[k] = val end end
 	J.view.section = J.view.section or (J.view.raids and "raids" or "dungeons")
 end)
+
+-----------------------------------------
+-- completion in the title and on the tabs (Tofu Worldview fork, Shell; PvP silo build 1)
+
+-- Journal.SetTabProgress(key, done, total, tip): the sub-tab shows "(pct%)", or "(done/total)" while it is shown, green once done >= total; hovering it shows tip. nil done clears it.
+function Journal.SetTabProgress(key, done, total, tip)
+	local s = sections[key]
+	if not s then return false end
+	s.progress = done and { done = tonumber(done) or 0, total = tonumber(total) or 0, tip = tip } or nil
+	labelSub(s, J.view.section == key)
+	local top = topByKey[s.top]
+	if top and frame:IsShown() and sections[J.view.section] and sections[J.view.section].top == s.top then layoutSubs(top) end
+	return true
+end
+
+-- Journal.SetTopProgress(topKey, text, complete): the window title reads "<top tab> (<text>)" while that top tab is shown; complete turns its bottom tab's name green. nil text clears it.
+function Journal.SetTopProgress(topKey, text, complete)
+	local top = topByKey[topKey]
+	if not top then return false end
+	top.progress = text
+	top.tab:SetText(complete and ("|cff40ff40" .. top.name .. "|r") or top.name)
+	local s = sections[J.view.section]
+	if s and s.top == topKey and frame:IsShown() then frame.title:SetText(titleText(s)) end
+	return true
+end

@@ -126,16 +126,28 @@ end
 -----------------------------------------
 -- the title bar: "Default window" and "Open with <key>"
 
+-- At the right end of the title bar, beside the close button (Chris, 2026-12-20): "Open with <key>", then Default window.
 local bar = CreateFrame("Frame", nil, J.frame.chrome or J.frame)
-bar:SetSize(300, 22)
-bar:SetPoint("TOPLEFT", J.frame, "TOPLEFT", J.dragon and 8 or 14, J.dragon and -1 or -8)
+bar:SetSize(250, 22)
+bar:SetPoint("TOPRIGHT", J.frame, "TOPRIGHT", J.dragon and -30 or -36, J.dragon and -1 or -8)
 bar:SetFrameLevel(J.frame:GetFrameLevel() + 40)
 bar:Hide()
 
 local stockButton = J.CreateButton(bar, "Default window", 110, 20)
-stockButton:SetPoint("LEFT", bar, "LEFT", 0, 0)
+stockButton:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
 local openWith = J.CreateCheck(bar, "")
-openWith:SetPoint("LEFT", stockButton, "RIGHT", 6, 0)
+openWith:SetPoint("RIGHT", stockButton, "LEFT", -80, 0)
+
+-- The window a section stands for: its own key (lfd), or the key whose top tab holds it (every sub-tab of Achievements and PvP).
+local function windowKeyOf(section)
+	if not section then return nil end
+	if WINDOWS[section] and not WINDOWS[section].top then return section end
+	local top = J.TopTabOf and J.TopTabOf(section)
+	for _, key in ipairs(ORDER) do
+		if WINDOWS[key].top and WINDOWS[key].top == top then return key end
+	end
+	return WINDOWS[section] and section or nil
+end
 
 local shownKey
 
@@ -146,7 +158,7 @@ local function keyText(key)
 end
 
 local function updateBar()
-	local key = J.frame:IsShown() and J.view.section
+	local key = J.frame:IsShown() and windowKeyOf(J.view.section)
 	if not (key and WINDOWS[key]) then
 		shownKey = nil
 		bar:Hide()
@@ -155,6 +167,8 @@ local function updateBar()
 	shownKey = key
 	local k = keyText(key)
 	openWith.label:SetText(k and ("Open with " .. k) or "Open from the menu bar")
+	openWith:ClearAllPoints()
+	openWith:SetPoint("RIGHT", stockButton, "LEFT", -(math.ceil(openWith.label:GetStringWidth() or 70) + 8), 0)
 	openWith:SetChecked(isOn(key))
 	bar:Show()
 end

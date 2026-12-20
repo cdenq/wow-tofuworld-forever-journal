@@ -63,12 +63,19 @@ function J.DressWindow(frame, opts)
 	local close = CreateFrame("Button", opts.closeName, frame, "UIPanelCloseButton")
 	frame.closeButton = close
 
+	-- Tofu (Shell, PvP silo build 1): an opaque base under the window's own background, so nothing behind the window shows through (Chris, 2026-12-20).
+	local base = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+	base:SetTexture(0.06, 0.05, 0.04, 1)
+	frame.opaqueBase = base
+
 	if D then
-		local rock = tiled(frame, "BACKGROUND", -8, D._dir .. "UI\\ui-background-rock")
+		base:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -21)
+		base:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+		local rock = tiled(frame, "BACKGROUND", -7, D._dir .. "UI\\ui-background-rock")
 		rock:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -21)
 		rock:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
 
-		local streaks = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
+		local streaks = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
 		if D:SafeSetAtlas(streaks, "_UI-Frame-TopTileStreaks") then
 			streaks:SetHorizTile(true)
 			streaks:SetHeight(43)
@@ -102,6 +109,8 @@ function J.DressWindow(frame, opts)
 			close:SetFrameLevel(chrome:GetFrameLevel() + 5)
 		end
 	else
+		base:SetPoint("TOPLEFT", frame, "TOPLEFT", 11, -12)
+		base:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 11)
 		frame:SetBackdrop(DIALOG_BACKDROP)
 		frame.chrome = frame
 		local header = frame:CreateTexture(nil, "ARTWORK")
