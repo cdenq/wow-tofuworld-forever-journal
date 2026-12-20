@@ -143,7 +143,7 @@ local function syncRank(grant, auto, done)
 	end)
 end
 
--- Two lines on the tooltip of every item Buffian sells (the server's item list, from TofuBuffVendorRanks.h): the level-19 limit and the rank title it needs, red when this character falls short. The server enforces both; these only show them.
+-- Two lines on the tooltip of every item Buffian sells (the server's item list, from TofuBuffVendorRanks.h): the level-19 limit and the rank title it needs with its number ("Requires Master Sergeant (Rank 4)"; Chris, 2026-12-20), red when this character falls short. The server enforces both; these only show them.
 local RED, WHITE = { 1, 0.125, 0.125 }, { 1, 1, 1 }
 local function rankTooltip(tip)
 	local _, itemLink = tip:GetItem()
@@ -160,7 +160,7 @@ local function rankTooltip(tip)
 		end
 		local t = rankCache.ranks[need]
 		c = held and WHITE or RED
-		tip:AddLine("Requires " .. ((t and t.name ~= "") and t.name or ("rank " .. need)), c[1], c[2], c[3])
+		tip:AddLine("Requires " .. ((t and t.name ~= "" and t.name ~= "-") and (t.name .. " (Rank " .. need .. ")") or ("Rank " .. need)), c[1], c[2], c[3])
 	end
 	tip:Show()
 end
