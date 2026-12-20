@@ -15,25 +15,23 @@
  *       G,<valid 0/1>,<run on 0/1>,<seconds to the next run>,<chests up>,<locked 0/1>,<era>               the Gurubashi Arena chest (game event 16)
  *       V,<event>,<on 0/1>,<seconds to its end, or to its next start>,<name>                              a Call to Arms battleground weekend
  *
- *   PVPH:<req> -> PVPHR:<req>:<rows>:<gankers on 0/1>, PVPHD rows, PVPHE: the Hunter List (V2)
- *       N,<tier M|A>,<guild name>                                                                          a ganker guild (map gankers, assassins)
- *       H,<tier M|A>,<guid>,<level>,<class>,<race>,<online 0/1>,<hunting 0/1>,<kills>,<deaths>,<first kill>,<zone>,<name>  a ganker
- *
- *   PVPK:<req> -> PVPKR:<req>:<rows>:<team A|H>, PVPKD rows, PVPKE: the Rank section (V6)
- *       K,<ranks on 0/1>,<account rank>,<account kills>,<account honor>,<own kills>,<own honor>,<honor cap>,<today kills>,<today honor>,<yesterday kills>,<yesterday honor>,<held rank>,<auto-sync 0/1>,<unlocks 0/1>
- *       R,<rank>,<kills needed>,<title id>,<title>                                                          a rank, 1 to 14, for the character's team
+ *   PVPK:<req>:<team A|H> -> PVPKR:<req>:<rows>:<team A|H>, PVPKD rows, PVPKE: Honor Rank for one team (the player's own when left out)
+ *       K,<ranks on 1>,<team rank>,<team kills>,<team honor>,<own kills>,<own honor>,<honor cap>,<today kills>,<today honor>,<yesterday kills>,<yesterday honor>,<held rank>,<auto-sync 0/1>,<unlocks 0/1>
+ *       R,<rank>,<kills needed>,<title id>,<title>,<rank achievement>                                      a rank, 1 to 14, for the team
  *       U,<rank>,<text>                                                                                    what a rank unlocks at Buffian (TofuBuffVendorRanks.h)
  *       I,<item>,<rank>                                                                                    an item Buffian sells and the rank it needs
- *       P,<guid>,<level>,<class>,<kills>,<honor>,<own rank>,<viewer 0/1>,<name>                            a character of the account
+ *       P,<guid>,<level>,<class>,<kills>,<honor>,<own rank>,<viewer 0/1>,<name>                            a character of the account on that team
  *
- *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (grant the account rank's titles) and the Auto-sync setting
+ *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
+ *
+ *   PVPA, PVPB, PVPC, PVPM, PVPY: achievement boxes, the Bounty List, completion, marks, and the tab Syncs (JournalTofuPvpProgress.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
- * The Hunter List: the random bots of mod-autonomous-altbots' two ganker guilds (the playerbots fork's GankSettings), and the character's kills of and deaths to each, counted from install in mod_forever_journal_tofu_pvp_kills. A kill counts when one side is a real player and the other a map ganker or assassin, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
+ * The Hunter List's kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds. A kill counts when one side is a real player and the other a map ganker or assassin, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
  * The Gurubashi Arena chest: game event 16 starts every 180 minutes; Short John Mithril's SmartAI walks his path and summons the Arena Treasure Chest (gameobject 179697) at waypoint 19. The chests in the world are counted as they are added and removed.
  * The capture state of the world PvP zones other than Wintergrasp lives inside each zone's script (OPvPCapturePoint, protected) with no public accessor, so only whether the zone runs is sent; the addon shows the zone's own world state lines while the player is in it.
  *
- * The Rank section (V6): the account rank is the sum of lifetime honorable kills over the account's characters (Journal::Account's roster; online characters from memory, the rest from `characters`), against mod-individual-progression's thresholds (GetVanillaPvpKillRequirement, read live). Honor is honor held: the core keeps no total of honor earned. Sync grants the character every rank title of its team up to the account rank and credits the rank achievements (ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK); it never removes a title. Auto-sync (character setting mod-forever-journal-pvp, index 0) syncs at login and after each honorable kill.
+ * Honor Rank (V6, faction split and Journal::PvpRank since build 1): a team's rank is the sum of lifetime honorable kills over the account's characters of that team (Journal::Account's roster; online characters from memory, the rest from `characters`), against Journal::PvpRank's thresholds. Honor is honor held: the core keeps no total of honor earned. Sync grants the character its own team's rank titles up to that team's rank (Journal::PvpRank::Grant: titles, rank achievements, hidden rank quests, lifetime rank); it never removes anything. Auto-sync (character setting mod-forever-journal-pvp, index 1 holds 1 when turned off; on by default) syncs at login and after each honorable kill.
  *
  * Released under the MIT License.
  */
@@ -71,10 +69,8 @@
 
 #include "JournalAccount.h"
 
-#if __has_include("IndividualProgression.h")
-#include "IndividualProgression.h"
-#define TOFU_PVP_HAS_RANKS 1
-#endif
+#include "JournalTofuPvpProgress.h"
+#include "JournalTofuPvpRank.h"
 
 #if __has_include("TofuBuffVendorRanks.h")
 #include "TofuBuffVendorRanks.h"
@@ -298,165 +294,49 @@ namespace
                 victim->GetGUID().GetCounter(), killer->GetGUID().GetCounter(), now);
     }
 
-    void HandleHunters(Player* player, std::string const& req)
-    {
-        std::string const header = "PVPHD:" + req;
-        std::vector<std::string> rows;
-        bool on = false;
-#ifdef TOFU_PVP_HAS_GANKERS
-        TofuAutonomousAlt::GankSettings settings = TofuAutonomousAlt::GetGankSettings();
-        on = settings.enable;
-        struct GuildRef { char tier; uint32 id; };
-        GuildRef const guilds[] = { { 'M', settings.mapGankerGuildId }, { 'A', settings.assassinGuildId } };
-        std::string ids;
-        for (GuildRef const& g : guilds)
-        {
-            if (!g.id)
-                continue;
-            if (Guild* guild = sGuildMgr->GetGuildById(g.id))
-                rows.push_back(std::string("N,") + g.tier + "," + Escape(guild->GetName(), 30));
-            ids += (ids.empty() ? "" : ",") + std::to_string(g.id);
-        }
-
-        struct Record { uint32 kills = 0; uint32 deaths = 0; uint32 first = 0; };
-        std::unordered_map<uint32, Record> records;
-        if (QueryResult result = CharacterDatabase.Query("SELECT `ganker`, `kills`, `deaths`, `first_kill` FROM `mod_forever_journal_tofu_pvp_kills` WHERE `guid` = {}", player->GetGUID().GetCounter()))
-            do
-            {
-                Field* f = result->Fetch();
-                records[f[0].Get<uint32>()] = { f[1].Get<uint32>(), f[2].Get<uint32>(), f[3].Get<uint32>() };
-            } while (result->NextRow());
-
-        if (!ids.empty())
-            if (QueryResult result = CharacterDatabase.Query("SELECT c.`guid`, c.`name`, c.`level`, c.`class`, c.`race`, gm.`guildid` FROM `guild_member` gm JOIN `characters` c ON c.`guid` = gm.`guid` WHERE gm.`guildid` IN ({})", ids))
-                do
-                {
-                    Field* f = result->Fetch();
-                    uint32 guid = f[0].Get<uint32>();
-                    char tier = f[5].Get<uint32>() == settings.assassinGuildId ? 'A' : 'M';
-                    Player* bot = ObjectAccessor::FindPlayerByLowGUID(guid);
-                    bool online = bot && bot->IsInWorld();
-                    bool hunting = online && TofuAutonomousAlt::IsHunting(bot);
-                    uint32 level = online ? bot->GetLevel() : f[2].Get<uint8>();
-                    Record const& r = records[guid];
-                    rows.push_back(std::string("H,") + tier + "," + std::to_string(guid) + "," + std::to_string(level) + "," + std::to_string(f[3].Get<uint8>()) + "," + std::to_string(f[4].Get<uint8>())
-                        + "," + (online ? "1" : "0") + "," + (hunting ? "1" : "0") + "," + std::to_string(r.kills) + "," + std::to_string(r.deaths) + "," + std::to_string(r.first)
-                        + "," + Escape(hunting ? Index::AreaName(bot->GetZoneId()) : std::string("-"), 30) + "," + Escape(f[1].Get<std::string>(), 16));
-                } while (result->NextRow());
-#endif
-        Send(player, "PVPHR:" + req + ":" + std::to_string(rows.size()) + ":" + (on ? "1" : "0"));
-        SendRows(player, header, rows);
-        Send(player, "PVPHE:" + req);
-    }
-
     // ---- the Rank section (V6) ----
 
     std::string const SYNC_SETTING = "mod-forever-journal-pvp";
+    // Index 1 holds 1 when the character turned Auto-sync off; on by default (Chris, 2026-12-20). Index 0 (the old opt-in) is no longer read.
+    constexpr uint8 SYNC_OFF_INDEX = 1;
 
     bool AutoSync(Player* player)
     {
-        return player->GetPlayerSetting(SYNC_SETTING, 0).value != 0;
+        return player->GetPlayerSetting(SYNC_SETTING, SYNC_OFF_INDEX).value == 0;
     }
 
-#ifdef TOFU_PVP_HAS_RANKS
-    bool RanksOn()
-    {
-        return sIndividualProgression->enabled;
-    }
+    using PvpProgress::Totals;
 
-    // Kills needed for rank 1 to 14, live from mod-individual-progression.
-    uint32 RankNeed(uint8 rank)
+    // A team's summed kills and honor.
+    Totals SumTeam(std::vector<Journal::Account::Character> const& characters, std::unordered_map<uint32, Totals>& totals, TeamId team)
     {
-        return sIndividualProgression->GetVanillaPvpKillRequirement(rank - 1);
-    }
-
-    uint32 RankTitle(uint8 rank, TeamId team)
-    {
-        return TitleData[rank - 1].TitleId[team == TEAM_HORDE ? 1 : 0];
-    }
-
-    uint8 RankFor(uint32 kills)
-    {
-        uint8 rank = 0;
-        for (uint8 r = 1; r <= IPP_PVP_RANK_COUNT; ++r)
-            if (RankNeed(r) && kills >= RankNeed(r))
-                rank = r;
-        return rank;
-    }
-
-    // The highest rank title of its team the character knows.
-    uint8 HeldRank(Player* player)
-    {
-        TeamId team = player->GetTeamId(true);
-        for (uint8 r = IPP_PVP_RANK_COUNT; r >= 1; --r)
-            if (CharTitlesEntry const* t = sCharTitlesStore.LookupEntry(RankTitle(r, team)))
-                if (player->HasTitle(t))
-                    return r;
-        return 0;
-    }
-
-    // Grants every rank title of the character's team up to rank and credits the rank achievements; never removes one.
-    uint32 GrantRanks(Player* player, uint8 rank)
-    {
-        TeamId team = player->GetTeamId(true);
-        uint32 granted = 0;
-        for (uint8 r = 1; r <= rank && r <= IPP_PVP_RANK_COUNT; ++r)
-            if (CharTitlesEntry const* t = sCharTitlesStore.LookupEntry(RankTitle(r, team)))
-                if (!player->HasTitle(t))
-                {
-                    player->SetTitle(t);
-                    ++granted;
-                }
-        if (rank)
-            player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK);
-        return granted;
-    }
-#else
-    bool RanksOn() { return false; }
-    uint32 RankNeed(uint8) { return 0; }
-    uint8 RankFor(uint32) { return 0; }
-    uint8 HeldRank(Player*) { return 0; }
-    uint32 GrantRanks(Player*, uint8) { return 0; }
-#endif
-
-    struct Totals
-    {
-        uint32 kills = 0;
-        uint32 honor = 0;
-    };
-
-    // Lifetime honorable kills and honor held of each character: online ones from memory (the database lags until the next save), the rest from `characters`.
-    std::unordered_map<uint32, Totals> LoadTotals(std::vector<Journal::Account::Character> const& characters)
-    {
-        std::unordered_map<uint32, Totals> out;
-        std::string offline;
+        Totals sum;
         for (Journal::Account::Character const& c : characters)
+            if ((c.team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE) == team)
+            {
+                sum.kills += totals[c.guid].kills;
+                sum.honor += totals[c.guid].honor;
+            }
+        return sum;
+    }
+
+    // Each rank's achievement per team (title known criteria, achievement_criteria_data type 23), loaded at the first request.
+    std::once_flag sRankAchievementsOnce;
+    std::unordered_map<uint32, uint32> sRankAchievement;   // CharTitles id -> achievement
+
+    void LoadRankAchievements()
+    {
+        std::call_once(sRankAchievementsOnce, []()
         {
-            Player* p = ObjectAccessor::FindPlayerByLowGUID(c.guid);
-            if (p && p->IsInWorld())
-                out[c.guid] = { p->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS), p->GetHonorPoints() };
-            else
-                offline += (offline.empty() ? "" : ",") + std::to_string(c.guid);
-        }
-        if (!offline.empty())
-            if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `totalKills`, `totalHonorPoints` FROM `characters` WHERE `guid` IN ({})", offline))
+            if (QueryResult result = WorldDatabase.Query("SELECT `criteria_id`, `value1` FROM `achievement_criteria_data` WHERE `type` = {}", uint32(ACHIEVEMENT_CRITERIA_DATA_TYPE_S_KNOWN_TITLE)))
                 do
                 {
                     Field* f = result->Fetch();
-                    out[f[0].Get<uint32>()] = { f[1].Get<uint32>(), f[2].Get<uint32>() };
+                    if (AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(f[0].Get<uint32>()))
+                        if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK)
+                            sRankAchievement[f[1].Get<uint32>()] = c->referredAchievement;
                 } while (result->NextRow());
-        return out;
-    }
-
-    Totals Sum(std::unordered_map<uint32, Totals> const& totals)
-    {
-        Totals sum;
-        for (auto const& [guid, t] : totals)
-        {
-            sum.kills += t.kills;
-            sum.honor += t.honor;
-        }
-        return sum;
+        });
     }
 
     // The title's name for the character, without the "%s" for the name.
@@ -476,29 +356,40 @@ namespace
         return first == std::string::npos ? std::string("-") : name.substr(first, last - first + 1);
     }
 
-    // Each account's summed kills as last loaded, so an honorable kill can tell whether the account rank may have gone up without summing the account again. Map threads.
+    // Each account's own-team summed kills as last loaded, so an honorable kill can tell whether the team rank may have gone up without summing the account again. Map threads.
     std::mutex sAccountKillsLock;
-    std::unordered_map<uint32, uint32> sAccountKills;
+    std::unordered_map<uint64, uint32> sAccountKills;   // account << 1 | team
+
+    uint64 KillsKey(Player* player)
+    {
+        return (uint64(player->GetSession()->GetAccountId()) << 1) | (player->GetTeamId(true) == TEAM_HORDE ? 1 : 0);
+    }
 
     void RememberAccountKills(Player* player, uint32 kills)
     {
         std::lock_guard<std::mutex> guard(sAccountKillsLock);
-        sAccountKills[player->GetSession()->GetAccountId()] = kills;
+        sAccountKills[KillsKey(player)] = kills;
     }
 
-    // Grants the account rank's titles once the account's kills are summed (Auto-sync). After a kill (counted), the sum is only loaded again when the remembered sum plus that kill reaches a rank the character doesn't hold.
+    uint32 OwnTeamKills(Player* viewer, Journal::Account::Snapshot const& snap)
+    {
+        std::unordered_map<uint32, Totals> totals = PvpProgress::LoadTotals(snap.characters);
+        return SumTeam(snap.characters, totals, viewer->GetTeamId(true)).kills;
+    }
+
+    // Grants the own team's rank once the account is summed (Auto-sync). After a kill (counted), the sum is only loaded again when the remembered sum plus that kill reaches a rank the character doesn't hold.
     void AutoSyncNow(Player* player, bool counted)
     {
-        if (!RanksOn() || !AutoSync(player) || !player->GetSession())
+        if (!AutoSync(player) || !player->GetSession())
             return;
         if (counted)
         {
             std::lock_guard<std::mutex> guard(sAccountKillsLock);
-            auto known = sAccountKills.find(player->GetSession()->GetAccountId());
+            auto known = sAccountKills.find(KillsKey(player));
             if (known != sAccountKills.end())
             {
                 ++known->second;
-                if (RankFor(known->second) <= HeldRank(player))
+                if (PvpRank::For(known->second) <= PvpRank::Held(player))
                     return;
             }
         }
@@ -506,9 +397,9 @@ namespace
         {
             if (!viewer)
                 return;
-            uint32 kills = Sum(LoadTotals(snap.characters)).kills;
+            uint32 kills = OwnTeamKills(viewer, snap);
             RememberAccountKills(viewer, kills);
-            GrantRanks(viewer, RankFor(kills));
+            PvpRank::Grant(viewer, PvpRank::For(kills));
         });
     }
 
@@ -516,13 +407,13 @@ namespace
     {
         bool grant = !args.empty() && args[0] == "1";
         if (args.size() > 1 && (args[1] == "0" || args[1] == "1"))
-            player->UpdatePlayerSetting(SYNC_SETTING, 0, args[1] == "1" ? 1 : 0);
+            player->UpdatePlayerSetting(SYNC_SETTING, SYNC_OFF_INDEX, args[1] == "1" ? 0 : 1);
         auto reply = [req](Player* p, uint32 granted)
         {
-            Send(p, "PVPSR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(HeldRank(p)) + ":" + (AutoSync(p) ? "1" : "0"));
+            Send(p, "PVPSR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(PvpRank::Held(p)) + ":" + (AutoSync(p) ? "1" : "0"));
             Send(p, "PVPSE:" + req);
         };
-        if (!grant || !RanksOn())
+        if (!grant)
         {
             reply(player, 0);
             return;
@@ -531,23 +422,26 @@ namespace
         {
             if (!viewer)
                 return;
-            uint32 kills = Sum(LoadTotals(snap.characters)).kills;
+            uint32 kills = OwnTeamKills(viewer, snap);
             RememberAccountKills(viewer, kills);
-            reply(viewer, GrantRanks(viewer, RankFor(kills)));
+            reply(viewer, PvpRank::Grant(viewer, PvpRank::For(kills)));
         });
     }
 
-    void HandleRank(Player* player, std::string const& req)
+    void HandleRank(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        Journal::Account::Load(player, {}, [req](Player* viewer, Journal::Account::Snapshot const& snap)
+        LoadRankAchievements();
+        TeamId team = PvpProgress::TeamFromArg(player, args, 0);
+        Journal::Account::Load(player, {}, [req, team](Player* viewer, Journal::Account::Snapshot const& snap)
         {
             if (!viewer)
                 return;
-            std::unordered_map<uint32, Totals> totals = LoadTotals(snap.characters);
-            Totals sum = Sum(totals);
-            RememberAccountKills(viewer, sum.kills);
-            bool on = RanksOn();
-            uint8 accountRank = on ? RankFor(sum.kills) : 0;
+            std::unordered_map<uint32, Totals> totals = PvpProgress::LoadTotals(snap.characters);
+            Totals sum = SumTeam(snap.characters, totals, team);
+            bool ownTeam = team == viewer->GetTeamId(true);
+            if (ownTeam)
+                RememberAccountKills(viewer, sum.kills);
+            uint8 teamRank = PvpRank::For(sum.kills);
             Totals own = totals[viewer->GetGUID().GetCounter()];
 
             // Today's and yesterday's kills (the two halves of PLAYER_FIELD_KILLS) and honor; UpdateHonorFields rolls them over if the day changed since the last honor or save.
@@ -558,19 +452,18 @@ namespace
             unlocks = true;
 #endif
             std::vector<std::string> rows;
-            rows.push_back(std::string("K,") + (on ? "1" : "0") + "," + std::to_string(accountRank) + "," + std::to_string(sum.kills) + "," + std::to_string(sum.honor)
+            rows.push_back(std::string("K,1,") + std::to_string(teamRank) + "," + std::to_string(sum.kills) + "," + std::to_string(sum.honor)
                 + "," + std::to_string(own.kills) + "," + std::to_string(own.honor) + "," + std::to_string(sWorld->getIntConfig(CONFIG_MAX_HONOR_POINTS))
                 + "," + std::to_string(PAIR32_LOPART(kills)) + "," + std::to_string(viewer->GetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION))
                 + "," + std::to_string(PAIR32_HIPART(kills)) + "," + std::to_string(viewer->GetUInt32Value(PLAYER_FIELD_YESTERDAY_CONTRIBUTION))
-                + "," + std::to_string(on ? HeldRank(viewer) : 0) + "," + (AutoSync(viewer) ? "1" : "0") + "," + (unlocks ? "1" : "0"));
-#ifdef TOFU_PVP_HAS_RANKS
-            if (on)
-                for (uint8 r = 1; r <= IPP_PVP_RANK_COUNT; ++r)
-                {
-                    uint32 title = RankTitle(r, viewer->GetTeamId(true));
-                    rows.push_back("R," + std::to_string(r) + "," + std::to_string(RankNeed(r)) + "," + std::to_string(title) + "," + Escape(TitleName(title, viewer->getGender()), 30));
-                }
-#endif
+                + "," + std::to_string(PvpRank::Held(viewer)) + "," + (AutoSync(viewer) ? "1" : "0") + "," + (unlocks ? "1" : "0"));
+            for (uint8 r = 1; r <= PvpRank::RANKS; ++r)
+            {
+                uint32 title = PvpRank::Title(r, team);
+                auto ach = sRankAchievement.find(title);
+                rows.push_back("R," + std::to_string(r) + "," + std::to_string(PvpRank::Need(r)) + "," + std::to_string(title) + "," + Escape(TitleName(title, viewer->getGender()), 30)
+                    + "," + std::to_string(ach != sRankAchievement.end() ? ach->second : 0));
+            }
 #ifdef TOFU_PVP_HAS_BUFFIAN
             for (uint8 r = 1; r <= 14; ++r)
             {
@@ -583,11 +476,13 @@ namespace
 #endif
             for (Journal::Account::Character const& c : snap.characters)
             {
+                if ((c.team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE) != team)
+                    continue;
                 Totals const& t = totals[c.guid];
                 rows.push_back("P," + std::to_string(c.guid) + "," + std::to_string(c.level) + "," + std::to_string(c.cls) + "," + std::to_string(t.kills) + "," + std::to_string(t.honor)
-                    + "," + std::to_string(on ? RankFor(t.kills) : 0) + "," + (c.guid == snap.viewer ? "1" : "0") + "," + Escape(c.name, 16));
+                    + "," + std::to_string(PvpRank::For(t.kills)) + "," + (c.guid == snap.viewer ? "1" : "0") + "," + Escape(c.name, 16));
             }
-            Send(viewer, "PVPKR:" + req + ":" + std::to_string(rows.size()) + ":" + TeamLetter(viewer->GetTeamId()));
+            Send(viewer, "PVPKR:" + req + ":" + std::to_string(rows.size()) + ":" + (team == TEAM_HORDE ? "H" : "A"));
             SendRows(viewer, "PVPKD:" + req, rows);
             Send(viewer, "PVPKE:" + req);
         });
@@ -595,14 +490,38 @@ namespace
 
     void HandlePvp(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
     {
-        if (command == "PVPH")
-        {
-            HandleHunters(player, req);
-            return;
-        }
         if (command == "PVPK")
         {
-            HandleRank(player, req);
+            HandleRank(player, req, args);
+            return;
+        }
+        if (command == "PVPA")
+        {
+            PvpProgress::HandleBoxes(player, req, args);
+            return;
+        }
+        if (command == "PVPB")
+        {
+            PvpProgress::HandleBounty(player, req, args);
+            return;
+        }
+        if (command == "PVPC")
+        {
+            PvpProgress::HandleCompletion(player, req);
+            return;
+        }
+        if (command == "PVPY")
+        {
+            PvpProgress::HandleSync(player, req, args);
+            return;
+        }
+        if (command == "PVPM")
+        {
+            Build();
+            std::vector<uint32> items;
+            for (Currency const& c : sCurrencies)
+                items.push_back(c.item);
+            PvpProgress::HandleMarks(player, req, args, items);
             return;
         }
         if (command == "PVPS")
@@ -775,7 +694,7 @@ namespace
 
 void AddJournalTofuPvp()
 {
-    // PVP (the record) and PVPH (the Hunter List), read live each time the tab or section opens.
+    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPK, PVPM, PVPS, PVPY), read live each time a sub-tab opens.
     Journal::RegisterCommand("PVP", HandlePvp, 2.0f);
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();

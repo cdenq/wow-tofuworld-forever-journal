@@ -1,0 +1,758 @@
+/*
+ * mod-forever-journal, Tofu Worldview fork: the PvP top tab's completion, achievement boxes, Syncs, faction mark totals, and Bounty List (PvP silo, build 1, 2026-12-20).
+ *
+ * Wire (one registration PVP, in JournalTofuPvp.cpp; <team> is A or H, missing = the player's own):
+ *
+ *   PVPA:<req>:<team>  -> PVPAR:<req>:<rows>:<team>, PVPAD rows, PVPAE: the achievement boxes
+ *       X,<box>,<achievement>,<done by the team 0/1>,<first date>,<first by>        an achievement the team can earn
+ *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
+ *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty
+ *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>, PVPYE: Sync (tab bg, arena, world, or bounty)
+ *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
+ *       M,<item>,<this character's count>,<the team's account total>
+ *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: the Bounty List
+ *       N,<tier M|A>,<guild name>                                                     a ganker guild
+ *       H,<tier>,<guid>,<level>,<class>,<race>,<gender>,<online>,<hunting>,<kills>,<deaths>,<first kill>,<item level>,<zone>,<first by>,<name>   an enemy ganker; kills, deaths, and the first kill are the team's
+ *       L,<entry>,<killed 0/1>,<first kill>,<first by>,<city>,<name>                  an enemy faction leader
+ *
+ * Achievement boxes (built at the first request): the game's PvP achievement categories (from recall, each checked to be a child of Player vs. Player, 95, with a log error when not):
+ * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
+ * split into the general box and one box per team size by the highest team or personal rating criterion's team type. Named boxes (achievements matched by their English name
+ * anywhere in the achievement data, a missing name logged): Call to Arms (none named yet), Gurubashi Arena, and Faction Leaders. World Combat: every other achievement filed
+ * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
+ *
+ * Tabs and their boxes: bg = the six battlegrounds and Call to Arms; arena = the four arena boxes; world = Wintergrasp, Gurubashi Arena, and World Combat; bounty = Faction Leaders.
+ * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
+ * character of the team; bounty = enemy gankers killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills) plus enemy faction leaders killed
+ * (the Bounty tab's kill table), of all enemy gankers plus the 4 enemy leaders.
+ * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Player::CompletedAchievement (titles, points,
+ * and mailed item rewards come with it). The battleground Sync also raises each battleground reputation (Warsong Outriders or Silverwing Sentinels, The Defilers or
+ * The League of Arathor, Frostwolf Clan or Stormpike Guard) to the team's best standing, never lowering one and with no spillover.
+ *
+ * Released under the MIT License.
+ */
+
+#include "JournalTofuPvpProgress.h"
+
+#include "AchievementMgr.h"
+#include "DBCStores.h"
+#include "DatabaseEnv.h"
+#include "Guild.h"
+#include "GuildMgr.h"
+#include "Journal.h"
+#include "JournalAccount.h"
+#include "JournalTofuPvpRank.h"
+#include "Log.h"
+#include "ObjectAccessor.h"
+#include "ObjectMgr.h"
+#include "Player.h"
+#include "ReputationMgr.h"
+#include <algorithm>
+#include <array>
+#include <map>
+#include <mutex>
+#include <set>
+#include <unordered_set>
+
+#if __has_include("TofuAutonomousAlt.h") && __has_include("RandomPlayerbotMgr.h")
+#include "RandomPlayerbotMgr.h"
+#include "TofuAutonomousAlt.h"
+#define TOFU_PVPP_HAS_GANKERS 1
+#endif
+
+namespace
+{
+    using namespace Journal;
+    using Journal::Account::Snapshot;
+
+    enum Tab : uint8 { TAB_RANK = 0, TAB_BG, TAB_ARENA, TAB_WORLD, TAB_BOUNTY, TAB_COUNT };
+    char const* const TAB_KEYS[TAB_COUNT] = { "rank", "bg", "arena", "world", "bounty" };
+
+    struct Box
+    {
+        std::string key;
+        Tab tab;
+        std::vector<uint32> ids;
+    };
+
+    constexpr uint32 CAT_PVP = 95;
+    constexpr uint32 CAT_ARENA = 165;
+
+    struct CategoryBox { char const* key; uint32 category; Tab tab; };
+    CategoryBox const CATEGORY_BOXES[] =
+    {
+        { "AV", 14801, TAB_BG },
+        { "AB", 14802, TAB_BG },
+        { "EY", 14803, TAB_BG },
+        { "WS", 14804, TAB_BG },
+        { "SA", 14881, TAB_BG },
+        { "IC", 15003, TAB_BG },
+        { "WG", 14901, TAB_WORLD },
+    };
+
+    struct NamedBox { char const* key; Tab tab; std::vector<char const*> names; };
+    // Achievements matched by English name; claimed before the categories are walked.
+    std::vector<NamedBox> const NAMED_BOXES =
+    {
+        { "CTA", TAB_BG, {} },
+        { "GURU", TAB_WORLD, { "Gurubashi Arena Master", "Gurubashi Arena Grand Master" } },
+        { "LEADERS", TAB_BOUNTY, { "For The Horde!", "For The Alliance!" } },
+    };
+
+    // Faction leaders, by the team they lead (Alliance, then Horde); entries match the Bounty tab's list.
+    struct Leader { uint32 entry; TeamId team; char const* city; };
+    Leader const LEADERS[] =
+    {
+        { 29611, TEAM_ALLIANCE, "Stormwind City" },
+        { 2784, TEAM_ALLIANCE, "Ironforge" },
+        { 7999, TEAM_ALLIANCE, "Darnassus" },
+        { 17468, TEAM_ALLIANCE, "The Exodar" },
+        { 4949, TEAM_HORDE, "Orgrimmar" },
+        { 3057, TEAM_HORDE, "Thunder Bluff" },
+        { 10181, TEAM_HORDE, "Undercity" },
+        { 16802, TEAM_HORDE, "Silvermoon City" },
+    };
+
+    // The battleground reputations, by English faction name, per team.
+    struct Reputation { char const* alliance; char const* horde; };
+    Reputation const BG_REPUTATIONS[] =
+    {
+        { "Silverwing Sentinels", "Warsong Outriders" },
+        { "The League of Arathor", "The Defilers" },
+        { "Stormpike Guard", "Frostwolf Clan" },
+    };
+
+    std::once_flag sBuildOnce;
+    std::vector<Box> sBoxes;
+    std::array<FactionEntry const*, 6> sReputations{};   // Alliance 0 to 2, Horde 3 to 5
+
+    bool Countable(AchievementEntry const* a)
+    {
+        return a && !(a->flags & (ACHIEVEMENT_FLAG_COUNTER | ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL));
+    }
+
+    bool ForTeam(AchievementEntry const* a, TeamId team)
+    {
+        if (a->requiredFaction == ACHIEVEMENT_FACTION_ANY)
+            return true;
+        return team == TEAM_HORDE ? a->requiredFaction == ACHIEVEMENT_FACTION_HORDE : a->requiredFaction == ACHIEVEMENT_FACTION_ALLIANCE;
+    }
+
+    // The team size of an arena rating achievement (2, 3, or 5), else 0.
+    uint32 ArenaTeamType(uint32 achievement)
+    {
+        if (AchievementCriteriaEntryList const* criteria = sAchievementMgr->GetAchievementCriteriaByAchievement(achievement))
+            for (AchievementCriteriaEntry const* c : *criteria)
+            {
+                if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_TEAM_RATING)
+                    return c->highest_team_rating.teamtype;
+                if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_PERSONAL_RATING)
+                    return c->highest_personal_rating.teamtype;
+            }
+        return 0;
+    }
+
+    void CheckCategory(uint32 category)
+    {
+        AchievementCategoryEntry const* c = sAchievementCategoryStore.LookupEntry(category);
+        if (!c || uint32(c->parentCategory) != CAT_PVP)
+            LOG_ERROR("module", "mod-forever-journal: PvP tab: achievement category {} is not a child of Player vs. Player (95); its box may be empty or wrong", category);
+    }
+
+    void BuildNow()
+    {
+        std::unordered_set<uint32> claimed;
+        for (NamedBox const& nb : NAMED_BOXES)
+        {
+            Box box{ nb.key, nb.tab, {} };
+            for (char const* name : nb.names)
+            {
+                std::string want = Lower(name);
+                uint32 found = 0;
+                for (uint32 id = 0; id < sAchievementStore.GetNumRows() && !found; ++id)
+                    if (AchievementEntry const* a = sAchievementStore.LookupEntry(id))
+                        if (Countable(a) && Lower(DbcString(a->name)) == want)
+                            found = id;
+                if (!found)
+                {
+                    LOG_ERROR("module", "mod-forever-journal: PvP tab: no achievement named \"{}\" for the {} box", name, nb.key);
+                    continue;
+                }
+                box.ids.push_back(found);
+                claimed.insert(found);
+            }
+            sBoxes.push_back(box);
+        }
+
+        for (CategoryBox const& cb : CATEGORY_BOXES)
+            CheckCategory(cb.category);
+        CheckCategory(CAT_ARENA);
+
+        std::map<uint32, std::size_t> byCategory;
+        for (CategoryBox const& cb : CATEGORY_BOXES)
+        {
+            byCategory[cb.category] = sBoxes.size();
+            sBoxes.push_back(Box{ cb.key, cb.tab, {} });
+        }
+        std::size_t const arena = sBoxes.size();
+        sBoxes.push_back(Box{ "ARENA", TAB_ARENA, {} });
+        sBoxes.push_back(Box{ "ARENA2", TAB_ARENA, {} });
+        sBoxes.push_back(Box{ "ARENA3", TAB_ARENA, {} });
+        sBoxes.push_back(Box{ "ARENA5", TAB_ARENA, {} });
+        std::size_t const combat = sBoxes.size();
+        sBoxes.push_back(Box{ "COMBAT", TAB_WORLD, {} });
+
+        for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
+        {
+            AchievementEntry const* a = sAchievementStore.LookupEntry(id);
+            if (!Countable(a) || claimed.count(id))
+                continue;
+            auto itr = byCategory.find(a->categoryId);
+            if (itr != byCategory.end())
+                sBoxes[itr->second].ids.push_back(id);
+            else if (a->categoryId == CAT_ARENA)
+            {
+                uint32 type = ArenaTeamType(id);
+                sBoxes[arena + (type == 2 ? 1 : type == 3 ? 2 : type == 5 ? 3 : 0)].ids.push_back(id);
+            }
+            else if (a->categoryId == CAT_PVP)
+                sBoxes[combat].ids.push_back(id);
+        }
+
+        std::string summary;
+        for (Box const& b : sBoxes)
+            summary += (summary.empty() ? "" : ", ") + b.key + " " + std::to_string(b.ids.size());
+        LOG_INFO("module", "mod-forever-journal: PvP tab: achievement boxes {}", summary);
+
+        for (std::size_t i = 0; i < std::size(BG_REPUTATIONS); ++i)
+            for (uint8 t = 0; t < 2; ++t)
+            {
+                std::string want = Lower(t == 0 ? BG_REPUTATIONS[i].alliance : BG_REPUTATIONS[i].horde);
+                for (uint32 id = 0; id < sFactionStore.GetNumRows(); ++id)
+                    if (FactionEntry const* f = sFactionStore.LookupEntry(id))
+                        if (f->CanHaveReputation() && Lower(DbcString(f->name)) == want)
+                        {
+                            sReputations[t * 3 + i] = f;
+                            break;
+                        }
+                if (!sReputations[t * 3 + i])
+                    LOG_ERROR("module", "mod-forever-journal: PvP tab: no reputation faction named \"{}\"; the battleground Sync leaves it out", t == 0 ? BG_REPUTATIONS[i].alliance : BG_REPUTATIONS[i].horde);
+            }
+    }
+
+    void Build()
+    {
+        std::call_once(sBuildOnce, BuildNow);
+    }
+
+    std::vector<uint32> AllBoxIds(int tab = -1)
+    {
+        std::vector<uint32> out;
+        for (Box const& b : sBoxes)
+            if (tab < 0 || b.tab == tab)
+                out.insert(out.end(), b.ids.begin(), b.ids.end());
+        return out;
+    }
+
+    TeamId CharacterTeam(Account::Character const* c)
+    {
+        return c && c->team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE;
+    }
+
+    // The earliest record of a team's character for an entry, or nullptr.
+    Account::Done const* DoneOnTeam(Snapshot const& snap, Account::Kind kind, uint32 id, TeamId team)
+    {
+        if (std::vector<Account::Done> const* who = snap.Who(kind, id))
+            for (Account::Done const& d : *who)
+                if (Account::Character const* c = snap.Find(d.guid))
+                    if (CharacterTeam(c) == team)
+                        return &d;
+        return nullptr;
+    }
+
+    std::string NameOf(Snapshot const& snap, uint32 guid)
+    {
+        Account::Character const* c = snap.Find(guid);
+        return c ? c->name : std::string("-");
+    }
+
+    std::string Guids(Snapshot const& snap, TeamId team)
+    {
+        std::string out;
+        for (Account::Character const& c : snap.characters)
+            if (CharacterTeam(&c) == team)
+                out += (out.empty() ? "" : ",") + std::to_string(c.guid);
+        return out;
+    }
+
+    char TeamLetter(TeamId team)
+    {
+        return team == TEAM_HORDE ? 'H' : 'A';
+    }
+
+    // ---- gankers (the playerbots fork's two ganker guilds) ----
+
+    struct Ganker
+    {
+        uint32 guid = 0;
+        char tier = 'M';
+        std::string name;
+        uint8 level = 0;
+        uint8 cls = 0;
+        uint8 race = 0;
+        uint8 gender = 0;
+    };
+
+    std::vector<Ganker> LoadGankers(bool& on, std::vector<std::pair<char, std::string>>& guilds)
+    {
+        std::vector<Ganker> out;
+        on = false;
+#ifdef TOFU_PVPP_HAS_GANKERS
+        TofuAutonomousAlt::GankSettings settings = TofuAutonomousAlt::GetGankSettings();
+        on = settings.enable;
+        std::string ids;
+        for (auto const& [tier, id] : { std::pair<char, uint32>{ 'M', settings.mapGankerGuildId }, std::pair<char, uint32>{ 'A', settings.assassinGuildId } })
+        {
+            if (!id)
+                continue;
+            if (Guild* guild = sGuildMgr->GetGuildById(id))
+                guilds.emplace_back(tier, guild->GetName());
+            ids += (ids.empty() ? "" : ",") + std::to_string(id);
+        }
+        if (!ids.empty())
+            if (QueryResult result = CharacterDatabase.Query("SELECT c.`guid`, c.`name`, c.`level`, c.`class`, c.`race`, gm.`guildid`, c.`gender` FROM `guild_member` gm JOIN `characters` c ON c.`guid` = gm.`guid` WHERE gm.`guildid` IN ({})", ids))
+                do
+                {
+                    Field* f = result->Fetch();
+                    Ganker g;
+                    g.guid = f[0].Get<uint32>();
+                    g.name = f[1].Get<std::string>();
+                    g.level = f[2].Get<uint8>();
+                    g.cls = f[3].Get<uint8>();
+                    g.race = f[4].Get<uint8>();
+                    g.tier = f[5].Get<uint32>() == settings.assassinGuildId ? 'A' : 'M';
+                    g.gender = f[6].Get<uint8>();
+                    out.push_back(g);
+                } while (result->NextRow());
+#else
+        (void)guilds;
+#endif
+        return out;
+    }
+
+    // The gankers a team's characters have killed at least once.
+    std::unordered_set<uint32> KilledGankers(std::string const& guids)
+    {
+        std::unordered_set<uint32> out;
+        if (!guids.empty())
+            if (QueryResult result = CharacterDatabase.Query("SELECT DISTINCT `ganker` FROM `mod_forever_journal_tofu_pvp_kills` WHERE `kills` > 0 AND `guid` IN ({})", guids))
+                do
+                {
+                    out.insert(result->Fetch()[0].Get<uint32>());
+                } while (result->NextRow());
+        return out;
+    }
+
+    bool CountsForItemLevel(uint8 slot)
+    {
+        return slot < EQUIPMENT_SLOT_END && slot != EQUIPMENT_SLOT_BODY && slot != EQUIPMENT_SLOT_TABARD;
+    }
+
+    // Average item level of what each ganker wears: online ones from memory, the rest from their saved inventory.
+    std::unordered_map<uint32, uint32> ItemLevels(std::vector<Ganker const*> const& gankers)
+    {
+        std::unordered_map<uint32, std::pair<uint32, uint32>> sums;   // guid -> (sum, count)
+        std::string offline;
+        for (Ganker const* g : gankers)
+        {
+            Player* bot = ObjectAccessor::FindPlayerByLowGUID(g->guid);
+            if (bot && bot->IsInWorld())
+            {
+                for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+                    if (CountsForItemLevel(slot))
+                        if (Item* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                        {
+                            sums[g->guid].first += item->GetTemplate()->ItemLevel;
+                            ++sums[g->guid].second;
+                        }
+            }
+            else
+                offline += (offline.empty() ? "" : ",") + std::to_string(g->guid);
+        }
+        if (!offline.empty())
+            if (QueryResult result = CharacterDatabase.Query("SELECT ci.`guid`, ci.`slot`, ii.`itemEntry` FROM `character_inventory` ci JOIN `item_instance` ii ON ii.`guid` = ci.`item` WHERE ci.`bag` = 0 AND ci.`slot` < {} AND ci.`guid` IN ({})", uint32(EQUIPMENT_SLOT_END), offline))
+                do
+                {
+                    Field* f = result->Fetch();
+                    if (!CountsForItemLevel(f[1].Get<uint8>()))
+                        continue;
+                    if (ItemTemplate const* proto = sObjectMgr->GetItemTemplate(f[2].Get<uint32>()))
+                    {
+                        sums[f[0].Get<uint32>()].first += proto->ItemLevel;
+                        ++sums[f[0].Get<uint32>()].second;
+                    }
+                } while (result->NextRow());
+        std::unordered_map<uint32, uint32> out;
+        for (auto const& [guid, s] : sums)
+            out[guid] = s.second ? s.first / s.second : 0;
+        return out;
+    }
+
+    std::vector<uint32> LeaderEntries()
+    {
+        std::vector<uint32> out;
+        for (Leader const& l : LEADERS)
+            out.push_back(l.entry);
+        return out;
+    }
+
+    // ---- reputation (battleground Sync) ----
+
+    int32 BaseReputationOf(FactionEntry const* f, uint8 race, uint8 cls)
+    {
+        uint32 raceMask = race ? (1 << (race - 1)) : 0;
+        uint32 classMask = cls ? (1 << (cls - 1)) : 0;
+        for (int i = 0; i < 4; ++i)
+            if ((f->BaseRepRaceMask[i] & raceMask || (f->BaseRepRaceMask[i] == 0 && f->BaseRepClassMask[i] != 0))
+                && (f->BaseRepClassMask[i] & classMask || f->BaseRepClassMask[i] == 0))
+                return f->BaseRepValue[i];
+        return 0;
+    }
+
+    // Raises the viewer's battleground reputations to its team's best standing; returns how many rose.
+    uint32 SyncReputations(Player* viewer, Snapshot const& snap)
+    {
+        TeamId team = viewer->GetTeamId(true);
+        std::vector<FactionEntry const*> factions;
+        for (std::size_t i = 0; i < std::size(BG_REPUTATIONS); ++i)
+            if (FactionEntry const* f = sReputations[(team == TEAM_HORDE ? 3 : 0) + i])
+                factions.push_back(f);
+        if (factions.empty())
+            return 0;
+
+        std::unordered_map<uint32, int32> best;   // faction id -> total standing
+        std::string offline;
+        for (Account::Character const& c : snap.characters)
+        {
+            if (CharacterTeam(&c) != team || c.guid == snap.viewer)
+                continue;
+            Player* other = ObjectAccessor::FindPlayerByLowGUID(c.guid);
+            if (other && other->IsInWorld())
+            {
+                for (FactionEntry const* f : factions)
+                {
+                    int32 v = other->GetReputationMgr().GetReputation(f);
+                    auto itr = best.find(f->ID);
+                    if (itr == best.end() || v > itr->second)
+                        best[f->ID] = v;
+                }
+            }
+            else
+                offline += (offline.empty() ? "" : ",") + std::to_string(c.guid);
+        }
+        if (!offline.empty())
+        {
+            std::string ids;
+            for (FactionEntry const* f : factions)
+                ids += (ids.empty() ? "" : ",") + std::to_string(f->ID);
+            if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `faction`, `standing` FROM `character_reputation` WHERE `guid` IN ({}) AND `faction` IN ({})", offline, ids))
+                do
+                {
+                    Field* fld = result->Fetch();
+                    Account::Character const* c = snap.Find(fld[0].Get<uint32>());
+                    FactionEntry const* f = sFactionStore.LookupEntry(fld[1].Get<uint32>());
+                    if (!c || !f)
+                        continue;
+                    int32 v = BaseReputationOf(f, c->race, c->cls) + fld[2].Get<int32>();
+                    auto itr = best.find(f->ID);
+                    if (itr == best.end() || v > itr->second)
+                        best[f->ID] = v;
+                } while (result->NextRow());
+        }
+
+        uint32 raised = 0;
+        ReputationMgr& mgr = viewer->GetReputationMgr();
+        for (FactionEntry const* f : factions)
+        {
+            auto itr = best.find(f->ID);
+            if (itr == best.end() || itr->second <= mgr.GetReputation(f))
+                continue;
+            if (mgr.SetOneFactionReputation(f, float(itr->second), false))
+                ++raised;
+        }
+        if (raised)
+            mgr.SendStates();
+        return raised;
+    }
+
+    Tab TabFromArg(std::string_view arg)
+    {
+        for (uint8 t = TAB_BG; t < TAB_COUNT; ++t)
+            if (arg == TAB_KEYS[t])
+                return Tab(t);
+        return TAB_COUNT;
+    }
+}
+
+namespace Journal::PvpProgress
+{
+    std::unordered_map<uint32, Totals> LoadTotals(std::vector<Journal::Account::Character> const& characters)
+    {
+        std::unordered_map<uint32, Totals> out;
+        std::string offline;
+        for (Journal::Account::Character const& c : characters)
+        {
+            Player* p = ObjectAccessor::FindPlayerByLowGUID(c.guid);
+            if (p && p->IsInWorld())
+                out[c.guid] = { p->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS), p->GetHonorPoints() };
+            else
+                offline += (offline.empty() ? "" : ",") + std::to_string(c.guid);
+        }
+        if (!offline.empty())
+            if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `totalKills`, `totalHonorPoints` FROM `characters` WHERE `guid` IN ({})", offline))
+                do
+                {
+                    Field* f = result->Fetch();
+                    out[f[0].Get<uint32>()] = { f[1].Get<uint32>(), f[2].Get<uint32>() };
+                } while (result->NextRow());
+        return out;
+    }
+
+    TeamId TeamFromArg(Player* player, std::vector<std::string_view> const& args, std::size_t index)
+    {
+        if (args.size() > index && args[index] == "A")
+            return TEAM_ALLIANCE;
+        if (args.size() > index && args[index] == "H")
+            return TEAM_HORDE;
+        return player->GetTeamId(true);
+    }
+
+    void HandleBoxes(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        Build();
+        TeamId team = TeamFromArg(player, args, 0);
+        Account::Load(player, { { Account::KIND_ACHIEVEMENT, AllBoxIds() } }, [req, team](Player* viewer, Snapshot const& snap)
+        {
+            if (!viewer)
+                return;
+            std::vector<std::string> rows;
+            for (Box const& b : sBoxes)
+                for (uint32 id : b.ids)
+                {
+                    AchievementEntry const* a = sAchievementStore.LookupEntry(id);
+                    if (!a || !ForTeam(a, team))
+                        continue;
+                    Account::Done const* d = DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team);
+                    rows.push_back("X," + b.key + "," + std::to_string(id) + "," + (d ? "1" : "0") + "," + std::to_string(d ? d->date : 0) + "," + Escape(d ? NameOf(snap, d->guid) : std::string("-"), 16));
+                }
+            Send(viewer, "PVPAR:" + req + ":" + std::to_string(rows.size()) + ":" + TeamLetter(team));
+            SendRows(viewer, "PVPAD:" + req, rows);
+            Send(viewer, "PVPAE:" + req);
+        });
+    }
+
+    void HandleCompletion(Player* player, std::string const& req)
+    {
+        Build();
+        Account::Load(player, { { Account::KIND_ACHIEVEMENT, AllBoxIds() }, { Account::KIND_KILL, LeaderEntries() } }, [req](Player* viewer, Snapshot const& snap)
+        {
+            if (!viewer)
+                return;
+            struct Count { uint32 done = 0; uint32 total = 0; };
+            std::array<std::array<Count, TAB_COUNT>, 2> counts{};
+
+            std::unordered_map<uint32, Totals> totals = LoadTotals(snap.characters);
+            std::array<uint32, 2> kills{};
+            for (Account::Character const& c : snap.characters)
+                kills[CharacterTeam(&c)] += totals[c.guid].kills;
+            for (uint8 t = 0; t < 2; ++t)
+                counts[t][TAB_RANK] = { PvpRank::For(kills[t]), PvpRank::RANKS };
+
+            for (Box const& b : sBoxes)
+                for (uint32 id : b.ids)
+                    if (AchievementEntry const* a = sAchievementStore.LookupEntry(id))
+                        for (uint8 t = 0; t < 2; ++t)
+                            if (ForTeam(a, TeamId(t)))
+                            {
+                                ++counts[t][b.tab].total;
+                                if (DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, TeamId(t)))
+                                    ++counts[t][b.tab].done;
+                            }
+
+            bool on = false;
+            std::vector<std::pair<char, std::string>> guilds;
+            std::vector<Ganker> gankers = LoadGankers(on, guilds);
+            for (uint8 t = 0; t < 2; ++t)
+            {
+                std::unordered_set<uint32> killed = KilledGankers(Guids(snap, TeamId(t)));
+                for (Ganker const& g : gankers)
+                    if (Player::TeamIdForRace(g.race) != TeamId(t))
+                    {
+                        ++counts[t][TAB_BOUNTY].total;
+                        if (killed.count(g.guid))
+                            ++counts[t][TAB_BOUNTY].done;
+                    }
+                for (Leader const& l : LEADERS)
+                    if (l.team != TeamId(t))
+                    {
+                        ++counts[t][TAB_BOUNTY].total;
+                        if (DoneOnTeam(snap, Account::KIND_KILL, l.entry, TeamId(t)))
+                            ++counts[t][TAB_BOUNTY].done;
+                    }
+            }
+
+            std::vector<std::string> rows;
+            for (uint8 tab = 0; tab < TAB_COUNT; ++tab)
+                rows.push_back(std::string("P,") + TAB_KEYS[tab] + "," + std::to_string(counts[TEAM_ALLIANCE][tab].done) + "," + std::to_string(counts[TEAM_ALLIANCE][tab].total)
+                    + "," + std::to_string(counts[TEAM_HORDE][tab].done) + "," + std::to_string(counts[TEAM_HORDE][tab].total));
+            Send(viewer, "PVPCR:" + req + ":" + std::to_string(rows.size()));
+            SendRows(viewer, "PVPCD:" + req, rows);
+            Send(viewer, "PVPCE:" + req);
+        });
+    }
+
+    void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        Build();
+        Tab tab = args.empty() ? TAB_COUNT : TabFromArg(args[0]);
+        if (tab == TAB_COUNT || tab == TAB_RANK)
+        {
+            SendError(player, req, "tab");
+            return;
+        }
+        Account::Load(player, { { Account::KIND_ACHIEVEMENT, AllBoxIds(tab) } }, [req, tab](Player* viewer, Snapshot const& snap)
+        {
+            if (!viewer)
+                return;
+            TeamId team = viewer->GetTeamId(true);
+            uint32 granted = 0;
+            for (uint32 id : AllBoxIds(tab))
+            {
+                AchievementEntry const* a = sAchievementStore.LookupEntry(id);
+                if (!a || !ForTeam(a, team) || viewer->HasAchieved(id) || !DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
+                    continue;
+                viewer->CompletedAchievement(a);
+                if (viewer->HasAchieved(id))
+                    ++granted;
+            }
+            uint32 raised = tab == TAB_BG ? SyncReputations(viewer, snap) : 0;
+            if (granted || raised)
+                LOG_INFO("module", "mod-forever-journal: PvP Sync ({}): {} got {} achievement(s) and {} reputation(s) from its account", TAB_KEYS[tab], viewer->GetName(), granted, raised);
+            Send(viewer, "PVPYR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(raised));
+            Send(viewer, "PVPYE:" + req);
+        });
+    }
+
+    void HandleMarks(Player* player, std::string const& req, std::vector<std::string_view> const& args, std::vector<uint32> const& items)
+    {
+        TeamId team = TeamFromArg(player, args, 0);
+        Account::Load(player, {}, [req, team, items](Player* viewer, Snapshot const& snap)
+        {
+            if (!viewer)
+                return;
+            std::unordered_map<uint32, uint32> total;
+            std::string offline;
+            for (Account::Character const& c : snap.characters)
+            {
+                if (CharacterTeam(&c) != team)
+                    continue;
+                Player* p = ObjectAccessor::FindPlayerByLowGUID(c.guid);
+                if (p && p->IsInWorld())
+                {
+                    for (uint32 item : items)
+                        total[item] += p->GetItemCount(item, true);
+                }
+                else
+                    offline += (offline.empty() ? "" : ",") + std::to_string(c.guid);
+            }
+            if (!offline.empty() && !items.empty())
+            {
+                std::string ids;
+                for (uint32 item : items)
+                    ids += (ids.empty() ? "" : ",") + std::to_string(item);
+                // Bags, bank, and mail: every item instance a character owns.
+                if (QueryResult result = CharacterDatabase.Query("SELECT `itemEntry`, SUM(`count`) FROM `item_instance` WHERE `owner_guid` IN ({}) AND `itemEntry` IN ({}) GROUP BY `itemEntry`", offline, ids))
+                    do
+                    {
+                        Field* f = result->Fetch();
+                        total[f[0].Get<uint32>()] += uint32(f[1].Get<uint64>());
+                    } while (result->NextRow());
+            }
+            bool own = viewer->GetTeamId(true) == team;
+            std::vector<std::string> rows;
+            for (uint32 item : items)
+                rows.push_back("M," + std::to_string(item) + "," + std::to_string(own ? viewer->GetItemCount(item, true) : 0) + "," + std::to_string(total[item]));
+            Send(viewer, "PVPMR:" + req + ":" + std::to_string(rows.size()) + ":" + TeamLetter(team));
+            SendRows(viewer, "PVPMD:" + req, rows);
+            Send(viewer, "PVPME:" + req);
+        });
+    }
+
+    void HandleBounty(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        TeamId team = TeamFromArg(player, args, 0);
+        Account::Load(player, { { Account::KIND_KILL, LeaderEntries() } }, [req, team](Player* viewer, Snapshot const& snap)
+        {
+            if (!viewer)
+                return;
+            bool on = false;
+            std::vector<std::pair<char, std::string>> guilds;
+            std::vector<Ganker> gankers = LoadGankers(on, guilds);
+            std::vector<Ganker const*> enemies;
+            for (Ganker const& g : gankers)
+                if (Player::TeamIdForRace(g.race) != team)
+                    enemies.push_back(&g);
+
+            // The team's records against each ganker, summed over its characters; the first kill is the earliest, with who made it.
+            struct Record { uint32 kills = 0; uint32 deaths = 0; uint32 first = 0; uint32 firstBy = 0; };
+            std::unordered_map<uint32, Record> records;
+            std::string guids = Guids(snap, team);
+            if (!guids.empty())
+                if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `ganker`, `kills`, `deaths`, `first_kill` FROM `mod_forever_journal_tofu_pvp_kills` WHERE `guid` IN ({})", guids))
+                    do
+                    {
+                        Field* f = result->Fetch();
+                        Record& r = records[f[1].Get<uint32>()];
+                        r.kills += f[2].Get<uint32>();
+                        r.deaths += f[3].Get<uint32>();
+                        uint32 first = f[4].Get<uint32>();
+                        if (first && (!r.first || first < r.first))
+                        {
+                            r.first = first;
+                            r.firstBy = f[0].Get<uint32>();
+                        }
+                    } while (result->NextRow());
+
+            std::unordered_map<uint32, uint32> levels = ItemLevels(enemies);
+            std::vector<std::string> rows;
+            for (auto const& [tier, name] : guilds)
+                rows.push_back(std::string("N,") + tier + "," + Escape(name, 30));
+            for (Ganker const* g : enemies)
+            {
+                Player* bot = ObjectAccessor::FindPlayerByLowGUID(g->guid);
+                bool online = bot && bot->IsInWorld();
+                bool hunting = false;
+#ifdef TOFU_PVPP_HAS_GANKERS
+                hunting = online && TofuAutonomousAlt::IsHunting(bot);
+#endif
+                Record const& r = records[g->guid];
+                rows.push_back(std::string("H,") + g->tier + "," + std::to_string(g->guid) + "," + std::to_string(online ? bot->GetLevel() : g->level) + "," + std::to_string(g->cls) + "," + std::to_string(g->race) + "," + std::to_string(g->gender)
+                    + "," + (online ? "1" : "0") + "," + (hunting ? "1" : "0") + "," + std::to_string(r.kills) + "," + std::to_string(r.deaths) + "," + std::to_string(r.first)
+                    + "," + std::to_string(levels[g->guid]) + "," + Escape(online ? Index::AreaName(bot->GetZoneId()) : std::string("-"), 30)
+                    + "," + Escape(r.firstBy ? NameOf(snap, r.firstBy) : std::string("-"), 16) + "," + Escape(g->name, 16));
+            }
+            for (Leader const& l : LEADERS)
+            {
+                if (l.team == team)
+                    continue;
+                CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(l.entry);
+                Account::Done const* d = DoneOnTeam(snap, Account::KIND_KILL, l.entry, team);
+                rows.push_back("L," + std::to_string(l.entry) + "," + (d ? "1" : "0") + "," + std::to_string(d ? d->date : 0) + "," + Escape(d ? NameOf(snap, d->guid) : std::string("-"), 16)
+                    + "," + Escape(l.city, 30) + "," + Escape(t ? t->Name : std::string("-"), 40));
+            }
+            Send(viewer, "PVPBR:" + req + ":" + std::to_string(rows.size()) + ":" + (on ? "1" : "0") + ":" + TeamLetter(team));
+            SendRows(viewer, "PVPBD:" + req, rows);
+            Send(viewer, "PVPBE:" + req);
+        });
+    }
+}

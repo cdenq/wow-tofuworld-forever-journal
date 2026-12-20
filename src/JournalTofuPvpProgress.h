@@ -1,0 +1,57 @@
+/*
+ * mod-forever-journal, Tofu Worldview fork: the PvP top tab's completion, achievement boxes, Syncs, faction mark totals, and Bounty List (PvP silo, build 1, 2026-12-20).
+ * Wire and rules: the header of JournalTofuPvpProgress.cpp. JournalTofuPvp.cpp's PVP handler dispatches PVPA, PVPB, PVPC, PVPM, and PVPY here.
+ *
+ * Horde and Alliance never mix: every count, total, and Sync reads only the account's characters of one team (Journal::Account's roster, shelved characters included).
+ *
+ * Released under the MIT License.
+ */
+
+#ifndef MOD_JOURNAL_TOFU_PVP_PROGRESS_H
+#define MOD_JOURNAL_TOFU_PVP_PROGRESS_H
+
+#include "Define.h"
+#include "SharedDefines.h"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+class Player;
+
+namespace Journal::Account
+{
+    struct Character;
+}
+
+namespace Journal::PvpProgress
+{
+    struct Totals
+    {
+        uint32 kills = 0;
+        uint32 honor = 0;
+    };
+
+    // Lifetime honorable kills and honor held of each character: online ones from memory (the database lags until the next save), the rest from `characters`.
+    std::unordered_map<uint32, Totals> LoadTotals(std::vector<Journal::Account::Character> const& characters);
+
+    // The team a wire letter names (A or H), else the player's own.
+    TeamId TeamFromArg(Player* player, std::vector<std::string_view> const& args, std::size_t index);
+
+    // PVPA:<req>:<team>: every achievement box and whether the team's characters have each achievement.
+    void HandleBoxes(Player* player, std::string const& req, std::vector<std::string_view> const& args);
+
+    // PVPC:<req>: done and total of each PvP sub-tab, for both teams.
+    void HandleCompletion(Player* player, std::string const& req);
+
+    // PVPY:<req>:<tab>: Sync of a sub-tab's achievements (and, for battlegrounds, their reputations) from the player's own team.
+    void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args);
+
+    // PVPM:<req>:<team>: the player's count and the team's account total of each mark and token in items.
+    void HandleMarks(Player* player, std::string const& req, std::vector<std::string_view> const& args, std::vector<uint32> const& items);
+
+    // PVPB:<req>:<team>: the Bounty List: the team's enemy gankers and enemy faction leaders, with the team's kills.
+    void HandleBounty(Player* player, std::string const& req, std::vector<std::string_view> const& args);
+}
+
+#endif
