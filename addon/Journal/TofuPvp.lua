@@ -1,4 +1,5 @@
 -- Tofu Worldview fork: the PvP tab (batch dec18-journal, wave 3, from T8's spec in claude/todo/mod-forever-journal-expansion.md). Server prefix PVP (src/JournalTofuPvp.cpp).
+-- The Rank section (V6, claude/todo/journal/pvp.md): the account's vanilla honor rank from the summed honorable kills of its characters (PVPK), Sync and Auto-sync (PVPS), and two tooltip lines on every item Buffian sells.
 --
 -- A PvP record and checklist for the character: honor, ranks and titles, battlegrounds, arena teams, world PvP, PvP achievements, and currencies. It queues for nothing; the "Default window" button in the title bar (TofuRedirect.lua) opens the stock PvP window for that.
 -- Titles come from the Achievements tab's title list (TTL, src/JournalTofuAchievements.cpp) and achievements from the client, so the tab keeps no copy of either. Gear waits for the Gear tab (T4).
@@ -6,6 +7,7 @@
 local J = Journal
 
 local SECTIONS = {
+	{ key = "rank", name = "Rank" },
 	{ key = "overview", name = "Overview" },
 	{ key = "battlegrounds", name = "Battlegrounds" },
 	{ key = "arena", name = "Arena" },
@@ -102,6 +104,77 @@ local function loadPvp(done)
 		done(out)
 	end)
 end
+
+-- The Rank section (PVPK): the account rank, the 14 ranks, Buffian's unlocks and item ranks, and the account's characters; nil when the server doesn't answer.
+local rankCache = { items = {}, ranks = {} }
+
+local function loadRank(done)
+	J.Request("PVPK", nil, function (result)
+		if not result then done(nil) return end
+		local out = { team = tostring(result.meta[2] or "A"), ranks = {}, unlocks = {}, items = {}, characters = {} }
+		for _, r in ipairs(result.rows) do
+			local kind = r[1]
+			if kind == "K" then
+				out.on, out.rank, out.kills, out.honor = n(r[2]) == 1, n(r[3]), n(r[4]), n(r[5])
+				out.ownKills, out.ownHonor, out.honorCap = n(r[6]), n(r[7]), n(r[8])
+				out.todayKills, out.todayHonor, out.yesterdayKills, out.yesterdayHonor = n(r[9]), n(r[10]), n(r[11]), n(r[12])
+				out.held, out.auto, out.hasUnlocks = n(r[13]), n(r[14]) == 1, n(r[15]) == 1
+			elseif kind == "R" then
+				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")) }
+			elseif kind == "U" then
+				out.unlocks[n(r[2])] = J.Unescape(tostring(r[3] or "-"))
+			elseif kind == "I" then
+				out.items[n(r[2])] = n(r[3])
+			elseif kind == "P" then
+				table.insert(out.characters, { guid = n(r[2]), level = n(r[3]), class = n(r[4]), kills = n(r[5]), honor = n(r[6]), own = n(r[7]), me = n(r[8]) == 1, name = J.Unescape(tostring(r[9] or "-")) })
+			end
+		end
+		if out.rank == nil then done(nil) return end
+		rankCache.items, rankCache.ranks = out.items, out.ranks
+		done(out)
+	end)
+end
+
+-- Sync (grant 1: the account rank's titles now) and the Auto-sync setting (auto true or false; nil leaves it). done(granted) or done(nil).
+local function syncRank(grant, auto, done)
+	local autoField = auto == nil and "-" or (auto and "1" or "0")
+	J.Request("PVPS", { grant and "1" or "0", autoField }, function (result)
+		done(result and n(result.meta[1]) or nil)
+	end)
+end
+
+-- Two lines on the tooltip of every item Buffian sells (the server's item list, from TofuBuffVendorRanks.h): the level-19 limit and the rank title it needs, red when this character falls short. The server enforces both; these only show them.
+local RED, WHITE = { 1, 0.125, 0.125 }, { 1, 1, 1 }
+local function rankTooltip(tip)
+	local _, itemLink = tip:GetItem()
+	local id = itemLink and tonumber(itemLink:match("item:(%d+)"))
+	local need = id and rankCache.items[id]
+	if not need then return end
+	local c = (UnitLevel("player") or 0) <= 19 and WHITE or RED
+	tip:AddLine("Usable at level 19 and below", c[1], c[2], c[3])
+	if need > 0 then
+		local held = false
+		for r = need, 14 do
+			local t = rankCache.ranks[r]
+			if t and IsTitleKnown(t.title) then held = true break end
+		end
+		local t = rankCache.ranks[need]
+		c = held and WHITE or RED
+		tip:AddLine("Requires " .. ((t and t.name ~= "") and t.name or ("rank " .. need)), c[1], c[2], c[3])
+	end
+	tip:Show()
+end
+for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
+	if tip and tip.HookScript then tip:HookScript("OnTooltipSetItem", rankTooltip) end
+end
+
+-- The item list is asked for once after login, so the lines show before the tab is ever opened.
+local rankAsked = false
+J.On("READY", function ()
+	if rankAsked then return end
+	rankAsked = true
+	J.After(8, function () loadRank(function () end) end)
+end)
 
 -- The Achievements tab's title list (TTL): { titles = { ... }, kills = lifetime honorable kills }, or nil when that tab's server part doesn't answer.
 local function loadTitles(done)
@@ -254,11 +327,12 @@ local function build(panel)
 		return f
 	end)
 
-	local data, titles
+	local data, titles, rk
+	local ladderAll, accountAll = false, false
 	local hunters, huntersLoading = nil, false
 	local hunterFilter = "all"
 	local loading = false
-	local current = "overview"
+	local current = "rank"
 	local y, width = 0, 600
 
 	-- layout helpers: everything is placed top to bottom at y, indented by x
@@ -332,28 +406,191 @@ local function build(panel)
 		return list
 	end
 
+	local selectSection, renderSection
+
+	-- place one text at an exact spot (columns, tiles); returns its height
+	local function cell(str, x, top, w, font, r, g, b)
+		local fs = fonts:Get()
+		fs:SetFontObject(font or GameFontHighlightSmall)
+		fs:SetTextColor(r or 1, g or 1, b or 1)
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", content, "TOPLEFT", x, top)
+		fs:SetWidth(w)
+		fs:SetText(str)
+		return fs:GetStringHeight()
+	end
+	local function row(cols, font, r, g, b)
+		local h = 0
+		for _, col in ipairs(cols) do
+			h = math.max(h, cell(col[1], col[2], y, col[3], font, col[4] or r, col[5] or g, col[6] or b))
+		end
+		y = y - h - 4
+	end
+
+	local function rankName(r)
+		local t = rk and rk.ranks[r]
+		return t and t.name ~= "" and t.name or ("Rank " .. r)
+	end
+
+	-- the bar of the account's kills toward the next rank
+	local function rankBar()
+		local nextRank = rk.ranks[rk.rank + 1]
+		local s
+		if nextRank then
+			local base = rk.rank > 0 and rk.ranks[rk.rank].need or 0
+			s = bar(rk.kills - base, nextRank.need - base, J.Number(rk.kills) .. " / " .. J.Number(nextRank.need) .. " honorable kills", 0)
+		else
+			s = bar(1, 1, J.Number(rk.kills) .. " honorable kills", 0)
+		end
+		J.SetTooltip(s, "Your account's rank: the honorable kills of all your characters, added up. Every kill counts, bots included.")
+		s:EnableMouse(true)
+	end
+
+	local function classColored(name, class)
+		local file = CLASS_FILE[class]
+		local c = file and RAID_CLASS_COLORS and RAID_CLASS_COLORS[file]
+		return c and string.format("|cff%02x%02x%02x%s|r", math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255), name) or name
+	end
+
+	local function doSync(grant, auto)
+		syncRank(grant, auto, function (granted)
+			if grant then
+				if granted == nil then
+					J.Print("Sync didn't answer. Try again in a moment.")
+				elseif granted > 0 then
+					J.Print(string.format("Sync: %d rank title%s added to this character.", granted, granted == 1 and "" or "s"))
+				else
+					J.Print("Sync: this character already has every rank title your account has earned.")
+				end
+			end
+			loadRank(function (k)
+				if k then rk = k end
+				if panel:IsVisible() and (current == "rank" or current == "overview") then renderSection() end
+			end)
+		end)
+	end
+
+	local function syncLinks()
+		link("|cffffd200Sync now|r", 0, function () doSync(true, nil) end, "Give this character every rank title your account has earned. Honor and honorable kills stay with each character.")
+		link((rk.auto and "|cff40ff40[on]|r" or "|cff808080[off]|r") .. " Auto-sync", 0, function () doSync(false, not rk.auto) end,
+			"When on, this character gets your account's rank titles at login and after each honorable kill.")
+	end
+
 	local function rankCard()
 		local start = y
 		line("Rank", GameFontNormalLarge, 0, 1, 0.82, 0)
-		local list = ranks()
-		if #list == 0 then
-			line(titles and "Honor ranks are off on this server." or "Ranks will show once the Achievements tab's titles load.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+		if not rk then
+			line("Your rank couldn't be loaded. Try again in a moment.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+		elseif not rk.on then
+			line("Honor ranks are off on this server.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
 		else
-			local have, nextRank
-			for _, t in ipairs(list) do
-				if t.known then have = t elseif not nextRank then nextRank = t end
-			end
-			line(have and ("Highest rank: " .. titleText(have)) or "No rank yet.", GameFontHighlight)
-			if nextRank then
-				line("Next: " .. titleText(nextRank), GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
-				local base = have and have.need or 0
-				local s = bar(data.kills - base, nextRank.need - base, J.Number(data.kills) .. " / " .. J.Number(nextRank.need) .. " honorable kills", 0)
-				J.SetTooltip(s, "Every honorable kill counts toward your rank, bots included. Ranks are kept for life.")
-				s:EnableMouse(true)
-			else
-				line("You hold every rank.", GameFontHighlightSmall, 0, 0.4, 1, 0.4)
+			line(rk.rank > 0 and string.format("Rank %d: %s", rk.rank, rankName(rk.rank)) or "No rank yet.", GameFontHighlight)
+			rankBar()
+			link("Open the Rank section", 0, function () selectSection("rank") end, "Your rank ladder, your account's characters, and Sync.")
+		end
+		box(start)
+	end
+
+	local function rankSection()
+		if not rk then
+			line("Your rank couldn't be loaded. Try again in a moment.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+			return
+		end
+		if not rk.on then
+			line("Honor ranks are off on this server.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+			return
+		end
+
+		-- out of sync: the account has a rank this character's titles don't show
+		if rk.held < rk.rank then
+			local start = y
+			local holds = rk.held > 0 and string.format("%s (rank %d)", rankName(rk.held), rk.held) or "no rank title"
+			line(string.format("This character is out of sync with your account: it holds %s, and your account is %s (rank %d).", holds, rankName(rk.rank), rk.rank), GameFontHighlight, 0, 1, 0.82, 0)
+			line(string.format("Sync to get the titles, so Buffian sells you rank %d items.", rk.rank), GameFontHighlightSmall, 0, 0.9, 0.9, 0.9)
+			syncLinks()
+			box(start)
+		end
+
+		-- the rank, the account's honor, and the bar
+		local start = y
+		line(rk.rank > 0 and string.format("Rank %d: %s", rk.rank, rankName(rk.rank)) or "No rank yet", GameFontNormalLarge, 0, 1, 0.82, 0)
+		line(J.Number(rk.honor) .. " honor held across your account", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
+		rankBar()
+		if rk.held >= rk.rank then syncLinks() end
+		box(start)
+
+		-- four tiles: the account, this character, today, yesterday
+		start = y
+		local w = math.floor(width / 4)
+		local tiles = {
+			{ "Account", J.Number(rk.kills) .. " honorable kills", J.Number(rk.honor) .. " honor" },
+			{ "This character", J.Number(rk.ownKills) .. " honorable kills", J.Number(rk.ownHonor) .. " / " .. J.Number(rk.honorCap) .. " honor" },
+			{ "Today", J.Number(rk.todayKills) .. " honorable kills", J.Number(rk.todayHonor) .. " honor" },
+			{ "Yesterday", J.Number(rk.yesterdayKills) .. " honorable kills", J.Number(rk.yesterdayHonor) .. " honor" },
+		}
+		local tallest = 0
+		for i, t in ipairs(tiles) do
+			local x = (i - 1) * w
+			local h = cell(t[1], x, y, w - 8, GameFontNormalSmall, 0.75, 0.75, 0.75)
+			h = h + 3 + cell(t[2], x, y - h - 3, w - 8, GameFontHighlight)
+			h = h + 3 + cell(t[3], x, y - h - 3, w - 8, GameFontHighlightSmall)
+			tallest = math.max(tallest, h)
+		end
+		y = y - tallest - 4
+		box(start)
+
+		-- the ladder: two ranks either side of this one, or all 14
+		start = y
+		line("Rank ladder", GameFontNormalLarge, 0, 1, 0.82, 0)
+		link(ladderAll and "Collapse" or "Expand (ranks 1 to 14)", 0, function () ladderAll = not ladderAll renderSection() end,
+			ladderAll and "Show only the ranks around yours." or "Show every rank.")
+		local cols = rk.hasUnlocks and { 0, 50, 230, 320 } or { 0, 50, 260 }
+		local unlockW = width - 320
+		local headCols = { { "Rank", cols[1], 46 }, { "Title", cols[2], cols[3] - cols[2] - 4 }, { "Kills", cols[3], 86 } }
+		if rk.hasUnlocks then table.insert(headCols, { "Unlocks (level 19 bracket)", cols[4], unlockW }) end
+		row(headCols, GameFontNormalSmall, 0.75, 0.75, 0.75)
+		local lo, hi = 1, 14
+		if not ladderAll then
+			lo = math.max(1, rk.rank - 2)
+			hi = math.min(14, math.max(rk.rank, 1) + 2)
+		end
+		for r = lo, hi do
+			local t = rk.ranks[r]
+			if t then
+				local cr, cg, cb = 0.55, 0.55, 0.55
+				local mark = ""
+				if r == rk.rank then cr, cg, cb, mark = 1, 0.82, 0, "  (your rank)"
+				elseif r < rk.rank then cr, cg, cb = 0.4, 1, 0.4 end
+				local cells = { { tostring(r), cols[1], 46 }, { rankName(r) .. mark, cols[2], cols[3] - cols[2] - 4 }, { J.Number(t.need), cols[3], 86 } }
+				if rk.hasUnlocks then table.insert(cells, { rk.unlocks[r] or "Nothing", cols[4], unlockW }) end
+				row(cells, GameFontHighlightSmall, cr, cg, cb)
 			end
 		end
+		box(start)
+
+		-- the account's characters: the top 3 by kills, or all
+		start = y
+		local list = {}
+		for _, c in ipairs(rk.characters) do table.insert(list, c) end
+		table.sort(list, function (a, b)
+			if a.kills ~= b.kills then return a.kills > b.kills end
+			return a.name < b.name
+		end)
+		line("Your account", GameFontNormalLarge, 0, 1, 0.82, 0)
+		if #list > 3 then
+			link(accountAll and "Show the top 3" or string.format("Show all (%d)", #list), 0, function () accountAll = not accountAll renderSection() end,
+				"Every character on your account and what it adds to your rank.")
+		end
+		row({ { "Character", 0, 220 }, { "Kills", 230, 80 }, { "Honor", 320, 80 }, { "Own rank", 410, width - 410 } }, GameFontNormalSmall, 0.75, 0.75, 0.75)
+		for i, c in ipairs(list) do
+			if not accountAll and i > 3 then break end
+			local own = c.own > 0 and string.format("%d %s", c.own, rankName(c.own)) or "-"
+			row({
+				{ string.format("%s  %d%s", classColored(c.name, c.class), c.level, c.me and "  (you)" or ""), 0, 220 },
+				{ J.Number(c.kills), 230, 80 }, { J.Number(c.honor), 320, 80 }, { own, 410, width - 410 },
+			}, GameFontHighlightSmall)
+		end
+		line("Own rank: the rank a character's own kills would give it alone.", GameFontHighlightSmall, 0, 0.6, 0.6, 0.6)
 		box(start)
 	end
 
@@ -486,7 +723,6 @@ local function build(panel)
 		return done, total
 	end
 
-	local selectSection, renderSection
 
 	local function overview()
 		rankCard()
@@ -793,6 +1029,7 @@ local function build(panel)
 	end
 
 	local RENDER = {
+		rank = rankSection,
 		hunters = hunterEntry,
 		overview = overview, battlegrounds = battlegrounds, arena = arena, world = world,
 		titles = titleSectionAll, achievements = achievements, gear = gear, currencies = currencies,
@@ -848,9 +1085,11 @@ local function build(panel)
 					return
 				end
 				loadTitles(function (t)
-					loading = false
-					data, titles = d, t
-					render()
+					loadRank(function (k)
+						loading = false
+						data, titles, rk = d, t, k
+						render()
+					end)
 				end)
 			end)
 			return
@@ -864,7 +1103,7 @@ local function build(panel)
 
 	panel.Render = function ()
 		-- Honor, kills, teams, and Wintergrasp change as you play: ask again each time the tab is shown.
-		data, titles, hunters = nil, nil, nil
+		data, titles, rk, hunters = nil, nil, nil, nil
 		render()
 	end
 
