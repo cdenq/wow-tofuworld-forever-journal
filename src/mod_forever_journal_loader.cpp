@@ -9,6 +9,7 @@
  */
 
 #include "JournalTofu.h"
+#include "JournalTofuPvpRank.h"
 
 void AddJournalScripts();
 
@@ -24,6 +25,8 @@ void Addmod_forever_journalScripts()
     AddJournalTofuProfessions();
     AddJournalTofuBounty();
     AddJournalTofuPvp();
+    // Tofu: the vanilla PvP rank award (PvP silo V7, JournalTofuPvpRank.h).
+    AddJournalTofuPvpRank();
     AddJournalTofuRedirect();
     AddJournalTofuServer();
     AddJournalTofuCollections();

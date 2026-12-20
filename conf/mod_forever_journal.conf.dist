@@ -191,3 +191,40 @@ Journal.Directory.SaveZoneData = 1
 #
 
 Journal.Lore.Enable = 1
+
+#
+#    Journal.PvpRank.Enable
+#        Description: The vanilla PvP ranks 1 to 14. Every character that is not a random or addclass
+#                     bot earns them from its own lifetime honorable kills, at login, at a map change,
+#                     and after each honorable kill, at any progression stage and with any challenge:
+#                     its faction's rank titles up to the rank, the rank achievements, the hidden rank
+#                     quests 66101 to 66114 (officer vendors and doors), and the lifetime highest rank.
+#                     Nothing is ever taken back. Ranks move between characters of an account only
+#                     through the PvP tab's Sync. Turn mod-individual-progression's own rank system off
+#                     (IndividualProgression.Tofu.VanillaPvpRanks.Enable = 0) when this is on.
+#        Default:     0
+#
+
+Journal.PvpRank.Enable = 0
+
+#
+#    Journal.PvpRank.KillRequirement.Rank1 ... Rank14
+#        Description: Lifetime honorable kills each rank needs. A rank never needs fewer than the one
+#                     below it. .reload config reads new values; titles already granted stay.
+#        Default:     50, 200, 500, 1000, 1600, 2500, 3500, 5000, 7500, 11000, 16000, 23000, 32000, 45000
+#
+
+Journal.PvpRank.KillRequirement.Rank1 = 50
+Journal.PvpRank.KillRequirement.Rank2 = 200
+Journal.PvpRank.KillRequirement.Rank3 = 500
+Journal.PvpRank.KillRequirement.Rank4 = 1000
+Journal.PvpRank.KillRequirement.Rank5 = 1600
+Journal.PvpRank.KillRequirement.Rank6 = 2500
+Journal.PvpRank.KillRequirement.Rank7 = 3500
+Journal.PvpRank.KillRequirement.Rank8 = 5000
+Journal.PvpRank.KillRequirement.Rank9 = 7500
+Journal.PvpRank.KillRequirement.Rank10 = 11000
+Journal.PvpRank.KillRequirement.Rank11 = 16000
+Journal.PvpRank.KillRequirement.Rank12 = 23000
+Journal.PvpRank.KillRequirement.Rank13 = 32000
+Journal.PvpRank.KillRequirement.Rank14 = 45000
