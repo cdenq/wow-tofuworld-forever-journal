@@ -8,6 +8,10 @@
  *   toys    the items in mod_forever_journal_toy (retail's toy box, as far as 3.3.5 has them)
  *   consumables (Tofu, letter K) the items in mod_forever_journal_tofu_collections_consumable: food,
  *           drink, potions, elixirs, flasks, scrolls and bandages
+ *   appearance (Tofu, letter A) every tabard and shirt item_template has that some source gives
+ *           (test, deprecated and placeholder items left out), whatever ShowUnobtainable says
+ *   Toys and appearance items are collected by putting them in their trophy slot
+ *   (JournalTofuCollectTrophy.cpp).
  *
  * Where each entry comes from:
  *   V  vendors (npc_vendor and the vendor lists it references; price, honor, arena points and
@@ -39,7 +43,7 @@
  * server says which ones are in the character's bags or bank.
  *
  * Messages (see Journal.cpp for the wire format):
- *   C:<req>:<M|P|T>       -> CR:<req>:<kind>:<entries>, CD rows, CE
+ *   C:<req>:<M|P|T|K|A>   -> CR:<req>:<kind>:<entries>, CD rows, CE
  *       <id>,<creature>,<item>,<quality>,<flags>,<class mask>,<source bits>,<era state>
  *       id = the spell for mounts and pets, the item for toys
  *   W:<req>:<kind>:<id>   -> WR:<req>:<kind>:<id>:<sources>, WD rows (below), WE
@@ -100,6 +104,7 @@
 #include "WorldSession.h"
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <map>
 #include <mutex>
@@ -130,17 +135,20 @@ namespace Journal::Collections
             KIND_SPELL = 4,
             // Tofu: the Consumables tab (mod_forever_journal_tofu_collections_consumable).
             KIND_CONSUMABLE = 5,
-            KIND_COUNT = 6,
+            // Tofu: the Tabards and Shirts tab (C8), built from item_template at startup.
+            KIND_APPEARANCE = 6,
+            KIND_COUNT = 7,
         };
 
-        // The kinds the C command sends (mounts, pets and toys, and the Tofu consumables).
+        // The kinds the C command sends (mounts, pets and toys, and the Tofu consumables and
+        // tabards and shirts).
         constexpr uint8 CATALOG_KINDS = 3;
         bool IsCatalogKind(uint8 kind)
         {
-            return kind < CATALOG_KINDS || kind == KIND_CONSUMABLE;
+            return kind < CATALOG_KINDS || kind == KIND_CONSUMABLE || kind == KIND_APPEARANCE;
         }
 
-        constexpr char KIND_LETTERS[KIND_COUNT] = { 'M', 'P', 'T', 'I', 'S', 'K' };
+        constexpr char KIND_LETTERS[KIND_COUNT] = { 'M', 'P', 'T', 'I', 'S', 'K', 'A' };
 
         static_assert(uint8(KIND_MOUNT) == uint8(Sources::KIND_MOUNT) && uint8(KIND_PET) == uint8(Sources::KIND_PET)
             && uint8(KIND_TOY) == uint8(Sources::KIND_TOY) && uint8(KIND_ITEM) == uint8(Sources::KIND_ITEM)
@@ -692,6 +700,31 @@ namespace Journal::Collections
             };
             loadItems("SELECT ItemID FROM mod_forever_journal_toy ORDER BY ItemID", KIND_TOY);
             loadItems("SELECT ItemID FROM mod_forever_journal_tofu_collections_consumable ORDER BY ItemID", KIND_CONSUMABLE);
+
+            // Tofu (C8): every tabard and shirt, except test, deprecated and placeholder items and
+            // the ones already listed as toys. Those nothing gives are dropped in Build.
+            for (auto const& [itemId, proto] : *sObjectMgr->GetItemTemplateStore())
+            {
+                if (proto.InventoryType != INVTYPE_TABARD && proto.InventoryType != INVTYPE_BODY)
+                    continue;
+                if (proto.HasFlag(ITEM_FLAG_DEPRECATED) || Find(KIND_TOY, itemId) || Find(KIND_CONSUMABLE, itemId))
+                    continue;
+                std::string lower = proto.Name1;
+                std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+                bool junk = lower.empty() || lower.rfind("zz", 0) == 0 || lower.rfind("old ", 0) == 0 || lower.rfind("monster -", 0) == 0;
+                for (char const* word : { "test", "deprecated", "unused", "[ph]", "dnd", "qa ", "(old)" })
+                    if (lower.find(word) != std::string::npos)
+                        junk = true;
+                if (junk)
+                    continue;
+                Entry e;
+                e.kind = KIND_APPEARANCE;
+                e.id = itemId;
+                std::size_t index = sData.entries[KIND_APPEARANCE].size();
+                sData.byId[KIND_APPEARANCE][itemId] = index;
+                sData.entries[KIND_APPEARANCE].push_back(std::move(e));
+                LinkItem(sData.entries[KIND_APPEARANCE][index], KIND_APPEARANCE, index, itemId);
+            }
 
             // Item details: quality, faction and class.
             for (uint8 kind = 0; kind < KIND_COUNT; ++kind)
@@ -1930,7 +1963,8 @@ namespace Journal::Collections
             auto& list = sData.entries[kind];
             for (Entry& e : list)
                 Finish(e);
-            if (!GetConfig().showUnobtainable && IsCatalogKind(kind))
+            // Tofu (C8): a tabard or shirt nothing gives is left out even with ShowUnobtainable.
+            if ((!GetConfig().showUnobtainable && IsCatalogKind(kind)) || kind == KIND_APPEARANCE)
                 list.erase(std::remove_if(list.begin(), list.end(), [](Entry const& e) { return e.list.empty(); }), list.end());
             std::sort(list.begin(), list.end(), [](Entry const& a, Entry const& b) { return a.id < b.id; });
             sData.byId[kind].clear();
@@ -1956,8 +1990,8 @@ namespace Journal::Collections
 
         sBuilt = true;
 
-        LOG_INFO("server.loading", ">> mod-forever-journal: {} mounts, {} pets, {} toys and {} consumables, and sources of {} items and {} spells for the Tofu tabs, in {} ms",
-            shown[KIND_MOUNT], shown[KIND_PET], shown[KIND_TOY], shown[KIND_CONSUMABLE], shown[KIND_ITEM], shown[KIND_SPELL], GetMSTimeDiffToNow(start));
+        LOG_INFO("server.loading", ">> mod-forever-journal: {} mounts, {} pets, {} toys, {} consumables and {} tabards and shirts, and sources of {} items and {} spells for the Tofu tabs, in {} ms",
+            shown[KIND_MOUNT], shown[KIND_PET], shown[KIND_TOY], shown[KIND_CONSUMABLE], shown[KIND_APPEARANCE], shown[KIND_ITEM], shown[KIND_SPELL], GetMSTimeDiffToNow(start));
     }
 
     uint32 Hash(uint32 seed)
@@ -2131,6 +2165,13 @@ namespace Journal::Collections
     bool TofuTracksUse(uint32 item)
     {
         return sBuilt && (Find(KIND_TOY, item) || Find(KIND_CONSUMABLE, item));
+    }
+
+    // Tofu (C8): an item that is collected by putting it in its trophy slot (a toy, a tabard or a
+    // shirt). JournalTofuCollectTrophy.cpp asks; false until the catalog is built.
+    bool TofuIsTrophyItem(uint32 item)
+    {
+        return sBuilt && (Find(KIND_TOY, item) || Find(KIND_APPEARANCE, item));
     }
 
     // True the first time this run the character uses the item.
@@ -2511,7 +2552,10 @@ public:
     }
 };
 
+void AddJournalTofuCollectTrophy(); // JournalTofuCollectTrophy.cpp (C8)
+
 void AddJournalTofuCollections()
 {
     new JournalTofuCollectionsPlayerScript();
+    AddJournalTofuCollectTrophy();
 }
