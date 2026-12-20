@@ -10,6 +10,7 @@ local SECTIONS = {
 	{ key = "battlegrounds", name = "Battlegrounds" },
 	{ key = "arena", name = "Arena" },
 	{ key = "world", name = "World PvP" },
+	{ key = "hunters", name = "Hunter List" },
 	{ key = "titles", name = "Ranks and Titles" },
 	{ key = "achievements", name = "Achievements" },
 	{ key = "gear", name = "Gear" },
@@ -40,6 +41,8 @@ local CURRENCY_USE = {
 	WG = "Wintergrasp vendors", HP = "Hellfire Peninsula vendors", NA = "Halaa vendors", TF = "Terokkar Forest vendors", GH = "Venture Bay vendors",
 }
 
+local RACE_FACTION = { [1] = "A", [3] = "A", [4] = "A", [7] = "A", [11] = "A", [2] = "H", [5] = "H", [6] = "H", [8] = "H", [10] = "H" }
+
 local CLASS_FILE = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", nil, "DRUID" }
 
 local function eraName(era)
@@ -66,7 +69,7 @@ local function n(v) return tonumber(v) or 0 end
 local function loadPvp(done)
 	J.Request("PVP", nil, function (result)
 		if not result then done(nil) return end
-		local out = { team = tostring(result.meta[2] or "A"), teams = {}, bySlot = {}, battlegrounds = {}, zones = {}, currencies = {}, arena = { locked = false, era = 0 } }
+		local out = { team = tostring(result.meta[2] or "A"), teams = {}, bySlot = {}, battlegrounds = {}, zones = {}, currencies = {}, callToArms = {}, arena = { locked = false, era = 0 } }
 		for _, r in ipairs(result.rows) do
 			local kind = r[1]
 			if kind == "S" then
@@ -87,6 +90,11 @@ local function loadPvp(done)
 				out.arena = { locked = n(r[2]) == 1, era = n(r[3]) }
 			elseif kind == "Z" then
 				table.insert(out.zones, { key = tostring(r[2] or ""), zone = n(r[3]), loaded = n(r[4]) == 1, locked = n(r[5]) == 1, era = n(r[6]), name = J.Unescape(tostring(r[7] or "-")) })
+			elseif kind == "G" then
+				out.gurubashi = { valid = n(r[2]) == 1, running = n(r[3]) == 1, seconds = n(r[4]), chests = n(r[5]), locked = n(r[6]) == 1, era = n(r[7]) }
+			elseif kind == "V" then
+				local name = J.Unescape(tostring(r[5] or "-")):gsub("^Call to Arms:%s*", ""):gsub("!$", "")
+				table.insert(out.callToArms, { id = n(r[2]), active = n(r[3]) == 1, seconds = n(r[4]), name = name })
 			elseif kind == "C" then
 				table.insert(out.currencies, { item = n(r[2]), count = n(r[3]), group = tostring(r[4] or ""), name = J.Unescape(tostring(r[5] or "-")) })
 			end
@@ -105,6 +113,25 @@ local function loadTitles(done)
 				id = n(r[1]), bit = n(r[2]), known = n(r[3]) == 1, kind = tostring(r[4] or "-"), source = n(r[5]), need = n(r[6]),
 				faction = tostring(r[7] or "-"), name = J.Unescape(tostring(r[8] or "-")), sourceName = J.Unescape(tostring(r[9] or "-")),
 			})
+		end
+		done(out)
+	end)
+end
+
+-- The Hunter List (PVPH): { on, guilds = { M = name, A = name }, hunters = { ... } }, or nil when the server doesn't answer.
+local function loadHunters(done)
+	J.Request("PVPH", nil, function (result)
+		if not result then done(nil) return end
+		local out = { on = n(result.meta[2]) == 1, guilds = {}, hunters = {} }
+		for _, r in ipairs(result.rows) do
+			if r[1] == "N" then
+				out.guilds[tostring(r[2])] = J.Unescape(tostring(r[3] or "-"))
+			elseif r[1] == "H" then
+				table.insert(out.hunters, {
+					tier = tostring(r[2] or "M"), guid = n(r[3]), level = n(r[4]), class = n(r[5]), race = n(r[6]), online = n(r[7]) == 1, hunting = n(r[8]) == 1,
+					kills = n(r[9]), deaths = n(r[10]), first = n(r[11]), zone = J.Unescape(tostring(r[12] or "-")), name = J.Unescape(tostring(r[13] or "-")),
+				})
+			end
 		end
 		done(out)
 	end)
@@ -228,6 +255,8 @@ local function build(panel)
 	end)
 
 	local data, titles
+	local hunters, huntersLoading = nil, false
+	local hunterFilter = "all"
 	local loading = false
 	local current = "overview"
 	local y, width = 0, 600
@@ -356,6 +385,14 @@ local function build(panel)
 		box(start)
 	end
 
+	-- The Vault of Archavon follows Wintergrasp: open to the holder's faction, closed while the battle is on.
+	local function vaultText()
+		local wg = data.wg or {}
+		if wg.war then return "|cffff8040Vault of Archavon: closed while the battle is on.|r" end
+		if wg.defender == data.team then return "|cff40ff40Vault of Archavon: open to your faction.|r" end
+		return "|cffff5555Vault of Archavon: closed to your faction until it takes Wintergrasp.|r"
+	end
+
 	local function wintergraspCard()
 		local start = y
 		line("Wintergrasp", GameFontNormalLarge, 0, 1, 0.82, 0)
@@ -371,8 +408,52 @@ local function build(panel)
 			else
 				line("Next battle in " .. J.Duration(wg.seconds) .. ".", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
 			end
+			line(vaultText(), GameFontHighlightSmall)
 		end
 		box(start)
+	end
+
+	local function gurubashiLines()
+		local g = data.gurubashi
+		if not g or not g.valid then
+			line("Off on this server.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
+			return
+		end
+		if g.locked then
+			line(lockText(g.era), GameFontHighlightSmall)
+			return
+		end
+		if g.chests > 0 then
+			line("A chest is waiting in the arena. First to open it takes it.", GameFontHighlight, 0, 0.4, 1, 0.4)
+		elseif g.running then
+			line("Short John Mithril is on his way with the chest.", GameFontHighlight, 0, 1, 0.82, 0)
+		else
+			line("No chest right now.", GameFontHighlight, 0, 0.85, 0.85, 0.85)
+		end
+		line("Next run in " .. J.Duration(g.seconds) .. ". Short John Mithril brings a chest every 3 hours; it holds the Arena Master trinket.", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
+	end
+
+	local function gurubashiCard()
+		local start = y
+		line("Gurubashi Arena", GameFontNormalLarge, 0, 1, 0.82, 0)
+		gurubashiLines()
+		box(start)
+	end
+
+	local function callToArmsLines()
+		local now, nextOne
+		for _, c in ipairs(data.callToArms) do
+			if c.active then now = c
+			elseif not nextOne or c.seconds < nextOne.seconds then nextOne = c end
+		end
+		if now then
+			line("This weekend: " .. now.name .. " (bonus honor, " .. J.Duration(now.seconds) .. " left).", GameFontHighlight, 0, 0.4, 1, 0.4)
+		else
+			line("No Call to Arms right now.", GameFontHighlight, 0, 0.85, 0.85, 0.85)
+		end
+		if nextOne then
+			line("Next: " .. nextOne.name .. " in " .. J.Duration(nextOne.seconds) .. ".", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
+		end
 	end
 
 	local function countTitles()
@@ -405,12 +486,19 @@ local function build(panel)
 		return done, total
 	end
 
-	local selectSection
+	local selectSection, renderSection
 
 	local function overview()
 		rankCard()
 		arenaCard(false)
 		wintergraspCard()
+		gurubashiCard()
+		if #data.callToArms > 0 then
+			local start = y
+			line("Call to Arms", GameFontNormalLarge, 0, 1, 0.82, 0)
+			callToArmsLines()
+			box(start)
+		end
 		local done, total = countAchievements()
 		link(string.format("PvP achievements: %d / %d", done, total), 0, function () selectSection("achievements") end, "Click to see them.")
 		local known, totalT = countTitles()
@@ -440,6 +528,12 @@ local function build(panel)
 	end
 
 	local function battlegrounds()
+		if #data.callToArms > 0 then
+			local start = y
+			line("Call to Arms", GameFontNormalLarge, 0, 1, 0.82, 0)
+			callToArmsLines()
+			box(start)
+		end
 		for _, bg in ipairs(data.battlegrounds) do
 			local start = y
 			line(bg.name, GameFontNormalLarge, 0, 1, 0.82, 0)
@@ -512,7 +606,9 @@ local function build(panel)
 		local wg = data.wg or {}
 		zoneCard("Wintergrasp", "WG", wg.loaded, wg.locked, wg.era or 0, function ()
 			line("Held by " .. factionName(wg.defender) .. (wg.war and (". The battle is on: " .. J.Duration(wg.seconds) .. " left.") or (". Next battle in " .. J.Duration(wg.seconds) .. ".")), GameFontHighlight)
+			line(vaultText(), GameFontHighlightSmall)
 		end)
+		gurubashiCard()
 		local here = GetRealZoneText and GetRealZoneText() or ""
 		for _, z in ipairs(data.zones) do
 			zoneCard(z.name, z.key, z.loaded, z.locked, z.era, function ()
@@ -617,12 +713,92 @@ local function build(panel)
 		end
 	end
 
+	local HUNTER_FILTERS = {
+		{ key = "all", name = "All" },
+		{ key = "notkilled", name = "Not killed yet" },
+		{ key = "killed", name = "Killed" },
+		{ key = "hunting", name = "Hunting now" },
+	}
+
+	local function hunterShown(h)
+		if hunterFilter == "notkilled" then return h.kills == 0 end
+		if hunterFilter == "killed" then return h.kills > 0 end
+		if hunterFilter == "hunting" then return h.hunting end
+		return true
+	end
+
+	local function hunterRow(h)
+		local file = CLASS_FILE[h.class]
+		local c = file and RAID_CLASS_COLORS and RAID_CLASS_COLORS[file]
+		local name = c and string.format("|cff%02x%02x%02x%s|r", math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255), h.name) or h.name
+		local mark = h.kills > 0 and "|cff40ff40[x]|r " or "|cff808080[ ]|r "
+		local faction = RACE_FACTION[h.race]
+		local text = string.format("%s%s  level %d %s", mark, name, h.level, faction and factionName(faction) or "")
+		local fs = line(text, GameFontHighlight, 8)
+		local detail = string.format("Killed %d / Killed you %d", h.kills, h.deaths)
+		if h.first > 0 then detail = detail .. "  |cffb0b0b0first kill " .. (date and date("%m/%d/%y", h.first) or "") .. "|r" end
+		if h.hunting then
+			detail = detail .. "  |cffff8040hunting in " .. h.zone .. "|r"
+		elseif not h.online then
+			detail = detail .. "  |cff808080offline|r"
+		end
+		line(detail, GameFontHighlightSmall, 32, 0.85, 0.85, 0.85)
+		return fs
+	end
+
+	local function hunterSection()
+		if not hunters then
+			line(huntersLoading and "Loading the Hunter List..." or "The Hunter List couldn't be loaded. Open this section again in a moment.", GameFontHighlight, 0, 0.8, 0.8, 0.8)
+			return
+		end
+		line("Every ganker bot on the server: map gankers hunt the map they're on, assassins travel to their victims. A ganker is checked off the first time you kill it; kills and deaths count from the day this list was added, and your pet's or totem's kills count as yours.", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
+		if not hunters.on then
+			line("Gankers are off on this server right now.", GameFontHighlight, 0, 1, 0.5, 0.2)
+		end
+		for _, f in ipairs(HUNTER_FILTERS) do
+			link((f.key == hunterFilter and "|cffffd200> " or "  ") .. f.name .. (f.key == hunterFilter and "|r" or ""), 0, function () hunterFilter = f.key renderSection() end, "Show " .. f.name:lower() .. ".")
+		end
+		local groups = { { tier = "M", title = "Map gankers" }, { tier = "A", title = "Assassins" } }
+		for _, g in ipairs(groups) do
+			local list, done = {}, 0
+			for _, h in ipairs(hunters.hunters) do
+				if h.tier == g.tier then
+					if h.kills > 0 then done = done + 1 end
+					if hunterShown(h) then table.insert(list, h) end
+				end
+			end
+			local count = 0
+			for _, h in ipairs(hunters.hunters) do if h.tier == g.tier then count = count + 1 end end
+			heading(string.format("%s (%s)  %d / %d", g.title, hunters.guilds[g.tier] or (g.tier == "M" and "Clanker Gankers" or "The Dark Brotherhood"), done, count))
+			table.sort(list, function (a, b)
+				if a.hunting ~= b.hunting then return a.hunting end
+				if a.level ~= b.level then return a.level > b.level end
+				return a.name < b.name
+			end)
+			if #list == 0 then line(count == 0 and "None." or "None match the filter.", GameFontHighlightSmall, 8, 0.7, 0.7, 0.7) end
+			for _, h in ipairs(list) do hunterRow(h) end
+		end
+	end
+
+	local function hunterEntry()
+		if not hunters and not huntersLoading then
+			huntersLoading = true
+			loadHunters(function (h)
+				huntersLoading = false
+				hunters = h
+				if current == "hunters" then renderSection() end
+			end)
+		end
+		hunterSection()
+	end
+
 	local RENDER = {
+		hunters = hunterEntry,
 		overview = overview, battlegrounds = battlegrounds, arena = arena, world = world,
 		titles = titleSectionAll, achievements = achievements, gear = gear, currencies = currencies,
 	}
 
-	local function renderSection()
+	renderSection = function ()
 		fonts:Reset()
 		links:Reset()
 		bars:Reset()
@@ -688,7 +864,7 @@ local function build(panel)
 
 	panel.Render = function ()
 		-- Honor, kills, teams, and Wintergrasp change as you play: ask again each time the tab is shown.
-		data, titles = nil, nil
+		data, titles, hunters = nil, nil, nil
 		render()
 	end
 
