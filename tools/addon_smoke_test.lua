@@ -624,6 +624,40 @@ local function serve(msg)
 	elseif cmd == "TRPW" then
 		trophyOrb = false
 		list("TRPW", req, "0:ok:", {})
+	elseif cmd == "PVP" then
+		-- Tofu (PvP silo build 1): the record, two battlegrounds, a zone, marks, Wintergrasp, the Gurubashi chest, and a Call to Arms weekend.
+		list("PVP", req, "10:H", {
+			"S,1200,75000,40,10000,612,14,31,8", "W,1,H,0,4320,0,13",
+			"B,2,489,10,80,0,0,0,0,Warsong Gulch", "B,9,607,71,80,0,0,0,13,Strand of the Ancients",
+			"A,0,8", "Z,EP,139,1,0,0,Eastern Plaguelands", "C,20558,20,2,Warsong Gulch Mark of Honor", "C,43589,0,WG,Wintergrasp Mark of Honor",
+			"G,1,0,6000,0,0,0", "V,20,1,90000,Call to Arms: Arathi Basin!",
+		})
+	elseif cmd == "PVPK" then
+		local team = args[3] == "A" and "A" or "H"
+		list("PVPK", req, "4:" .. team, {
+			"K,1,6,2890,41250,612,8400,75000,14,410,31,980,4,1,0",
+			"R,5,1600,19,First Sergeant,452", "R,6,2500,20,Stone Guard,451", "R,7,3500,21,Blood Guard,449",
+			"P,1,19,4,612,8400,3,1,Zhaal", "P,2,19,6,1402,18900,4,0,Grimtusk",
+		})
+	elseif cmd == "PVPS" then
+		reply("PVPSR:" .. req .. ":2:6:" .. (args[4] == "0" and "0" or "1"))
+		reply("PVPSE:" .. req)
+	elseif cmd == "PVPA" then
+		list("PVPA", req, "4:" .. (args[3] or "H"), { "X,WS,166,1,1700000000,Zhaal", "X,WS,201,0,0,-", "X,COMBAT,398,1,0,Grimtusk", "X,LEADERS,614,0,0,-" })
+	elseif cmd == "PVPM" then
+		list("PVPM", req, "2:" .. (args[3] or "H"), { "M,20558,20,64", "M,43589,0,3" })
+	elseif cmd == "PVPB" then
+		list("PVPB", req, "5:1:" .. (args[3] or "H"), {
+			"N,M,Clanker Gankers", "N,A,The Dark Brotherhood",
+			"H,M,501,21,1,1,0,1,1,4,2,1700000000,31,Ashenvale,Zhaal,Brannoc",
+			"H,A,502,19,4,4,1,0,0,0,1,0,27,-,-,Sylvaris",
+			"L,2784,1,1699000000,Zhaal,Ironforge,Magni Bronzebeard",
+		})
+	elseif cmd == "PVPC" then
+		list("PVPC", req, "5", { "P,rank,0,14,6,14", "P,bg,0,50,1,50", "P,arena,0,20,0,20", "P,world,0,30,1,30", "P,bounty,0,10,2,10" })
+	elseif cmd == "PVPY" then
+		reply("PVPYR:" .. req .. ":1:" .. (args[3] == "bg" and "1" or "0"))
+		reply("PVPYE:" .. req)
 	else
 		print("  !! unknown command " .. cmd)
 	end
@@ -1672,6 +1706,51 @@ step("another addon's tab", function ()
 	tick(0.5)
 	assert(not textShown("Field Guide here"), "registered panel still shown")
 	assert(J.view.page == "home", "Dungeons tab didn't go home")
+end)
+
+step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
+	-- Tofu (PvP silo build 1)
+	date = date or os.date -- the game has date(); this stand-in doesn't
+	assert(J.Pvp, "J.Pvp missing")
+	J.Pvp.view = nil
+	assert(J.OpenTop("pvp"), "PvP top tab didn't open")
+	tick(1)
+	J.OpenSection("pvp", true)
+	tick(1)
+	assert(textShown("Honor Rank is outdated"), "out-of-sync notice not shown")
+	assert(textShown("Stone Guard"), "rank title not shown")
+	assert(JournalFrame.title:GetText():find("^PvP"), "title isn't the top tab's")
+	J.Pvp.RefreshCompletion()
+	tick(1)
+	assert(JournalFrame.title:GetText():find("Horde"), "completion not in the title")
+	-- The test player is Alliance: its sub-tabs show the Alliance counts.
+	assert(J.Pvp.Own() == "A", "the test player isn't Alliance")
+	assert(buttonShown("Honor Rank (0/14)"), "Honor Rank sub-tab doesn't show the Alliance 0/14")
+	assert(buttonShown("Battlegrounds (0%)"), "Battlegrounds sub-tab doesn't show its percentage")
+	assert(buttonShown("Sync now"), "Sync now not in the title bar")
+	J.Pvp.SetView("H")
+	tick(1)
+	assert(buttonShown("Honor Rank (6/14)"), "Honor Rank sub-tab doesn't follow the faction view")
+	assert(not textShown("Honor Rank is outdated"), "the notice shows on the other faction's view")
+	J.Pvp.SetView("A")
+	tick(1)
+	for _, key in ipairs({ "pvpbg", "pvparena", "pvpworld", "pvpbounty" }) do
+		J.OpenSection(key, true)
+		tick(1)
+		local bad = find(function (f) return f.__kind == "FontString" and f.__text:find("couldn't be drawn") and f:IsVisible() end)
+		assert(not bad, key .. ": " .. (bad and bad.__text or ""))
+		assert(not textShown("Loading"), key .. " still loading")
+	end
+	J.OpenSection("pvpbg", true)
+	tick(1)
+	assert(textShown("Warsong Gulch"), "battleground card missing")
+	J.OpenSection("pvpbounty", true)
+	tick(1)
+	assert(textShown("Brannoc"), "ganker row missing")
+	J.Pvp.SyncTab("bg", function (granted, raised) assert(granted == 1 and raised == 1, "PVPY answer not read") end)
+	tick(1)
+	J.OpenSection("dungeons", true)
+	tick(0.5)
 end)
 
 step("DragonUI's Pets & Mounts button opens the journal", function ()

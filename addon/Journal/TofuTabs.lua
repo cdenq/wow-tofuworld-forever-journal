@@ -20,7 +20,7 @@ J.TOP_TABS = {
 	{ key = "achievements", name = "Achievements", subs = { "achievements", "titles", "statistics", "challenges" } },
 	{ key = "world", name = "World", subs = { "quests", "lore", "bounty" } },
 	{ key = "pve", name = "PvE", subs = { "dungeons", "raids", "lfd" } },
-	{ key = "pvp", name = "PvP", subs = { "pvp" } },
+	{ key = "pvp", name = "PvP", subs = { "pvp", "pvpbg", "pvparena", "pvpworld", "pvpbounty" } },
 	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "appearance", "gear" } },
 	{ key = "professions", name = "Professions", subs = { "professions" } },
 	{ key = "info", name = "Info", subs = { "server", "directory" } },
@@ -39,7 +39,11 @@ J.TOFU_TABS = {
 	gear = { name = "Gear", order = 65, prefixes = { "GEAR" }, file = "TofuGear.lua" },
 	professions = { name = "Professions", order = 70, prefixes = { "PROF" }, file = "TofuProfessions.lua" },
 	bounty = { name = "Bounty", order = 75, prefixes = { "BTY" }, file = "TofuBounty.lua" },
-	pvp = { name = "PvP", order = 80, prefixes = { "PVP" }, file = "TofuPvp.lua" },
+	pvp = { name = "Honor Rank", order = 80, prefixes = { "PVP" }, file = "TofuPvpRank.lua" }, -- the PvP top tab's sub-tabs share the server prefix PVP; shared code: TofuPvp.lua
+	pvpbg = { name = "Battlegrounds", order = 81, prefixes = {}, file = "TofuPvpBattlegrounds.lua" },
+	pvparena = { name = "Arena", order = 82, prefixes = {}, file = "TofuPvpArena.lua" },
+	pvpworld = { name = "World PvP", order = 83, prefixes = {}, file = "TofuPvpWorld.lua" },
+	pvpbounty = { name = "Bounty List", order = 84, prefixes = {}, file = "TofuPvpBounty.lua" },
 	lfd = { name = "Dungeon Finder", order = 85, prefixes = { "LFD" }, file = "TofuLfd.lua" },
 	server = { name = "Server", order = 90, prefixes = { "SRV" }, file = "TofuServer.lua" },
 }
