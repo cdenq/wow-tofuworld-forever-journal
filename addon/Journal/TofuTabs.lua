@@ -21,7 +21,7 @@ J.TOP_TABS = {
 	{ key = "world", name = "World", subs = { "quests", "lore", "bounty" } },
 	{ key = "pve", name = "PvE", subs = { "dungeons", "raids", "lfd" } },
 	{ key = "pvp", name = "PvP", subs = { "pvp" } },
-	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "gear" } },
+	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "appearance", "gear" } },
 	{ key = "professions", name = "Professions", subs = { "professions" } },
 	{ key = "info", name = "Info", subs = { "server", "directory" } },
 }

@@ -400,6 +400,13 @@ local function buildTab(kind, panel)
 			if J.ItemInBags(kind, e) then PickupItem(e.id) end
 			return
 		end
+		-- Tofu (C8): a toy, tabard or shirt in the bags is picked up from its bag slot, so it can be
+		-- dropped on its trophy slot (the server is told where it came from).
+		if info.trophy then
+			local bag, slot = J.FindInBags(e.id)
+			if bag then PickupContainerItem(bag, slot) end
+			return
+		end
 		if not e.mine then return end
 		if info.item then
 			PickupItem(e.id)
@@ -493,6 +500,11 @@ local function buildTab(kind, panel)
 		b:SetScript("OnClick", function (self)
 			local e = self.entry
 			if not e then return end
+			-- Tofu (C8): an item dropped on a toy's or tabard's row goes in its trophy slot.
+			if info.trophy and J.CursorItem() then
+				J.TrophyDeposit(kind, e)
+				return
+			end
 			if IsModifiedClick("CHATLINK") then
 				local link = info.item and J.ItemLink(e.id, J.EntryName(kind, e), e.quality)
 					or (GetSpellLink and GetSpellLink(e.id))
@@ -503,6 +515,9 @@ local function buildTab(kind, panel)
 		end)
 		b:RegisterForDrag("LeftButton")
 		b:SetScript("OnDragStart", function (self) pickup(self.entry) end)
+		if info.trophy then
+			b:SetScript("OnReceiveDrag", function (self) if self.entry then J.TrophyDeposit(kind, self.entry) end end)
+		end
 		b:SetScript("OnEnter", function (self)
 			local e = self.entry
 			if not e then return end
@@ -696,6 +711,67 @@ local function buildTab(kind, panel)
 	toyText:SetPoint("TOP", toyIcon, "BOTTOM", 0, -14)
 	toyText:SetWidth(380)
 
+	-- Tofu (C8): the trophy slot. Drop the item on it (from the bags, bank, character or guild bank)
+	-- to put it in for the whole account; click it to take it out into this character's bags.
+	local trophySlot, trophyLabel
+	if info.trophy then
+		trophySlot = CreateFrame("Button", nil, right)
+		trophySlot:SetSize(40, 40)
+		trophySlot:SetPoint("BOTTOMLEFT", model, "BOTTOMLEFT", 8, 8)
+		trophySlot:RegisterForClicks("LeftButtonUp")
+		local bg = trophySlot:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints(trophySlot)
+		bg:SetTexture("Interface\\Buttons\\UI-EmptySlot-Disabled")
+		bg:SetTexCoord(0.15, 0.85, 0.15, 0.85)
+		trophySlot.icon = trophySlot:CreateTexture(nil, "ARTWORK")
+		trophySlot.icon:SetPoint("TOPLEFT", trophySlot, "TOPLEFT", 2, -2)
+		trophySlot.icon:SetPoint("BOTTOMRIGHT", trophySlot, "BOTTOMRIGHT", -2, 2)
+		local border = trophySlot:CreateTexture(nil, "OVERLAY")
+		border:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+		border:SetPoint("CENTER", trophySlot, "CENTER")
+		border:SetSize(66, 66)
+		local hl = trophySlot:CreateTexture(nil, "HIGHLIGHT")
+		hl:SetAllPoints(trophySlot)
+		hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+		hl:SetBlendMode("ADD")
+		trophyLabel = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		trophyLabel:SetPoint("LEFT", trophySlot, "RIGHT", 8, 0)
+		trophyLabel:SetWidth(230)
+		trophyLabel:SetJustifyH("LEFT")
+		trophySlot:SetScript("OnReceiveDrag", function ()
+			if state.selected then J.TrophyDeposit(kind, state.selected) end
+		end)
+		trophySlot:SetScript("OnClick", function ()
+			local e = state.selected
+			if not e then return end
+			if J.CursorItem() then
+				J.TrophyDeposit(kind, e)
+			elseif J.Trophy(e) then
+				J.TrophyWithdraw(kind, e)
+			end
+		end)
+		J.SetTooltip(trophySlot, function (tip)
+			local e = state.selected
+			if not e then return end
+			local t = J.Trophy(e)
+			if t then
+				tip:SetHyperlink("item:" .. e.id)
+				tip:AddLine(" ")
+				tip:AddLine("In its trophy slot: collected for the whole account.", 0.4, 1, 0.4, true)
+				tip:AddLine("Put in by " .. (t.by ~= "" and t.by or "a character") .. (t.at > 0 and (" on " .. date("%m/%d/%y", t.at)) or "") .. ".", 1, 1, 1, true)
+				if J.trophyChallenges ~= "" then
+					tip:AddLine("You're on a challenge (" .. J.trophyChallenges .. "): this character can take it out once it finishes.", 1, 0.3, 0.3, true)
+				else
+					tip:AddLine("Click to take it out into your bags (it stops counting as collected).", 0.6, 0.8, 1, true)
+				end
+			else
+				tip:SetText("Trophy slot", 1, 0.82, 0)
+				tip:AddLine("Drag your " .. (J.EntryName(kind, e) or "item") .. " here from your bags, bank, character or the guild bank to collect it. "
+					.. "It leaves your bags and stays here for the whole account; any of your characters that can use it can take it out.", 1, 1, 1, true)
+			end
+		end, "ANCHOR_RIGHT")
+	end
+
 	-- Summon (mounts, pets) or Use (toys, a secure button so the item can be used).
 	local action = J.CreateButton(right, "Summon", 110, 24)
 	action:SetPoint("BOTTOMRIGHT", model, "BOTTOMRIGHT", -6, 6)
@@ -812,7 +888,7 @@ local function buildTab(kind, panel)
 	local function syncUse()
 		if not use or InCombatLockdown() then return end
 		local e = state.selected
-		if e and (e.mine or info.consumable) and J.ItemInBags(kind, e) and panel:IsVisible() and right:IsVisible() then
+		if e and (e.mine or info.consumable or info.trophy) and J.ItemInBags(kind, e) and panel:IsVisible() and right:IsVisible() then
 			use:SetAttribute("item", "item:" .. e.id)
 			-- A trinket (Orb of Deception) is put on first: using it from the bags equips it.
 			local equip = IsEquippableItem and IsEquippableItem(e.id) and not (IsEquippedItem and IsEquippedItem(e.id))
@@ -1017,14 +1093,26 @@ local function buildTab(kind, panel)
 			end
 			if #names > 0 then table.insert(bits, table.concat(names, ", ") .. " only") end
 		end
-		local toyState, toyOwner
-		if kind == "toys" and e.mine then toyState, toyOwner = J.ToyState(e) end
-		if toyState == 0 then
-			table.insert(bits, "|cff66ff66Collected|r (in your bank)")
-		elseif toyState == 2 then
-			table.insert(bits, "|cff66ff66Collected|r (on " .. (toyOwner or "another character") .. ")")
-		elseif toyState == 3 then
-			table.insert(bits, "|cff66ff66Collected|r (used before)")
+		if info.trophy then
+			-- Tofu (C8): collected while it sits in its trophy slot; where the account holds one otherwise.
+			local t = J.Trophy(e)
+			if t then
+				table.insert(bits, "|cff66ff66Collected|r (in its trophy slot" .. (t.by ~= "" and (", put in by " .. t.by) or "") .. ")")
+			else
+				local held, owner
+				if kind == "toys" then held, owner = J.ToyState(e)
+				elseif (GetItemCount(e.id) or 0) > 0 then held = 1
+				elseif (GetItemCount(e.id, true) or 0) > 0 then held = 0 end
+				if held == 1 then
+					table.insert(bits, "|cff9d9d9dNot collected|r (in your bags: drag it to its trophy slot)")
+				elseif held == 0 then
+					table.insert(bits, "|cff9d9d9dNot collected|r (in your bank: drag it to its trophy slot)")
+				elseif held == 2 then
+					table.insert(bits, "|cff9d9d9dNot collected|r (" .. (owner or "another character") .. " has one)")
+				else
+					table.insert(bits, "|cff9d9d9dNot collected|r")
+				end
+			end
 		else
 			table.insert(bits, e.mine and ("|cff66ff66" .. (info.have or "Collected") .. "|r")
 				or ("|cff9d9d9d" .. (info.missing or "Not collected") .. "|r"))
@@ -1049,6 +1137,18 @@ local function buildTab(kind, panel)
 			end
 		end
 
+		if trophySlot then
+			local t = J.Trophy(e)
+			trophySlot.icon:SetTexture(J.ItemIcon(e.id))
+			trophySlot.icon:SetDesaturated(t == nil)
+			trophySlot.icon:SetAlpha(t and 1 or 0.3)
+			trophySlot:SetFrameLevel(model:GetFrameLevel() + 2)
+			if t then
+				trophyLabel:SetText("|cff66ff66In its trophy slot.|r Click to take it out.")
+			else
+				trophyLabel:SetText("Drag your " .. (J.EntryName(kind, e) or "item") .. " here to collect it.")
+			end
+		end
 		if info.item then
 			model:Hide()
 			toyIcon:SetTexture(J.ItemIcon(e.id))
@@ -1159,6 +1259,7 @@ local function buildTab(kind, panel)
 		if J.ServerStatus() or not J.Has(J.HELLO_COLLECTIONS) then render() return end
 		J.Fire("COMPANIONS")
 		if info.item then J.RefreshToys() end
+		if info.trophy then J.RefreshTrophies() end
 		if kind == "pets" and J.autoSummon == nil then sendAutoSummon("G") end
 		if kind == "pets" and not J.HasCompanionAuras() then J.SyncCompanions() end
 		if state.catalog then render() return end
@@ -1273,6 +1374,8 @@ for _, def in ipairs({
 	{ key = "toys", order = 50, icon = "Interface\\Icons\\INV_Misc_Toy_10" },
 	-- Tofu: right after Toys.
 	{ key = "consumables", order = 55, icon = "Interface\\Icons\\INV_Misc_Food_15" },
+	-- Tofu (C8): after Consumables.
+	{ key = "appearance", order = 57, icon = "Interface\\Icons\\INV_Shirt_GuildTabard_01" },
 }) do
 	local load
 	J.AddSection({

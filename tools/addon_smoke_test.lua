@@ -214,6 +214,19 @@ function DismissCompanion(kind) called = "dismiss:" .. kind end
 local picked
 function PickupCompanion(kind, i) picked = kind .. ":" .. i end
 function PickupItem(id) picked = "item:" .. id end
+-- Tofu (C8): the bags hold Orb of Deception (1973) in backpack slot 1; the cursor and hooks for trophy slots.
+local cursorItem
+NUM_BAG_SLOTS = 4
+function GetContainerNumSlots(bag) return bag == 0 and 16 or 0 end
+function GetContainerItemLink(bag, slot) if bag == 0 and slot == 1 then return "|cff0070dd|Hitem:1973:0:0:0:0:0:0:0:80|h[Orb of Deception]|h|r" end end
+function PickupContainerItem(bag, slot) picked = "bag:" .. bag .. ":" .. slot; cursorItem = (bag == 0 and slot == 1) and 1973 or nil end
+function GetCursorInfo() if cursorItem then return "item", cursorItem, "item:" .. cursorItem end end
+function ClearCursor() cursorItem = nil end
+function GetItemCount(id) return id == 1973 and 1 or 0 end
+function hooksecurefunc(name, fn)
+	local orig = _G[name]
+	_G[name] = function (...) local r = { orig(...) } fn(...) return table.unpack(r) end
+end
 function IsMounted() return false end
 -- Orb of Deception (1973) is a trinket, not worn.
 function IsEquippableItem(id) return id == 1973 end
@@ -400,6 +413,7 @@ local function list(code, req, meta, rows)
 end
 
 local counts = {}
+local trophyOrb = false -- Tofu (C8): the fake server's trophy slot for Orb of Deception
 local sent = {}
 local echoOnly = false -- a realm without the module: the whisper to yourself just comes back
 local emptyLibrary = false -- the J answer: no books read yet
@@ -513,6 +527,7 @@ local function serve(msg)
 				"90615,1,90615,4,20,0,0,0" }, -- nothing gives it (unobtainable): hidden unless asked for
 			P = { "10673,7385,8485,1,0,0,1,0", "10674,7384,8486,1,0,0,3,0" },
 			T = { "1973,0,1973,3,0,0,2,0", "13379,0,13379,3,0,0,2,0" },
+			A = { "5976,0,5976,1,0,0,1,0", "45,0,45,1,0,0,1,0" },
 		}
 		list("C", req, args[3] .. ":" .. #rows[args[3]], rows[args[3]])
 	elseif cmd == "W" then
@@ -598,6 +613,17 @@ local function serve(msg)
 	elseif cmd == "O" then
 		-- Orb of Deception in the bags, Piccolo of the Flaming Fire only in the bank.
 		list("O", req, "2", { "1973,1", "13379,0" })
+	elseif cmd == "TRPL" then
+		-- Tofu (C8): Piccolo of the Flaming Fire is in its trophy slot; the Orb too once put in.
+		local rows = { "13379,22,Altchar,1700000000,0" }
+		if trophyOrb then table.insert(rows, "1973,11,Tester,1700000100,1") end
+		list("TRPL", req, #rows .. ":0:", rows)
+	elseif cmd == "TRPD" then
+		trophyOrb = args[3] == "1973" and args[4] == "P" and args[5] == "0" and args[6] == "1"
+		list("TRPD", req, "0:" .. (trophyOrb and "ok:" or "err:wrong place"), {})
+	elseif cmd == "TRPW" then
+		trophyOrb = false
+		list("TRPW", req, "0:ok:", {})
 	else
 		print("  !! unknown command " .. cmd)
 	end
@@ -1293,12 +1319,30 @@ step("pets and toys tabs", function ()
 	tick(1)
 	assert(counts.O and counts.O >= 1, "owned toys not asked")
 	assert(textShown("^Orb of Deception$") and textShown("^Piccolo of the Flaming Fire$"), "toy rows missing")
-	assert(textShown("Collected: |cffffffff2|r / 2"), "toy count wrong (a toy in the bank is collected too)")
+	-- Tofu (C8): a toy counts only in its trophy slot: Piccolo is there, the Orb only in the bags.
+	assert(counts.TRPL and counts.TRPL >= 1, "trophy slots not asked")
+	assert(textShown("Collected: |cffffffff1|r / 2"), "toy count wrong (only a toy in its trophy slot is collected)")
 	local orb = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.id == 1973 and f:IsVisible() end)
 	orb.__scripts.OnClick(orb)
 	tick(0.2)
+	assert(textShown("in your bags: drag it to its trophy slot"), "a toy in the bags isn't said to need its slot")
 	orb.__scripts.OnDragStart(orb)
-	assert(picked == "item:1973", "dragging a toy didn't pick up its item")
+	assert(picked == "bag:0:1", "dragging a toy didn't pick it up from its bag slot")
+	local trophySlot = find(function (f) return f.__kind == "Button" and f.__scripts.OnReceiveDrag and rawget(f, "entry") == nil and f:IsVisible() end)
+	assert(trophySlot, "no trophy slot on the toy's page")
+	trophySlot.__scripts.OnReceiveDrag(trophySlot)
+	tick(0.5)
+	local dropped = false
+	for _, m in ipairs(sent) do if m:match("^TRPD:%d+:1973:P:0:1$") then dropped = true end end
+	assert(counts.TRPD == 1 and dropped, "the drop didn't put the Orb in from backpack slot 1")
+	assert(trophyOrb, "the fake server didn't get the Orb from backpack slot 1")
+	tick(1)
+	assert(textShown("Collected: |cffffffff2|r / 2"), "the toy count didn't go up once the Orb was in its slot")
+	assert(textShown("In its trophy slot"), "the slot doesn't say the Orb is in it")
+	trophySlot.__scripts.OnClick(trophySlot)
+	tick(1)
+	assert(counts.TRPW == 1 and not trophyOrb, "clicking the full slot didn't take the Orb out")
+	assert(textShown("Collected: |cffffffff1|r / 2"), "the toy count didn't go down once the Orb was taken out")
 	assert(buttonShown("Equip"), "no Equip button for a trinket toy in the bags")
 	local use = buttonShown("Equip")
 	assert(use:GetParent() == UIParent, "the secure Use button must not sit inside the journal")
@@ -1311,7 +1355,12 @@ step("pets and toys tabs", function ()
 	piccolo.__scripts.OnClick(piccolo)
 	tick(0.2)
 	assert(not buttonShown("Use") and not buttonShown("Equip"), "a Use button for a toy in the bank")
-	assert(textShown("in your bank"), "a toy in the bank isn't said to be there")
+	assert(textShown("in its trophy slot, put in by Altchar"), "a toy in its trophy slot doesn't name who put it in")
+	-- Tofu (C8): Tabards and Shirts, a sub-tab of Collections with the same slots.
+	J.OpenSection("appearance")
+	tick(1)
+	assert(J.view.section == "appearance", "the Tabards and Shirts tab didn't open")
+	assert(textShown("Collected: |cffffffff0|r / 2"), "tabards and shirts count wrong")
 end)
 
 step("quests tab: headings, where you are, chains, era, search, filters", function ()

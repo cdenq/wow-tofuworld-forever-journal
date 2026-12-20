@@ -1,8 +1,9 @@
--- Collections data: the server's catalog of mounts, pets, toys and (Tofu) consumables, where each
--- comes from, and which ones this character has. The catalog is kept across sessions until the
--- server's data stamp changes; sources for the session. Mounts and pets the character knows come
--- from the client (GetCompanionInfo); toys the account holds or has used, and the consumables this
--- character has used, from the server.
+-- Collections data: the server's catalog of mounts, pets, toys and (Tofu) consumables and tabards
+-- and shirts, where each comes from, and which ones this character has. The catalog is kept across
+-- sessions until the server's data stamp changes; sources for the session. Mounts and pets the
+-- character knows come from the client (GetCompanionInfo); where the account's toys are, and the
+-- consumables this character has used, from the server. Tofu (C8): toys and tabards and shirts are
+-- collected while their item sits in its trophy slot (the account's, JournalTofuCollectTrophy.cpp).
 
 local J = Journal
 
@@ -11,10 +12,12 @@ local Unescape = J.Unescape
 J.KINDS = {
 	mounts = { letter = "M", companion = "MOUNT", name = "Mounts", noun = "mount" },
 	pets = { letter = "P", companion = "CRITTER", name = "Pets", noun = "pet" },
-	toys = { letter = "T", name = "Toys", noun = "toy", item = true },
+	toys = { letter = "T", name = "Toys", noun = "toy", item = true, trophy = true },
 	-- Tofu: food, drink, potions, elixirs, flasks, scrolls and bandages, collected once used.
 	consumables = { letter = "K", name = "Consumables", noun = "consumable", item = true, consumable = true,
 		have = "Consumed", missing = "Not consumed" },
+	-- Tofu (C8): every tabard and shirt some source gives, collected in its trophy slot.
+	appearance = { letter = "A", name = "Tabards and Shirts", noun = "tabard or shirt", item = true, trophy = true },
 }
 
 -- Catalog row flags (EntryFlags in JournalCollections.cpp).
@@ -107,7 +110,9 @@ end
 -----------------------------------------
 -- what this character has
 
-local owned = { mounts = {}, pets = {}, toys = {}, consumables = {} }
+local owned = { mounts = {}, pets = {}, toys = {}, consumables = {}, appearance = {} }
+-- Tofu (C8): the account's trophy slots, item -> { by = name, byGuid = guid, at = unix time, mine = put in by this character }.
+local trophies = {}
 -- Tofu: the character holding a toy this one doesn't (state 2 below).
 local toyOwners = {}
 local ownedToysAt = nil
@@ -129,6 +134,7 @@ local function readCompanions()
 end
 
 function J.Owned(kind, e)
+	if J.KINDS[kind] and J.KINDS[kind].trophy then return trophies[e.id] ~= nil end
 	return owned[kind][e.id] ~= nil
 end
 
@@ -172,6 +178,181 @@ function J.ItemInBags(kind, e)
 	if kind == "toys" then return J.ToyInBags(e) end
 	return (GetItemCount and GetItemCount(e.id) or 0) > 0
 end
+
+-----------------------------------------
+-- Tofu (C8): trophy slots
+
+-- The entry's trophy (who put it in, when), or nil while its slot is empty.
+function J.Trophy(e)
+	return trophies[e.id]
+end
+
+-- The active challenges that stop this character taking items out ("" when none), from the last list.
+J.trophyChallenges = ""
+
+local trophiesAt = nil
+-- Asks the server for the account's slots, at most every few seconds unless forced.
+function J.RefreshTrophies(done, force)
+	if not J.Has(J.HELLO_COLLECTIONS) then if done then done() end return end
+	if not force and trophiesAt and GetTime() - trophiesAt < 3 then if done then done() end return end
+	trophiesAt = GetTime()
+	J.Request("TRPL", nil, function (result)
+		if result then
+			local list = {}
+			-- "<item>,<depositor guid>,<name>,<time>,<mine>"; meta: rows, challenge active, challenges
+			for _, r in ipairs(result.rows) do
+				local item = tonumber(r[1])
+				if item then
+					list[item] = { byGuid = tonumber(r[2]), by = Unescape(tostring(r[3] or "")), at = tonumber(r[4]) or 0, mine = tonumber(r[5]) == 1 }
+				end
+			end
+			trophies = list
+			J.trophyChallenges = tonumber(result.meta[2]) == 1 and Unescape(result.meta[3] or "") or ""
+			J.Fire("COLLECTION_OWNED", "toys")
+			J.Fire("COLLECTION_OWNED", "appearance")
+		end
+		if done then done() end
+	end)
+end
+
+-- Where the item on the cursor was picked up from: { where, bag, slot } for the server
+-- (JournalTofuCollectTrophy.cpp, TRPD), or { guild = true, tab, slot } for the guild bank.
+local cursorFrom
+local function pickedUp(from)
+	cursorFrom = from
+end
+if hooksecurefunc then
+	hooksecurefunc("PickupContainerItem", function (bag, slot)
+		if bag == -1 then pickedUp({ "K", 0, slot })
+		elseif bag and bag >= 5 then pickedUp({ "N", bag, slot })
+		elseif bag and bag >= 0 then pickedUp({ "P", bag, slot })
+		else pickedUp(nil) end
+	end)
+	hooksecurefunc("PickupInventoryItem", function (slot)
+		-- Inventory slots 1 to 19 are worn; above that the client numbers bags and the bank.
+		if slot and slot >= 1 and slot <= 19 then pickedUp({ "E", 0, slot }) else pickedUp(nil) end
+	end)
+	if PickupGuildBankItem then
+		hooksecurefunc("PickupGuildBankItem", function (tab, slot) pickedUp({ guild = true, tab = tab, slot = slot }) end)
+	end
+end
+
+-- The item on the cursor, if any: its id.
+function J.CursorItem()
+	local what, id = GetCursorInfo()
+	if what == "item" then return tonumber(id) end
+	return nil
+end
+
+-- A bag slot (client numbering) holding the item, or nil.
+function J.FindInBags(item)
+	for bag = 0, NUM_BAG_SLOTS do
+		for slot = 1, GetContainerNumSlots(bag) do
+			local link = GetContainerItemLink(bag, slot)
+			if link and tonumber(link:match("item:(%d+)")) == item then return bag, slot end
+		end
+	end
+	return nil
+end
+
+local function sendDeposit(item, from, done)
+	J.Request("TRPD", { tostring(item), from[1], tostring(from[2]), tostring(from[3]) }, function (result, err)
+		local ok = result and result.meta[2] == "ok"
+		local message = result and Unescape(result.meta[3] or "") or nil
+		if not ok then
+			UIErrorsFrame:AddMessage(message and message ~= "" and message or ("Couldn't put it in" .. (err and (" (" .. err .. ")") or "") .. "."), 1, 0.1, 0.1)
+		else
+			PlaySound("igBackPackCoinSelect")
+		end
+		J.RefreshTrophies(function () if done then done(ok) end end, true)
+		J.Fire("BAGS")
+	end)
+end
+
+-- Puts the item on the cursor in the entry's slot. A challenge character is asked first.
+function J.TrophyDeposit(kind, e, confirmed)
+	local item = J.CursorItem()
+	if not item then return end
+	if item ~= e.id then
+		UIErrorsFrame:AddMessage("That slot only takes " .. (J.EntryName(kind, e) or "its own item") .. ".", 1, 0.1, 0.1)
+		ClearCursor()
+		return
+	end
+	if trophies[e.id] then
+		UIErrorsFrame:AddMessage("Its slot already holds one.", 1, 0.1, 0.1)
+		ClearCursor()
+		return
+	end
+	local from = cursorFrom
+	if not from then
+		UIErrorsFrame:AddMessage("Drag it from your bags, bank, character or guild bank.", 1, 0.1, 0.1)
+		ClearCursor()
+		return
+	end
+	if J.trophyChallenges ~= "" and not confirmed then
+		ClearCursor()
+		StaticPopup_Show("JOURNAL_TROPHY_CHALLENGE", J.trophyChallenges, nil, { kind = kind, e = e, from = from })
+		return
+	end
+	ClearCursor()
+	J.TrophyDepositFrom(e, from)
+end
+
+-- After the challenge question, or straight from the drop: from the place the item was picked up.
+function J.TrophyDepositFrom(e, from)
+	if not from.guild then
+		sendDeposit(e.id, from)
+		return
+	end
+	-- The guild bank: the stock withdrawal into the bags first (rank permissions, daily limits and
+	-- the guild bank log apply), then from the bags.
+	if not AutoStoreGuildBankItem or not (GuildBankFrame and GuildBankFrame:IsShown()) then
+		UIErrorsFrame:AddMessage("Open the guild bank first.", 1, 0.1, 0.1)
+		return
+	end
+	AutoStoreGuildBankItem(from.tab, from.slot)
+	local tries = 0
+	local function look()
+		tries = tries + 1
+		local bag, slot = J.FindInBags(e.id)
+		if bag then
+			sendDeposit(e.id, { "P", bag, slot })
+		elseif tries < 10 then
+			J.After(0.5, look)
+		else
+			UIErrorsFrame:AddMessage("It didn't come out of the guild bank (permissions, today's limit, or full bags).", 1, 0.1, 0.1)
+		end
+	end
+	J.After(0.5, look)
+end
+
+-- Takes the entry's item out of its slot into this character's bags.
+function J.TrophyWithdraw(kind, e)
+	if not trophies[e.id] then return end
+	J.Request("TRPW", { tostring(e.id) }, function (result, err)
+		local ok = result and result.meta[2] == "ok"
+		local message = result and Unescape(result.meta[3] or "") or nil
+		if not ok then
+			UIErrorsFrame:AddMessage(message and message ~= "" and message or ("Couldn't take it out" .. (err and (" (" .. err .. ")") or "") .. "."), 1, 0.1, 0.1)
+		else
+			PlaySound("igBackPackCoinSelect")
+		end
+		J.RefreshTrophies(nil, true)
+		J.Fire("BAGS")
+	end)
+end
+
+StaticPopupDialogs["JOURNAL_TROPHY_CHALLENGE"] = {
+	text = "You're on a challenge (%s). Items you put in can't be taken out by this character until it finishes the challenge. Put it in anyway?",
+	button1 = YES or "Yes",
+	button2 = NO or "No",
+	OnAccept = function (self, data)
+		if data then J.TrophyDepositFrom(data.e, data.from) end
+	end,
+	timeout = 0,
+	whileDead = 1,
+	hideOnEscape = 1,
+}
 
 -- Asks the server which toys the account holds or has used, and which consumables this character
 -- has used, at most every few seconds.
@@ -230,7 +411,12 @@ local function stamps(kind)
 end
 
 -- The first-acquired time of one this character has, or nil when the journal hasn't noted it yet.
+-- Tofu (C8): for a trophy kind, when its item was put in its slot.
 function J.AcquiredAt(kind, e)
+	if J.KINDS[kind] and J.KINDS[kind].trophy then
+		local t = trophies[e.id]
+		return t and t.at or nil
+	end
 	return stamps(kind).at[e.id]
 end
 
@@ -296,7 +482,7 @@ end)
 
 J.On("BAGS", function ()
 	ownedToysAt = nil
-	if J.frame:IsShown() and (J.view.section == "toys" or J.view.section == "consumables") then J.RefreshToys() end
+	if J.frame:IsShown() and (J.view.section == "toys" or J.view.section == "consumables" or J.view.section == "appearance") then J.RefreshToys() end
 	if J.Has(J.HELLO_COLLECTIONS) then stampToysInBags() end
 end)
 
@@ -420,6 +606,11 @@ function J.FilteredEntries(kind, catalog, text)
 	-- One owned but not dated yet (the first seconds after login) counts as newest; the ones from
 	-- before the journal kept count (0) are the oldest, by name among themselves.
 	local at = (f.sort == "newest" or f.sort == "oldest") and stamps(kind).at
+	-- Tofu (C8): a trophy kind sorts by when each was put in its slot.
+	if at and J.KINDS[kind].trophy then
+		at = {}
+		for id, t in pairs(trophies) do at[id] = t.at end
+	end
 	local newest = f.sort == "newest"
 	table.sort(out, function (a, b)
 		if a.mine ~= b.mine then return a.mine end
