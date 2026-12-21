@@ -266,7 +266,7 @@ function J.CreateCheck(parent, label)
 end
 
 -----------------------------------------
--- Progression gating (Tofu Worldview fork, Shell S5): one look, in every tab, for anything past the character's progression stage. Locked things always show (padlock, gray text, a lock line); a tab hides them only while the player unticks "Locked by progression" in its Filter menu, shown by default.
+-- Progression gating (Tofu Worldview fork): one look, in every tab, for anything past the character's progression stage. Locked things always show (padlock, gray text, a lock line); a tab hides them only while the player unticks "Locked by progression" in its Filter menu, shown by default.
 --
 --   J.TIER_NAMES[stage]              raid tier of each progression stage 0 to 18 (mod-individual-progression's ProgressionState)
 --   J.StageLocked(stage)             true when stage is past the character's (only with a server that sends progression)
@@ -280,8 +280,8 @@ end
 --   J.CreateHideLockedCheck(parent, scope, fn)   the same as a check box
 --   J.FilterLocked(list, scope, isLocked)        list without its locked entries while the scope hides them; isLocked(entry) defaults to J.StageLocked(entry.era)
 --
--- Account-wide display (Shell S9; the rule: claude/todo/journal/index.md, Account-wide display). A tab maps each row to an entry with these fields:
---   era (stage it opens at), doneHere (this character did it), first ({ guid, date, name } of the account's first character to do it, from J.Account.Who; date 0 = not kept), faction ("A", "H", or nil for both), classMask (bit 2^(class-1); nil or 0 for every class).
+-- Account-wide display (claude/cj/core.md, Decisions). A tab maps each row to an entry with these fields:
+--   era (stage it opens at), doneHere (this character did it), first ({ guid, date, name } of the account's first character to do it, from J.Account.Who; date 0 = not kept), faction ("A", "H", or nil for both), classMask (bit 2^(class-1); nil or 0 for every class), scope ("account" when nil, "faction", or "character"), by ({ A = ..., H = ... }, the first of each faction, as first). J.Account.Fill sets doneHere, first, and by.
 --
 --   J.DoneState(entry)               "here", "account" (another character did it), "locked" (past the stage and not done on the account), or nil (open, not done)
 --   J.DoneButLocked(entry)           done on the account but past this character's stage: shows done, lock line in its tooltip only
@@ -289,16 +289,22 @@ end
 --   J.AddFirstDoneLine(tooltip, first)   "First done 12/19/26 by <name>" (no date when it isn't kept)
 --   J.AddAccountLines(tooltip, entry)    the first-done line, then the lock line when locked or done but locked
 --   J.OtherFaction(entry), J.OtherClass(entry), J.OtherTag(entry)   whether the entry is another faction's or class's, and its tag ("Horde", "Warlock", or "Horde, Warlock"), else nil
---   J.CountDone(list)                { account = done, total = all, here = done here, hereTotal = this character's faction and class only }
+-- Completion views: "C" this character, "E" every character of the account, "A" and "H" its Alliance or Horde characters. The view picks whose records count, the entry's scope how often it counts: "account" once; "faction" once per faction in "E"; "character" for this character only. An entry with a faction is not in the other faction's view, and "C" leaves out other factions' and classes' entries. The same rules as src/JournalAccount.h.
+--   J.CountIn(entry, view)           done, total of one entry in a view; total 0 when it is not in it
+--   J.DoneIn(entry, view)            whether it is in the view and complete there (a "faction" entry in "E": by both)
+--   J.CompletionView(key, default)   the view chosen for a sub-tab (per character, JournalCharDB.completionView); default, else "E", until one is
+--   J.SetCompletionView(key, view)   sets it and fires COMPLETION_VIEW (key, view)
+--   J.CountDone(list, view)          with a view: { done, total }. Without:
+--                                    { account = done, total = all, here = done here, hereTotal = this character's faction and class only }
 --   J.TotalsText(counts)             "Account 40/120 - This character 12/90"
 --
--- Filters (Chris, 2026-12-19): a tab's Filter menu has "Show all" and one check per category, all shown by default; an entry is hidden when any category it belongs to is unticked. Categories are { key, text, test = function (entry) } tables; J.FILTERS holds the standard ones (keys doneHere, doneAccount, notDone, otherFaction, otherClass, locked) and a tab adds its own (repeatable done before, missed, and so on).
+-- Filters: a tab's Filter menu has "Show all" and one check per category, all shown by default; an entry is hidden when any category it belongs to is unticked. Categories are { key, text, test = function (entry, view) } tables; J.FILTERS holds the standard ones (keys doneHere, doneAccount, notDone, otherFaction, otherClass, locked) and a tab adds its own (repeatable done before, missed, and so on).
 --   J.FilterCategories(extra, omit)          J.FILTERS plus the extra categories, without the keys in omit (a set)
 --   J.FilterShown(scope, key)        whether that category shows (per character, JournalCharDB.filters[scope][key])
 --   J.SetFilterShown(scope, key, on) sets it and fires FILTER_CHANGED (scope, key, on)
 --   J.ShowAll(scope, cats)           every category shown
 --   J.FilterMenuItems(scope, cats, fn)   EasyMenu entries: "Show all", then a check per category; fn() after a change
---   J.FilterEntries(list, scope, cats)   the entries no unticked category holds
+--   J.FilterEntries(list, scope, cats, view)   the entries no unticked category holds; with a view, only the entries in it, done as that view counts them
 
 J.LOCK_TEXTURE = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK"
 J.LOCK_COORDS = { 0, 0.71875, 0, 0.875 }
@@ -367,7 +373,7 @@ end
 function J.FilterShown(scope, key)
 	local f = JournalCharDB and JournalCharDB.filters and JournalCharDB.filters[scope]
 	if f and f[key] ~= nil then return f[key] end
-	-- before S9 the locked filter was its own setting
+	-- the old setting of the locked filter
 	if key == "locked" and JournalCharDB and JournalCharDB.hideLocked and JournalCharDB.hideLocked[scope] then return false end
 	return true
 end
@@ -417,7 +423,7 @@ function J.FilterLocked(list, scope, isLocked)
 	return out
 end
 
--- Account-wide display (Shell S9).
+-- Account-wide display.
 local CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
 local CLASS_TOKENS = {}
 for token, id in pairs(CLASS_IDS) do CLASS_TOKENS[id] = token end
@@ -510,7 +516,51 @@ function J.AddAccountLines(tooltip, entry)
 	end
 end
 
-function J.CountDone(list)
+function J.CountIn(entry, view)
+	if not entry then return 0, 0 end
+	if view == "C" or entry.scope == "character" then
+		local side = playerFaction()
+		if J.OtherFaction(entry) or J.OtherClass(entry) or ((view == "A" or view == "H") and side ~= view) then return 0, 0 end
+		return entry.doneHere and 1 or 0, 1
+	end
+	if view == "A" or view == "H" then
+		if entry.faction and entry.faction ~= view then return 0, 0 end
+		return entry.by and entry.by[view] and 1 or 0, 1
+	end
+	if entry.scope == "faction" then
+		local doneA, totalA = J.CountIn(entry, "A")
+		local doneH, totalH = J.CountIn(entry, "H")
+		return doneA + doneH, totalA + totalH
+	end
+	return doneOnAccount(entry) and 1 or 0, 1
+end
+
+function J.DoneIn(entry, view)
+	local done, total = J.CountIn(entry, view)
+	return total > 0 and done == total
+end
+
+function J.CompletionView(key, default)
+	local views = JournalCharDB and JournalCharDB.completionView
+	return views and views[key] or default or "E"
+end
+
+function J.SetCompletionView(key, view)
+	if not JournalCharDB then return end
+	JournalCharDB.completionView = JournalCharDB.completionView or {}
+	JournalCharDB.completionView[key] = view
+	J.Fire("COMPLETION_VIEW", key, view)
+end
+
+function J.CountDone(list, view)
+	if view then
+		local c = { done = 0, total = 0 }
+		for _, e in ipairs(list or {}) do
+			local done, total = J.CountIn(e, view)
+			c.done, c.total = c.done + done, c.total + total
+		end
+		return c
+	end
 	local c = { account = 0, total = 0, here = 0, hereTotal = 0 }
 	for _, e in ipairs(list or {}) do
 		c.total = c.total + 1
@@ -527,13 +577,19 @@ function J.TotalsText(c)
 	return "Account " .. c.account .. "/" .. c.total .. " - This character " .. c.here .. "/" .. c.hereTotal
 end
 
+-- Done for a filter: in the view, or anywhere on the account without one.
+local function doneFor(e, view)
+	if view then return J.DoneIn(e, view) end
+	return doneOnAccount(e) and true or false
+end
+
 J.FILTERS = {
 	{ key = "doneHere", text = "Done by this character", test = function (e) return e.doneHere and true or false end },
-	{ key = "doneAccount", text = "Done on another character", test = function (e) return (not e.doneHere) and e.first ~= nil end },
-	{ key = "notDone", text = "Not done", test = function (e) return not doneOnAccount(e) end },
+	{ key = "doneAccount", text = "Done on another character", test = function (e, view) return not e.doneHere and (view and J.DoneIn(e, view) or not view and e.first ~= nil) end },
+	{ key = "notDone", text = "Not done", test = function (e, view) return not doneFor(e, view) end },
 	{ key = "otherFaction", text = "Other faction", test = function (e) return J.OtherFaction(e) end },
 	{ key = "otherClass", text = "Other class", test = function (e) return J.OtherClass(e) end },
-	{ key = "locked", text = "Locked by progression", test = function (e) return J.DoneState(e) == "locked" end },
+	{ key = "locked", text = "Locked by progression", test = function (e, view) return J.StageLocked(e.era) and not doneFor(e, view) end },
 }
 
 function J.FilterCategories(extra, omit)
@@ -565,15 +621,15 @@ function J.FilterMenuItems(scope, cats, onChange)
 	return items
 end
 
-function J.FilterEntries(list, scope, cats)
+function J.FilterEntries(list, scope, cats, view)
 	cats = cats or J.FILTERS
 	local hidden = {}
 	for _, c in ipairs(cats) do if not J.FilterShown(scope, c.key) then table.insert(hidden, c) end end
-	if #hidden == 0 then return list end
+	if #hidden == 0 and not view then return list end
 	local out = {}
 	for _, e in ipairs(list) do
-		local keep = true
-		for _, c in ipairs(hidden) do if c.test(e) then keep = false break end end
+		local keep = not view or select(2, J.CountIn(e, view)) > 0
+		for _, c in ipairs(hidden) do if keep and c.test(e, view) then keep = false break end end
 		if keep then table.insert(out, e) end
 	end
 	return out
