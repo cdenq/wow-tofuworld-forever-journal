@@ -169,7 +169,7 @@ local function build(panel)
 		pg:Cell("This week " .. record(t.weekWins, t.weekGames) .. " · Season " .. record(t.seasonWins, t.seasonGames), 60, start - 46, pg.width - 60, GameFontHighlightSmall, 0.8, 0.75, 0.6)
 		pg.y = start - 94
 		if open then
-			P.AchBox(pg, "pvparena-" .. t.size, bracketName(t.size) .. " achievements", boxes["ARENA" .. t.size], 0, render)
+			pg:AchBox("pvparena-" .. t.size, bracketName(t.size) .. " achievements", P.BoxEntries(boxes, "ARENA" .. t.size), P.View(), 0, render)
 			memberTable(t)
 		end
 		pg:Box(start)
@@ -199,7 +199,7 @@ local function build(panel)
 			pg:Cell("Teams belong to a character. The achievements below are your " .. P.NAME[P.View()] .. " characters'.", 60, start - 30, pg.width - 60, GameFontHighlightSmall, 0.7, 0.7, 0.7)
 		end
 		pg.y = start - 94
-		P.AchBox(pg, "pvparena-" .. s, bracketName(s) .. " achievements", boxes["ARENA" .. s], 0, render)
+		pg:AchBox("pvparena-" .. s, bracketName(s) .. " achievements", P.BoxEntries(boxes, "ARENA" .. s), P.View(), 0, render)
 		pg:Box(start)
 	end
 
@@ -234,7 +234,7 @@ local function build(panel)
 		local start = pg.y
 		pg:Link(string.format("Arena points |cffffd200%s / %s|r", J.Number(data.arenaPoints), J.Number(data.arenaCap)), 0, P.OpenCurrency, "View in Currency tab.")
 		pg:Line(string.format("Season %d. The season titles (Gladiator, Duelist, Rival, and Challenger) are awarded when a season ends, and this server doesn't end seasons yet.", data.season), GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
-		P.AchBox(pg, "pvparena-general", "Arena achievements", boxes.ARENA, 0, render)
+		pg:AchBox("pvparena-general", "Arena achievements", P.BoxEntries(boxes, "ARENA"), P.View(), 0, render)
 		pg:Box(start)
 
 		local teams = {}

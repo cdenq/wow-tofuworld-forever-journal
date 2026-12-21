@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's Honor Rank sub-tab (key pvp; PvP silo V6, faction split in build 1, views in the Honor Rank rework). Shared code: TofuPvp.lua. Server: PVPK, PVPS, and PVPX (src/JournalTofuPvp.cpp).
 --
 -- Views (the master view, P.RankView): Account, Horde, or Alliance; no Character view. The rank is always a faction's: the summed lifetime honorable kills of the account's characters of that faction, against the Journal's rank thresholds (Journal::PvpRank); the account view shows the higher of the two, tagged "(Highest earned: <faction>)".
--- From the top: a red notice when this character's rank titles are behind its own faction's rank; the rank (icon, "Rank N: <title>", the bar "n / m kills") at the left and the Pause XP or Resume XP button at the right; four boxes (the view's total, this character, today, and yesterday); the rank ladder; and Contributions, the view's characters.
+-- From the top: a red notice when this character's rank titles are behind its own faction's rank; the rank (icon, "Rank N: <title>", the bar "n / m kills") at the left and the Pause XP or Resume XP button at the right; four boxes (the view's total, this character, today, and yesterday); the rank ladder; the rank achievements box (core's box: the view's faction's 14, or all 28 on the account view); and Contributions, the view's characters.
 -- Sync (the strip at the top of the page, TofuPvp.lua) gives this character its own faction's rank titles and rank achievements in every view but the other faction's; its Auto-sync is on by default.
 
 local J = Journal
@@ -29,7 +29,7 @@ StaticPopupDialogs["JOURNAL_XP_PAUSE"] = {
 
 local function build(panel)
 	local pg = P.Page(panel)
-	local rk, loading = nil, false
+	local rk, ach, loading = nil, nil, false
 	local ladderAll, accountAll = false, false
 
 	-- A rank's title for a faction: the ranked faction's from the R rows, the other's from their last field.
@@ -212,6 +212,14 @@ local function build(panel)
 		end
 		pg:Box(start)
 
+		-- the 28 rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view
+		if ach then
+			start = pg.y
+			local before = pg.y
+			pg:AchBox("pvp-RANK", "Rank achievements", ach.entries("RANK"), view, 0, render)
+			if pg.y ~= before then pg:Box(start) end
+		end
+
 		-- Contributions: the view's characters by kills, the top 3 or all
 		start = pg.y
 		local list = {}
@@ -261,11 +269,13 @@ local function build(panel)
 			if loading then return end
 			loading = true
 			P.LoadRank(view, function (k)
-				loading = false
-				if not k then pg:Status("Your honor rank couldn't be loaded. Try again in a moment.") return end
-				rk = k
-				P.RefreshSyncBar()
-				render()
+				if not k then loading = false pg:Status("Your honor rank couldn't be loaded. Try again in a moment.") return end
+				P.LoadAchievements(view, function (a)
+					loading = false
+					rk, ach = k, a
+					P.RefreshSyncBar()
+					render()
+				end)
 			end)
 			return
 		end
@@ -276,7 +286,7 @@ local function build(panel)
 	end
 
 	panel.Render = function ()
-		rk = nil
+		rk, ach = nil, nil
 		render()
 	end
 	panel.syncSpec = syncSpec

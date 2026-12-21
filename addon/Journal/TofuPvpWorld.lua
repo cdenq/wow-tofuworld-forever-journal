@@ -85,7 +85,7 @@ local function build(panel)
 			if locked then pg:Line(P.LockText(era), GameFontHighlightSmall) end
 		end
 		if WORLD_GIVES[key] then pg:Line(WORLD_GIVES[key], GameFontHighlightSmall, 0, 0.8, 0.75, 0.6) end
-		if box then P.AchBox(pg, "pvpworld-" .. box, boxLabel or "Achievements", boxes[box], 0, render) end
+		if box then pg:AchBox("pvpworld-" .. box, boxLabel or "Achievements", P.BoxEntries(boxes, box), P.View(), 0, render) end
 		pg:Box(start, { tint = locked and { 0, 0, 0, 0.35 } or nil })
 	end
 
@@ -167,7 +167,7 @@ local function build(panel)
 
 		start = pg.y
 		pg:Line("World combat achievements", GameFontNormalLarge, 0, 1, 0.82, 0)
-		P.AchBox(pg, "pvpworld-COMBAT", "Achievements", boxes.COMBAT, 0, render)
+		pg:AchBox("pvpworld-COMBAT", "Achievements", P.BoxEntries(boxes, "COMBAT"), P.View(), 0, render)
 		pg:Box(start)
 
 		start = pg.y

@@ -299,6 +299,25 @@ namespace
         std::size_t const combat = sBoxes.size();
         sBoxes.push_back(Box{ "COMBAT", TAB_WORLD, {} });
 
+        // RANK: the 28 rank Feats of Strength (one per rank title and faction; their criterion is ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK with the rank as its asset), rank 1 to 14, Horde before Alliance. Honor Rank shows them; they stay out of the completion count and of every achievement Sync, because they come only with the faction's rank (PvpRank::Grant).
+        {
+            std::vector<std::pair<uint32, uint32>> ranks;   // (rank * 2 + Alliance, achievement)
+            for (uint32 id = 0; id < sAchievementCriteriaStore.GetNumRows(); ++id)
+                if (AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(id))
+                    if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK)
+                        if (AchievementEntry const* a = sAchievementStore.LookupEntry(c->referredAchievement))
+                            if (!claimed.count(a->ID))
+                            {
+                                ranks.emplace_back(c->own_rank.rank * 2 + (a->requiredFaction == ACHIEVEMENT_FACTION_ALLIANCE ? 1 : 0), a->ID);
+                                claimed.insert(a->ID);
+                            }
+            std::sort(ranks.begin(), ranks.end());
+            Box box{ "RANK", TAB_RANK, {} };
+            for (auto const& [order, id] : ranks)
+                box.ids.push_back(id);
+            sBoxes.push_back(box);
+        }
+
         for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
         {
             AchievementEntry const* a = sAchievementStore.LookupEntry(id);
@@ -697,14 +716,19 @@ namespace Journal::PvpProgress
                 return;
             std::vector<std::string> rows;
             for (Box const& b : sBoxes)
+            {
+                uint8 const boxStage = BoxStage(b);
                 for (uint32 id : b.ids)
                 {
                     AchievementEntry const* a = sAchievementStore.LookupEntry(id);
                     if (!a || !ForTeam(a, team))
                         continue;
+                    // last, the stage it opens at, by the same rule as Sync (PullTab)
                     Account::Done const* d = DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team);
-                    rows.push_back("X," + b.key + "," + std::to_string(id) + "," + (d ? "1" : "0") + "," + std::to_string(d ? d->date : 0) + "," + Escape(d ? NameOf(snap, d->guid) : std::string("-"), 16));
+                    rows.push_back("X," + b.key + "," + std::to_string(id) + "," + (d ? "1" : "0") + "," + std::to_string(d ? d->date : 0) + "," + Escape(d ? NameOf(snap, d->guid) : std::string("-"), 16)
+                        + "," + std::to_string(std::max(boxStage, Era::Achievement(id))));
                 }
+            }
             std::unordered_map<uint32, ObjectiveDone> objectives = ObjectivesDone(Guids(snap, team));
             for (Objective const& o : OBJECTIVES)
             {
@@ -743,7 +767,11 @@ namespace Journal::PvpProgress
             for (uint8 t = 0; t < 2; ++t)
                 counts[t][TAB_RANK] = { PvpRank::For(kills[t]), PvpRank::RANKS };
 
+            // Honor Rank counts ranks (above), not its RANK box.
             for (Box const& b : sBoxes)
+            {
+                if (b.tab == TAB_RANK)
+                    continue;
                 for (uint32 id : b.ids)
                     if (AchievementEntry const* a = sAchievementStore.LookupEntry(id))
                         for (uint8 t = 0; t < 2; ++t)
@@ -753,6 +781,7 @@ namespace Journal::PvpProgress
                                 if (DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, TeamId(t)))
                                     ++counts[t][b.tab].done;
                             }
+            }
 
 #ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
             // World PvP objectives count only where they can be tracked.

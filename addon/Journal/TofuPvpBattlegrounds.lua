@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1). Shared code: TofuPvp.lua. Server: PVP (battleground rows, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPY bg (Sync).
 --
 -- Queues like the game's own PvP window, with the same calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): clicking a card selects that battleground (RequestBattlegroundInstanceInfo), and Join Battle or Join as Group queues for the selected one (JoinBattlefield(0, asGroup)).
--- Each battleground's card: the game's own picture (Interface\PVPFrame\PvpBg-*), its mark (this character and the viewed faction's account total; click opens the Currency tab), levels, win rate (the game's statistics), its achievement box, the game's description and a lore paragraph when selected; gray with the condition when locked by level or progression; green when every achievement is earned.
+-- Each battleground's card: the game's own picture (Interface\PVPFrame\PvpBg-*), its mark (this character and the viewed faction's account total; click opens the Currency tab), levels, win rate (the game's statistics), its achievement box (core's J.CreateAchievementBox through pg:AchBox, counted by the master view: Account, Horde, or Alliance; Character counts the player's own faction, with a notice above when this character lacks some of its faction's), the game's description and a lore paragraph when selected; gray with the condition when locked by level or progression; green when every achievement is earned.
 
 local J = Journal
 local P = J.Pvp
@@ -80,6 +80,9 @@ local function build(panel)
 	local function draw()
 		local w = pg.width
 		local list = clientList()
+		local all = { boxes.entries("CTA") }
+		for _, key in pairs(BOX) do table.insert(all, boxes.entries(key)) end
+		P.MissingNotice(pg, "pvpbg", all)
 
 		-- Call to Arms and the queue
 		local start = pg.y
@@ -110,7 +113,7 @@ local function build(panel)
 				if isSel and explain then pg:Line(explain, GameFontHighlightSmall, 0, 0.8, 0.8, 0.8) end
 				if isSel then joinButtons(e, 0, start, w) end
 				if entry.key == "holiday" or not list.holiday then
-					P.AchBox(pg, "pvpbg-CTA", "Call to Arms achievements", boxes.CTA, 0, render)
+					pg:AchBox("pvpbg-CTA", "Call to Arms achievements", boxes.entries("CTA"), boxes.view, 0, render)
 				end
 				pg:Box(start, { tint = isSel and { 0.6, 0.5, 0.1, 0.18 } or nil })
 			end
@@ -127,9 +130,7 @@ local function build(panel)
 			elseif bg.minLevel > 0 and level < bg.minLevel then
 				lockLine = string.format("|cffff5555Opens at level %d (you are %d).|r", bg.minLevel, level)
 			end
-			local boxList = boxes[BOX[bg.type]] or {}
-			local done, total = P.BoxCount(boxList)
-			local complete = total > 0 and done >= total
+			local boxEntries = boxes.entries(BOX[bg.type])
 			local isSel = selected == bg.type
 			local nameColor = lockLine and "|cff8a8a8a" or "|cffffd200"
 			pg:Link(nameColor .. bg.name .. "|r", nil, function () if not lockLine then select(e, bg.type) end end,
@@ -140,8 +141,10 @@ local function build(panel)
 			pg:Cell(string.format("Levels %d to %d · %s", bg.minLevel, bg.maxLevel, rate), w - 260, pg.y, 260, GameFontHighlightSmall, 0.85, 0.85, 0.85)
 			pg.y = pg.y - 22
 			if lockLine then pg:Line(lockLine, GameFontHighlightSmall) end
+			local achBox = pg:AchBox("pvpbg-" .. bg.type, "Achievements", boxEntries, boxes.view, 0, render)
+			local done, total = achBox:GetCounts()
+			local complete = total > 0 and done >= total
 			if complete then pg:Line("|cff40ff40All achievements earned.|r", GameFontHighlightSmall) end
-			P.AchBox(pg, "pvpbg-" .. bg.type, "Achievements", boxList, 0, render)
 			if isSel and not lockLine then
 				local _, desc = nil, nil
 				if GetBattlefieldInfo then
@@ -167,17 +170,17 @@ local function build(panel)
 			pg:Status(J.noServer and "The journal's server part isn't answering." or "Loading...")
 			return
 		end
-		local view = P.View()
-		if not data or not boxes or not marks or marks.team ~= view then
+		local view, boxView = P.View(), P.BoxView("pvpbg")
+		if not data or not boxes or not marks or marks.team ~= view or boxes.view ~= boxView then
 			pg:Status("Loading the battlegrounds...")
 			if loading then return end
 			loading = true
 			P.LoadPvp(function (d)
 				if not d then loading = false pg:Status("The battlegrounds couldn't be loaded. Try again in a moment.") return end
-				P.LoadBoxes(view, function (b)
+				P.LoadAchievements(boxView, function (b)
 					P.LoadMarks(view, function (m)
 						loading = false
-						data, boxes, marks = d, b or {}, m or {}
+						data, boxes, marks = d, b or P.Achievements(boxView), m or {}
 						marks.team = view
 						render()
 					end)

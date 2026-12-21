@@ -166,7 +166,7 @@ local function build(panel)
 
 		start = pg.y
 		pg:Line("Faction leader achievements", GameFontNormalLarge, 0, 1, 0.82, 0)
-		P.AchBox(pg, "pvpbounty-LEADERS", "Achievements", boxes.LEADERS, 0, render)
+		pg:AchBox("pvpbounty-LEADERS", "Achievements", P.BoxEntries(boxes, "LEADERS"), P.View(), 0, render)
 		pg:Box(start)
 	end
 

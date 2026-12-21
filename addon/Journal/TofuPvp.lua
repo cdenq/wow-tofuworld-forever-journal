@@ -4,7 +4,7 @@
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). The sub-tabs register Horde and Alliance only, so Account and Character show the player's own faction. Horde and Alliance never mix.
 --   the Sync strip: a sub-tab sets panel.syncSpec and calls P.OnShow(key, panel) and P.OnHide(key); the strip (core's J.CreateSyncBar) sits at the top of its page with Sync now and that sub-tab's Auto-sync (PVPU), both grayed out while the other faction is shown.
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
---   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (P.AchBox), mark chips (P.MarkText), and the Buffian tooltip lines.
+--   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkText), and the Buffian tooltip lines.
 
 local J = Journal
 local P = {}
@@ -249,7 +249,7 @@ function P.LoadBoxes(team, done)
 			if r[1] == "X" then
 				local key = tostring(r[2] or "")
 				out[key] = out[key] or {}
-				table.insert(out[key], { id = n(r[3]), done = n(r[4]) == 1, date = n(r[5]), by = J.Unescape(tostring(r[6] or "-")) })
+				table.insert(out[key], { id = n(r[3]), done = n(r[4]) == 1, date = n(r[5]), by = J.Unescape(tostring(r[6] or "-")), stage = n(r[7]) })
 			elseif r[1] == "O" then
 				local zone = tostring(r[2] or "")
 				out.objectives[zone] = out.objectives[zone] or {}
@@ -259,6 +259,78 @@ function P.LoadBoxes(team, done)
 		P.boxes[team] = out
 		done(out)
 	end)
+end
+
+-- The view of a sub-tab's achievement boxes: its master view (J.ViewFor), E, A, or H; the Character view shows the player's own faction (Chris, 2026-12-21: it counts the faction's achievements, with a notice when this character lacks some).
+function P.BoxView(key)
+	local v = J.ViewFor and J.ViewFor(key) or P.View()
+	if v == "E" or v == "A" or v == "H" then return v end
+	return P.Own()
+end
+
+-- Both factions' boxes made into core entries (J.AchievementEntriesFromFactions): ach.entries(boxKey), counted once per faction on the account view; a and h are P.LoadBoxes answers, nil for a faction not loaded.
+function P.Achievements(view, a, h)
+	local ach, cache = { view = view, A = a, H = h }, {}
+	function ach.entries(key)
+		if cache[key] then return cache[key] end
+		local la, lh = a and a[key], h and h[key]
+		local stage = {}
+		for _, list in ipairs({ la or {}, lh or {} }) do
+			for _, x in ipairs(list) do stage[x.id] = x.stage or 0 end
+		end
+		cache[key] = J.AchievementEntriesFromFactions(la, lh, function (id) return stage[id] or 0 end)
+		return cache[key]
+	end
+	return ach
+end
+
+-- The achievement boxes for a box view (P.BoxView): one faction's PVPA, or both on the account view. done(ach) or done(nil).
+function P.LoadAchievements(view, done)
+	local need = view == "E" and { "A", "H" } or { view }
+	local got, i = {}, 0
+	local function nextOne()
+		i = i + 1
+		local f = need[i]
+		if not f then done(P.Achievements(view, got.A, got.H)) return end
+		P.LoadBoxes(f, function (b)
+			if not b then done(nil) return end
+			got[f] = b
+			nextOne()
+		end)
+	end
+	nextOne()
+end
+
+-- One faction's boxes (a P.LoadBoxes answer for P.View()) as core entries, for the sub-tabs with no account view.
+function P.BoxEntries(boxes, key)
+	local view = P.View()
+	if not boxes.achievements or boxes.achievements.view ~= view then
+		boxes.achievements = P.Achievements(view, view == "A" and boxes or nil, view == "H" and boxes or nil)
+	end
+	return boxes.achievements.entries(key)
+end
+
+-- How many achievements of these boxes the player's own faction has and this character lacks (the client's own completed flag).
+function P.MissingHere(lists)
+	local own, missing = P.Own(), 0
+	for _, entries in ipairs(lists) do
+		for _, e in ipairs(entries) do
+			if e.by and e.by[own] and GetAchievementInfo then
+				local ok, aid, _, _, completed = pcall(GetAchievementInfo, e.id)
+				if ok and aid and not completed then missing = missing + 1 end
+			end
+		end
+	end
+	return missing
+end
+
+-- On the Character view, a red notice when this character lacks achievements of these boxes that its faction has.
+function P.MissingNotice(pg, key, lists)
+	if not J.ViewFor or J.ViewFor(key) ~= "C" then return end
+	local missing = P.MissingHere(lists)
+	if missing > 0 then
+		pg:Notice(string.format("This character is missing %d achievement%s your %s characters have; sync to get %s.", missing, missing == 1 and "" or "s", P.NAME[P.Own()], missing == 1 and "it" or "them"))
+	end
 end
 
 -- Marks and tokens for a faction (PVPM): marks[item] = { own, total }.
@@ -478,8 +550,13 @@ function P.OnHide(key)
 	if currentKey == key then currentKey = nil end
 end
 
--- Honor Rank shows the account, Horde, or Alliance; the other sub-tabs Horde or Alliance only, the account view falling back to the player's own faction. No PvP sub-tab has a Character view (Chris, 2026-12-21).
-for _, t in ipairs(TABS) do J.RegisterViews(t.key, t.tab == "rank" and { E = true, A = true, H = true } or { A = true, H = true }) end
+-- Honor Rank shows the account, Horde, or Alliance; Battlegrounds all four views (its achievement boxes follow them; the Character view counts the player's own faction, P.BoxView); the other sub-tabs Horde or Alliance only, the account view falling back to the player's own faction (Chris, 2026-12-21).
+for _, t in ipairs(TABS) do
+	local views = { A = true, H = true }
+	if t.tab == "rank" then views.E = true end
+	if t.tab == "bg" then views.E, views.C = true, true end
+	J.RegisterViews(t.key, views)
+end
 
 -- Switches the faction every PvP sub-tab shows: the master view.
 function P.SetView(f)
@@ -490,7 +567,7 @@ end
 -- Every sub-tab follows the master view; PVP_VIEW fires when the faction shown or Honor Rank's view changes.
 local lastView
 J.On("MASTER_VIEW", function ()
-	local view = P.View() .. P.RankView()
+	local view = (J.MasterView and J.MasterView() or "") .. P.View() .. P.RankView()
 	refreshBars()
 	if view == lastView then return end
 	lastView = view
@@ -600,6 +677,12 @@ function P.Page(panel)
 	local textures = J.CreatePool(function ()
 		return content:CreateTexture(nil, "ARTWORK")
 	end)
+	-- core's achievement boxes; opening or closing one draws the page again (not while the page is being drawn)
+	local achBoxes = J.CreatePool(function ()
+		local box = J.CreateAchievementBox(content, { onResize = function (b) if not pg.drawing and b.redraw then b.redraw() end end })
+		box:SetFrameLevel(content:GetFrameLevel() + 3)
+		return box
+	end)
 	local buttons = J.CreatePool(function ()
 		local b = J.CreateButton(content, "", 100, 20)
 		b:SetFrameLevel(content:GetFrameLevel() + 3)
@@ -607,7 +690,7 @@ function P.Page(panel)
 	end)
 
 	function pg:Begin()
-		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset()
+		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset() achBoxes:Reset()
 		self.y = 0
 		self.width = math.max(400, (area:GetWidth() or 640) - 2 * PAD_X - 8)
 		status:Hide()
@@ -725,6 +808,22 @@ function P.Page(panel)
 		return f
 	end
 
+	-- core's achievement box at x on this line, entries counted in view (E, A, H); redraw draws the page again when it opens or closes. Returns the box (box:GetCounts()), which hides when nothing is in the view.
+	function pg:AchBox(key, label, entries, view, x, redraw)
+		x = x or 0
+		local box = achBoxes:Get()
+		box.redraw = redraw
+		box:ClearAllPoints()
+		box:SetPoint("TOPLEFT", content, "TOPLEFT", x, self.y)
+		box:SetWidth(self.width - x)
+		self.drawing = true
+		box:SetData(key, label, entries, view)
+		self.drawing = false
+		local h = box:GetContentHeight()
+		if h > 0 then self.y = self.y - h - 2 end
+		return box
+	end
+
 	-- A red notice in its own floating card (the Honor Rank out-of-sync line).
 	function pg:Notice(str)
 		local start = self.y
@@ -808,55 +907,6 @@ function P.AchievementInfo(id)
 	return { name = name, points = points, description = description, icon = icon }
 end
 
-local openBoxes = {}
-
--- Counts of a box list: done, total.
-function P.BoxCount(list)
-	local done = 0
-	for _, a in ipairs(list or {}) do if a.done then done = done + 1 end end
-	return done, #(list or {})
-end
-
--- Draws an achievement box on a page: "<label> done / total", a bar, and Show or Hide; open, the achievements in two columns, green when the viewed faction's account has it, gray when not; a click opens it in the Achievements tab.
-function P.AchBox(pg, key, label, list, x, redraw)
-	x = x or 0
-	list = list or {}
-	local done, total = P.BoxCount(list)
-	if total == 0 then return end
-	local open = openBoxes[key]
-	local top = pg.y
-	local full = done >= total
-	local text = (full and "|cff40ff40" or "|cffd8c8a0") .. label .. " " .. done .. " / " .. total .. "|r"
-	local link = pg:Link(text, x, function () openBoxes[key] = not openBoxes[key] redraw() end,
-		open and "Hide these achievements." or "Show these achievements. Green: earned by one of your " .. P.NAME[P.View()] .. " characters.", { x, top, 220 })
-	local lw = math.min(220, link.text:GetStringWidth() + 8)
-	pg:Bar(done, total, "", x + lw + 6, full and 0.25 or 0.9, full and 1 or 0.7, full and 0.25 or 0.1, 120, top - 1)
-	pg:Link(open and "|cffffd200Hide|r" or "|cffffd200Show|r", nil, function () openBoxes[key] = not openBoxes[key] redraw() end, open and "Hide these achievements." or "Show these achievements.", { x + lw + 134, top, 40 })
-	pg.y = top - 18
-	if not open then return end
-	local colW = math.floor((pg.width - x - 14) / 2)
-	local rowsTop = pg.y
-	local half = math.ceil(total / 2)
-	for i, a in ipairs(list) do
-		local col = i <= half and 0 or 1
-		local row = col == 0 and i - 1 or i - half - 1
-		local info = P.AchievementInfo(a.id)
-		local name = info and info.name or ("Achievement " .. a.id)
-		local color = a.done and "|cff40ff40" or "|cff8a8a8a"
-		pg:Link(color .. "• " .. name .. "|r", nil, function () if Journal.OpenAchievement then Journal.OpenAchievement(a.id) end end, function (tip)
-			tip:AddLine(name)
-			if info and info.description then tip:AddLine(info.description, 1, 1, 1, true) end
-			if a.done then
-				local d = P.Date(a.date)
-				tip:AddLine(d and ("First earned " .. d .. " by " .. a.by) or ("Earned by " .. a.by), 0.25, 1, 0.25)
-			else
-				tip:AddLine("Not earned by any of your " .. P.NAME[P.View()] .. " characters yet.", 0.6, 0.6, 0.6)
-			end
-			tip:AddLine("Click to open it in the Achievements tab.", 0.6, 0.6, 0.6)
-		end, { x + 12 + col * colW, rowsTop - row * 16, colW - 8 })
-	end
-	pg.y = rowsTop - half * 16 - 4
-end
 
 -- A mark or token chip: "<icon> <name> <this character> (<Faction> <account total>)"; the account total is the viewed faction's, and this character's count shows only on its own faction.
 function P.MarkText(item, name, mark, label)
