@@ -232,7 +232,7 @@ local function build(panel)
 	local function draw()
 		local own = P.View() == P.Own()
 		local start = pg.y
-		pg:Link(string.format("Arena points |cffffd200%s / %s|r", J.Number(data.arenaPoints), J.Number(data.arenaCap)), 0, P.OpenCurrency, "Click to open the Currency tab.")
+		pg:Link(string.format("Arena points |cffffd200%s / %s|r", J.Number(data.arenaPoints), J.Number(data.arenaCap)), 0, P.OpenCurrency, "View in Currency tab.")
 		pg:Line(string.format("Season %d. The season titles (Gladiator, Duelist, Rival, and Challenger) are awarded when a season ends, and this server doesn't end seasons yet.", data.season), GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
 		P.AchBox(pg, "pvparena-general", "Arena achievements", boxes.ARENA, 0, render)
 		pg:Box(start)

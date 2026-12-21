@@ -47,7 +47,9 @@ namespace
         PvpWire::Args args = Split(message);
         std::string const command(args[0]);
         ++seen[command];
-        if (command == "PVPK" || command == "PVPA" || command == "PVPM" || command == "PVPB")
+        if (command == "PVPK")
+            Check(PvpWire::View(args) != 0, message + ": no view read");
+        else if (command == "PVPA" || command == "PVPM" || command == "PVPB")
             Check(PvpWire::Team(args) != 0, message + ": no team read");
         else if (command == "PVPS")
             Check(PvpWire::ReadRankSync(args).autoSync != 0, message + ": no Auto-sync field read");
@@ -78,6 +80,8 @@ int main(int argc, char** argv)
     // The values, for messages written out by hand.
     Check(PvpWire::Team(Split("PVPK:12:H")) == 'H' && PvpWire::Team(Split("PVPK:12:A")) == 'A' && PvpWire::Team(Split("PVPK:12")) == 0, "team");
     Check(PvpWire::Team(Split("PVPK:A")) == 0, "the request id read as the team");
+    Check(PvpWire::View(Split("PVPK:12:E")) == 'E' && PvpWire::View(Split("PVPK:12:H")) == 'H' && PvpWire::View(Split("PVPK:12:C")) == 0 && PvpWire::View(Split("PVPK:12")) == 0, "view");
+    Check(PvpWire::Team(Split("PVPA:12:E")) == 0, "the account view read as a team");
     PvpWire::RankSync sync = PvpWire::ReadRankSync(Split("PVPS:7:1:-"));
     Check(sync.grant && sync.autoSync == '-', "Sync now");
     sync = PvpWire::ReadRankSync(Split("PVPS:1:0:0"));

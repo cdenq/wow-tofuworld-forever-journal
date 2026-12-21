@@ -469,42 +469,74 @@ namespace
         Send(player, "PVPXE:" + req);
     }
 
+    // The faction whose rank the account view shows: the higher rank, then the more kills, then the player's own (Chris, 2026-12-21).
+    TeamId HighestTeam(Totals const& horde, Totals const& alliance, TeamId own)
+    {
+        uint8 const h = PvpRank::For(horde.kills);
+        uint8 const a = PvpRank::For(alliance.kills);
+        if (h != a)
+            return h > a ? TEAM_HORDE : TEAM_ALLIANCE;
+        if (horde.kills != alliance.kills)
+            return horde.kills > alliance.kills ? TEAM_HORDE : TEAM_ALLIANCE;
+        return own;
+    }
+
+    // PVPK:<req>:<view>: E the whole account, A or H one faction (left out: the player's own). The rank shown is a faction's (the higher of the two on E); the sums, today, and yesterday cover the view's characters.
     void HandleRank(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         LoadRankAchievements();
-        TeamId team = PvpProgress::RequestedTeam(player, args);
-        Journal::Account::Load(player, {}, [req, team](Player* viewer, Journal::Account::Snapshot const& snap)
+        char view = PvpWire::View(args);
+        if (!view)
+            view = player->GetTeamId(true) == TEAM_HORDE ? 'H' : 'A';
+        Journal::Account::Load(player, {}, [req, view](Player* viewer, Journal::Account::Snapshot const& snap)
         {
             if (!viewer)
                 return;
-            std::unordered_map<uint32, Totals> totals = PvpProgress::LoadTotals(snap.characters);
-            Totals sum = SumTeam(snap.characters, totals, team);
-            bool ownTeam = team == viewer->GetTeamId(true);
-            if (ownTeam)
-                RememberAccountKills(viewer, sum.kills);
-            uint8 teamRank = PvpRank::For(sum.kills);
-            Totals own = totals[viewer->GetGUID().GetCounter()];
-
-            // Today's and yesterday's kills (the two halves of PLAYER_FIELD_KILLS) and honor; UpdateHonorFields rolls them over if the day changed since the last honor or save.
+            // Today's and yesterday's kills (the two halves of PLAYER_FIELD_KILLS) and honor; UpdateHonorFields rolls them over if the day changed since the last honor or save. Before LoadTotals, which reads them.
             viewer->UpdateHonorFields();
-            uint32 kills = viewer->GetUInt32Value(PLAYER_FIELD_KILLS);
+            std::unordered_map<uint32, Totals> totals = PvpProgress::LoadTotals(snap.characters);
+            Totals const horde = SumTeam(snap.characters, totals, TEAM_HORDE);
+            Totals const alliance = SumTeam(snap.characters, totals, TEAM_ALLIANCE);
+            TeamId const own = viewer->GetTeamId(true);
+            RememberAccountKills(viewer, own == TEAM_HORDE ? horde.kills : alliance.kills);
+            TeamId const rankTeam = view == 'H' ? TEAM_HORDE : view == 'A' ? TEAM_ALLIANCE : HighestTeam(horde, alliance, own);
+            Totals const& ranked = rankTeam == TEAM_HORDE ? horde : alliance;
+
+            // the view's sums: one faction, or both on E
+            Totals sum;
+            for (Journal::Account::Character const& c : snap.characters)
+            {
+                TeamId const team = c.team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE;
+                if (view != 'E' && team != (view == 'H' ? TEAM_HORDE : TEAM_ALLIANCE))
+                    continue;
+                Totals const& t = totals[c.guid];
+                sum.kills += t.kills;
+                sum.honor += t.honor;
+                sum.todayKills += t.todayKills;
+                sum.todayHonor += t.todayHonor;
+                sum.yesterdayKills += t.yesterdayKills;
+                sum.yesterdayHonor += t.yesterdayHonor;
+            }
+            Totals const mine = totals[viewer->GetGUID().GetCounter()];
             bool unlocks = false;
 #ifdef TOFU_PVP_HAS_BUFFIAN
             unlocks = true;
 #endif
             std::vector<std::string> rows;
-            rows.push_back(std::string("K,1,") + std::to_string(teamRank) + "," + std::to_string(sum.kills) + "," + std::to_string(sum.honor)
-                + "," + std::to_string(own.kills) + "," + std::to_string(own.honor) + "," + std::to_string(sWorld->getIntConfig(CONFIG_MAX_HONOR_POINTS))
-                + "," + std::to_string(PAIR32_LOPART(kills)) + "," + std::to_string(viewer->GetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION))
-                + "," + std::to_string(PAIR32_HIPART(kills)) + "," + std::to_string(viewer->GetUInt32Value(PLAYER_FIELD_YESTERDAY_CONTRIBUTION))
+            rows.push_back(std::string("K,1,") + std::to_string(PvpRank::For(ranked.kills)) + "," + std::to_string(sum.kills) + "," + std::to_string(sum.honor)
+                + "," + std::to_string(mine.kills) + "," + std::to_string(mine.honor) + "," + std::to_string(sWorld->getIntConfig(CONFIG_MAX_HONOR_POINTS))
+                + "," + std::to_string(sum.todayKills) + "," + std::to_string(sum.todayHonor) + "," + std::to_string(sum.yesterdayKills) + "," + std::to_string(sum.yesterdayHonor)
                 + "," + std::to_string(PvpRank::Held(viewer)) + "," + (AutoSync(viewer) ? "1" : "0") + "," + (unlocks ? "1" : "0")
-                + "," + (viewer->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN) ? "1" : "0") + "," + (XpPauseRefused(viewer) ? "1" : "0") + "," + std::to_string(sWorld->getIntConfig(CONFIG_TOGGLE_XP_COST)));
+                + "," + (viewer->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN) ? "1" : "0") + "," + (XpPauseRefused(viewer) ? "1" : "0") + "," + std::to_string(sWorld->getIntConfig(CONFIG_TOGGLE_XP_COST))
+                + "," + std::to_string(PvpRank::For(horde.kills)) + "," + std::to_string(horde.kills) + "," + std::to_string(PvpRank::For(alliance.kills)) + "," + std::to_string(alliance.kills)
+                + "," + (rankTeam == TEAM_HORDE ? "H" : "A"));
             for (uint8 r = 1; r <= PvpRank::RANKS; ++r)
             {
-                uint32 title = PvpRank::Title(r, team);
+                uint32 title = PvpRank::Title(r, rankTeam);
                 auto ach = sRankAchievement.find(title);
+                // last, the other faction's title for this rank (the account view lists both factions' characters)
                 rows.push_back("R," + std::to_string(r) + "," + std::to_string(PvpRank::Need(r)) + "," + std::to_string(title) + "," + Escape(TitleName(title, viewer->getGender()), 30)
-                    + "," + std::to_string(ach != sRankAchievement.end() ? ach->second : 0));
+                    + "," + std::to_string(ach != sRankAchievement.end() ? ach->second : 0) + "," + Escape(TitleName(PvpRank::Title(r, rankTeam == TEAM_HORDE ? TEAM_ALLIANCE : TEAM_HORDE), viewer->getGender()), 30));
             }
 #ifdef TOFU_PVP_HAS_BUFFIAN
             for (uint8 r = 1; r <= 14; ++r)
@@ -518,13 +550,14 @@ namespace
 #endif
             for (Journal::Account::Character const& c : snap.characters)
             {
-                if ((c.team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE) != team)
+                TeamId const team = c.team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE;
+                if (view != 'E' && team != (view == 'H' ? TEAM_HORDE : TEAM_ALLIANCE))
                     continue;
                 Totals const& t = totals[c.guid];
                 rows.push_back("P," + std::to_string(c.guid) + "," + std::to_string(c.level) + "," + std::to_string(c.cls) + "," + std::to_string(t.kills) + "," + std::to_string(t.honor)
-                    + "," + std::to_string(PvpRank::For(t.kills)) + "," + (c.guid == snap.viewer ? "1" : "0") + "," + Escape(c.name, 16));
+                    + "," + std::to_string(PvpRank::For(t.kills)) + "," + (c.guid == snap.viewer ? "1" : "0") + "," + Escape(c.name, 16) + "," + (team == TEAM_HORDE ? "H" : "A"));
             }
-            Send(viewer, "PVPKR:" + req + ":" + std::to_string(rows.size()) + ":" + (team == TEAM_HORDE ? "H" : "A"));
+            Send(viewer, "PVPKR:" + req + ":" + std::to_string(rows.size()) + ":" + std::string(1, view));
             SendRows(viewer, "PVPKD:" + req, rows);
             Send(viewer, "PVPKE:" + req);
         });

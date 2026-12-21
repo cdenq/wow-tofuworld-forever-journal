@@ -644,17 +644,40 @@ namespace Journal::PvpProgress
         {
             Player* p = ObjectAccessor::FindPlayerByLowGUID(c.guid);
             if (p && p->IsInWorld())
-                out[c.guid] = { p->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS), p->GetHonorPoints() };
+            {
+                uint32 const kills = p->GetUInt32Value(PLAYER_FIELD_KILLS);
+                out[c.guid] = { p->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS), p->GetHonorPoints(), PAIR32_LOPART(kills), p->GetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION),
+                    PAIR32_HIPART(kills), p->GetUInt32Value(PLAYER_FIELD_YESTERDAY_CONTRIBUTION) };
+            }
             else
                 offline += (offline.empty() ? "" : ",") + std::to_string(c.guid);
         }
         if (!offline.empty())
-            if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `totalKills`, `totalHonorPoints` FROM `characters` WHERE `guid` IN ({})", offline))
+        {
+            // The core rolls today into yesterday on the first honor update of a new day (Player::UpdateHonorFields); a character logged out since then still holds the old day's figures.
+            uint64 const now = uint64(GameTime::GetGameTime().count());
+            uint64 const today = now / DAY * DAY;
+            uint64 const yesterday = today - DAY;
+            if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `totalKills`, `totalHonorPoints`, `todayKills`, `todayHonorPoints`, `yesterdayKills`, `yesterdayHonorPoints`, `logout_time` FROM `characters` WHERE `guid` IN ({})", offline))
                 do
                 {
                     Field* f = result->Fetch();
-                    out[f[0].Get<uint32>()] = { f[1].Get<uint32>(), f[2].Get<uint32>() };
+                    Totals t{ f[1].Get<uint32>(), f[2].Get<uint32>(), f[3].Get<uint16>(), f[4].Get<uint32>(), f[5].Get<uint16>(), f[6].Get<uint32>() };
+                    uint64 const logout = f[7].Get<uint32>();
+                    if (logout < today)
+                    {
+                        if (logout >= yesterday)
+                        {
+                            t.yesterdayKills = t.todayKills;
+                            t.yesterdayHonor = t.todayHonor;
+                        }
+                        else
+                            t.yesterdayKills = t.yesterdayHonor = 0;
+                        t.todayKills = t.todayHonor = 0;
+                    }
+                    out[f[0].Get<uint32>()] = t;
                 } while (result->NextRow());
+        }
         return out;
     }
 

@@ -30,9 +30,13 @@ namespace Journal::PvpProgress
     {
         uint32 kills = 0;
         uint32 honor = 0;
+        uint32 todayKills = 0;
+        uint32 todayHonor = 0;
+        uint32 yesterdayKills = 0;
+        uint32 yesterdayHonor = 0;
     };
 
-    // Lifetime honorable kills and honor held of each character: online ones from memory (the database lags until the next save), the rest from `characters`.
+    // Lifetime honorable kills and honor held of each character, and its today's and yesterday's kills and honor: online ones from memory (the database lags until the next save), the rest from `characters`, with the day rollover of Player::UpdateHonorFields applied from `logout_time`.
     std::unordered_map<uint32, Totals> LoadTotals(std::vector<Journal::Account::Character> const& characters);
 
     // The team a request names in its first field (A or H), else the player's own.

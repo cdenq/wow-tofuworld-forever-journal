@@ -76,9 +76,18 @@ function P.Own()
 	return UnitFactionGroup and UnitFactionGroup("player") == "Horde" and "H" or "A"
 end
 
--- The faction the PvP sub-tabs show: the master view's, or the player's own when the master view is Account or Character (core's J.ViewFor).
+-- The faction the PvP sub-tabs show: the master view's, or the player's own when the master view is Account or Character.
 function P.View()
-	return J.ViewFor and J.ViewFor("pvp") or P.Own()
+	local v = J.MasterView and J.MasterView()
+	if v == "A" or v == "H" then return v end
+	return P.Own()
+end
+
+-- Honor Rank's view: E (the account), A, or H (core's J.ViewFor; it registers no Character view).
+function P.RankView()
+	local v = J.ViewFor and J.ViewFor("pvp")
+	if v == "E" or v == "A" or v == "H" then return v end
+	return P.Own()
 end
 
 -----------------------------------------
@@ -121,13 +130,15 @@ function P.LoadPvp(done)
 	end)
 end
 
--- Honor Rank for a faction (PVPK): the faction's account rank, the 14 ranks with titles and rank achievements, Buffian's unlocks and item ranks, and the faction's characters.
+-- Honor Rank for a view (PVPK, view E, A, or H): the rank (a faction's; on E the higher of the two), both factions' ranks and kills, the view's sums, the 14 ranks with the ranked faction's titles and rank achievements, Buffian's unlocks and item ranks, and the view's characters.
 P.rankCache = { items = {}, ranks = {} }
 
-function P.LoadRank(team, done)
-	J.Request("PVPK", { team or P.Own() }, function (result)
+function P.LoadRank(view, done)
+	view = view or P.Own()
+	J.Request("PVPK", { view }, function (result)
 		if not result then done(nil) return end
-		local out = { team = tostring(result.meta[2] or "A"), ranks = {}, unlocks = {}, items = {}, characters = {} }
+		local team = tostring(result.meta[2] or "A")
+		local out = { view = view, team = team, ranks = {}, unlocks = {}, items = {}, characters = {} }
 		for _, r in ipairs(result.rows) do
 			local kind = r[1]
 			if kind == "K" then
@@ -137,18 +148,30 @@ function P.LoadRank(team, done)
 				out.held, out.auto, out.hasUnlocks = n(r[13]), n(r[14]) == 1, n(r[15]) == 1
 				-- this character's experience pause (nil from an older server, which has no PVPX)
 				if r[16] ~= nil then out.xp = { paused = n(r[16]) == 1, refused = n(r[17]) == 1, cost = n(r[18]) } end
+				-- both factions' ranks and kills, and the faction the rank is (an older server sends only the viewed faction's)
+				if r[23] ~= nil then
+					out.factions = { H = { rank = n(r[19]), kills = n(r[20]) }, A = { rank = n(r[21]), kills = n(r[22]) } }
+					out.rankTeam = tostring(r[23])
+				end
 			elseif kind == "R" then
-				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")), achievement = n(r[6]) }
+				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")), achievement = n(r[6]), otherName = r[7] and J.Unescape(tostring(r[7])) or nil }
 			elseif kind == "U" then
 				out.unlocks[n(r[2])] = J.Unescape(tostring(r[3] or "-"))
 			elseif kind == "I" then
 				out.items[n(r[2])] = n(r[3])
 			elseif kind == "P" then
-				table.insert(out.characters, { guid = n(r[2]), level = n(r[3]), class = n(r[4]), kills = n(r[5]), honor = n(r[6]), own = n(r[7]), me = n(r[8]) == 1, name = J.Unescape(tostring(r[9] or "-")) })
+				local f = tostring(r[10] or team)
+				table.insert(out.characters, { guid = n(r[2]), level = n(r[3]), class = n(r[4]), kills = n(r[5]), honor = n(r[6]), own = n(r[7]), me = n(r[8]) == 1, name = J.Unescape(tostring(r[9] or "-")), team = (f == "H" or f == "A") and f or "A" })
 			end
 		end
 		if out.rank == nil then done(nil) return end
-		if out.team == P.Own() then P.rankCache.items, P.rankCache.ranks = out.items, out.ranks end
+		if not out.rankTeam then
+			out.rankTeam = (team == "H" or team == "A") and team or P.Own()
+			out.factions = { [out.rankTeam] = { rank = out.rank, kills = out.kills } }
+		end
+		out.rankKills = out.factions[out.rankTeam] and out.factions[out.rankTeam].kills or out.kills
+		P.rankCache.items = out.items
+		if out.rankTeam == P.Own() then P.rankCache.ranks = out.ranks end
 		done(out)
 	end)
 end
@@ -301,32 +324,46 @@ local function percent(c)
 	return 100 * c.done / c.total
 end
 
--- Shows the loaded completion: each sub-tab's count for the viewed faction, and both factions' percentages in the title.
+-- Shows the loaded completion. Sub-tabs: the done/total count of the view's faction (the player's own on the account view), and, for core's label (Journal.SetTabProgress's fifth field, cross-tab request in claude/cj/index.md), the colored text "(2/14, 14%)" or on the account view "(2/14, 14% | 7/14, 50%)", Horde first. Title: each faction's equal-weight average of its five sub-tab percentages, one decimal, in the faction's color: both on the account view, one on a faction view (Chris, 2026-12-21).
+local function colored(f, text)
+	return "|cff" .. P.COLOR[f] .. text .. "|r"
+end
+
 function P.ApplyCompletion()
 	local c = P.completion
 	if not c or not Journal.SetTabProgress then return end
+	local rankView = P.RankView()
+	local factions = rankView == "E" and { "H", "A" } or { rankView }
 	local view = P.View()
 	for _, t in ipairs(TABS) do
 		local v = c[t.tab] and c[t.tab][view]
 		if v and v.total > 0 then
-			Journal.SetTabProgress(t.key, v.done, v.total, string.format(TIPS[t.tab], P.NAME[view]))
+			local parts = {}
+			for _, f in ipairs(factions) do
+				local x = c[t.tab] and c[t.tab][f]
+				if x and x.total > 0 then table.insert(parts, colored(f, string.format("%d/%d, %d%%", x.done, x.total, math.floor(100 * x.done / x.total)))) end
+			end
+			local label = "(" .. table.concat(parts, " | ") .. ")"
+			if #factions == 1 then label = colored(factions[1], "(" .. string.format("%d/%d, %d%%", v.done, v.total, math.floor(100 * v.done / v.total)) .. ")") end
+			Journal.SetTabProgress(t.key, v.done, v.total, string.format(TIPS[t.tab], P.NAME[view]), label)
 		else
 			Journal.SetTabProgress(t.key, nil)
 		end
 	end
 	local parts, complete = {}, true
-	for _, f in ipairs({ "H", "A" }) do
+	for _, f in ipairs(factions) do
 		local sum, count = 0, 0
 		for _, t in ipairs(TABS) do
 			local p = percent(c[t.tab] and c[t.tab][f])
 			if p then sum, count = sum + p, count + 1 end
 		end
-		local pct = count > 0 and math.floor(sum / count) or 0
+		local pct = count > 0 and sum / count or 0
 		if pct < 100 then complete = false end
-		table.insert(parts, "|cff" .. P.COLOR[f] .. f .. " " .. pct .. "%|r")
+		table.insert(parts, colored(f, string.format("%.1f%%", math.floor(pct * 10) / 10)))
 	end
-	if Journal.SetTopProgress then Journal.SetTopProgress("pvp", table.concat(parts, " · "), complete) end
+	if Journal.SetTopProgress then Journal.SetTopProgress("pvp", table.concat(parts, " | "), complete) end
 end
+
 
 function P.RefreshCompletion()
 	J.Request("PVPC", nil, function (result)
@@ -441,8 +478,8 @@ function P.OnHide(key)
 	if currentKey == key then currentKey = nil end
 end
 
--- The PvP sub-tabs show Horde or Alliance only; the master view's Account and Character fall back to the player's own faction (J.ViewFor).
-for _, t in ipairs(TABS) do J.RegisterViews(t.key, { A = true, H = true }) end
+-- Honor Rank shows the account, Horde, or Alliance; the other sub-tabs Horde or Alliance only, the account view falling back to the player's own faction. No PvP sub-tab has a Character view (Chris, 2026-12-21).
+for _, t in ipairs(TABS) do J.RegisterViews(t.key, t.tab == "rank" and { E = true, A = true, H = true } or { A = true, H = true }) end
 
 -- Switches the faction every PvP sub-tab shows: the master view.
 function P.SetView(f)
@@ -450,15 +487,15 @@ function P.SetView(f)
 	J.SetMasterView(f)
 end
 
--- Every sub-tab follows the master view; PVP_VIEW fires when the faction shown changes.
+-- Every sub-tab follows the master view; PVP_VIEW fires when the faction shown or Honor Rank's view changes.
 local lastView
 J.On("MASTER_VIEW", function ()
-	local view = P.View()
+	local view = P.View() .. P.RankView()
 	refreshBars()
 	if view == lastView then return end
 	lastView = view
 	P.ApplyCompletion()
-	J.Fire("PVP_VIEW", view)
+	J.Fire("PVP_VIEW", P.View())
 end)
 
 -----------------------------------------
@@ -832,10 +869,10 @@ function P.MarkText(item, name, mark, label)
 	return text .. "|cff9d9d9d(|r|cff" .. P.COLOR[view] .. P.NAME[view] .. " " .. J.Number(total) .. "|r|cff9d9d9d)|r"
 end
 
-function P.MarkTip(name)
+-- A mark chip's hover: only where to see it (Chris, 2026-12-21).
+function P.MarkTip()
 	return function (tip)
-		tip:AddLine(name)
-		tip:AddLine("This character's count, then the total across your " .. P.NAME[P.View()] .. " characters (bags, bank, and mail). Click to open the Currency tab.", 1, 1, 1, true)
+		tip:AddLine("View in Currency tab.", 1, 1, 1, true)
 	end
 end
 

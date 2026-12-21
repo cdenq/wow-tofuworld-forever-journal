@@ -33,10 +33,16 @@ namespace Journal::PvpWire
         return field.size() == 1 && allowed.find(field[0]) != std::string_view::npos ? field[0] : '\0';
     }
 
-    // PVPK, PVPA, PVPM, PVPB: A or H; 0 when left out (the player's own team).
+    // PVPA, PVPM, PVPB: A or H; 0 when left out (the player's own team).
     inline char Team(Args const& args)
     {
         return Letter(args, 0, "AH");
+    }
+
+    // PVPK: the master view, E (the account), A, or H; 0 when left out (the player's own team).
+    inline char View(Args const& args)
+    {
+        return Letter(args, 0, "EAH");
     }
 
     // PVPS: grant the rank titles now, and the Auto-sync setting: 1, 0, or - to leave it (0 when missing).
