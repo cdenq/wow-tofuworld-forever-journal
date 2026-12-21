@@ -1,19 +1,20 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: account-wide progress (Journal silo Account, item X1).
+ * mod-forever-journal, Tofu Worldview fork: account-wide progress and completion scopes (claude/cj/core.md, Account data, and Completion scopes and storage).
  *
- * What every non-deleted character of the viewer's account has done, shelved characters
- * included: achievements, rewarded quests, titles, learned spells (mounts, pets, anything else),
- * Bounty kills and loves, Gear items seen, toys and consumables used, and items held. A tab asks
- * for the kinds and entries it shows and gets one Snapshot back; it decides on its own how to
- * draw it (claude/todo/journal/index.md, Rules, Account-wide display). Nothing here locks
- * anything: progression locks stay per character (Journal::Era, the viewer's own stage).
+ * Reading: Load answers with a Snapshot of what every non-deleted character of the viewer's account has done, shelved characters included. A tab asks for the kinds and entries it shows and decides on its own how to draw them. Nothing here locks anything: progression locks stay per character (Journal::Era, the viewer's own stage).
  *
- * Data: every character's rows come from the characters database in one async query; a
- * character of the account that is online (the viewer, or an altbot) has its achievements,
- * quests, titles, spells, and held items taken from memory instead, because the database lags
- * until its next save. The Journal's own tables (Bounty, Gear, used) are written as things
- * happen, so they are read from the database for everyone. Nothing is cached: each Load is one
- * roster query and one progress query.
+ * Counting: every record belongs to one character. A View picks whose records count, and an Entry's Scope says how often the entry counts:
+ *
+ *   scope      View::CHARACTER     View::ACCOUNT              View::ALLIANCE, View::HORDE
+ *   ACCOUNT    1, the viewer       1, any character           1, any character of that faction
+ *   FACTION    1, the viewer       2, one per faction         1, any character of that faction
+ *   CHARACTER  1, the viewer       1, the viewer              1, the viewer, on its own faction only
+ *
+ * An entry only one faction can do has that team: it counts once and is not in the other faction's view. View::CHARACTER leaves out what the viewer's faction or class cannot do. The scope belongs to the tab's list, not to the id: the same achievement is FACTION in the PvP tab and ACCOUNT in the Achievements tab.
+ *
+ * Data: one async query for the roster and one for the progress, no cache. The viewer's achievements, quests, titles, spells, and held items come from memory; every other character's come from the database, so an online altbot lags until its next save. The Journal's own tables are written as things happen, so they are read from the database for everyone.
+ *
+ * Recording: Record writes the shared table mod_forever_journal_tofu_account_record, one row per character, kind, and id. A new tracker adds its kind at the end of Kind and calls Record; reading, character deletion, and orphan rows are handled here.
  *
  * Addon: ACCT answers the roster, ACCTW one entry's characters (wire in JournalAccount.cpp).
  *
@@ -46,7 +47,48 @@ namespace Journal::Account
         KIND_GEAR        = 6, // item entry had (Gear table); date: first seen
         KIND_USED        = 7, // item entry used (Toys and Consumables table); date: first use
         KIND_HELD        = 8, // item entry in bags, bank, or worn; no date; ids required
-        KIND_COUNT
+        KIND_LORE        = 9, // lore entry found (Lore table); date: found, 0 when credited at login
+        KIND_BOOK        = 10, // book read, by its first page_text id (Library table); date: read
+        KIND_GANKER      = 11, // ganker character killed (PvP table); date: first kill
+        KIND_OBJECTIVE   = 12, // world PvP objective (PvP table); date: first capture or turn-in
+        // Kinds from here on live in the shared record table, which stores these numbers: add at the end, never renumber or reuse one.
+        KIND_RECORD_FIRST = 13,
+        KIND_COUNT        = KIND_RECORD_FIRST
+    };
+
+    // Whose records count.
+    enum class View : uint8
+    {
+        CHARACTER, // wire letter C: the viewer
+        ACCOUNT,   // E: every character
+        ALLIANCE,  // A: the account's Alliance characters
+        HORDE      // H: the account's Horde characters
+    };
+
+    // How often an entry counts (the table above).
+    enum class Scope : uint8
+    {
+        ACCOUNT,
+        FACTION,
+        CHARACTER
+    };
+
+    constexpr int8 TEAM_BOTH = -1;
+
+    // One countable entry of a tab.
+    struct Entry
+    {
+        Kind kind = KIND_COUNT;
+        uint32 id = 0;
+        Scope scope = Scope::ACCOUNT;
+        int8 team = TEAM_BOTH;  // TeamId when only that faction can do it
+        uint32 classMask = 0;   // bit 1 << (class - 1); 0 for every class
+    };
+
+    struct Count
+    {
+        uint32 done = 0;
+        uint32 total = 0;
     };
 
     struct Character
@@ -76,14 +118,21 @@ namespace Journal::Account
         std::vector<Character> characters;   // the viewer first, then by character order
         std::array<std::unordered_map<uint32, std::vector<Done>>, KIND_COUNT> done;
 
-        // Any character of the account has it.
-        bool Has(Kind kind, uint32 id) const;
+        // Any character of the view has it.
+        bool Has(Kind kind, uint32 id, View view = View::ACCOUNT) const;
         // The viewer has it.
         bool ViewerHas(Kind kind, uint32 id) const;
         // Every character that has it, earliest date first (dates of 0 last), or nullptr.
         std::vector<Done> const* Who(Kind kind, uint32 id) const;
-        // The first of Who, or nullptr.
-        Done const* First(Kind kind, uint32 id) const;
+        // The same for one view; empty when nobody has it.
+        std::vector<Done> Who(Kind kind, uint32 id, View view) const;
+        // The first of the view to do it, or nullptr when nobody did or when a date is missing (then nobody can be called first; use Who).
+        Done const* First(Kind kind, uint32 id, View view = View::ACCOUNT) const;
+        // How often an entry counts in a view (0: not in it), and how many of those are done.
+        Count CountOf(Entry const& entry, View view) const;
+        Count CountOf(std::vector<Entry> const& entries, View view) const;
+        // Whether a character's records count in a view.
+        bool InView(uint32 guid, View view) const;
         Character const* Find(uint32 guid) const;
     };
 
@@ -100,12 +149,22 @@ namespace Journal::Account
     // session get no callback.
     void Load(Player* viewer, Request request, Callback callback);
 
-    // The wire letter of a kind (A Q T S K L G U H), and back; KIND_COUNT for an unknown letter.
+    // Whether a character's progress is recorded: everyone but random and addclass bots.
+    bool Tracked(Player* player);
+
+    // Adds to a character's row of a record kind (KIND_RECORD_FIRST on): its count, and the times of the first and last. Safe from map threads. False for an untracked character or another kind.
+    bool Record(Player* player, Kind kind, uint32 id, uint32 amount = 1);
+
+    // The wire letter of a view (C E A H), and back; fallback for an unknown letter.
+    char ViewLetter(View view);
+    View ViewFromLetter(char letter, View fallback);
+
+    // The wire letter of a kind (A Q T S K L G U H N B P O), and back; KIND_COUNT for an unknown letter.
     char KindLetter(Kind kind);
     Kind KindFromLetter(char letter);
 }
 
-// Registers ACCT; the loader calls it (Shell item S8).
+// Registers ACCT and the record table's cleanup; the loader calls it.
 void AddJournalTofuAccount();
 
 #endif

@@ -8,7 +8,7 @@
  *   ACCTW:<req>:<kind>:<id>       who has one entry. ACCTWR:<req>:<characters>, then ACCTWD rows
  *                                 W,<guid>,<date> (earliest first, dates of 0 last), then ACCTWE.
  *                                 <kind> is a letter: A achievement, Q quest, T title, S spell,
- *                                 K kill, L love, G gear seen, U used, H held.
+ *                                 K kill, L love, G gear seen, U used, H held, N lore, B book, P ganker, O world PvP objective.
  *
  * Released under the MIT License.
  */
@@ -19,16 +19,23 @@
 #include "AchievementMgr.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
+#include "GameTime.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "QueryResult.h"
+#include "ScriptMgr.h"
 #include "StringFormat.h"
 #include "WorldSession.h"
 #include <algorithm>
 #include <memory>
 #include <set>
 #include <sstream>
+
+#if __has_include("RandomPlayerbotMgr.h")
+#include "RandomPlayerbotMgr.h"
+#define TOFU_ACCOUNT_HAS_PLAYERBOTS 1
+#endif
 
 namespace Journal::Account
 {
@@ -38,7 +45,7 @@ namespace Journal::Account
         constexpr uint8 STATE_MAX = 18;
         constexpr uint32 KNOWN_TITLE_WORDS = 6;          // characters.knownTitles: KNOWN_TITLES_SIZE * 2 uint32 words
 
-        constexpr std::array<char, KIND_COUNT> LETTERS = { 'A', 'Q', 'T', 'S', 'K', 'L', 'G', 'U', 'H' };
+        constexpr std::array<char, KIND_COUNT> LETTERS = { 'A', 'Q', 'T', 'S', 'K', 'L', 'G', 'U', 'H', 'N', 'B', 'P', 'O' };
 
         std::string IdList(std::vector<uint32> const& ids)
         {
@@ -84,6 +91,12 @@ namespace Journal::Account
             add(KIND_GEAR, "`mod_forever_journal_tofu_gear_seen` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`item`", "x.`first_seen`", "");
             add(KIND_USED, "`mod_forever_journal_tofu_collections_used` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`item`", "x.`first_used`", "");
             add(KIND_HELD, "`character_inventory` ci JOIN `item_instance` ii ON ii.`guid` = ci.`item` JOIN `characters` c ON c.`guid` = ci.`guid`", "ii.`itemEntry`", "0", "");
+            add(KIND_LORE, "`mod_forever_journal_lore_known` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`entry`", "x.`time`", "");
+            add(KIND_BOOK, "`mod_forever_journal_book_read` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`book`", "x.`time`", "");
+            add(KIND_GANKER, "`mod_forever_journal_tofu_pvp_kills` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`ganker`", "x.`first_kill`", " AND x.`kills` > 0");
+            add(KIND_OBJECTIVE, "`mod_forever_journal_tofu_pvp_objectives` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`objective`", "x.`first_time`", "");
+            for (uint32 kind = KIND_RECORD_FIRST; kind < KIND_COUNT; ++kind)
+                add(Kind(kind), "`mod_forever_journal_tofu_account_record` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`id`", "x.`first`", Acore::StringFormat(" AND x.`kind` = {}", kind));
             std::string query;
             for (std::string const& part : parts)
             {
@@ -173,9 +186,25 @@ namespace Journal::Account
         }
     }
 
-    bool Snapshot::Has(Kind kind, uint32 id) const
+    bool Snapshot::InView(uint32 guid, View view) const
     {
-        return kind < KIND_COUNT && done[kind].count(id) != 0;
+        if (view == View::CHARACTER)
+            return guid == viewer;
+        Character const* c = Find(guid);
+        if (!c)
+            return false;
+        if (view == View::ACCOUNT)
+            return true;
+        return (c->team == TEAM_HORDE) == (view == View::HORDE);
+    }
+
+    bool Snapshot::Has(Kind kind, uint32 id, View view) const
+    {
+        if (std::vector<Done> const* list = Who(kind, id))
+            for (Done const& d : *list)
+                if (InView(d.guid, view))
+                    return true;
+        return false;
     }
 
     bool Snapshot::ViewerHas(Kind kind, uint32 id) const
@@ -195,10 +224,70 @@ namespace Journal::Account
         return itr == done[kind].end() || itr->second.empty() ? nullptr : &itr->second;
     }
 
-    Done const* Snapshot::First(Kind kind, uint32 id) const
+    std::vector<Done> Snapshot::Who(Kind kind, uint32 id, View view) const
     {
-        std::vector<Done> const* list = Who(kind, id);
-        return list ? &list->front() : nullptr;
+        std::vector<Done> out;
+        if (std::vector<Done> const* list = Who(kind, id))
+            for (Done const& d : *list)
+                if (InView(d.guid, view))
+                    out.push_back(d);
+        return out;
+    }
+
+    Done const* Snapshot::First(Kind kind, uint32 id, View view) const
+    {
+        Done const* first = nullptr;
+        if (std::vector<Done> const* list = Who(kind, id))
+            for (Done const& d : *list)
+                if (InView(d.guid, view))
+                {
+                    if (!d.date)
+                        return nullptr;
+                    if (!first)
+                        first = &d;
+                }
+        return first;
+    }
+
+    Count Snapshot::CountOf(Entry const& entry, View view) const
+    {
+        Character const* me = Find(viewer);
+        bool const mine = me && (entry.team == TEAM_BOTH || (entry.team == TEAM_HORDE) == (me->team == TEAM_HORDE))
+            && (!entry.classMask || (me->cls && (entry.classMask & (1u << (me->cls - 1)))));
+        if (view == View::CHARACTER || entry.scope == Scope::CHARACTER)
+        {
+            if (!mine || !InView(viewer, view))
+                return {};
+            return { ViewerHas(entry.kind, entry.id) ? 1u : 0u, 1 };
+        }
+        if (view == View::ACCOUNT)
+        {
+            if (entry.scope == Scope::ACCOUNT)
+                return { Has(entry.kind, entry.id) ? 1u : 0u, 1 };
+            Count out;
+            for (View side : { View::ALLIANCE, View::HORDE })
+            {
+                Count const c = CountOf(entry, side);
+                out.done += c.done;
+                out.total += c.total;
+            }
+            return out;
+        }
+        if (entry.team != TEAM_BOTH && (entry.team == TEAM_HORDE) != (view == View::HORDE))
+            return {};
+        return { Has(entry.kind, entry.id, view) ? 1u : 0u, 1 };
+    }
+
+    Count Snapshot::CountOf(std::vector<Entry> const& entries, View view) const
+    {
+        Count out;
+        for (Entry const& entry : entries)
+        {
+            Count const c = CountOf(entry, view);
+            out.done += c.done;
+            out.total += c.total;
+        }
+        return out;
     }
 
     Character const* Snapshot::Find(uint32 guid) const
@@ -207,6 +296,51 @@ namespace Journal::Account
             if (c.guid == guid)
                 return &c;
         return nullptr;
+    }
+
+    bool Tracked(Player* player)
+    {
+        if (!player)
+            return false;
+#ifdef TOFU_ACCOUNT_HAS_PLAYERBOTS
+        if (sRandomPlayerbotMgr.IsRandomBot(player) || sRandomPlayerbotMgr.IsAddclassBot(player))
+            return false;
+#endif
+        return true;
+    }
+
+    bool Record(Player* player, Kind kind, uint32 id, uint32 amount)
+    {
+        if (kind < KIND_RECORD_FIRST || kind >= KIND_COUNT || !amount || !Journal::GetConfig().enabled || !Tracked(player))
+            return false;
+        uint32 const now = uint32(GameTime::GetGameTime().count());
+        CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_account_record` (`guid`, `kind`, `id`, `count`, `first`, `last`) VALUES ({}, {}, {}, {}, {}, {}) "
+            "ON DUPLICATE KEY UPDATE `count` = `count` + VALUES(`count`), `last` = VALUES(`last`)",
+            player->GetGUID().GetCounter(), uint32(kind), id, amount, now, now);
+        return true;
+    }
+
+    char ViewLetter(View view)
+    {
+        switch (view)
+        {
+            case View::CHARACTER: return 'C';
+            case View::ALLIANCE: return 'A';
+            case View::HORDE: return 'H';
+            default: return 'E';
+        }
+    }
+
+    View ViewFromLetter(char letter, View fallback)
+    {
+        switch (letter)
+        {
+            case 'C': return View::CHARACTER;
+            case 'E': return View::ACCOUNT;
+            case 'A': return View::ALLIANCE;
+            case 'H': return View::HORDE;
+            default: return fallback;
+        }
     }
 
     char KindLetter(Kind kind)
@@ -377,9 +511,36 @@ namespace
         }
         Journal::SendError(player, req, "unknown");
     }
+
+    // The shared record table's rows go with their character.
+    class JournalAccountRecordPlayer : public PlayerScript
+    {
+    public:
+        JournalAccountRecordPlayer() : PlayerScript("JournalAccountRecordPlayer", { PLAYERHOOK_ON_DELETE_FROM_DB }) { }
+
+        void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
+        {
+            trans->Append("DELETE FROM `mod_forever_journal_tofu_account_record` WHERE `guid` = {}", guid);
+        }
+    };
+
+    class JournalAccountRecordWorld : public WorldScript
+    {
+    public:
+        JournalAccountRecordWorld() : WorldScript("JournalAccountRecordWorld", { WORLDHOOK_ON_STARTUP }) { }
+
+        // Rows of characters deleted with plain SQL, before their GUIDs are reused.
+        void OnStartup() override
+        {
+            if (Journal::GetConfig().enabled)
+                CharacterDatabase.Execute("DELETE r FROM `mod_forever_journal_tofu_account_record` r LEFT JOIN `characters` c ON c.`guid` = r.`guid` WHERE c.`guid` IS NULL");
+        }
+    };
 }
 
 void AddJournalTofuAccount()
 {
     Journal::RegisterCommand("ACCT", HandleAccount, 2.0f);
+    new JournalAccountRecordPlayer();
+    new JournalAccountRecordWorld();
 }
