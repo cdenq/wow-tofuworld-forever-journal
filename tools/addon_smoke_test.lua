@@ -635,10 +635,13 @@ local function serve(msg)
 	elseif cmd == "PVPK" then
 		local team = args[3] == "A" and "A" or "H"
 		list("PVPK", req, "4:" .. team, {
-			"K,1,6,2890,41250,612,8400,75000,14,410,31,980,4,1,0",
+			"K,1,6,2890,41250,612,8400,75000,14,410,31,980,4,1,0,0,0,0",
 			"R,5,1600,19,First Sergeant,452", "R,6,2500,20,Stone Guard,451", "R,7,3500,21,Blood Guard,449",
 			"P,1,19,4,612,8400,3,1,Zhaal", "P,2,19,6,1402,18900,4,0,Grimtusk",
 		})
+	elseif cmd == "PVPX" then
+		reply("PVPXR:" .. req .. ":0:" .. (args[3] == "1" and "1" or "0"))
+		reply("PVPXE:" .. req)
 	elseif cmd == "PVPS" then
 		reply("PVPSR:" .. req .. ":2:6:" .. (args[4] == "0" and "0" or "1"))
 		reply("PVPSE:" .. req)
@@ -1721,6 +1724,20 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 	assert(textShown("Honor Rank is outdated"), "out-of-sync notice not shown")
 	assert(textShown("Stone Guard"), "rank title not shown")
 	assert(JournalFrame.title:GetText():find("^PvP"), "title isn't the top tab's")
+	-- The experience pause left of the rank asks first, then follows the server's answer.
+	local savedLevel = UnitLevel
+	UnitLevel = function () return 19 end
+	for _, want in ipairs({ { "Pause XP", "Resume XP" }, { "Resume XP", "Pause XP" } }) do
+		local b = buttonShown(want[1])
+		assert(b, want[1] .. " button missing")
+		b.__scripts.OnClick(b)
+		assert(popup and popup.which == "JOURNAL_XP_PAUSE", want[1] .. " doesn't ask first")
+		assert(buttonShown(want[1]), want[1] .. " changed before the answer")
+		StaticPopupDialogs.JOURNAL_XP_PAUSE.OnAccept({}, popup.data)
+		tick(1)
+		assert(buttonShown(want[2]), want[2] .. " not shown after the answer")
+	end
+	UnitLevel = savedLevel
 	J.Pvp.RefreshCompletion()
 	tick(1)
 	assert(JournalFrame.title:GetText():find("Horde"), "completion not in the title")

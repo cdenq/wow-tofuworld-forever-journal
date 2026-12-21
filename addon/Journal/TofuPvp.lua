@@ -4,7 +4,7 @@
 --   the faction view: a Horde / Alliance toggle at the left of the title bar picks which faction's account records every sub-tab shows (P.View, P.SetView; the player's own faction at each login). Horde and Alliance never mix.
 --   the title-bar Sync: a sub-tab passes its spec to P.ShowTitleBar; Sync is grayed out while the other faction is shown.
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
---   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPY), a page layout helper (P.Page), achievement boxes (P.AchBox), mark chips (P.MarkText), and the Buffian tooltip lines.
+--   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPX, PVPY), a page layout helper (P.Page), achievement boxes (P.AchBox), mark chips (P.MarkText), and the Buffian tooltip lines.
 
 local J = Journal
 local P = {}
@@ -134,6 +134,8 @@ function P.LoadRank(team, done)
 				out.ownKills, out.ownHonor, out.honorCap = n(r[6]), n(r[7]), n(r[8])
 				out.todayKills, out.todayHonor, out.yesterdayKills, out.yesterdayHonor = n(r[9]), n(r[10]), n(r[11]), n(r[12])
 				out.held, out.auto, out.hasUnlocks = n(r[13]), n(r[14]) == 1, n(r[15]) == 1
+				-- this character's experience pause (nil from an older server, which has no PVPX)
+				if r[16] ~= nil then out.xp = { paused = n(r[16]) == 1, refused = n(r[17]) == 1, cost = n(r[18]) } end
 			elseif kind == "R" then
 				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")), achievement = n(r[6]) }
 			elseif kind == "U" then
@@ -156,6 +158,14 @@ function P.SyncRank(grant, auto, done)
 	J.Request("PVPS", { grant and "1" or "0", autoField }, function (result)
 		if not result then done(nil) return end
 		done(n(result.meta[1]), n(result.meta[2]), n(result.meta[3]) == 1)
+	end)
+end
+
+-- Pauses (true) or resumes (false) this character's experience. done(result, paused): result 0 done, 1 refused for a challenge character, 2 not enough money; done(nil) without an answer.
+function P.SetXpPaused(paused, done)
+	J.Request("PVPX", { paused and "1" or "0" }, function (result)
+		if not result then done(nil) return end
+		done(n(result.meta[1]), n(result.meta[2]) == 1)
 	end)
 end
 

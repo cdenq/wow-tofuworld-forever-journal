@@ -22,6 +22,8 @@
  *       I,<item>,<rank>                                                                                    an item Buffian sells and the rank it needs
  *       P,<guid>,<level>,<class>,<kills>,<honor>,<own rank>,<viewer 0/1>,<name>                            a character of the account on that team
  *
+ *       The K row ends with the experience pause of the asking character: <paused 0/1>,<refused for a challenge character 0/1>,<cost in copper>
+ *   PVPX:<req>:<pause 0/1> -> PVPXR:<req>:<result>:<paused 0/1>, PVPXE: pauses or resumes this character's experience, as the stock Experience Eliminators do (ToggleXP.Cost, PLAYER_FLAGS_NO_XP_GAIN); result 0 done, 1 refused for a challenge character, 2 not enough money
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
  *   PVPA, PVPB, PVPC, PVPM, PVPY: achievement boxes, the Bounty List, completion, marks, and the tab Syncs (JournalTofuPvpProgress.cpp).
@@ -431,6 +433,41 @@ namespace
         });
     }
 
+    // mod-challenge-modes player settings that make a challenge character: Hardcore 0, Self Crafted 2, Green Quality 3, Quest Only 6, One Rate 9 (Progression 10 may pause).
+    constexpr uint32 XP_CHALLENGE_INDEXES[] = { 0, 2, 3, 6, 9 };
+
+    bool XpPauseRefused(Player* player)
+    {
+        for (uint32 index : XP_CHALLENGE_INDEXES)
+            if (player->GetPlayerSetting("mod-challenge-modes", index).value)
+                return true;
+        return false;
+    }
+
+    void HandleXpPause(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        uint32 result = 0;
+        bool const paused = player->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN);
+        if (!args.empty() && (args[0] == "0" || args[0] == "1") && (args[0] == "1") != paused)
+        {
+            uint32 const cost = sWorld->getIntConfig(CONFIG_TOGGLE_XP_COST);
+            if (XpPauseRefused(player))
+                result = 1;
+            else if (!player->HasEnoughMoney(cost))
+                result = 2;
+            else
+            {
+                player->ModifyMoney(-int32(cost));
+                if (paused)
+                    player->RemovePlayerFlag(PLAYER_FLAGS_NO_XP_GAIN);
+                else
+                    player->SetPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN);
+            }
+        }
+        Send(player, "PVPXR:" + req + ":" + std::to_string(result) + ":" + (player->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN) ? "1" : "0"));
+        Send(player, "PVPXE:" + req);
+    }
+
     void HandleRank(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         LoadRankAchievements();
@@ -459,7 +496,8 @@ namespace
                 + "," + std::to_string(own.kills) + "," + std::to_string(own.honor) + "," + std::to_string(sWorld->getIntConfig(CONFIG_MAX_HONOR_POINTS))
                 + "," + std::to_string(PAIR32_LOPART(kills)) + "," + std::to_string(viewer->GetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION))
                 + "," + std::to_string(PAIR32_HIPART(kills)) + "," + std::to_string(viewer->GetUInt32Value(PLAYER_FIELD_YESTERDAY_CONTRIBUTION))
-                + "," + std::to_string(PvpRank::Held(viewer)) + "," + (AutoSync(viewer) ? "1" : "0") + "," + (unlocks ? "1" : "0"));
+                + "," + std::to_string(PvpRank::Held(viewer)) + "," + (AutoSync(viewer) ? "1" : "0") + "," + (unlocks ? "1" : "0")
+                + "," + (viewer->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN) ? "1" : "0") + "," + (XpPauseRefused(viewer) ? "1" : "0") + "," + std::to_string(sWorld->getIntConfig(CONFIG_TOGGLE_XP_COST)));
             for (uint8 r = 1; r <= PvpRank::RANKS; ++r)
             {
                 uint32 title = PvpRank::Title(r, team);
@@ -525,6 +563,11 @@ namespace
             for (Currency const& c : sCurrencies)
                 items.push_back(c.item);
             PvpProgress::HandleMarks(player, req, args, items);
+            return;
+        }
+        if (command == "PVPX")
+        {
+            HandleXpPause(player, req, args);
             return;
         }
         if (command == "PVPS")
@@ -697,7 +740,7 @@ namespace
 
 void AddJournalTofuPvp()
 {
-    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPK, PVPM, PVPS, PVPY), read live each time a sub-tab opens.
+    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPK, PVPM, PVPS, PVPX, PVPY), read live each time a sub-tab opens.
     Journal::RegisterCommand("PVP", HandlePvp, 2.0f);
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();
