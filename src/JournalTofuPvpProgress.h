@@ -52,6 +52,9 @@ namespace Journal::PvpProgress
 
     // PVPB:<req>:<team>: the Bounty List: the team's enemy gankers and enemy faction leaders, with the team's kills.
     void HandleBounty(Player* player, std::string const& req, std::vector<std::string_view> const& args);
+
+    // The objective tracking scripts (world PvP captures, Silithyst turn-ins), from AddJournalTofuPvp().
+    void AddScripts();
 }
 
 #endif

@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's World PvP sub-tab (key pvpworld; PvP silo build 1). Shared code: TofuPvp.lua. Server: PVP (Wintergrasp, Gurubashi Arena, world PvP zones, currencies), PVPA (achievement boxes), PVPM (marks), PVPY world (Sync).
 --
 -- Two sections: Objectives (Wintergrasp, the Gurubashi Arena chest, and every world PvP zone, each with its marks and tokens, what holding it gives, and its achievement box) and World Combat (duels won of fought, the World Combat achievement box, and the game's PvP statistics).
--- World objectives (towers, beacons, Halaa, the Lumber Mill, Silithyst) are not tracked yet: the core gives that credit only to players holding the zone's quest, and no script hook sees it (claude/todo/journal/pvp.md).
+-- World objectives (towers, beacons, Halaa, Venture Bay, Silithyst) come with the PVPA answer: each one counts for the viewed faction once one of its characters captured it (core patch 0010) or turned Silithyst in.
 
 local J = Journal
 local P = J.Pvp
@@ -129,7 +129,19 @@ local function build(panel)
 				else
 					pg:Line("Visit the zone to see who holds it.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
 				end
-				pg:Line("|cff9d9d9dObjectives captured: not tracked yet.|r", GameFontHighlightSmall)
+				local list = boxes.objectives and boxes.objectives[z.key]
+				if not boxes.objectivesTracked and z.key ~= "SI" then
+					pg:Line("|cff9d9d9dObjectives captured: not tracked on this server.|r", GameFontHighlightSmall)
+				elseif list and #list > 0 then
+					local done = 0
+					for _, o in ipairs(list) do if o.done then done = done + 1 end end
+					pg:Line(string.format("Objectives captured by your %s characters: %d / %d", P.NAME[P.View()], done, #list), GameFontNormalSmall, 0, 1, 0.82, 0)
+					for _, o in ipairs(list) do
+						local when = J.FormatDate and J.FormatDate(o.date)
+						local text = o.done and ("|cff40ff40" .. o.name .. "|r  |cffa0a0a0" .. (when and ("first " .. when .. " by ") or "by ") .. o.by .. "|r") or ("|cff8a8a8a" .. o.name .. ": not captured yet|r")
+						pg:Line(text, GameFontHighlightSmall, 12)
+					end
+				end
 			end)
 		end
 	end

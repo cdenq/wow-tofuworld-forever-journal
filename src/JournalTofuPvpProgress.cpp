@@ -3,8 +3,9 @@
  *
  * Wire (one registration PVP, in JournalTofuPvp.cpp; <team> is A or H, missing = the player's own):
  *
- *   PVPA:<req>:<team>  -> PVPAR:<req>:<rows>:<team>, PVPAD rows, PVPAE: the achievement boxes
+ *   PVPA:<req>:<team>  -> PVPAR:<req>:<rows>:<team>:<objectives tracked 0/1>, PVPAD rows, PVPAE: the achievement boxes and world PvP objectives
  *       X,<box>,<achievement>,<done by the team 0/1>,<first date>,<first by>        an achievement the team can earn
+ *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
  *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty
  *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>, PVPYE: Sync (tab bg, arena, world, or bounty)
@@ -21,7 +22,12 @@
  * anywhere in the achievement data, a missing name logged): Call to Arms (none named yet), Gurubashi Arena, and Faction Leaders. World Combat: every other achievement filed
  * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
- * Tabs and their boxes: bg = the six battlegrounds and Call to Arms; arena = the four arena boxes; world = Wintergrasp, Gurubashi Arena, and World Combat; bounty = Faction Leaders.
+ * Tabs and their boxes: bg = the six battlegrounds and Call to Arms; arena = the four arena boxes; world = Wintergrasp, Gurubashi Arena, and World Combat, plus the world PvP
+ * objectives; bounty = Faction Leaders.
+ * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
+ * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
+ * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
+ * Stored per character in mod_forever_journal_tofu_pvp_objectives (captures, first and last time); random and addclass bots are never recorded.
  * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
  * character of the team; bounty = enemy gankers killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills) plus enemy faction leaders killed
  * (the Bounty tab's kill table, or all four when a character of the team has its Faction Leaders achievement), of all enemy gankers plus the 4 enemy leaders.
@@ -35,9 +41,12 @@
 #include "JournalTofuPvpProgress.h"
 
 #include "AchievementMgr.h"
+#include "AreaTriggerScript.h"
 #include "Chat.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
+#include "GameObjectData.h"
+#include "GameTime.h"
 #include "Guild.h"
 #include "GuildMgr.h"
 #include "Journal.h"
@@ -47,13 +56,20 @@
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "PlayerScript.h"
 #include "ReputationMgr.h"
+#include "WorldScript.h"
 #include <algorithm>
 #include <array>
 #include <map>
 #include <mutex>
 #include <set>
 #include <unordered_set>
+
+#if __has_include("RandomPlayerbotMgr.h")
+#include "RandomPlayerbotMgr.h"
+#define TOFU_PVPP_HAS_RANDOM_BOTS 1
+#endif
 
 #if __has_include("TofuAutonomousAlt.h") && __has_include("RandomPlayerbotMgr.h")
 #include "RandomPlayerbotMgr.h"
@@ -113,6 +129,79 @@ namespace
         { 10181, TEAM_HORDE, "Undercity" },
         { 16802, TEAM_HORDE, "Silvermoon City" },
     };
+
+    // World PvP objectives: capture points by their gameobject entry (from the core's OutdoorPvP scripts), and Silithyst by its turn-in area trigger, per team.
+    struct Objective { char const* zone; uint32 id; int team; };   // team: -1 both, else the TeamId that can earn it
+    Objective const OBJECTIVES[] =
+    {
+        { "HP", 182175, -1 }, { "HP", 182174, -1 }, { "HP", 182173, -1 },
+        { "ZM", 182523, -1 }, { "ZM", 182522, -1 },
+        { "TF", 183104, -1 }, { "TF", 183411, -1 }, { "TF", 183412, -1 }, { "TF", 183413, -1 }, { "TF", 183414, -1 },
+        { "NA", 182210, -1 },
+        { "EP", 182097, -1 }, { "EP", 181899, -1 }, { "EP", 182098, -1 }, { "EP", 182096, -1 },
+        { "SI", 4162, TEAM_ALLIANCE }, { "SI", 4168, TEAM_HORDE },
+        { "GH", 189310, -1 },
+    };
+    constexpr uint32 SILITHYST_FLAG = 29519;   // the aura a player carries Silithyst with (core OutdoorPvPSI.h)
+
+    bool ObjectiveForTeam(Objective const& o, TeamId team)
+    {
+        return o.team < 0 || TeamId(o.team) == team;
+    }
+
+    std::string ObjectiveName(Objective const& o)
+    {
+        if (std::string_view(o.zone) == "SI")
+            return "Silithyst turned in";
+        if (GameObjectTemplate const* t = sObjectMgr->GetGameObjectTemplate(o.id))
+            if (!t->name.empty())
+                return t->name;
+        return "Objective " + std::to_string(o.id);
+    }
+
+    bool ObjectiveKnown(uint32 id)
+    {
+        for (Objective const& o : OBJECTIVES)
+            if (o.id == id)
+                return true;
+        return false;
+    }
+
+    // Map threads: one row per character and objective.
+    void RecordObjective(Player* player, uint32 id)
+    {
+        if (!player || !ObjectiveKnown(id))
+            return;
+#ifdef TOFU_PVPP_HAS_RANDOM_BOTS
+        // Random and addclass bots are on no player's account; altbots are, and count.
+        if (sRandomPlayerbotMgr.IsRandomBot(player) || sRandomPlayerbotMgr.IsAddclassBot(player))
+            return;
+#endif
+        uint32 now = uint32(GameTime::GetGameTime().count());
+        CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_pvp_objectives` (`guid`, `objective`, `captures`, `first_time`, `last_time`) VALUES ({}, {}, 1, {}, {}) "
+            "ON DUPLICATE KEY UPDATE `captures` = `captures` + 1, `last_time` = VALUES(`last_time`)", player->GetGUID().GetCounter(), id, now, now);
+    }
+
+    // Each objective a team's characters have, with the earliest time and who.
+    struct ObjectiveDone { uint32 first = 0; uint32 by = 0; };
+    std::unordered_map<uint32, ObjectiveDone> ObjectivesDone(std::string const& guids)
+    {
+        std::unordered_map<uint32, ObjectiveDone> out;
+        if (!guids.empty())
+            if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `objective`, `first_time` FROM `mod_forever_journal_tofu_pvp_objectives` WHERE `guid` IN ({})", guids))
+                do
+                {
+                    Field* f = result->Fetch();
+                    ObjectiveDone& d = out[f[1].Get<uint32>()];
+                    uint32 first = f[2].Get<uint32>();
+                    if (!d.by || (first && first < d.first))
+                    {
+                        d.first = first;
+                        d.by = f[0].Get<uint32>();
+                    }
+                } while (result->NextRow());
+        return out;
+    }
 
     // The battleground reputations, by English faction name, per team.
     struct Reputation { char const* alliance; char const* horde; };
@@ -576,7 +665,22 @@ namespace Journal::PvpProgress
                     Account::Done const* d = DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team);
                     rows.push_back("X," + b.key + "," + std::to_string(id) + "," + (d ? "1" : "0") + "," + std::to_string(d ? d->date : 0) + "," + Escape(d ? NameOf(snap, d->guid) : std::string("-"), 16));
                 }
-            Send(viewer, "PVPAR:" + req + ":" + std::to_string(rows.size()) + ":" + TeamLetter(team));
+            std::unordered_map<uint32, ObjectiveDone> objectives = ObjectivesDone(Guids(snap, team));
+            for (Objective const& o : OBJECTIVES)
+            {
+                if (!ObjectiveForTeam(o, team))
+                    continue;
+                auto itr = objectives.find(o.id);
+                bool done = itr != objectives.end();
+                rows.push_back(std::string("O,") + o.zone + "," + std::to_string(o.id) + "," + (done ? "1" : "0") + "," + std::to_string(done ? itr->second.first : 0)
+                    + "," + Escape(done ? NameOf(snap, itr->second.by) : std::string("-"), 16) + "," + Escape(ObjectiveName(o), 40));
+            }
+#ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
+            bool const tracked = true;
+#else
+            bool const tracked = false;
+#endif
+            Send(viewer, "PVPAR:" + req + ":" + std::to_string(rows.size()) + ":" + TeamLetter(team) + ":" + (tracked ? "1" : "0"));
             SendRows(viewer, "PVPAD:" + req, rows);
             Send(viewer, "PVPAE:" + req);
         });
@@ -609,6 +713,21 @@ namespace Journal::PvpProgress
                                 if (DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, TeamId(t)))
                                     ++counts[t][b.tab].done;
                             }
+
+#ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
+            // World PvP objectives count only where they can be tracked.
+            for (uint8 t = 0; t < 2; ++t)
+            {
+                std::unordered_map<uint32, ObjectiveDone> objectives = ObjectivesDone(Guids(snap, TeamId(t)));
+                for (Objective const& o : OBJECTIVES)
+                    if (ObjectiveForTeam(o, TeamId(t)))
+                    {
+                        ++counts[t][TAB_WORLD].total;
+                        if (objectives.count(o.id))
+                            ++counts[t][TAB_WORLD].done;
+                    }
+            }
+#endif
 
             bool on = false;
             std::vector<std::pair<char, std::string>> guilds;
@@ -796,5 +915,78 @@ namespace Journal::PvpProgress
             SendRows(viewer, "PVPBD:" + req, rows);
             Send(viewer, "PVPBE:" + req);
         });
+    }
+}
+
+namespace
+{
+    // World PvP objectives: captures (core patch 0010), Silithyst turn-ins, deleted characters, and orphan rows.
+    class JournalTofuPvpObjectivesPlayer : public PlayerScript
+    {
+    public:
+        JournalTofuPvpObjectivesPlayer() : PlayerScript("JournalTofuPvpObjectivesPlayer",
+            {
+#ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
+                PLAYERHOOK_ON_OUTDOOR_PVP_CAPTURE,
+#endif
+                PLAYERHOOK_ON_DELETE_FROM_DB,
+            }) { }
+
+#ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
+        void OnPlayerOutdoorPvPCapture(Player* player, uint32 capturePointEntry) override
+        {
+            if (Journal::GetConfig().enabled)
+                RecordObjective(player, capturePointEntry);
+        }
+#endif
+
+        void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
+        {
+            trans->Append("DELETE FROM `mod_forever_journal_tofu_pvp_objectives` WHERE `guid` = {}", guid);
+        }
+    };
+
+    // Area triggers 4162 (Alliance) and 4168 (Horde), bound in areatrigger_scripts by the module's world SQL. The core asks this script first and, as it returns false, then
+    // runs the Silithus world PvP handler, which takes the Silithyst on the same conditions read here: the trigger's own team and the Silithyst aura.
+    class JournalTofuPvpSilithyst : public AreaTriggerScript
+    {
+    public:
+        JournalTofuPvpSilithyst() : AreaTriggerScript("journal_tofu_pvp_silithyst") { }
+
+        bool OnTrigger(Player* player, AreaTrigger const* trigger) override
+        {
+            if (!Journal::GetConfig().enabled || !player || !trigger || !player->HasAura(SILITHYST_FLAG))
+                return false;
+            TeamId team = trigger->entry == 4162 ? TEAM_ALLIANCE : trigger->entry == 4168 ? TEAM_HORDE : TEAM_NEUTRAL;
+            if (team != TEAM_NEUTRAL && player->GetTeamId() == team)
+                RecordObjective(player, trigger->entry);
+            return false;
+        }
+    };
+
+    class JournalTofuPvpObjectivesWorld : public WorldScript
+    {
+    public:
+        JournalTofuPvpObjectivesWorld() : WorldScript("JournalTofuPvpObjectivesWorld", { WORLDHOOK_ON_STARTUP }) { }
+
+        // Rows of characters deleted with plain SQL, before their GUIDs are reused.
+        void OnStartup() override
+        {
+            if (Journal::GetConfig().enabled)
+                CharacterDatabase.Execute("DELETE o FROM `mod_forever_journal_tofu_pvp_objectives` o LEFT JOIN `characters` c ON c.`guid` = o.`guid` WHERE c.`guid` IS NULL");
+#ifndef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
+            LOG_INFO("module", "mod-forever-journal: PvP tab: built without core patch 0010, so world PvP captures are not tracked (Silithyst turn-ins are)");
+#endif
+        }
+    };
+}
+
+namespace Journal::PvpProgress
+{
+    void AddScripts()
+    {
+        new JournalTofuPvpObjectivesPlayer();
+        new JournalTofuPvpSilithyst();
+        new JournalTofuPvpObjectivesWorld();
     }
 }

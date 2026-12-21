@@ -702,4 +702,5 @@ void AddJournalTofuPvp()
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();
     new JournalTofuPvpWorld();
+    Journal::PvpProgress::AddScripts();
 }

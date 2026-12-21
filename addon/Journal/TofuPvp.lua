@@ -168,18 +168,23 @@ function P.SyncTab(tab, done)
 end
 
 -- Achievement boxes for a faction (PVPA): boxes[key] = { { id, done, date, by }, ... }, cached per faction until a Sync or P.Forget().
+-- The same answer carries the world PvP objectives: boxes.objectives[zone] = { { id, done, date, by, name }, ... }, and boxes.objectivesTracked (false when the server is built without core patch 0010).
 P.boxes = {}
 function P.LoadBoxes(team, done)
 	team = team or P.View()
 	if P.boxes[team] then done(P.boxes[team]) return end
 	J.Request("PVPA", { team }, function (result)
 		if not result then done(nil) return end
-		local out = {}
+		local out = { objectives = {}, objectivesTracked = n(result.meta[3]) == 1 }
 		for _, r in ipairs(result.rows) do
 			if r[1] == "X" then
 				local key = tostring(r[2] or "")
 				out[key] = out[key] or {}
 				table.insert(out[key], { id = n(r[3]), done = n(r[4]) == 1, date = n(r[5]), by = J.Unescape(tostring(r[6] or "-")) })
+			elseif r[1] == "O" then
+				local zone = tostring(r[2] or "")
+				out.objectives[zone] = out.objectives[zone] or {}
+				table.insert(out.objectives[zone], { id = n(r[3]), done = n(r[4]) == 1, date = n(r[5]), by = J.Unescape(tostring(r[6] or "-")), name = J.Unescape(tostring(r[7] or "-")) })
 			end
 		end
 		P.boxes[team] = out
@@ -239,7 +244,7 @@ local TIPS = {
 	rank = "Counts the %s honor ranks your account has reached, of 14.",
 	bg = "Counts the battleground and Call to Arms achievements your %s characters have earned.",
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
-	world = "Counts the Wintergrasp, Gurubashi Arena, and World Combat achievements your %s characters have earned. World objectives aren't counted yet.",
+	world = "Counts the Wintergrasp, Gurubashi Arena, and World Combat achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
 	bounty = "Counts the enemy gankers and enemy faction leaders your %s characters have killed at least once.",
 }
 

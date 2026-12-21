@@ -643,7 +643,8 @@ local function serve(msg)
 		reply("PVPSR:" .. req .. ":2:6:" .. (args[4] == "0" and "0" or "1"))
 		reply("PVPSE:" .. req)
 	elseif cmd == "PVPA" then
-		list("PVPA", req, "4:" .. (args[3] or "H"), { "X,WS,166,1,1700000000,Zhaal", "X,WS,201,0,0,-", "X,COMBAT,398,1,0,Grimtusk", "X,LEADERS,614,0,0,-" })
+		list("PVPA", req, "6:" .. (args[3] or "H") .. ":1", { "X,WS,166,1,1700000000,Zhaal", "X,WS,201,0,0,-", "X,COMBAT,398,1,0,Grimtusk", "X,LEADERS,614,0,0,-",
+			"O,EP,182097,1,1766200000,Zhaal,Crown Guard Tower", "O,EP,181899,0,0,-,Northpass Tower" })
 	elseif cmd == "PVPM" then
 		list("PVPM", req, "2:" .. (args[3] or "H"), { "M,20558,20,64", "M,43589,0,3" })
 	elseif cmd == "PVPB" then
@@ -1755,6 +1756,9 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 	GetStatistic = function (sid) for _, l in pairs(stats) do for _, x in ipairs(l) do if x[1] == sid then return x[3] end end end return "--" end
 	J.OpenSection("pvpworld", true)
 	tick(1)
+	assert(textShown("Objectives captured by your %a+ characters: 1 / 2"), "objective count missing on the Eastern Plaguelands card")
+	assert(textShown("Crown Guard Tower.*first .* by Zhaal"), "captured objective line missing")
+	assert(textShown("Northpass Tower: not captured yet"), "objective not captured line missing")
 	local combatButton = find(function (f) return f.__kind == "Button" and f:IsVisible() and tostring(rawget(f, "__fs") and f.__fs.__text or f.__text or ""):find("World Combat") end)
 	assert(combatButton, "World Combat button missing")
 	combatButton.__scripts.OnClick(combatButton)
