@@ -8,7 +8,8 @@
 
 local J = Journal
 
-local WIDTH, HEIGHT = 900, 580
+-- Tofu (Shell): 980 x 640, up from upstream's 900 x 580 (Chris, 2026-12-21).
+local WIDTH, HEIGHT = 980, 640
 
 -- 3.3.5 has no SetShown.
 local function setShown(region, shown) if shown then region:Show() else region:Hide() end end
@@ -48,7 +49,7 @@ local dragon, contentTop = J.DressWindow(frame, {
 		JournalDB.position = { point, relativePoint, x, y }
 	end,
 })
-frame.title:SetText("Journal")
+frame:SetTitleText("Journal")
 J.dragon = dragon
 
 -- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar where the shown tab puts its own controls (the PvP tabs' faction toggle and Sync). A tab parents its controls to J.titleLeft, shows them in its onShow, and hides them in its onHide. Default window and "Open with" sit at the right end (TofuRedirect.lua).
@@ -64,11 +65,23 @@ local subBar = CreateFrame("Frame", nil, frame)
 subBar:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 10 or 16, contentTop - (dragon and 8 or 0))
 subBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", dragon and -10 or -16, contentTop - (dragon and 8 or 0))
 subBar:SetHeight(SUBBAR_H)
+-- Above the pane, so the sub-tabs sit on its top edge.
+subBar:SetFrameLevel(frame:GetFrameLevel() + 3)
 J.subBar = subBar
 
+-- Tofu (Shell): a bordered pane under the sub-tabs that holds every tab's content, with the sub-tabs on its top edge (Chris, 2026-12-21). The stock tabs overlap its border by 2 pixels, as the Interface Options tabs do on their box.
+local pane = J.CreateInset(frame)
+pane:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 10 or 16, contentTop - (dragon and 8 or 0) - SUBBAR_H + (dragon and 0 or 2))
+pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", dragon and -10 or -16, dragon and 10 or 16)
+pane:SetFrameLevel(frame:GetFrameLevel() + 1)
+J.pane = pane
+
+-- The content area: inside the pane's border, so no tab draws over it.
+local PANE_INSET = dragon and 4 or 6
 local content = CreateFrame("Frame", nil, frame)
-content:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 10 or 16, contentTop - (dragon and 8 or 0) - SUBBAR_H)
-content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", dragon and -10 or -16, dragon and 10 or 16)
+content:SetPoint("TOPLEFT", pane, "TOPLEFT", PANE_INSET, -PANE_INSET)
+content:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -PANE_INSET, PANE_INSET)
+content:SetFrameLevel(frame:GetFrameLevel() + 2)
 J.content = content
 
 -- Dungeons and Raids share this panel: the navigation bar and the pages under it.
@@ -644,7 +657,7 @@ local function showSection()
 		if shownSection.onHide then pcall(shownSection.onHide, shownSection.panel) end
 	end
 	local top = topByKey[s.top]
-	frame.title:SetText(titleText(s))
+	frame:SetTitleText(titleText(s))
 	if top then
 		J.view.lastSub = J.view.lastSub or {}
 		J.view.lastSub[top.key] = s.key
@@ -863,6 +876,6 @@ function Journal.SetTopProgress(topKey, text, complete)
 	top.progress = text
 	top.tab:SetText(complete and ("|cff40ff40" .. top.name .. "|r") or top.name)
 	local s = sections[J.view.section]
-	if s and s.top == topKey and frame:IsShown() then frame.title:SetText(titleText(s)) end
+	if s and s.top == topKey and frame:IsShown() then frame:SetTitleText(titleText(s)) end
 	return true
 end

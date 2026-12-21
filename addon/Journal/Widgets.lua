@@ -57,6 +57,9 @@ local DIALOG_BACKDROP = {
 -- stock dialog frame. opts = { portrait = round portrait top-left (frame.portrait, DragonUI only;
 -- set it with J.SetPortrait), closeName = global name for the close button, onMoved = fn }.
 -- Returns true with DragonUI, and the y offset content starts at.
+-- The stock header plaque (UI-DialogBox-Header, 256 x 64): the outer HEADER_EDGE of its width on each side is clear, the end caps are HEADER_CAP wide, and HEADER_MIN and HEADER_PAD are the plaque's least inner width and the room either side of the title, in UI units.
+local HEADER_SCALE, HEADER_EDGE, HEADER_CAP, HEADER_MIN, HEADER_PAD = 1.2, 0.235, 0.3, 190, 26
+
 function J.DressWindow(frame, opts)
 	opts = opts or {}
 	local D, CP = J.Dragon()
@@ -113,13 +116,39 @@ function J.DressWindow(frame, opts)
 		base:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 11)
 		frame:SetBackdrop(DIALOG_BACKDROP)
 		frame.chrome = frame
-		local header = frame:CreateTexture(nil, "ARTWORK")
-		header:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
-		header:SetSize(320, 64)
-		header:SetPoint("TOP", frame, "TOP", 0, 12)
-		frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		frame.title:SetPoint("TOP", header, "TOP", 0, -14)
+		-- Tofu (Shell): the stock header plaque in three slices, its ends at the art's own proportions and its middle stretched, so it grows with the title instead of the title running past it (Chris, 2026-12-21). HEADER_SCALE makes it a little larger than stock.
+		local header = CreateFrame("Frame", nil, frame)
+		header:SetHeight(64 * HEADER_SCALE)
+		header:SetPoint("TOP", frame, "TOP", 0, 14)
+		local file = "Interface\\DialogFrame\\UI-DialogBox-Header"
+		local capW = 256 * HEADER_CAP * HEADER_SCALE
+		local left = header:CreateTexture(nil, "ARTWORK")
+		left:SetTexture(file)
+		left:SetTexCoord(0, HEADER_CAP, 0, 1)
+		left:SetPoint("TOPLEFT") left:SetPoint("BOTTOMLEFT")
+		left:SetWidth(capW)
+		local right = header:CreateTexture(nil, "ARTWORK")
+		right:SetTexture(file)
+		right:SetTexCoord(1 - HEADER_CAP, 1, 0, 1)
+		right:SetPoint("TOPRIGHT") right:SetPoint("BOTTOMRIGHT")
+		right:SetWidth(capW)
+		local middle = header:CreateTexture(nil, "ARTWORK")
+		middle:SetTexture(file)
+		middle:SetTexCoord(HEADER_CAP, 1 - HEADER_CAP, 0, 1)
+		middle:SetPoint("TOPLEFT", left, "TOPRIGHT") middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
+		frame.header = header
+		frame.title = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		frame.title:SetPoint("TOP", header, "TOP", 0, -17)
 		close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
+	end
+
+	-- frame:SetTitleText(text): the title, with the stock plaque sized to it.
+	function frame:SetTitleText(text)
+		self.title:SetText(text or "")
+		if self.header then
+			local inside = math.max(HEADER_MIN, math.ceil(self.title:GetStringWidth() or 0) + 2 * HEADER_PAD)
+			self.header:SetWidth(inside + 2 * 256 * HEADER_EDGE * HEADER_SCALE)
+		end
 	end
 
 	local dragBar = CreateFrame("Frame", nil, frame)
