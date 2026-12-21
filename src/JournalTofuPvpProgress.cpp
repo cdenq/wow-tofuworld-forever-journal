@@ -710,8 +710,8 @@ namespace Journal::PvpProgress
                 std::string ids;
                 for (uint32 item : items)
                     ids += (ids.empty() ? "" : ",") + std::to_string(item);
-                // Bags, bank, and mail: every item instance a character owns.
-                if (QueryResult result = CharacterDatabase.Query("SELECT `itemEntry`, SUM(`count`) FROM `item_instance` WHERE `owner_guid` IN ({}) AND `itemEntry` IN ({}) GROUP BY `itemEntry`", offline, ids))
+                // Bags and bank (with the bank's bags), as GetItemCount(item, true) counts an online character; mail is left out for both.
+                if (QueryResult result = CharacterDatabase.Query("SELECT ii.`itemEntry`, SUM(ii.`count`) FROM `character_inventory` ci JOIN `item_instance` ii ON ii.`guid` = ci.`item` WHERE ci.`guid` IN ({}) AND ii.`itemEntry` IN ({}) GROUP BY ii.`itemEntry`", offline, ids))
                     do
                     {
                         Field* f = result->Fetch();

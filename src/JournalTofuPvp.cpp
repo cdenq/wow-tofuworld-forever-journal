@@ -31,7 +31,7 @@
  * The Gurubashi Arena chest: game event 16 starts every 180 minutes; Short John Mithril's SmartAI walks his path and summons the Arena Treasure Chest (gameobject 179697) at waypoint 19. The chests in the world are counted as they are added and removed.
  * The capture state of the world PvP zones other than Wintergrasp lives inside each zone's script (OPvPCapturePoint, protected) with no public accessor, so only whether the zone runs is sent; the addon shows the zone's own world state lines while the player is in it.
  *
- * Honor Rank (V6, faction split and Journal::PvpRank since build 1): a team's rank is the sum of lifetime honorable kills over the account's characters of that team (Journal::Account's roster; online characters from memory, the rest from `characters`), against Journal::PvpRank's thresholds. Honor is honor held: the core keeps no total of honor earned. Sync grants the character its own team's rank titles up to that team's rank (Journal::PvpRank::Grant: titles, rank achievements, hidden rank quests, lifetime rank); it never removes anything. Auto-sync (character setting mod-forever-journal-pvp, index 1 holds 1 when turned off; on by default) syncs at login and after each honorable kill.
+ * Honor Rank (V6, faction split and Journal::PvpRank since build 1): a team's rank is the sum of lifetime honorable kills over the account's characters of that team (Journal::Account's roster; online characters from memory, the rest from `characters`), against Journal::PvpRank's thresholds. Honor is honor held: the core keeps no total of honor earned. Sync grants the character its own team's rank titles up to that team's rank (Journal::PvpRank::Grant: titles, rank achievements, hidden rank quests, lifetime rank); it never removes anything. Auto-sync (character setting mod-forever-journal-pvp, index 1 holds 1 when turned off; on by default) syncs at login and after each honorable kill (the team's sum is loaded again when it is over 60 s old, so kills by the account's other online characters count within a minute).
  *
  * Released under the MIT License.
  */
@@ -356,9 +356,12 @@ namespace
         return first == std::string::npos ? std::string("-") : name.substr(first, last - first + 1);
     }
 
-    // Each account's own-team summed kills as last loaded, so an honorable kill can tell whether the team rank may have gone up without summing the account again. Map threads.
+    // Each account's own-team summed kills as last loaded and when, so an honorable kill can tell whether the team rank may have gone up without summing the account again.
+    // A sum older than KILLS_FRESH_SECONDS is loaded again, so kills by the account's other characters online at the same time (altbots) are picked up within that time. Map threads.
+    constexpr uint32 KILLS_FRESH_SECONDS = 60;
+    struct KnownKills { uint32 kills = 0; uint32 at = 0; };
     std::mutex sAccountKillsLock;
-    std::unordered_map<uint64, uint32> sAccountKills;   // account << 1 | team
+    std::unordered_map<uint64, KnownKills> sAccountKills;   // account << 1 | team
 
     uint64 KillsKey(Player* player)
     {
@@ -368,7 +371,7 @@ namespace
     void RememberAccountKills(Player* player, uint32 kills)
     {
         std::lock_guard<std::mutex> guard(sAccountKillsLock);
-        sAccountKills[KillsKey(player)] = kills;
+        sAccountKills[KillsKey(player)] = { kills, uint32(GameTime::GetGameTime().count()) };
     }
 
     uint32 OwnTeamKills(Player* viewer, Journal::Account::Snapshot const& snap)
@@ -386,10 +389,10 @@ namespace
         {
             std::lock_guard<std::mutex> guard(sAccountKillsLock);
             auto known = sAccountKills.find(KillsKey(player));
-            if (known != sAccountKills.end())
+            if (known != sAccountKills.end() && uint32(GameTime::GetGameTime().count()) - known->second.at < KILLS_FRESH_SECONDS)
             {
-                ++known->second;
-                if (PvpRank::For(known->second) <= PvpRank::Held(player))
+                ++known->second.kills;
+                if (PvpRank::For(known->second.kills) <= PvpRank::Held(player))
                     return;
             }
         }
