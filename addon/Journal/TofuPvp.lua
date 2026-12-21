@@ -842,7 +842,7 @@ end
 -----------------------------------------
 -- Buffian's tooltip lines
 
--- Two lines on the tooltip of every item Buffian sells (the server's item list, from TofuBuffVendorRanks.h): the level-19 limit and the rank title it needs with its number ("Requires Master Sergeant (Rank 4)"; Chris, 2026-12-20), red when this character falls short. The server enforces both; these only show them.
+-- Two lines on the tooltip of every item the twink vendors sell (the server's item list, from TofuBuffVendorRanks.h): "Requires level 19 or lower" (the server refuses use above 19) and "Requires Master Sergeant (Rank 4) to buy" (the vendor refuses the purchase without that rank title or a higher one; Chris, 2026-12-21), each red when this character falls short. The server enforces both; these only show them. IsTitleKnown returns 1 or 0 in 3.3.5a, and 0 is true in Lua, so it is compared with 1.
 local RED, WHITE = { 1, 0.125, 0.125 }, { 1, 1, 1 }
 local function rankTooltip(tip)
 	local _, itemLink = tip:GetItem()
@@ -850,16 +850,16 @@ local function rankTooltip(tip)
 	local need = id and P.rankCache.items[id]
 	if not need then return end
 	local c = (UnitLevel("player") or 0) <= 19 and WHITE or RED
-	tip:AddLine("Usable at level 19 and below", c[1], c[2], c[3])
+	tip:AddLine("Requires level 19 or lower", c[1], c[2], c[3])
 	if need > 0 then
 		local held = false
 		for r = need, 14 do
 			local t = P.rankCache.ranks[r]
-			if t and IsTitleKnown(t.title) then held = true break end
+			if t and t.title and IsTitleKnown(t.title) == 1 then held = true break end
 		end
 		local t = P.rankCache.ranks[need]
 		c = held and WHITE or RED
-		tip:AddLine("Requires " .. ((t and t.name ~= "" and t.name ~= "-") and (t.name .. " (Rank " .. need .. ")") or ("Rank " .. need)), c[1], c[2], c[3])
+		tip:AddLine("Requires " .. ((t and t.name ~= "" and t.name ~= "-") and (t.name .. " (Rank " .. need .. ")") or ("Rank " .. need)) .. " to buy", c[1], c[2], c[3])
 	end
 	tip:Show()
 end
