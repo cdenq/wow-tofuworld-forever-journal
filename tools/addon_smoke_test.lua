@@ -1744,6 +1744,23 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 	J.OpenSection("pvpbg", true)
 	tick(1)
 	assert(textShown("Warsong Gulch"), "battleground card missing")
+	-- World Combat finds Duels won and Duels lost wherever the client files them (here a subcategory of Social).
+	local cats = { [130] = { "Social", -1 }, [131] = { "Dueling", 130 }, [21] = { "Player vs. Player", -1 } }
+	local stats = { [131] = { { 319, "Duels won", "5" }, { 320, "Duels lost", "3" } }, [21] = { { 588, "Honorable kills", "40" } } }
+	local saved = { GetStatisticsCategoryList, GetCategoryInfo, GetCategoryNumAchievements, GetAchievementInfo, GetStatistic }
+	GetStatisticsCategoryList = function () return { 130, 131, 21 } end
+	GetCategoryInfo = function (id) local c = cats[id] if c then return c[1], c[2], 0 end end
+	GetCategoryNumAchievements = function (id) return stats[id] and #stats[id] or 0 end
+	GetAchievementInfo = function (id, i) local x = stats[id] and stats[id][i] if x then return x[1], x[2] end end
+	GetStatistic = function (sid) for _, l in pairs(stats) do for _, x in ipairs(l) do if x[1] == sid then return x[3] end end end return "--" end
+	J.OpenSection("pvpworld", true)
+	tick(1)
+	local combatButton = find(function (f) return f.__kind == "Button" and f:IsVisible() and tostring(rawget(f, "__fs") and f.__fs.__text or f.__text or ""):find("World Combat") end)
+	assert(combatButton, "World Combat button missing")
+	combatButton.__scripts.OnClick(combatButton)
+	tick(1)
+	assert(textShown("5 won / 8 fought"), "duels won of fought not found")
+	GetStatisticsCategoryList, GetCategoryInfo, GetCategoryNumAchievements, GetAchievementInfo, GetStatistic = saved[1], saved[2], saved[3], saved[4], saved[5]
 	J.OpenSection("pvpbounty", true)
 	tick(1)
 	assert(textShown("Brannoc"), "ganker row missing")

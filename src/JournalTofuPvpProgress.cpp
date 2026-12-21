@@ -24,7 +24,7 @@
  * Tabs and their boxes: bg = the six battlegrounds and Call to Arms; arena = the four arena boxes; world = Wintergrasp, Gurubashi Arena, and World Combat; bounty = Faction Leaders.
  * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
  * character of the team; bounty = enemy gankers killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills) plus enemy faction leaders killed
- * (the Bounty tab's kill table), of all enemy gankers plus the 4 enemy leaders.
+ * (the Bounty tab's kill table, or all four when a character of the team has its Faction Leaders achievement), of all enemy gankers plus the 4 enemy leaders.
  * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Player::CompletedAchievement (titles, points,
  * and mailed item rewards come with it). The battleground Sync also raises each battleground reputation (Warsong Outriders or Silverwing Sentinels, The Defilers or
  * The League of Arathor, Frostwolf Clan or Stormpike Guard) to the team's best standing, never lowering one and with no spillover.
@@ -35,6 +35,7 @@
 #include "JournalTofuPvpProgress.h"
 
 #include "AchievementMgr.h"
+#include "Chat.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "Guild.h"
@@ -398,6 +399,36 @@ namespace
         return out;
     }
 
+    // A team killed an enemy leader when its kill is recorded (the Bounty tab's table, from 2026-12-18), or when one of its characters has the team's Faction Leaders achievement
+    // (For The Horde! or For The Alliance!: every enemy leader killed), so kills from before the table count too. Fills the earliest date and who.
+    bool LeaderKilled(Snapshot const& snap, uint32 entry, TeamId team, uint32& date, uint32& guid)
+    {
+        date = 0;
+        guid = 0;
+        bool killed = false;
+        if (Account::Done const* d = DoneOnTeam(snap, Account::KIND_KILL, entry, team))
+        {
+            killed = true;
+            date = d->date;
+            guid = d->guid;
+        }
+        for (Box const& b : sBoxes)
+            if (b.key == "LEADERS")
+                for (uint32 id : b.ids)
+                    if (AchievementEntry const* a = sAchievementStore.LookupEntry(id))
+                        if (ForTeam(a, team))
+                            if (Account::Done const* d = DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
+                            {
+                                if (!killed || (d->date && (!date || d->date < date)))
+                                {
+                                    date = d->date;
+                                    guid = d->guid;
+                                }
+                                killed = true;
+                            }
+        return killed;
+    }
+
     std::vector<uint32> LeaderEntries()
     {
         std::vector<uint32> out;
@@ -596,7 +627,8 @@ namespace Journal::PvpProgress
                     if (l.team != TeamId(t))
                     {
                         ++counts[t][TAB_BOUNTY].total;
-                        if (DoneOnTeam(snap, Account::KIND_KILL, l.entry, TeamId(t)))
+                        uint32 date = 0, guid = 0;
+                        if (LeaderKilled(snap, l.entry, TeamId(t), date, guid))
                             ++counts[t][TAB_BOUNTY].done;
                     }
             }
@@ -626,6 +658,14 @@ namespace Journal::PvpProgress
                 return;
             TeamId team = viewer->GetTeamId(true);
             uint32 granted = 0;
+            // The core gives no achievement in GM mode, and says so once per achievement; tell the player once instead.
+            if (viewer->IsGameMaster())
+            {
+                ChatHandler(viewer->GetSession()).SendSysMessage("Sync gives no achievements in GM mode. Type .gm off, then Sync again.");
+                Send(viewer, "PVPYR:" + req + ":0:0");
+                Send(viewer, "PVPYE:" + req);
+                return;
+            }
             for (uint32 id : AllBoxIds(tab))
             {
                 AchievementEntry const* a = sAchievementStore.LookupEntry(id);
@@ -690,8 +730,9 @@ namespace Journal::PvpProgress
 
     void HandleBounty(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
+        Build();
         TeamId team = TeamFromArg(player, args, 0);
-        Account::Load(player, { { Account::KIND_KILL, LeaderEntries() } }, [req, team](Player* viewer, Snapshot const& snap)
+        Account::Load(player, { { Account::KIND_KILL, LeaderEntries() }, { Account::KIND_ACHIEVEMENT, AllBoxIds(TAB_BOUNTY) } }, [req, team](Player* viewer, Snapshot const& snap)
         {
             if (!viewer)
                 return;
@@ -746,8 +787,9 @@ namespace Journal::PvpProgress
                 if (l.team == team)
                     continue;
                 CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(l.entry);
-                Account::Done const* d = DoneOnTeam(snap, Account::KIND_KILL, l.entry, team);
-                rows.push_back("L," + std::to_string(l.entry) + "," + (d ? "1" : "0") + "," + std::to_string(d ? d->date : 0) + "," + Escape(d ? NameOf(snap, d->guid) : std::string("-"), 16)
+                uint32 date = 0, guid = 0;
+                bool killed = LeaderKilled(snap, l.entry, team, date, guid);
+                rows.push_back("L," + std::to_string(l.entry) + "," + (killed ? "1" : "0") + "," + std::to_string(date) + "," + Escape(guid ? NameOf(snap, guid) : std::string("-"), 16)
                     + "," + Escape(l.city, 30) + "," + Escape(t ? t->Name : std::string("-"), 40));
             }
             Send(viewer, "PVPBR:" + req + ":" + std::to_string(rows.size()) + ":" + (on ? "1" : "0") + ":" + TeamLetter(team));

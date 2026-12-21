@@ -380,6 +380,8 @@ function P.ShowTitleBar(key, spec)
 	currentKey, currentSpec = key, spec
 	bar:Show()
 	updateBar()
+	-- Each showing asks for the boxes again, so achievements earned since (here or on another character) show.
+	P.Forget()
 	P.MaybeRefreshCompletion()
 end
 
@@ -757,6 +759,17 @@ local function rankTooltip(tip)
 end
 for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
 	if tip and tip.HookScript then tip:HookScript("OnTooltipSetItem", rankTooltip) end
+end
+
+-- An achievement earned here makes the boxes and the counts stale: they are asked for again at the next showing, and the counts now when a PvP sub-tab is open.
+do
+	local f = CreateFrame("Frame")
+	f:RegisterEvent("ACHIEVEMENT_EARNED")
+	f:SetScript("OnEvent", function ()
+		P.Forget()
+		lastCompletion = 0
+		if currentKey then J.Debounce("pvpcompletion", 2, P.RefreshCompletion) end
+	end)
 end
 
 -- The item list and the completion are asked for once after login, so the lines and the counts show before the tab is ever opened.

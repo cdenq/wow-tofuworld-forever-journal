@@ -18,21 +18,33 @@ local WORLD_GIVES = {
 	GH = "Holding Venture Bay gives your faction a buff in Grizzly Hills; Venture Coins from its quests buy goods there.",
 }
 
--- The client's statistics: every one in the categories named, by category name.
+-- The client's statistics: every one in the categories named and in their subcategories (at any depth), by category name; names nil = every statistics category.
 local function statistics(names)
 	local out = {}
 	if not GetStatisticsCategoryList then return out end
 	local ok, ids = pcall(GetStatisticsCategoryList)
 	if not ok or type(ids) ~= "table" then return out end
+	local info = {}
 	for _, id in ipairs(ids) do
-		local okc, name = pcall(GetCategoryInfo, id)
-		if okc and names[name] then
+		local okc, name, parent = pcall(GetCategoryInfo, id)
+		if okc then info[id] = { name = name, parent = parent } end
+	end
+	local function wanted(id)
+		local depth = 0
+		while id and info[id] and depth < 8 do
+			if names[info[id].name] then return true end
+			id, depth = info[id].parent, depth + 1
+		end
+		return false
+	end
+	for _, id in ipairs(ids) do
+		if info[id] and (not names or wanted(id)) then
 			local okn, count = pcall(GetCategoryNumAchievements, id)
 			for i = 1, (okn and count) or 0 do
 				local oka, sid, sname = pcall(GetAchievementInfo, id, i)
 				if oka and sid then
 					local okv, value = pcall(GetStatistic, sid)
-					table.insert(out, { id = sid, name = sname or ("Statistic " .. sid), value = okv and value or "--", category = name })
+					table.insert(out, { id = sid, name = sname or ("Statistic " .. sid), value = okv and value or "--", category = info[id].name })
 				end
 			end
 		end
@@ -123,9 +135,10 @@ local function build(panel)
 	end
 
 	local function combat()
-		local stats = statistics({ ["Player vs. Player"] = true, ["Honorable Kills"] = true, ["Killing Blows"] = true })
+		local stats = statistics({ ["Player vs. Player"] = true })
 		local won, lost
-		for _, s in ipairs(statistics({ ["Social"] = true, ["Player vs. Player"] = true, ["Combat"] = true })) do
+		-- Duels won and Duels lost, wherever the client files them.
+		for _, s in ipairs(statistics(nil)) do
 			local lname = s.name:lower()
 			if lname == "duels won" then won = number(s.value) elseif lname == "duels lost" then lost = number(s.value) end
 		end
