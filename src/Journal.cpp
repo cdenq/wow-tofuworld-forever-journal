@@ -275,6 +275,7 @@ namespace Journal
             sConfig.enabled = sConfigMgr->GetOption<bool>("Journal.Enable", true);
             sConfig.learnAbilities = sConfigMgr->GetOption<bool>("Journal.LearnAbilities", true);
             sConfig.maxQuestsPerInstance = std::clamp<uint32>(sConfigMgr->GetOption<uint32>("Journal.MaxQuestsPerInstance", 60), 5, 200);
+            sConfig.stockToggle = sConfigMgr->GetOption<bool>("Journal.StockToggle.Show", false);
             Directory::LoadConfig();
             if (reload)
                 return;
@@ -332,6 +333,8 @@ namespace Journal
                 flags |= HELLO_DIRECTORY;
             if (Lore::Ready())
                 flags |= HELLO_LORE | HELLO_LIBRARY;
+            if (sConfig.stockToggle)
+                flags |= HELLO_STOCK_TOGGLE;
             Send(player, "HELLO:" + req + ":" + std::to_string(PROTOCOL_VERSION) + ":" + std::to_string(flags)
                 + ":" + std::to_string(Index::Stamp()) + ":" + std::to_string(ProgressionState(player)));
         }

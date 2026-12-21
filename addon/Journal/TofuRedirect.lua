@@ -1,8 +1,8 @@
 -- Tofu Worldview fork: the Achievements (Y), PvP (H), and Dungeon Finder (I) keys and micro buttons open the matching Journal tab instead of the stock window (batch dec18-journal, T7). Not a tab: the Dungeon Finder tab is TofuLfd.lua, the PvP tab TofuPvp.lua, the Achievements tab TofuAchievements.lua. No server side.
 --
--- Keys: override bindings (SetOverrideBinding) on whatever keys the player bound to the stock actions, pointed at hidden buttons, so the player's own key set and Bindings.xml are untouched. Micro buttons: their scripts are wrapped. The stock Toggle functions are never replaced, so the "Default window" button and every other way into the stock windows (achievement toasts, the minimap eye, gossip) open them as before.
+-- Keys: override bindings (SetOverrideBinding) on whatever keys the player bound to the stock actions, pointed at hidden buttons, so the player's own key set and Bindings.xml are untouched. Micro buttons: their scripts are wrapped. The stock Toggle functions are never replaced, so the Stock button and every other way into the stock windows (achievement links, the minimap eye, gossip) open them as before.
 --
--- Setting: JournalDB.tofuRedirect[key] = false turns one window's redirect off (account-wide; missing means on). The "Open with <key>" check box in the title bar and /jredirect change it.
+-- Setting: JournalDB.tofuRedirect[key] = false turns one window's redirect off (account-wide; missing means on). The "Open with <key>" check box in the title bar and /jredirect change it, and both exist only while the server reveals them (Journal.StockToggle.Show = 1, sent as J.HELLO_STOCK_TOGGLE). Otherwise every redirect is on whatever was saved, so the Stock button is the way to a stock window (Chris, 2026-12-21).
 
 local J = Journal
 
@@ -14,7 +14,13 @@ local WINDOWS = {
 }
 local ORDER = { "achievements", "pvp", "lfd" }
 
+-- Whether the server lets players turn redirects off.
+local function toggleShown()
+	return J.Has and J.HELLO_STOCK_TOGGLE and J.Has(J.HELLO_STOCK_TOGGLE) or false
+end
+
 local function isOn(key)
+	if not toggleShown() then return true end
 	local s = JournalDB and JournalDB.tofuRedirect
 	return not (s and s[key] == false)
 end
@@ -45,7 +51,7 @@ local function openKey(key)
 end
 J.TofuRedirectOpen = openKey
 
--- Journal.TofuStockWindow(key): closes the journal and opens the stock window (the "Default window" button).
+-- Journal.TofuStockWindow(key): closes the journal and opens the stock window (the Stock button).
 function Journal.TofuStockWindow(key)
 	if not WINDOWS[key] then return false end
 	J.frame:Hide()
@@ -124,16 +130,16 @@ local function wrapPvp()
 end
 
 -----------------------------------------
--- the title bar: "Default window" and "Open with <key>"
+-- the title bar: Stock and "Open with <key>"
 
--- At the right end of the title bar, beside the close button (Chris, 2026-12-20): "Open with <key>", then Default window.
+-- At the right end of the title bar, beside the close button (Chris, 2026-12-20): "Open with <key>" (only while the server reveals it), then Stock (Chris, 2026-12-21).
 local bar = CreateFrame("Frame", nil, J.frame.chrome or J.frame)
 bar:SetSize(250, 22)
 bar:SetPoint("TOPRIGHT", J.frame, "TOPRIGHT", J.dragon and -30 or -36, J.dragon and -1 or -8)
 bar:SetFrameLevel(J.frame:GetFrameLevel() + 40)
 bar:Hide()
 
-local stockButton = J.CreateButton(bar, "Default window", 110, 20)
+local stockButton = J.CreateButton(bar, "Stock", 70, 20)
 stockButton:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
 local openWith = J.CreateCheck(bar, "")
 openWith:SetPoint("RIGHT", stockButton, "LEFT", -80, 0)
@@ -170,6 +176,7 @@ local function updateBar()
 	openWith:ClearAllPoints()
 	openWith:SetPoint("RIGHT", stockButton, "LEFT", -(math.ceil(openWith.label:GetStringWidth() or 70) + 8), 0)
 	openWith:SetChecked(isOn(key))
+	J.SetShown(openWith, toggleShown())
 	bar:Show()
 end
 
@@ -179,7 +186,7 @@ end)
 stockButton:SetScript("OnEnter", function (self)
 	if not shownKey then return end
 	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-	GameTooltip:AddLine("Default window")
+	GameTooltip:AddLine("Stock")
 	GameTooltip:AddLine("Opens the game's own " .. WINDOWS[shownKey].label .. " window.", 1, 1, 1, true)
 	GameTooltip:Show()
 end)
@@ -205,6 +212,11 @@ end)
 openWith:SetScript("OnLeave", function () GameTooltip:Hide() end)
 
 J.On("VIEW", updateBar)
+-- The server's answer says whether the check box shows and whether saved switch-offs count.
+J.On("READY", function ()
+	applyBindings()
+	updateBar()
+end)
 J.frame:HookScript("OnShow", updateBar)
 J.frame:HookScript("OnHide", updateBar)
 
@@ -229,6 +241,10 @@ end
 
 SLASH_JOURNALREDIRECT1 = "/jredirect"
 SlashCmdList.JOURNALREDIRECT = function (msg)
+	if not toggleShown() then
+		J.Print("the keys and menu bar buttons always open the journal on this server. Use the Stock button in the journal for the game's own window.")
+		return
+	end
 	local what, onoff = tostring(msg or ""):lower():match("^%s*(%S*)%s*(%S*)")
 	if (what == "all" or WINDOWS[what]) and (onoff == "on" or onoff == "off") then
 		for _, key in ipairs(ORDER) do

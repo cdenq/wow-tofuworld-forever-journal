@@ -22,6 +22,7 @@ J.HELLO_MODELS = 1024
 J.HELLO_LIVE = 2048
 J.HELLO_QUEST_LINKS = 4096
 J.HELLO_QUEST_DROPS = 8192
+J.HELLO_STOCK_TOGGLE = 16384 -- Tofu: Journal.StockToggle.Show, the "Open with <key>" check box and /jredirect (TofuRedirect.lua)
 
 -- What this addon can do, sent with HELLO (AddonFeatureFlags in src/Journal.h): open a tab when
 -- the server says OPEN (the Town Guide spell and .find), and answer OPENED.

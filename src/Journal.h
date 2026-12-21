@@ -69,6 +69,7 @@ namespace Journal
         HELLO_LIVE        = 0x800, // T: coins in hand and Black Market auctions for a collectible
         HELLO_QUEST_LINKS = 0x1000, // I: the heading a quest is under; S rows: where a quest's chain starts
         HELLO_QUEST_DROPS = 0x2000, // UQ: a creature's chances to drop items quests ask for (tooltips)
+        HELLO_STOCK_TOGGLE = 0x4000, // Tofu: Journal.StockToggle.Show; the addon shows "Open with <key>" and /jredirect
     };
 
     // What the addon can do, sent as HELLO's second field.
@@ -148,6 +149,7 @@ namespace Journal
         bool quests = true;
         bool directory = true;
         bool questDrops = true;
+        bool stockToggle = false;         // Journal.StockToggle.Show (Tofu)
     };
 
     Config& GetConfig();

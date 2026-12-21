@@ -228,3 +228,16 @@ Journal.PvpRank.KillRequirement.Rank11 = 16000
 Journal.PvpRank.KillRequirement.Rank12 = 23000
 Journal.PvpRank.KillRequirement.Rank13 = 32000
 Journal.PvpRank.KillRequirement.Rank14 = 45000
+
+#
+#    Journal.StockToggle.Show
+#        Description: Show the "Open with <key>" check box beside the Stock button, and the
+#                     /jredirect command. With 0, the Achievements (Y), PvP (H), and Dungeon Finder
+#                     (I) keys and menu bar buttons always open the Journal, whatever a player set
+#                     before, and the Stock button in the Journal is the way to the game's own
+#                     window. With 1, each player chooses again, and what they saved before counts.
+#                     .reload config reads it; players see it after their next /reload or login.
+#        Default:     0
+#
+
+Journal.StockToggle.Show = 0
