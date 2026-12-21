@@ -322,7 +322,7 @@ function P.ApplyCompletion()
 		end
 		local pct = count > 0 and math.floor(sum / count) or 0
 		if pct < 100 then complete = false end
-		table.insert(parts, "|cff" .. P.COLOR[f] .. P.NAME[f] .. " " .. pct .. "%|r")
+		table.insert(parts, "|cff" .. P.COLOR[f] .. f .. " " .. pct .. "%|r")
 	end
 	if Journal.SetTopProgress then Journal.SetTopProgress("pvp", table.concat(parts, " · "), complete) end
 end
@@ -500,7 +500,15 @@ function P.Page(panel)
 	area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6)
 	area:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -24, 2)
 	pg.area = area
-	local content = area.content
+	panel.pg = pg
+	-- Everything is placed on an inner frame PAD_X and PAD_Y inside the scroll child, so the cards (pg:Box, which reach 6 past the text on every side) are not clipped at the scroll area's edges; it sits two levels up, so its text draws above the cards, which are on the scroll child.
+	local PAD_X, PAD_Y = 8, 8
+	local cards = area.content
+	local content = CreateFrame("Frame", nil, cards)
+	content:SetPoint("TOPLEFT", cards, "TOPLEFT", PAD_X, -PAD_Y)
+	content:SetPoint("TOPRIGHT", cards, "TOPRIGHT", -PAD_X, -PAD_Y)
+	content:SetHeight(1)
+	content:SetFrameLevel(cards:GetFrameLevel() + 2)
 	pg.content = content
 
 	local fonts = J.CreatePool(function ()
@@ -531,8 +539,8 @@ function P.Page(panel)
 		return s
 	end)
 	local insets = J.CreatePool(function ()
-		local f = J.CreateInset(content)
-		f:SetFrameLevel(content:GetFrameLevel())
+		local f = J.CreateInset(cards)
+		f:SetFrameLevel(cards:GetFrameLevel() + 1)
 		f.tint = f:CreateTexture(nil, "BACKGROUND", nil, 7)
 		f.tint:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3)
 		f.tint:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
@@ -553,13 +561,13 @@ function P.Page(panel)
 	function pg:Begin()
 		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset()
 		self.y = 0
-		self.width = math.max(400, (area:GetWidth() or 640) - 16)
+		self.width = math.max(400, (area:GetWidth() or 640) - 2 * PAD_X - 8)
 		status:Hide()
 		area:Show()
 	end
 
 	function pg:Finish()
-		area:SetContentHeight(-self.y + 8)
+		area:SetContentHeight(-self.y + 8 + 2 * PAD_Y)
 	end
 
 	function pg:Status(text)
