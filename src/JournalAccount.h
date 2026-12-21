@@ -53,7 +53,10 @@ namespace Journal::Account
         KIND_OBJECTIVE   = 12, // world PvP objective (PvP table); date: first capture or turn-in
         // Kinds from here on live in the shared record table, which stores these numbers: add at the end, never renumber or reuse one.
         KIND_RECORD_FIRST = 13,
-        KIND_COUNT        = KIND_RECORD_FIRST
+        KIND_ARENA_GAMES  = 13, // rated arena games, by arena map * 10 + team size; date: first game
+        KIND_ARENA_WINS   = 14, // rated arena wins, same ids; date: first win
+        KIND_ARENA_RANK   = 15, // best (lowest) arena team rank, by team size; date: first ranked game
+        KIND_COUNT
     };
 
     // Whose records count.
@@ -168,7 +171,7 @@ namespace Journal::Account
     char ViewLetter(View view);
     View ViewFromLetter(char letter, View fallback);
 
-    // The wire letter of a kind (A Q T S K L G U H N B P O), and back; KIND_COUNT for an unknown letter.
+    // The wire letter of a kind (A Q T S K L G U H N B P O M W R), and back; KIND_COUNT for an unknown letter.
     char KindLetter(Kind kind);
     Kind KindFromLetter(char letter);
 }

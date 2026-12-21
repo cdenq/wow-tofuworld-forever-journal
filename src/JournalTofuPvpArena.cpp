@@ -11,8 +11,8 @@
  *
  * Queueing: WorldSession::HandleBattlemasterJoinArena (core, BattleGroundHandler.cpp) with the same checks and packets in the same order, less the arena battlemaster it needs, plus the arena's progression stage. Runs on the world thread, as the core's handler does. After a core update, compare the two.
  *
- * Results count rated games only, from the day the tables exist, for the characters that played them (random and addclass bots are never recorded; games against them count). A game counts as the core counts a member's: a win only when the gates had opened, and leaving after that as a loss. Peak ratings are not kept here: the core has them per character as statistics (374, 590, and 589: highest 2, 3, and 5 man team rating), which the addon reads.
- * Tables (characters): mod_forever_journal_tofu_pvp_arena_results (character, arena map, team size) and mod_forever_journal_tofu_pvp_arena_ranks (character, team size).
+ * Results count rated games only, from the day recording began, for the characters that played them (random and addclass bots are never recorded; games against them count). A game counts as the core counts a member's: a win only when the gates had opened, and leaving after that as a loss. Peak ratings are not kept here: the core has them per character as statistics (374, 590, and 589: highest 2, 3, and 5 man team rating), which the addon reads.
+ * Kept in core's shared record table (JournalAccount.h): KIND_ARENA_GAMES and KIND_ARENA_WINS by arena map * 10 + team size, and KIND_ARENA_RANK by team size.
  *
  * Released under the MIT License.
  */
@@ -31,19 +31,17 @@
 #include "DatabaseEnv.h"
 #include "DisableMgr.h"
 #include "GameEventMgr.h"
-#include "GameTime.h"
 #include "Group.h"
 #include "Journal.h"
+#include "JournalAccount.h"
 #include "JournalSources.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuPvpWire.h"
 #include "LFGMgr.h"
 #include "ObjectMgr.h"
 #include "Player.h"
-#include "PlayerScript.h"
 #include "ScriptMgr.h"
 #include "World.h"
-#include "WorldScript.h"
 #include "WorldSession.h"
 #include <algorithm>
 #include <cstdlib>
@@ -212,10 +210,10 @@ namespace
 
     void RecordGame(Battleground* bg, Player* player, bool won)
     {
-        uint32 const now = uint32(GameTime::GetGameTime().count());
-        CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_pvp_arena_results` (`guid`, `map`, `size`, `games`, `wins`, `first_time`, `last_time`) VALUES ({}, {}, {}, 1, {}, {}, {}) "
-            "ON DUPLICATE KEY UPDATE `games` = `games` + 1, `wins` = `wins` + VALUES(`wins`), `last_time` = VALUES(`last_time`)",
-            player->GetGUID().GetCounter(), bg->GetMapId(), uint32(bg->GetArenaType()), won ? 1 : 0, now, now);
+        uint32 const id = bg->GetMapId() * 10 + uint32(bg->GetArenaType());
+        Account::Record(player, Account::KIND_ARENA_GAMES, id);
+        if (won)
+            Account::Record(player, Account::KIND_ARENA_WINS, id);
     }
 
     // The rank is worked out by the core just before the end-of-match hook.
@@ -224,9 +222,7 @@ namespace
         ArenaTeam* team = sArenaTeamMgr->GetArenaTeamById(bg->GetArenaTeamIdForTeam(player->GetBgTeamId()));
         if (!team || !team->GetStats().Rank)
             return;
-        CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_pvp_arena_ranks` (`guid`, `size`, `best_rank`, `reached`) VALUES ({}, {}, {}, {}) "
-            "ON DUPLICATE KEY UPDATE `reached` = IF(VALUES(`best_rank`) < `best_rank`, VALUES(`reached`), `reached`), `best_rank` = LEAST(`best_rank`, VALUES(`best_rank`))",
-            player->GetGUID().GetCounter(), uint32(bg->GetArenaType()), team->GetStats().Rank, uint32(GameTime::GetGameTime().count()));
+        Account::RecordBest(player, Account::KIND_ARENA_RANK, uint32(bg->GetArenaType()), team->GetStats().Rank, Account::Best::LOWEST);
     }
 
     bool Recorded(Battleground* bg, Player* player)
@@ -280,33 +276,6 @@ namespace
             sGames.erase(bg->GetInstanceID());
         }
     };
-
-    class JournalTofuPvpArenaPlayer : public PlayerScript
-    {
-    public:
-        JournalTofuPvpArenaPlayer() : PlayerScript("JournalTofuPvpArenaPlayer", { PLAYERHOOK_ON_DELETE_FROM_DB }) { }
-
-        void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
-        {
-            trans->Append("DELETE FROM `mod_forever_journal_tofu_pvp_arena_results` WHERE `guid` = {}", guid);
-            trans->Append("DELETE FROM `mod_forever_journal_tofu_pvp_arena_ranks` WHERE `guid` = {}", guid);
-        }
-    };
-
-    class JournalTofuPvpArenaWorld : public WorldScript
-    {
-    public:
-        JournalTofuPvpArenaWorld() : WorldScript("JournalTofuPvpArenaWorld", { WORLDHOOK_ON_STARTUP }) { }
-
-        // Rows of characters deleted with plain SQL, before their GUIDs are reused.
-        void OnStartup() override
-        {
-            if (!GetConfig().enabled)
-                return;
-            for (char const* table : { "mod_forever_journal_tofu_pvp_arena_results", "mod_forever_journal_tofu_pvp_arena_ranks" })
-                CharacterDatabase.Execute("DELETE a FROM `{}` a LEFT JOIN `characters` c ON c.`guid` = a.`guid` WHERE c.`guid` IS NULL", table);
-        }
-    };
 }
 
 namespace Journal::PvpArena
@@ -323,8 +292,11 @@ namespace Journal::PvpArena
     {
         uint32 const guid = player->GetGUID().GetCounter();
         WorldSession* session = player->GetSession();
-        std::string const query = Acore::StringFormat("SELECT CAST(0 AS UNSIGNED), CAST(`size` AS UNSIGNED), CAST(`best_rank` AS UNSIGNED), CAST(0 AS UNSIGNED), CAST(`reached` AS UNSIGNED) FROM `mod_forever_journal_tofu_pvp_arena_ranks` WHERE `guid` = {} "
-            "UNION ALL SELECT CAST(`map` AS UNSIGNED), CAST(`size` AS UNSIGNED), CAST(`games` AS UNSIGNED), CAST(`wins` AS UNSIGNED), CAST(`first_time` AS UNSIGNED) FROM `mod_forever_journal_tofu_pvp_arena_results` WHERE `guid` = {}", guid, guid);
+        // Best ranks (map 0), then games with their wins.
+        std::string const query = Acore::StringFormat("SELECT CAST(0 AS UNSIGNED), CAST(`id` AS UNSIGNED), CAST(`count` AS UNSIGNED), CAST(0 AS UNSIGNED), CAST(`last` AS UNSIGNED) FROM `mod_forever_journal_tofu_account_record` WHERE `guid` = {} AND `kind` = {} "
+            "UNION ALL SELECT CAST(g.`id` DIV 10 AS UNSIGNED), CAST(g.`id` MOD 10 AS UNSIGNED), CAST(g.`count` AS UNSIGNED), CAST(COALESCE(w.`count`, 0) AS UNSIGNED), CAST(g.`first` AS UNSIGNED) FROM `mod_forever_journal_tofu_account_record` g "
+            "LEFT JOIN `mod_forever_journal_tofu_account_record` w ON w.`guid` = g.`guid` AND w.`kind` = {} AND w.`id` = g.`id` WHERE g.`guid` = {} AND g.`kind` = {}",
+            guid, uint32(Account::KIND_ARENA_RANK), uint32(Account::KIND_ARENA_WINS), guid, uint32(Account::KIND_ARENA_GAMES));
         // The callback runs on this session, so the session outlives it; the character may have changed.
         session->GetQueryProcessor().AddCallback(CharacterDatabase.AsyncQuery(query).WithCallback([session, guid, req](QueryResult result)
         {
@@ -404,7 +376,5 @@ namespace Journal::PvpArena
     void AddScripts()
     {
         new JournalTofuPvpArenaGames();
-        new JournalTofuPvpArenaPlayer();
-        new JournalTofuPvpArenaWorld();
     }
 }

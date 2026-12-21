@@ -3,7 +3,3 @@
 DROP TABLE IF EXISTS `mod_forever_journal_tofu_pvp_kills`;
 
 DROP TABLE IF EXISTS `mod_forever_journal_tofu_pvp_objectives`;
-
-DROP TABLE IF EXISTS `mod_forever_journal_tofu_pvp_arena_results`;
-
-DROP TABLE IF EXISTS `mod_forever_journal_tofu_pvp_arena_ranks`;
