@@ -626,11 +626,11 @@ local function serve(msg)
 		list("TRPW", req, "0:ok:", {})
 	elseif cmd == "PVP" then
 		-- Tofu (PvP silo build 1): the record, two battlegrounds, a zone, marks, Wintergrasp, the Gurubashi chest, and a Call to Arms weekend.
-		list("PVP", req, "10:H", {
+		list("PVP", req, "13:H", {
 			"S,1200,75000,40,10000,612,14,31,8", "W,1,H,0,4320,0,13",
 			"B,2,489,10,80,0,0,0,0,Warsong Gulch", "B,9,607,71,80,0,0,0,13,Strand of the Ancients",
 			"A,0,8", "Z,EP,139,1,0,0,Eastern Plaguelands", "C,20558,20,2,Warsong Gulch Mark of Honor", "C,43589,0,WG,Wintergrasp Mark of Honor",
-			"G,1,0,6000,0,0,0", "V,20,1,90000,Call to Arms: Arathi Basin!",
+			"T,0,2,1512,10,6,72,40,41,Tofu Tactics", "M,0,4,1530,72,40,6,1,Zhaal", "M,0,2,1498,70,39,6,0,Velyra", "G,1,0,6000,0,0,0", "V,20,1,90000,Call to Arms: Arathi Basin!",
 		})
 	elseif cmd == "PVPK" then
 		local team = args[3] == "A" and "A" or "H"
@@ -659,6 +659,15 @@ local function serve(msg)
 		})
 	elseif cmd == "PVPC" then
 		list("PVPC", req, "5", { "P,rank,0,14,6,14", "P,bg,0,50,1,50", "P,arena,0,20,0,20", "P,world,0,30,1,30", "P,bounty,0,10,2,10" })
+	elseif cmd == "PVPT" then
+		list("PVPT", req, "8", { "D,559,Nagrand Arena", "D,562,Blade's Edge Arena", "D,572,Ruins of Lordaeron", "D,617,Dalaran Sewers", "D,618,The Ring of Valor",
+			"B,2,22,1766200000", "G,559,2,20,12,1766200000", "G,572,3,5,2,1766200000" })
+	elseif cmd == "PVPQ" then
+		reply("PVPQR:" .. req .. ":" .. (args[4] == "R" and "team" or "ok"))
+		reply("PVPQE:" .. req)
+	elseif cmd == "PVPF" then
+		reply("PVPFR:" .. req .. ":1:Bip Nigstrom%2C 40 yards away")
+		reply("PVPFE:" .. req)
 	elseif cmd == "PVPY" then
 		reply("PVPYR:" .. req .. ":1:" .. (args[3] == "bg" and "1" or "0") .. ":2")
 		reply("PVPYE:" .. req)
@@ -1796,6 +1805,39 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 		tick(1)
 		assert(auto == want[3], "PVPS answer not read")
 	end
+	-- Arena: the team with its peaks, the results, queueing, and the organizer.
+	local savedStat, savedTeam = GetStatistic, GetArenaTeam
+	GetStatistic = function (id) return ({ [374] = "1604", [370] = "1550" })[id] or "--" end
+	GetArenaTeam = function (i) if i == 1 then return "Tofu Tactics", 2, 1512, 10, 6, 72, 40, 6, 72, 41, 1530, 0.2, 0.3, 0.5, 12, 1, 0.8, 0, 3, 0.8, 0.6, 0.1 end end
+	J.OpenSection("pvparena", true)
+	tick(1)
+	assert(not textShown("couldn't be drawn"), "Arena: " .. tostring((find(function (f) return f.__kind == "FontString" and f.__text:find("couldn't be drawn") end) or {}).__text))
+	assert(textShown("Tofu Tactics"), "arena team missing")
+	assert(textShown("Rating 1,?512 %(Peak: 1,?604%) · Rank 41 %(Peak: 22%)"), "ratings and peaks missing")
+	assert(textShown("This week 6 / 10 won %(60%%%) · Season 40 / 72 won %(55%%%)"), "team record missing")
+	assert(textShown("Velyra") and textShown("Offline"), "team members missing")
+	assert(textShown("60%% %(12 / 20%)") and textShown("The Ring of Valor"), "results by arena missing")
+	assert(textShown("No 3v3 team"), "bracket without a team missing")
+	J.Pvp.FindOrganizer(function (found, where) synced = found and where end)
+	tick(1)
+	assert(synced == "Bip Nigstrom, 40 yards away", "PVPF answer not read")
+	local three = buttonShown("|cff9d9d9d3v3|r")
+	assert(three, "3v3 queue button missing")
+	three.__scripts.OnClick(three)
+	local skirmish = buttonShown("Skirmish")
+	assert(skirmish, "Skirmish button missing")
+	skirmish.__scripts.OnClick(skirmish)
+	tick(1)
+	assert(sent[#sent]:find("^PVPQ:%d+:3:S$"), "Skirmish didn't queue for 3v3: " .. sent[#sent])
+	J.Pvp.JoinArena(2, "R", function (result) synced = result end)
+	tick(1)
+	assert(synced == "team", "PVPQ refusal not read")
+	J.Pvp.SetView("H")
+	tick(1)
+	assert(not textShown("Tofu Tactics") and textShown("Teams belong to a character"), "the team shows on the other faction's view")
+	J.Pvp.SetView("A")
+	tick(1)
+	GetStatistic, GetArenaTeam = savedStat, savedTeam
 	-- A faction switched while Arena is loading ends on the faction shown.
 	J.OpenSection("pvparena", true)
 	J.Pvp.SetView("H")

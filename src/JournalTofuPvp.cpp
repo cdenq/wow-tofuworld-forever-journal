@@ -7,7 +7,7 @@
  *       S,<honor>,<honor cap>,<arena points>,<arena cap>,<lifetime honorable kills>,<today>,<yesterday>,<arena season>
  *       W,<loaded 0/1>,<defender A|H|N>,<war 0/1>,<seconds to the next change>,<locked 0/1>,<era>          Wintergrasp (BattlefieldMgr)
  *       T,<slot>,<size>,<rating>,<week games>,<week wins>,<season games>,<season wins>,<rank>,<name>      an arena team of the character
- *       M,<slot>,<class>,<personal rating>,<season games>,<season wins>,<name>                            a member of that team
+ *       M,<slot>,<class>,<personal rating>,<season games>,<season wins>,<week games>,<online 0/1>,<name>  a member of that team
  *       B,<type>,<map>,<min level>,<max level>,<played statistic>,<won statistic>,<locked 0/1>,<era>,<name>  a battleground
  *       A,<locked 0/1>,<era>                                                                               the arena brackets
  *       Z,<key>,<zone>,<loaded 0/1>,<locked 0/1>,<era>,<name>                                              a world PvP zone (OutdoorPvPMgr)
@@ -27,6 +27,7 @@
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
  *   PVPA, PVPB, PVPC, PVPM, PVPY: achievement boxes, the Bounty List, completion, marks, and the tab Syncs (JournalTofuPvpProgress.cpp).
+ *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
  * The Hunter List's kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds. A kill counts when one side is a real player and the other a map ganker or assassin, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
@@ -71,6 +72,7 @@
 
 #include "JournalAccount.h"
 
+#include "JournalTofuPvpArena.h"
 #include "JournalTofuPvpProgress.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuPvpWire.h"
@@ -567,6 +569,21 @@ namespace
             PvpProgress::HandleMarks(player, req, args, items);
             return;
         }
+        if (command == "PVPF")
+        {
+            PvpArena::HandleOrganizer(player, req);
+            return;
+        }
+        if (command == "PVPQ")
+        {
+            PvpArena::HandleQueue(player, req, args);
+            return;
+        }
+        if (command == "PVPT")
+        {
+            PvpArena::HandleRecord(player, req);
+            return;
+        }
         if (command == "PVPX")
         {
             HandleXpPause(player, req, args);
@@ -608,7 +625,7 @@ namespace
                 + "," + std::to_string(s.SeasonGames) + "," + std::to_string(s.SeasonWins) + "," + std::to_string(s.Rank) + "," + Escape(team->GetName(), 30));
             for (ArenaTeamMember const& m : team->GetMembers())
                 rows.push_back("M," + std::to_string(slot) + "," + std::to_string(m.Class) + "," + std::to_string(m.PersonalRating) + "," + std::to_string(m.SeasonGames)
-                    + "," + std::to_string(m.SeasonWins) + "," + Escape(m.Name, 24));
+                    + "," + std::to_string(m.SeasonWins) + "," + std::to_string(m.WeekGames) + "," + (ObjectAccessor::FindConnectedPlayer(m.Guid) ? "1" : "0") + "," + Escape(m.Name, 24));
         }
 
         for (std::size_t i = 0; i < std::size(BATTLEGROUNDS); ++i)
@@ -742,10 +759,11 @@ namespace
 
 void AddJournalTofuPvp()
 {
-    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPK, PVPM, PVPS, PVPX, PVPY), read live each time a sub-tab opens.
+    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPK, PVPM, PVPQ, PVPS, PVPT, PVPX, PVPY), read live each time a sub-tab opens.
     Journal::RegisterCommand("PVP", HandlePvp, 2.0f);
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();
     new JournalTofuPvpWorld();
     Journal::PvpProgress::AddScripts();
+    Journal::PvpArena::AddScripts();
 }

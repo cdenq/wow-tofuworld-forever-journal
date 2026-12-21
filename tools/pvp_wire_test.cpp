@@ -58,8 +58,13 @@ namespace
             std::string_view const tab = PvpWire::Tab(args);
             Check(tab == "bg" || tab == "arena" || tab == "world" || tab == "bounty", message + ": no sub-tab read");
         }
+        else if (command == "PVPQ")
+        {
+            PvpWire::ArenaJoin const join = PvpWire::ReadArenaJoin(args);
+            Check(join.size && join.mode, message + ": no team size or mode read");
+        }
         else
-            Check(command == "PVP" || command == "PVPC", message + ": a PvP command this test doesn't know");
+            Check(command == "PVP" || command == "PVPC" || command == "PVPF" || command == "PVPT", message + ": a PvP command this test doesn't know");
     }
 }
 
@@ -76,6 +81,10 @@ int main(int argc, char** argv)
     Check(!sync.grant && sync.autoSync == '1', "Auto-sync on");
     Check(PvpWire::Pause(Split("PVPX:0:1")) == '1' && PvpWire::Pause(Split("PVPX:1:0")) == '0', "pause");
     Check(PvpWire::Tab(Split("PVPY:3:bg")) == "bg", "sub-tab");
+    PvpWire::ArenaJoin join = PvpWire::ReadArenaJoin(Split("PVPQ:2:5:R"));
+    Check(join.size == 5 && join.mode == 'R', "arena join");
+    join = PvpWire::ReadArenaJoin(Split("PVPQ:5:R"));
+    Check(!join.size && !join.mode, "the request id read as the team size");
 
     // The messages the addon sent.
     std::map<std::string, int> seen;
@@ -83,7 +92,7 @@ int main(int argc, char** argv)
     while (std::getline(std::cin, line))
         if (line.rfind("  -> PVP", 0) == 0)
             CheckSent(line.substr(5), seen);
-    for (char const* command : { "PVP", "PVPA", "PVPB", "PVPC", "PVPK", "PVPM", "PVPS", "PVPX", "PVPY" })
+    for (char const* command : { "PVP", "PVPA", "PVPB", "PVPC", "PVPF", "PVPK", "PVPM", "PVPQ", "PVPS", "PVPT", "PVPX", "PVPY" })
         Check(seen[command] > 0, std::string("the smoke test never sent ") + command);
 
     // No PvP file reads args on its own.

@@ -34,13 +34,6 @@ local LORE = {
 	[30] = "The Isle of Conquest lies off the coast of Icecrown. Its docks, workshop, hangar, oil refinery, and quarry give siege engines, glaive throwers, and gunships to whoever holds them. The Alliance and the Horde race to break each other's keep and cut down the commander inside.",
 }
 
-local function statistic(id)
-	if not id or id == 0 or not GetStatistic then return nil end
-	local ok, value = pcall(GetStatistic, id)
-	if not ok or value == nil then return nil end
-	return tonumber((tostring(value):gsub("[^%d]", ""))) or 0
-end
-
 -- The client's battleground list: index by battleground type, and the random and holiday entries.
 local function clientList()
 	local out = { byType = {} }
@@ -52,26 +45,6 @@ local function clientList()
 			if isRandom then out.random = e end
 			if isHoliday then out.holiday = e end
 			if id then out.byType[id] = e end
-		end
-	end
-	return out
-end
-
-local function queueLines()
-	local out = {}
-	if not GetBattlefieldStatus then return out end
-	for i = 1, MAX_BATTLEFIELD_QUEUES or 2 do
-		local ok, status, mapName = pcall(GetBattlefieldStatus, i)
-		if ok and status and status ~= "none" and status ~= "error" then
-			if status == "queued" then
-				local waited = (GetBattlefieldTimeWaited and GetBattlefieldTimeWaited(i) or 0) / 1000
-				local expected = (GetBattlefieldEstimatedWaitTime and GetBattlefieldEstimatedWaitTime(i) or 0) / 1000
-				table.insert(out, string.format("|cff40ff40In queue:|r %s · %s waited%s", mapName or "?", J.Duration(waited), expected > 0 and (" · about " .. J.Duration(expected) .. " expected") or ""))
-			elseif status == "confirm" then
-				table.insert(out, "|cffffd200Ready:|r " .. (mapName or "?") .. " · enter from the minimap icon")
-			elseif status == "active" then
-				table.insert(out, "|cffffd200In battle:|r " .. (mapName or "?"))
-			end
 		end
 	end
 	return out
@@ -116,7 +89,7 @@ local function build(panel)
 		end
 		pg:Line((now and ("|cffffd200Call to Arms: " .. now.name .. "|r · " .. J.Duration(now.seconds) .. " left") or "No Call to Arms right now")
 			.. (nextOne and (" · next: " .. nextOne.name .. " in " .. J.Duration(nextOne.seconds)) or ""), GameFontHighlight)
-		local q = queueLines()
+		local q = P.QueueLines()
 		pg:Line(#q > 0 and table.concat(q, "\n") or "|cff9d9d9dNot in a queue.|r", GameFontHighlightSmall)
 		pg:Box(start)
 
@@ -162,7 +135,7 @@ local function build(panel)
 			pg:Link(nameColor .. bg.name .. "|r", nil, function () if not lockLine then select(e, bg.type) end end,
 				lockLine and "Locked." or "Select it to see its description and queue.", { 0, pg.y, 200 })
 			markLink(bg, 210, pg.y)
-			local played, won = statistic(bg.played), statistic(bg.won)
+			local played, won = P.Statistic(bg.played), P.Statistic(bg.won)
 			local rate = (played and played > 0) and string.format("Win rate %d%% (%d / %d)", math.floor(100 * (won or 0) / played), won or 0, played) or "No games yet"
 			pg:Cell(string.format("Levels %d to %d · %s", bg.minLevel, bg.maxLevel, rate), w - 260, pg.y, 260, GameFontHighlightSmall, 0.85, 0.85, 0.85)
 			pg.y = pg.y - 22

@@ -62,6 +62,19 @@ namespace Journal::PvpWire
     {
         return Field(args, 0);
     }
+
+    // PVPQ: the team size (2, 3, or 5) and the mode: S a skirmish alone, G a skirmish with the group, R a rated game. 0 for a field that is missing or wrong.
+    struct ArenaJoin
+    {
+        unsigned char size = 0;
+        char mode = '\0';
+    };
+
+    inline ArenaJoin ReadArenaJoin(Args const& args)
+    {
+        char const size = Letter(args, 0, "235");
+        return { static_cast<unsigned char>(size ? size - '0' : 0), Letter(args, 1, "SGR") };
+    }
 }
 
 #endif

@@ -4,7 +4,7 @@
 --   the faction view: a Horde / Alliance toggle at the left of the title bar picks which faction's account records every sub-tab shows (P.View, P.SetView; the player's own faction at each login). Horde and Alliance never mix.
 --   the title-bar Sync: a sub-tab passes its spec to P.ShowTitleBar; Sync is grayed out while the other faction is shown.
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
---   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPX, PVPY), a page layout helper (P.Page), achievement boxes (P.AchBox), mark chips (P.MarkText), and the Buffian tooltip lines.
+--   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPX, PVPY, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (P.AchBox), mark chips (P.MarkText), and the Buffian tooltip lines.
 
 local J = Journal
 local P = {}
@@ -100,7 +100,7 @@ function P.LoadPvp(done)
 				out.bySlot[t.slot] = t
 			elseif kind == "M" then
 				local t = out.bySlot[n(r[2])]
-				if t then table.insert(t.members, { class = n(r[3]), rating = n(r[4]), seasonGames = n(r[5]), seasonWins = n(r[6]), name = J.Unescape(tostring(r[7] or "-")) }) end
+				if t then table.insert(t.members, { class = n(r[3]), rating = n(r[4]), seasonGames = n(r[5]), seasonWins = n(r[6]), weekGames = n(r[7]), online = n(r[8]) == 1, name = J.Unescape(tostring(r[9] or "-")) }) end
 			elseif kind == "B" then
 				table.insert(out.battlegrounds, { type = n(r[2]), map = n(r[3]), minLevel = n(r[4]), maxLevel = n(r[5]), played = n(r[6]), won = n(r[7]), locked = n(r[8]) == 1, era = n(r[9]), name = J.Unescape(tostring(r[10] or "-")) })
 			elseif kind == "A" then
@@ -166,6 +166,41 @@ function P.SetXpPaused(paused, done)
 	J.Request("PVPX", { paused and "1" or "0" }, function (result)
 		if not result then done(nil) return end
 		done(n(result.meta[1]), n(result.meta[2]) == 1)
+	end)
+end
+
+-- This character's own arena record (PVPT): arenas = { { map, name }, ... }, results[map][size] = { games, wins, first }, bestRank[size] = { rank, date }. Rated games only, counted since the server began keeping them.
+function P.LoadArenaRecord(done)
+	J.Request("PVPT", nil, function (result)
+		if not result then done(nil) return end
+		local out = { arenas = {}, results = {}, bestRank = {} }
+		for _, r in ipairs(result.rows) do
+			if r[1] == "D" then
+				table.insert(out.arenas, { map = n(r[2]), name = J.Unescape(tostring(r[3] or "-")) })
+			elseif r[1] == "G" then
+				local map = n(r[2])
+				out.results[map] = out.results[map] or {}
+				out.results[map][n(r[3])] = { games = n(r[4]), wins = n(r[5]), first = n(r[6]) }
+			elseif r[1] == "B" then
+				out.bestRank[n(r[2])] = { rank = n(r[3]), date = n(r[4]) }
+			end
+		end
+		done(out)
+	end)
+end
+
+-- Joins the arena queue (PVPQ): size 2, 3, or 5; mode S a skirmish alone, G a skirmish with the group, R a rated game. done(result): "ok" or the server's reason; done(nil) without an answer.
+function P.JoinArena(size, mode, done)
+	J.Request("PVPQ", { size, mode }, function (result)
+		done(result and tostring(result.meta[1] or "") or nil)
+	end)
+end
+
+-- Flags the nearest Arena Organizer on this map (PVPF). done(found, where) or done(nil).
+function P.FindOrganizer(done)
+	J.Request("PVPF", nil, function (result)
+		if not result then done(nil) return end
+		done(n(result.meta[1]) == 1, J.Unescape(tostring(result.meta[2] or "-")))
 	end)
 end
 
@@ -670,6 +705,40 @@ function P.Page(panel)
 	end
 
 	return pg
+end
+
+-----------------------------------------
+-- queues and statistics
+
+-- The value of one of the game's statistics as a number (0 when it has none yet); nil when the client can't tell.
+function P.Statistic(id)
+	if not id or id == 0 or not GetStatistic then return nil end
+	local ok, value = pcall(GetStatistic, id)
+	if not ok or value == nil then return nil end
+	return tonumber((tostring(value):gsub("[^%d]", ""))) or 0
+end
+
+-- The character's battleground and arena queues, a line each.
+function P.QueueLines()
+	local out = {}
+	if not GetBattlefieldStatus then return out end
+	for i = 1, MAX_BATTLEFIELD_QUEUES or 2 do
+		local ok, status, mapName, _, _, _, teamSize, rated = pcall(GetBattlefieldStatus, i)
+		if ok and status and status ~= "none" and status ~= "error" then
+			local name = mapName or "?"
+			if (teamSize or 0) > 0 then name = string.format("%dv%d %s", teamSize, teamSize, rated and "rated arena" or "arena skirmish") end
+			if status == "queued" then
+				local waited = (GetBattlefieldTimeWaited and GetBattlefieldTimeWaited(i) or 0) / 1000
+				local expected = (GetBattlefieldEstimatedWaitTime and GetBattlefieldEstimatedWaitTime(i) or 0) / 1000
+				table.insert(out, string.format("|cff40ff40In queue:|r %s · %s waited%s", name, J.Duration(waited), expected > 0 and (" · about " .. J.Duration(expected) .. " expected") or ""))
+			elseif status == "confirm" then
+				table.insert(out, "|cffffd200Ready:|r " .. name .. " · enter from the minimap icon")
+			elseif status == "active" then
+				table.insert(out, "|cffffd200In battle:|r " .. name)
+			end
+		end
+	end
+	return out
 end
 
 -----------------------------------------
