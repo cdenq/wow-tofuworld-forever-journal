@@ -309,14 +309,34 @@ namespace Journal::Account
         return true;
     }
 
+    namespace
+    {
+        bool Recordable(Player* player, Kind kind)
+        {
+            return kind >= KIND_RECORD_FIRST && kind < KIND_COUNT && Journal::GetConfig().enabled && Tracked(player);
+        }
+    }
+
     bool Record(Player* player, Kind kind, uint32 id, uint32 amount)
     {
-        if (kind < KIND_RECORD_FIRST || kind >= KIND_COUNT || !amount || !Journal::GetConfig().enabled || !Tracked(player))
+        if (!amount || !Recordable(player, kind))
             return false;
         uint32 const now = uint32(GameTime::GetGameTime().count());
         CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_account_record` (`guid`, `kind`, `id`, `count`, `first`, `last`) VALUES ({}, {}, {}, {}, {}, {}) "
             "ON DUPLICATE KEY UPDATE `count` = `count` + VALUES(`count`), `last` = VALUES(`last`)",
             player->GetGUID().GetCounter(), uint32(kind), id, amount, now, now);
+        return true;
+    }
+
+    bool RecordBest(Player* player, Kind kind, uint32 id, uint32 value, Best best)
+    {
+        if (!Recordable(player, kind))
+            return false;
+        uint32 const now = uint32(GameTime::GetGameTime().count());
+        // `last` is set before `count`: the assignments run in order, and it compares with the old value.
+        CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_account_record` (`guid`, `kind`, `id`, `count`, `first`, `last`) VALUES ({}, {}, {}, {}, {}, {}) "
+            "ON DUPLICATE KEY UPDATE `last` = IF(VALUES(`count`) {} `count`, VALUES(`last`), `last`), `count` = {}(`count`, VALUES(`count`))",
+            player->GetGUID().GetCounter(), uint32(kind), id, value, now, now, best == Best::LOWEST ? "<" : ">", best == Best::LOWEST ? "LEAST" : "GREATEST");
         return true;
     }
 

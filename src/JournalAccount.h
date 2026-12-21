@@ -14,7 +14,7 @@
  *
  * Data: one async query for the roster and one for the progress, no cache. The viewer's achievements, quests, titles, spells, and held items come from memory; every other character's come from the database, so an online altbot lags until its next save. The Journal's own tables are written as things happen, so they are read from the database for everyone.
  *
- * Recording: Record writes the shared table mod_forever_journal_tofu_account_record, one row per character, kind, and id. A new tracker adds its kind at the end of Kind and calls Record; reading, character deletion, and orphan rows are handled here.
+ * Recording: Record (a count) and RecordBest (the lowest or highest value) write the shared table mod_forever_journal_tofu_account_record, one row per character, kind, and id. A new tracker adds its kind at the end of Kind and calls one of them; reading, character deletion, and orphan rows are handled here.
  *
  * Addon: ACCT answers the roster, ACCTW one entry's characters (wire in JournalAccount.cpp).
  *
@@ -154,6 +154,15 @@ namespace Journal::Account
 
     // Adds to a character's row of a record kind (KIND_RECORD_FIRST on): its count, and the times of the first and last. Safe from map threads. False for an untracked character or another kind.
     bool Record(Player* player, Kind kind, uint32 id, uint32 amount = 1);
+
+    enum class Best : uint8
+    {
+        LOWEST,
+        HIGHEST
+    };
+
+    // Keeps the best value a character reached in its row of a record kind: count holds the value, last when it was reached, first when any value was first recorded. An equal or worse value changes nothing. Safe from map threads. False as Record. A kind uses Record or RecordBest, never both.
+    bool RecordBest(Player* player, Kind kind, uint32 id, uint32 value, Best best);
 
     // The wire letter of a view (C E A H), and back; fallback for an unknown letter.
     char ViewLetter(View view);
