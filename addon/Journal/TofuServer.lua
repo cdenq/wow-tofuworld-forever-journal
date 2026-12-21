@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the Server tab (batch dec18-journal, T9). Server prefix SRV (src/JournalTofuServer.cpp).
 --
--- Kreemo's "What's new in Azeroth?" pages (mod-tofu-innkeeper), read from the menu Kreemo has loaded, so the tab and Kreemo always say the same thing. Left: the categories (click to open or close) and their pages, with a search box over labels and text. Right: the page, Kreemo's paragraph in gold and what changed from stock below it in white; a category page lists its pages as links.
+-- The "What's new in Azeroth?" pages: what is different on this server (the server's mod_forever_journal_pages.yml). Left: the categories (click to open or close) and their pages, with a search box over labels and text. Right: the page, its story paragraph in gold and what changed from stock below it in white; a category page lists its pages as links.
 
 local J = Journal
 
@@ -248,7 +248,7 @@ local function build(panel)
 		title:SetWidth(width)
 		title:SetText(id == tree.root and "What's new in Azeroth?" or n.label)
 
-		-- Kreemo's paragraph, then what changed from stock (the pages put a blank line between them).
+		-- The story paragraph, then what changed from stock (the pages put a blank line between them).
 		local first, rest = text, ""
 		local cut = text:find("\n%s*\n")
 		if cut then
@@ -305,7 +305,7 @@ local function build(panel)
 		loadPage(id, function (t, generation)
 			if not t then return end
 			if generation ~= tree.generation then
-				-- Kreemo's menu was reloaded: start over.
+				-- The pages were reloaded: start over.
 				refresh()
 				return
 			end
@@ -356,13 +356,13 @@ local function build(panel)
 		end
 		if not tree.available then
 			body:Hide()
-			status:SetText("Kreemo's pages aren't on this server.")
+			status:SetText("This server has no pages yet.")
 			status:Show()
 			return
 		end
 		if #tree.order == 0 then
 			body:Hide()
-			status:SetText("Kreemo has no pages to show right now.")
+			status:SetText("There are no pages to show right now.")
 			status:Show()
 			return
 		end
@@ -401,7 +401,7 @@ local function build(panel)
 	end)
 
 	panel.Render = function ()
-		-- Kreemo's menu can change with .reload config while the tab is closed: ask for the tree each time it opens (pages stay cached while the generation is the same).
+		-- The pages can change with .reload config while the tab is closed: ask for the tree each time it opens (pages stay cached while the generation is the same).
 		if not state.loading then state.tree = nil end
 		render()
 	end

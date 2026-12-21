@@ -1,14 +1,14 @@
 /*
  * mod-forever-journal, Tofu Worldview fork: the Server tab, server side (batch dec18-journal, T9). Addon side: addon/Journal/TofuServer.lua.
  *
- * Shows Kreemo's "What's new in Azeroth?" pages (mod-tofu-innkeeper) in the Journal. The tab reads the menu Kreemo has loaded (tofu_innkeeper_api.h), never the file itself, so an edit to tofu_innkeeper_menu.yml plus .reload config changes Kreemo and the tab together. Only pages are sent: Kreemo's teleport and vendor buttons are left out. Built without mod-tofu-innkeeper, SRVT answers that the pages are not available.
+ * Shows the "What's new in Azeroth?" pages: what is different on this server. The text is in configs/modules/mod_forever_journal_pages.yml (shipped as conf/mod_forever_journal_pages.yml.dist), read at startup and at .reload config. The file has the format of Kreemo's menu file, and mod-tofu-innkeeper's parser (tofu_innkeeper_menu.h) reads it; built without that module, SRVT answers that the pages are not available. A missing or broken file at a reload keeps the pages already loaded.
  *
- * Node ids are the menu's node index + 1; they change when the file changes, so every answer carries the menu generation and the addon starts over when it changes.
+ * Node ids are the file's node index + 1; they change when the file changes, so every answer carries a generation, which goes up at every good load, and the addon starts over when it changes.
  *
  *   SRVT:<req>                    -> SRVTR:<req>:<rows>:<available 0/1>:<generation>:<root id>, SRVTD rows, SRVTE
  *       N,<id>,<parent id>,<label>    every page under the root, depth first in file order; the root's own row has parent 0
  *   SRVP:<req>:<id>               -> SRVPR:<req>:<rows>:<generation>:<id>, SRVPD rows, SRVPE
- *       <n>,<piece>                   the page text, escaped (Journal::Escape) and then cut into pieces: join the pieces in order, then unescape. $B is a line break; $n, $c, and $r are the character's name, class, and race. A page with no text of its own shows its label (as Kreemo does). An unknown id gives no rows
+ *       <n>,<piece>                   the page text, escaped (Journal::Escape) and then cut into pieces: join the pieces in order, then unescape. $B is a line break; $n, $c, and $r are the character's name, class, and race. A page with no text of its own shows its label. An unknown id gives no rows
  *   SRVS:<req>:<text>             -> SRVSR:<req>:<rows>:<generation>, SRVSD rows, SRVSE
  *       <id>                          the pages whose label or text contains the text (ASCII case-insensitive), in tree order
  *
@@ -22,27 +22,34 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
-#if __has_include("tofu_innkeeper_api.h")
-#include "tofu_innkeeper_api.h"
-#define TOFU_JOURNAL_HAS_INNKEEPER 1
+#if __has_include("tofu_innkeeper_menu.h")
+#include "tofu_innkeeper_menu.h"
+#include "Config.h"
+#include "GridDefines.h"
+#include "Log.h"
+#include "WorldScript.h"
+#include <fstream>
+#include <mutex>
+#define TOFU_JOURNAL_HAS_PAGES 1
 #endif
 
 namespace
 {
     using namespace Journal;
 
-    // The top-level button of Kreemo's menu whose pages the tab shows. When it is renamed or removed, the tab shows every top-level page instead.
+    // The top-level entry of the pages file whose pages the tab shows. When it is renamed or removed, the tab shows every top-level page instead.
     constexpr char const* ROOT_LABEL = "What's new in Azeroth?";
 
     // Escaped characters per text row: SRVPD:<req>:<n>, plus the piece stays well inside Journal::MAX_PAYLOAD.
     constexpr std::size_t PIECE_SIZE = 200;
 
-    // Long enough for any page (Kreemo's limit is the client's gossip text, far below this).
+    // Long enough for any page.
     constexpr std::size_t TEXT_MAX = 16000;
 
-    // Kreemo's gossip tokens as the client fills them: $B (line break), $N (name), $C (class), $R (race), either case.
+    // The client's gossip tokens: $B (line break), $N (name), $C (class), $R (race), either case.
     std::string Fill(Player* player, std::string const& text, bool forSearch)
     {
         std::string out;
@@ -101,10 +108,71 @@ namespace
         return out;
     }
 
-#ifdef TOFU_JOURNAL_HAS_INNKEEPER
+#ifdef TOFU_JOURNAL_HAS_PAGES
     using TofuInnkeeperMenu::Kind;
     using TofuInnkeeperMenu::Node;
     using TofuInnkeeperMenu::Tree;
+
+    constexpr char const* PAGES_FILE = "modules/mod_forever_journal_pages.yml";
+
+    struct Snapshot
+    {
+        uint32 generation = 0;                  // 0 before the first good load
+        std::shared_ptr<Tree const> tree;       // immutable: a reload replaces it
+    };
+
+    std::mutex sPagesLock;
+    Snapshot sPages;
+
+    Snapshot GetPages()
+    {
+        std::lock_guard<std::mutex> guard(sPagesLock);
+        return sPages;
+    }
+
+    void LoadPages(bool reload)
+    {
+        std::string const path = sConfigMgr->GetConfigPath() + PAGES_FILE;
+        char const* fallback = GetPages().tree ? "Keeping the previous pages." : "The Server tab has no pages.";
+
+        std::ifstream in(path, std::ios::binary);
+        if (!in)
+        {
+            LOG_ERROR("module", "mod-forever-journal: Server tab: cannot open {}. {}", path, fallback);
+            return;
+        }
+
+        auto tree = std::make_shared<Tree>();
+        std::vector<std::string> warnings;
+        std::string error;
+        bool const ok = TofuInnkeeperMenu::Parse(in, *tree, warnings, error, [](float x, float y, float z, float o) { return Acore::IsValidMapCoord(x, y, z, o); });
+        for (std::string const& warning : warnings)
+            LOG_WARN("module", "mod-forever-journal: Server tab: {}: {}", path, warning);
+        if (!ok)
+        {
+            LOG_ERROR("module", "mod-forever-journal: Server tab: {}: {} {}", path, error, fallback);
+            return;
+        }
+
+        std::size_t const entries = tree->nodes.size();
+        {
+            std::lock_guard<std::mutex> guard(sPagesLock);
+            ++sPages.generation;
+            sPages.tree = std::move(tree);
+        }
+        LOG_INFO("module", "mod-forever-journal: Server tab: {} {} pages from {}, {} warning(s).", reload ? "reloaded" : "loaded", entries, path, warnings.size());
+    }
+
+    class JournalTofuServerWorld : public WorldScript
+    {
+    public:
+        JournalTofuServerWorld() : WorldScript("JournalTofuServerWorld", { WORLDHOOK_ON_AFTER_CONFIG_LOAD }) { }
+
+        void OnAfterConfigLoad(bool reload) override
+        {
+            LoadPages(reload);
+        }
+    };
 
     // The pages the tab shows, depth first in file order, as node indexes; root is the "What's new" page, or -1 when it is missing (then every top-level page is shown).
     struct Pages
@@ -145,7 +213,7 @@ namespace
         return pages;
     }
 
-    // A page's text as Kreemo shows it: its own text, else its label.
+    // A page's own text, else its label.
     std::string const& RawText(Node const& node)
     {
         return node.text.empty() ? node.label : node.text;
@@ -153,7 +221,7 @@ namespace
 
     void HandleTree(Player* player, std::string const& req)
     {
-        TofuInnkeeper::MenuSnapshot snap = TofuInnkeeper::GetMenuSnapshot();
+        Snapshot snap = GetPages();
         std::vector<std::string> rows;
         int32 root = -1;
         if (snap.tree)
@@ -178,7 +246,7 @@ namespace
 
     void HandlePage(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        TofuInnkeeper::MenuSnapshot snap = TofuInnkeeper::GetMenuSnapshot();
+        Snapshot snap = GetPages();
         uint32 id = 0;
         std::vector<std::string> rows;
         if (snap.tree && args.size() > 2 && ParseUInt(args[2], id) && id > 0 && id <= snap.tree->nodes.size())
@@ -199,7 +267,7 @@ namespace
 
     void HandleSearch(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        TofuInnkeeper::MenuSnapshot snap = TofuInnkeeper::GetMenuSnapshot();
+        Snapshot snap = GetPages();
         std::vector<std::string> rows;
         std::string needle = args.size() > 2 ? Lower(args[2]) : std::string();
         if (snap.tree && needle.size() >= 2)
@@ -253,4 +321,7 @@ namespace
 void AddJournalTofuServer()
 {
     Journal::RegisterCommand("SRV", HandleServer, 1.0f);
+#ifdef TOFU_JOURNAL_HAS_PAGES
+    new JournalTofuServerWorld();
+#endif
 }
