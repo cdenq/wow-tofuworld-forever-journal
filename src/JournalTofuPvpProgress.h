@@ -47,6 +47,18 @@ namespace Journal::PvpProgress
     // PVPY:<req>:<tab>: Sync of a sub-tab's achievements (and, for battlegrounds, their reputations) from the player's own team, up to the player's progression stage.
     void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
+    // Auto-sync, one switch per sub-tab and character, on by default (Chris, 2026-12-21): player setting AUTO_SYNC_SETTING, index AutoSyncIndex(tab) holds 1 when the character turned it off.
+    // tab: 0 rank, 1 bg, 2 arena, 3 world, 4 bounty (the order of TAB_KEYS in JournalTofuPvpProgress.cpp). Index 0 of the setting is an old opt-in that is no longer read; never reuse it.
+    inline std::string const AUTO_SYNC_SETTING = "mod-forever-journal-pvp";
+    constexpr uint32 AutoSyncIndex(uint8 tab) { return uint32(tab) + 1; }
+    bool AutoSyncOn(Player* player, uint8 tab);
+
+    // PVPU:<req>[:<tab>:<0/1>]: sets one sub-tab's Auto-sync, then answers every sub-tab's.
+    void HandleAutoSync(Player* player, std::string const& req, std::vector<std::string_view> const& args);
+
+    // At login: the Sync of each achievement sub-tab (bg, arena, world, bounty) whose Auto-sync is on, in one account read. Rank's runs in JournalTofuPvp.cpp.
+    void AutoSyncAtLogin(Player* player);
+
     // PVPM:<req>:<team>: the player's count and the team's account total of each mark and token in items.
     void HandleMarks(Player* player, std::string const& req, std::vector<std::string_view> const& args, std::vector<uint32> const& items);
 

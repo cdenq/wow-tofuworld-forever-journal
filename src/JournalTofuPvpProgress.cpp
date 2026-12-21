@@ -9,6 +9,7 @@
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
  *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty
  *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, or bounty)
+ *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, or bounty), then answers each one's, 1 on
  *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
  *       M,<item>,<this character's count>,<the team's account total>
  *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: the Bounty List
@@ -33,7 +34,9 @@
  * (the Bounty tab's kill table, or all four when a character of the team has its Faction Leaders achievement), of all enemy gankers plus the 4 enemy leaders.
  * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Player::CompletedAchievement (titles, points,
  * and mailed item rewards come with it), except those past the player's own progression stage: an achievement's stage is the later of Era::Achievement's and its box's (BoxStage),
- * because arena and some battleground and Wintergrasp criteria name no map. The battleground Sync also raises each battleground reputation (Warsong Outriders or Silverwing Sentinels, The Defilers or
+ * because arena and some battleground and Wintergrasp criteria name no map. Auto-sync (one switch per sub-tab and character, on by default; Chris, 2026-12-21): at login, the same
+ * Sync for each achievement sub-tab whose switch is on, in one account read, silent apart from what the core sends (achievement messages and reward mail), skipped in GM mode and for
+ * bots (Journal::IsBot, altbots included); Rank's Auto-sync is JournalTofuPvp.cpp's. The battleground Sync also raises each battleground reputation (Warsong Outriders or Silverwing Sentinels, The Defilers or
  * The League of Arathor, Frostwolf Clan or Stormpike Guard) to the team's best standing, never lowering one and with no spillover.
  *
  * Released under the MIT License.
@@ -776,6 +779,39 @@ namespace Journal::PvpProgress
         });
     }
 
+    // One sub-tab's Sync on a loaded snapshot (Sync now and Auto-sync): the achievements of its boxes the player's own team has and the player lacks, up to the player's stage, and for bg the battleground reputations. The caller checks GM mode first.
+    struct Pulled { uint32 granted = 0; uint32 raised = 0; uint32 heldBack = 0; };
+
+    Pulled PullTab(Player* viewer, Snapshot const& snap, Tab tab, char const* how)
+    {
+        Pulled out;
+        TeamId team = viewer->GetTeamId(true);
+        for (Box const& b : sBoxes)
+        {
+            if (b.tab != tab)
+                continue;
+            uint8 const boxStage = BoxStage(b);
+            for (uint32 id : b.ids)
+            {
+                AchievementEntry const* a = sAchievementStore.LookupEntry(id);
+                if (!a || !ForTeam(a, team) || viewer->HasAchieved(id) || !DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
+                    continue;
+                if (Era::Locked(viewer, std::max(boxStage, Era::Achievement(id))))
+                {
+                    ++out.heldBack;
+                    continue;
+                }
+                viewer->CompletedAchievement(a);
+                if (viewer->HasAchieved(id))
+                    ++out.granted;
+            }
+        }
+        out.raised = tab == TAB_BG ? SyncReputations(viewer, snap) : 0;
+        if (out.granted || out.raised)
+            LOG_INFO("module", "mod-forever-journal: PvP {} ({}): {} got {} achievement(s) and {} reputation(s) from its account", how, TAB_KEYS[tab], viewer->GetName(), out.granted, out.raised);
+        return out;
+    }
+
     void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         Build();
@@ -789,8 +825,6 @@ namespace Journal::PvpProgress
         {
             if (!viewer)
                 return;
-            TeamId team = viewer->GetTeamId(true);
-            uint32 granted = 0;
             // The core gives no achievement in GM mode, and says so once per achievement; tell the player once instead.
             if (viewer->IsGameMaster())
             {
@@ -799,32 +833,60 @@ namespace Journal::PvpProgress
                 Send(viewer, "PVPYE:" + req);
                 return;
             }
-            uint32 heldBack = 0;   // past the character's progression stage
-            for (Box const& b : sBoxes)
-            {
-                if (b.tab != tab)
-                    continue;
-                uint8 const boxStage = BoxStage(b);
-                for (uint32 id : b.ids)
-                {
-                    AchievementEntry const* a = sAchievementStore.LookupEntry(id);
-                    if (!a || !ForTeam(a, team) || viewer->HasAchieved(id) || !DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
-                        continue;
-                    if (Era::Locked(viewer, std::max(boxStage, Era::Achievement(id))))
-                    {
-                        ++heldBack;
-                        continue;
-                    }
-                    viewer->CompletedAchievement(a);
-                    if (viewer->HasAchieved(id))
-                        ++granted;
-                }
-            }
-            uint32 raised = tab == TAB_BG ? SyncReputations(viewer, snap) : 0;
-            if (granted || raised)
-                LOG_INFO("module", "mod-forever-journal: PvP Sync ({}): {} got {} achievement(s) and {} reputation(s) from its account", TAB_KEYS[tab], viewer->GetName(), granted, raised);
-            Send(viewer, "PVPYR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(raised) + ":" + std::to_string(heldBack));
+            Pulled const p = PullTab(viewer, snap, tab, "Sync");
+            Send(viewer, "PVPYR:" + req + ":" + std::to_string(p.granted) + ":" + std::to_string(p.raised) + ":" + std::to_string(p.heldBack));
             Send(viewer, "PVPYE:" + req);
+        });
+    }
+
+    bool AutoSyncOn(Player* player, uint8 tab)
+    {
+        return player->GetPlayerSetting(AUTO_SYNC_SETTING, AutoSyncIndex(tab)).value == 0;
+    }
+
+    void HandleAutoSync(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        PvpWire::AutoSet const wanted = PvpWire::ReadAutoSet(args);
+        if (!wanted.tab.empty())
+        {
+            Tab tab = wanted.tab == TAB_KEYS[TAB_RANK] ? TAB_RANK : TabFromArg(wanted.tab);
+            if (tab == TAB_COUNT || !wanted.value)
+            {
+                SendError(player, req, "tab");
+                return;
+            }
+            player->UpdatePlayerSetting(AUTO_SYNC_SETTING, AutoSyncIndex(tab), wanted.value == '1' ? 0 : 1);
+        }
+        std::string reply = "PVPUR:" + req;
+        for (uint8 t = 0; t < TAB_COUNT; ++t)
+            reply += AutoSyncOn(player, t) ? ":1" : ":0";
+        Send(player, reply);
+        Send(player, "PVPUE:" + req);
+    }
+
+    void AutoSyncAtLogin(Player* player)
+    {
+        if (!player || player->IsGameMaster())
+            return;
+        Build();
+        std::vector<Tab> tabs;
+        std::vector<uint32> ids;
+        for (uint8 t = TAB_BG; t < TAB_COUNT; ++t)
+            if (AutoSyncOn(player, t))
+            {
+                tabs.push_back(Tab(t));
+                std::vector<uint32> more = AllBoxIds(t);
+                ids.insert(ids.end(), more.begin(), more.end());
+            }
+        if (tabs.empty() || ids.empty())
+            return;
+        Account::Load(player, { { Account::KIND_ACHIEVEMENT, ids } }, [tabs](Player* viewer, Snapshot const& snap)
+        {
+            // GM mode may have been turned on since login; the core would refuse every achievement.
+            if (!viewer || viewer->IsGameMaster())
+                return;
+            for (Tab tab : tabs)
+                PullTab(viewer, snap, tab, "Auto-sync");
         });
     }
 

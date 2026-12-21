@@ -321,8 +321,15 @@ end
 -- Completion views: "C" this character, "E" every character of the account, "A" and "H" its Alliance or Horde characters. The view picks whose records count, the entry's scope how often it counts: "account" once; "faction" once per faction in "E"; "character" for this character only. An entry with a faction is not in the other faction's view, and "C" leaves out other factions' and classes' entries. The same rules as src/JournalAccount.h.
 --   J.CountIn(entry, view)           done, total of one entry in a view; total 0 when it is not in it
 --   J.DoneIn(entry, view)            whether it is in the view and complete there (a "faction" entry in "E": by both)
---   J.CompletionView(key, default)   the view chosen for a sub-tab (per character, JournalCharDB.completionView); default, else "E", until one is
---   J.SetCompletionView(key, view)   sets it and fires COMPLETION_VIEW (key, view)
+--   J.CompletionView(key, default)   the view a sub-tab shows: the master view below, or its nearest view when the sub-tab registered its views and lacks that one; default, else "E", until the player picks one
+--   J.SetCompletionView(key, view)   sets the master view (one for every tab) and fires COMPLETION_VIEW (key, view)
+-- The master view: one choice per character (JournalCharDB.masterView) that every sub-tab follows, set from the button at the left of the title bar (Frame.lua).
+--   J.VIEW_ORDER, J.VIEW_NAMES       "E", "H", "A", "C"; "Account", "Horde", "Alliance", "Character"
+--   J.MasterView()                   the player's choice, "E" until one is made
+--   J.SetMasterView(view, key)       sets it; fires COMPLETION_VIEW (key, view), then MASTER_VIEW (view)
+--   J.RegisterViews(key, views)      the views a sub-tab can show, as a set ({ A = true, H = true }); a sub-tab with none registered has one view, and the button is grayed on it
+--   J.ViewsOf(key), J.ViewFor(key)   that set or nil; the view the sub-tab shows: the master view when it has it, else the nearest one (Account and Character fall back to the player's faction, then Account, then Character; Horde and Alliance to Account, then Character, then the player's faction)
+--   J.OwnFaction()                   "A" or "H"
 --   J.CountDone(list, view)          with a view: { done, total }. Without:
 --                                    { account = done, total = all, here = done here, hereTotal = this character's faction and class only }
 --   J.TotalsText(counts)             "Account 40/120 - This character 12/90"
@@ -569,16 +576,55 @@ function J.DoneIn(entry, view)
 	return total > 0 and done == total
 end
 
+J.VIEW_ORDER = { "E", "H", "A", "C" }
+J.VIEW_NAMES = { E = "Account", H = "Horde", A = "Alliance", C = "Character" }
+local VIEWS = { E = true, H = true, A = true, C = true }
+local registeredViews = {}
+
+function J.OwnFaction()
+	return playerFaction() or "A"
+end
+
+function J.MasterView()
+	local v = JournalCharDB and JournalCharDB.masterView
+	return VIEWS[v] and v or "E"
+end
+
+function J.SetMasterView(view, key)
+	if not VIEWS[view] or not JournalCharDB then return end
+	JournalCharDB.masterView = view
+	J.Fire("COMPLETION_VIEW", key, view)
+	J.Fire("MASTER_VIEW", view)
+end
+
+function J.RegisterViews(key, views)
+	registeredViews[key] = views
+end
+
+function J.ViewsOf(key)
+	return registeredViews[key]
+end
+
+function J.ViewFor(key)
+	local choice = J.MasterView()
+	local views = registeredViews[key]
+	if not views or views[choice] then return choice end
+	local own = J.OwnFaction()
+	local other = own == "A" and "H" or "A"
+	local order = (choice == "A" or choice == "H") and { "E", "C", own, other } or { own, "E", "C", other }
+	for _, v in ipairs(order) do
+		if views[v] then return v end
+	end
+	return choice
+end
+
 function J.CompletionView(key, default)
-	local views = JournalCharDB and JournalCharDB.completionView
-	return views and views[key] or default or "E"
+	if not registeredViews[key] and not (JournalCharDB and JournalCharDB.masterView) then return default or "E" end
+	return J.ViewFor(key)
 end
 
 function J.SetCompletionView(key, view)
-	if not JournalCharDB then return end
-	JournalCharDB.completionView = JournalCharDB.completionView or {}
-	JournalCharDB.completionView[key] = view
-	J.Fire("COMPLETION_VIEW", key, view)
+	J.SetMasterView(view, key)
 end
 
 function J.CountDone(list, view)
@@ -758,6 +804,79 @@ function J.CreateDropdown(parent, width, items)
 		EasyMenu(items(), menuFrame, self, 0, 0, "MENU")
 	end)
 	return btn
+end
+
+-- Tofu (Shell): the Sync strip across the top of a sub-tab's page, so Sync now and Auto-sync sit with the page they copy (Chris, 2026-12-21): a caption at the left saying what Sync now copies, then Auto-sync and Sync now at the right. The page starts J.SYNC_BAR_HEIGHT lower. spec:
+--   caption = fn() -> text           what Sync now copies, from where
+--   tip = fn() -> text               Sync now's tooltip
+--   blocked = fn() -> reason or nil  why Sync can't run right now (grays both out, and says why on hover)
+--   run = fn()                       Sync now
+--   auto = { get = fn() -> true, false, or nil (not known yet: hidden), set = fn(on), tip = text } or nil
+-- bar:Refresh() after anything those read changes.
+J.SYNC_BAR_HEIGHT = 26
+
+function J.CreateSyncBar(parent, spec)
+	local bar = CreateFrame("Frame", nil, parent)
+	bar:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -2)
+	bar:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -4, -2)
+	bar:SetHeight(J.SYNC_BAR_HEIGHT - 2)
+	local button = J.CreateButton(bar, "Sync now", 86, 20)
+	button:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+	local auto = J.CreateCheck(bar, "Auto-sync")
+	local caption = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	caption:SetPoint("LEFT", bar, "LEFT", 2, 0)
+	caption:SetPoint("RIGHT", auto, "LEFT", -8, 0)
+	caption:SetHeight(20)
+	caption:SetJustifyH("LEFT")
+	caption:SetTextColor(0.75, 0.75, 0.75)
+	bar.button, bar.auto, bar.caption = button, auto, caption
+
+	-- Hover still says why a grayed-out control is off (where the client has the call).
+	for _, c in ipairs({ button, auto }) do
+		if c.SetMotionScriptsWhileDisabled then c:SetMotionScriptsWhileDisabled(true) end
+	end
+	button:SetScript("OnClick", function ()
+		if not (spec.blocked and spec.blocked()) then spec.run() end
+	end)
+	button:SetScript("OnEnter", function (self)
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+		GameTooltip:AddLine("Sync now")
+		local why = spec.blocked and spec.blocked()
+		if why then GameTooltip:AddLine(why, 1, 0.3, 0.3, true) else GameTooltip:AddLine(spec.tip(), 1, 1, 1, true) end
+		GameTooltip:Show()
+	end)
+	button:SetScript("OnLeave", function () GameTooltip:Hide() end)
+	auto:SetScript("OnClick", function (self)
+		if spec.auto then spec.auto.set(self:GetChecked() and true or false) end
+	end)
+	auto:SetScript("OnEnter", function (self)
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+		GameTooltip:AddLine("Auto-sync")
+		local why = spec.blocked and spec.blocked()
+		if why then GameTooltip:AddLine(why, 1, 0.3, 0.3, true) end
+		GameTooltip:AddLine(spec.auto and spec.auto.tip or "", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	auto:SetScript("OnLeave", function () GameTooltip:Hide() end)
+
+	function bar:Refresh()
+		local why = spec.blocked and spec.blocked()
+		J.SetEnabled(button, not why)
+		local on = spec.auto and spec.auto.get()
+		if on == nil then
+			auto:Hide()
+			caption:SetPoint("RIGHT", button, "LEFT", -8, 0)
+		else
+			auto:ClearAllPoints()
+			auto:SetPoint("RIGHT", button, "LEFT", -(math.ceil(auto.label:GetStringWidth() or 50) + 12), 0)
+			auto:SetChecked(on and true or false)
+			J.SetEnabled(auto, not why)
+			auto:Show()
+			caption:SetPoint("RIGHT", auto, "LEFT", -8, 0)
+		end
+		caption:SetText(spec.caption and spec.caption() or "")
+	end
+	return bar
 end
 
 -- A scrolling area for content of any height: content is the child to put things on; call

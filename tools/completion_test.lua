@@ -105,4 +105,28 @@ fired = {}
 J.SetCompletionView("quests", "A")
 check("saved view", J.CompletionView("quests", "C"), "A")
 check("event", fired[1][1] .. fired[1][2] .. fired[1][3], "COMPLETION_VIEWquestsA")
+check("then the master view event", fired[2][1] .. fired[2][2], "MASTER_VIEWA")
+
+-- the master view: one choice for every tab, each tab showing its nearest view
+check("master view", J.MasterView(), "A")
+J.RegisterViews("pvptest", { A = true, H = true })
+J.RegisterViews("quests", { C = true, E = true })
+check("a tab that has it", J.ViewFor("pvptest"), "A")
+check("a faction a tab lacks falls back to Account", J.ViewFor("quests"), "E")
+J.SetMasterView("E")
+check("Account falls back to the own faction", J.ViewFor("pvptest"), "A")
+check("CompletionView follows the master view", J.CompletionView("quests", "C"), "E")
+J.SetMasterView("C")
+check("Character falls back to the own faction", J.ViewFor("pvptest"), "A")
+faction = "Horde"
+check("a Horde character's own faction", J.ViewFor("pvptest"), "H")
+faction = "Alliance"
+J.RegisterViews("charonly", { C = true })
+J.SetMasterView("H")
+check("Horde falls back to Account, then Character", J.ViewFor("charonly"), "C")
+check("a tab with no views registered shows the choice", J.ViewFor("unregistered"), "H")
+J.SetMasterView("X")
+check("an unknown view is refused", J.MasterView(), "H")
+JournalCharDB.masterView = nil
+check("Account until a choice is made", J.MasterView(), "E")
 print("completion test OK")

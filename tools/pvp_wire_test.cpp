@@ -51,6 +51,11 @@ namespace
             Check(PvpWire::Team(args) != 0, message + ": no team read");
         else if (command == "PVPS")
             Check(PvpWire::ReadRankSync(args).autoSync != 0, message + ": no Auto-sync field read");
+        else if (command == "PVPU")
+        {
+            PvpWire::AutoSet const set = PvpWire::ReadAutoSet(args);
+            Check(set.tab.empty() || ((set.tab == "rank" || set.tab == "bg" || set.tab == "arena" || set.tab == "world" || set.tab == "bounty") && set.value), message + ": no sub-tab or setting read");
+        }
         else if (command == "PVPX")
             Check(PvpWire::Pause(args) != 0, message + ": no pause read");
         else if (command == "PVPY")
@@ -81,6 +86,12 @@ int main(int argc, char** argv)
     Check(!sync.grant && sync.autoSync == '1', "Auto-sync on");
     Check(PvpWire::Pause(Split("PVPX:0:1")) == '1' && PvpWire::Pause(Split("PVPX:1:0")) == '0', "pause");
     Check(PvpWire::Tab(Split("PVPY:3:bg")) == "bg", "sub-tab");
+    PvpWire::AutoSet set = PvpWire::ReadAutoSet(Split("PVPU:4:arena:0"));
+    Check(set.tab == "arena" && set.value == '0', "Auto-sync set");
+    set = PvpWire::ReadAutoSet(Split("PVPU:4"));
+    Check(set.tab.empty() && !set.value, "Auto-sync read");
+    set = PvpWire::ReadAutoSet(Split("PVPU:4:bg:x"));
+    Check(!set.value, "a bad Auto-sync value read");
     PvpWire::ArenaJoin join = PvpWire::ReadArenaJoin(Split("PVPQ:2:5:R"));
     Check(join.size == 5 && join.mode == 'R', "arena join");
     join = PvpWire::ReadArenaJoin(Split("PVPQ:5:R"));
@@ -92,7 +103,7 @@ int main(int argc, char** argv)
     while (std::getline(std::cin, line))
         if (line.rfind("  -> PVP", 0) == 0)
             CheckSent(line.substr(5), seen);
-    for (char const* command : { "PVP", "PVPA", "PVPB", "PVPC", "PVPF", "PVPK", "PVPM", "PVPQ", "PVPS", "PVPT", "PVPX", "PVPY" })
+    for (char const* command : { "PVP", "PVPA", "PVPB", "PVPC", "PVPF", "PVPK", "PVPM", "PVPQ", "PVPS", "PVPT", "PVPU", "PVPX", "PVPY" })
         Check(seen[command] > 0, std::string("the smoke test never sent ") + command);
 
     // No PvP file reads args on its own.

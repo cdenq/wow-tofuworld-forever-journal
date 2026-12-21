@@ -52,7 +52,7 @@ local dragon, contentTop = J.DressWindow(frame, {
 frame:SetTitleText("Journal")
 J.dragon = dragon
 
--- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar where the shown tab puts its own controls (the PvP tabs' faction toggle and Sync). A tab parents its controls to J.titleLeft, shows them in its onShow, and hides them in its onHide. Default window and "Open with" sit at the right end (TofuRedirect.lua).
+-- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The master view's button sits at its left (below); a tab may parent controls of its own to J.titleLeft, right of that button, showing them in its onShow and hiding them in its onHide. Stock and "Open with" sit at the right end (TofuRedirect.lua). Sync now and Auto-sync sit in the page itself (J.CreateSyncBar).
 local titleLeft = CreateFrame("Frame", nil, frame.chrome or frame)
 titleLeft:SetSize(dragon and 330 or 280, 22)
 titleLeft:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 8 or 14, dragon and -1 or -8)
@@ -83,6 +83,64 @@ content:SetPoint("TOPLEFT", pane, "TOPLEFT", PANE_INSET, -PANE_INSET)
 content:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -PANE_INSET, PANE_INSET)
 content:SetFrameLevel(frame:GetFrameLevel() + 2)
 J.content = content
+
+-----------------------------------------
+-- Tofu (Shell): the master view's button, at the left of the title bar: whose progress every page shows (Account, Horde, Alliance, or Character), one choice per character (J.MasterView in Widgets.lua). A sub-tab lists the views it can show with J.RegisterViews; the others are grayed in the menu, and the page shows its nearest view (J.ViewFor). On a sub-tab with none registered the button is grayed (Chris, 2026-12-21).
+
+local VIEW_COLOR = { E = "ffd200", H = "ff5a4a", A = "6aa8ff", C = "ffffff" }
+local VIEW_TEXT = { E = "all your characters", H = "your Horde characters", A = "your Alliance characters", C = "this character only" }
+
+local viewButton = J.CreateDropdown(titleLeft, 170, function ()
+	local key = J.view.section
+	local views = J.ViewsOf(key) or {}
+	local shown = J.ViewFor(key)
+	local items = { { text = "Whose progress to show", isTitle = true, notCheckable = true } }
+	for _, v in ipairs(J.VIEW_ORDER) do
+		local on = views[v] and true or false
+		table.insert(items, {
+			text = on and ("|cff" .. VIEW_COLOR[v] .. J.VIEW_NAMES[v] .. "|r  |cff9d9d9d" .. VIEW_TEXT[v] .. "|r") or (J.VIEW_NAMES[v] .. "  (not on this page)"),
+			checked = shown == v, disabled = not on,
+			func = function () J.SetMasterView(v) end,
+		})
+	end
+	return items
+end)
+viewButton:SetPoint("LEFT", titleLeft, "LEFT", 0, 0)
+J.viewButton = viewButton
+
+local function updateViewButton()
+	local key = J.view and J.view.section
+	if J.ViewsOf(key) then
+		local v = J.ViewFor(key)
+		viewButton:SetText("Viewing: |cff" .. VIEW_COLOR[v] .. J.VIEW_NAMES[v] .. "|r")
+		J.SetEnabled(viewButton, true)
+	else
+		viewButton:SetText("One view on this page")
+		J.SetEnabled(viewButton, false)
+	end
+end
+if viewButton.SetMotionScriptsWhileDisabled then viewButton:SetMotionScriptsWhileDisabled(true) end
+viewButton:SetScript("OnEnter", function (self)
+	local key = J.view and J.view.section
+	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+	GameTooltip:AddLine("Whose progress to show")
+	if not J.ViewsOf(key) then
+		GameTooltip:AddLine("This page shows one view only, so the choice doesn't change it.", 1, 1, 1, true)
+	else
+		local chosen, shown = J.MasterView(), J.ViewFor(key)
+		GameTooltip:AddLine("Every page follows this choice, which is kept for this character.", 1, 1, 1, true)
+		if chosen ~= shown then
+			GameTooltip:AddLine("You chose " .. J.VIEW_NAMES[chosen] .. ". This page has no " .. J.VIEW_NAMES[chosen] .. " view, so it shows " .. J.VIEW_NAMES[shown] .. ".", 1, 0.82, 0, true)
+		end
+	end
+	GameTooltip:Show()
+end)
+viewButton:SetScript("OnLeave", function () GameTooltip:Hide() end)
+J.On("VIEW", updateViewButton)
+J.On("MASTER_VIEW", updateViewButton)
+J.On("LOGIN", updateViewButton)
+frame:HookScript("OnShow", updateViewButton)
+J.UpdateViewButton = updateViewButton
 
 -- Dungeons and Raids share this panel: the navigation bar and the pages under it.
 local dungeonPanel = CreateFrame("Frame", nil, content)

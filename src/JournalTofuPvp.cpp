@@ -26,7 +26,7 @@
  *   PVPX:<req>:<pause 0/1> -> PVPXR:<req>:<result>:<paused 0/1>, PVPXE: pauses or resumes this character's experience, as the stock Experience Eliminators do (ToggleXP.Cost, PLAYER_FLAGS_NO_XP_GAIN); result 0 done, 1 refused for a challenge character, 2 not enough money
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
- *   PVPA, PVPB, PVPC, PVPM, PVPY: achievement boxes, the Bounty List, completion, marks, and the tab Syncs (JournalTofuPvpProgress.cpp).
+ *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, the Bounty List, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
@@ -301,13 +301,10 @@ namespace
 
     // ---- the Rank section (V6) ----
 
-    std::string const SYNC_SETTING = "mod-forever-journal-pvp";
-    // Index 1 holds 1 when the character turned Auto-sync off; on by default (Chris, 2026-12-20). Index 0 (the old opt-in) is no longer read.
-    constexpr uint8 SYNC_OFF_INDEX = 1;
-
+    // Rank's Auto-sync is sub-tab 0 of the PvP Auto-sync settings (JournalTofuPvpProgress.h); on by default (Chris, 2026-12-20).
     bool AutoSync(Player* player)
     {
-        return player->GetPlayerSetting(SYNC_SETTING, SYNC_OFF_INDEX).value == 0;
+        return Journal::PvpProgress::AutoSyncOn(player, 0);
     }
 
     using PvpProgress::Totals;
@@ -415,7 +412,7 @@ namespace
     {
         PvpWire::RankSync const wanted = PvpWire::ReadRankSync(args);
         if (wanted.autoSync == '0' || wanted.autoSync == '1')
-            player->UpdatePlayerSetting(SYNC_SETTING, SYNC_OFF_INDEX, wanted.autoSync == '1' ? 0 : 1);
+            player->UpdatePlayerSetting(Journal::PvpProgress::AUTO_SYNC_SETTING, Journal::PvpProgress::AutoSyncIndex(0), wanted.autoSync == '1' ? 0 : 1);
         auto reply = [req](Player* p, uint32 granted)
         {
             Send(p, "PVPSR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(PvpRank::Held(p)) + ":" + (AutoSync(p) ? "1" : "0"));
@@ -560,6 +557,11 @@ namespace
             PvpProgress::HandleSync(player, req, args);
             return;
         }
+        if (command == "PVPU")
+        {
+            PvpProgress::HandleAutoSync(player, req, args);
+            return;
+        }
         if (command == "PVPM")
         {
             Build();
@@ -689,11 +691,14 @@ namespace
                 PLAYERHOOK_ON_VICTIM_REWARD_AFTER,
             }) { }
 
-        // Auto-sync: the account rank's titles at login and after each honorable kill.
+        // Auto-sync: the account rank's titles at login and after each honorable kill; each achievement sub-tab's at login.
         void OnPlayerLogin(Player* player) override
         {
             if (Journal::GetConfig().enabled && player && !Journal::IsBot(player))
+            {
                 AutoSyncNow(player, false);
+                Journal::PvpProgress::AutoSyncAtLogin(player);
+            }
         }
 
         void OnPlayerVictimRewardAfter(Player* player, Player* /*victim*/, uint32& /*killerTitle*/, int32& /*victimRank*/, float& /*honor*/) override
@@ -759,7 +764,7 @@ namespace
 
 void AddJournalTofuPvp()
 {
-    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPK, PVPM, PVPQ, PVPS, PVPT, PVPX, PVPY), read live each time a sub-tab opens.
+    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPK, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPX, PVPY), read live each time a sub-tab opens.
     Journal::RegisterCommand("PVP", HandlePvp, 2.0f);
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();

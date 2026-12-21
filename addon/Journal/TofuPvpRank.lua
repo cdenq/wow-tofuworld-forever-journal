@@ -2,7 +2,7 @@
 --
 -- The viewed faction's account rank: the summed lifetime honorable kills of the account's characters of that faction, against the Journal's rank thresholds (Journal::PvpRank). From the top: a red notice when this character's rank titles are behind its own faction's rank; the rank's achievement icon, title, and bar; two boxes (the account and this character; today and yesterday); the rank ladder; and the faction's characters.
 -- Left of the rank: this character's experience, On or Paused, with a Pause XP or Resume XP button that asks first (the level 19 twink bracket; the twink vendors' gossip sends players here).
--- Sync (title bar) gives this character its own faction's rank titles and rank achievements; Auto-sync is on by default.
+-- Sync now (the strip at the top of the page, TofuPvp.lua) gives this character its own faction's rank titles and rank achievements; its Auto-sync is on by default.
 
 local J = Journal
 local P = J.Pvp
@@ -57,15 +57,6 @@ local function build(panel)
 				reload()
 			end)
 		end,
-		auto = {
-			get = function () return rk and rk.auto end,
-			set = function (on)
-				P.SyncRank(false, on, function (_, _, auto)
-					if rk and auto ~= nil then rk.auto = auto end
-					P.UpdateTitleBar()
-				end)
-			end,
-		},
 	}
 
 	local function honorLink(text, x, at)
@@ -250,7 +241,7 @@ local function build(panel)
 				loading = false
 				if not k then pg:Status("Your honor rank couldn't be loaded. Try again in a moment.") return end
 				rk = k
-				P.UpdateTitleBar()
+				P.RefreshSyncBar()
 				render()
 			end)
 			return
@@ -275,8 +266,8 @@ Journal.TofuTab("pvp", {
 	icon = "Interface\\Icons\\INV_BannerPVP_02",
 	build = build,
 	onShow = function (p)
-		P.ShowTitleBar("pvp", p.syncSpec)
+		P.OnShow("pvp", p)
 		if p.Render then p.Render() end
 	end,
-	onHide = function () P.HideTitleBar("pvp") end,
+	onHide = function () P.OnHide("pvp") end,
 })

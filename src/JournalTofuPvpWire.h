@@ -63,6 +63,18 @@ namespace Journal::PvpWire
         return Field(args, 0);
     }
 
+    // PVPU: the sub-tab whose Auto-sync to set (rank, bg, arena, world, or bounty) and 1 or 0; an empty tab reads the settings only. value is 0 (the null character) when missing or wrong.
+    struct AutoSet
+    {
+        std::string_view tab;
+        char value = '\0';
+    };
+
+    inline AutoSet ReadAutoSet(Args const& args)
+    {
+        return { Field(args, 0), Letter(args, 1, "01") };
+    }
+
     // PVPQ: the team size (2, 3, or 5) and the mode: S a skirmish alone, G a skirmish with the group, R a rated game. 0 for a field that is missing or wrong.
     struct ArenaJoin
     {

@@ -1,10 +1,10 @@
 -- Tofu Worldview fork: the PvP top tab's shared code (PvP silo; build 1, 2026-12-20). Server prefix PVP (src/JournalTofuPvp.cpp and JournalTofuPvpProgress.cpp).
 --
 -- The PvP top tab has five sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), World PvP (TofuPvpWorld.lua, pvpworld), and Bounty List (TofuPvpBounty.lua, pvpbounty). This file holds what they share, as Journal.Pvp (J.Pvp):
---   the faction view: a Horde / Alliance toggle at the left of the title bar picks which faction's account records every sub-tab shows (P.View, P.SetView; the player's own faction at each login). Horde and Alliance never mix.
---   the title-bar Sync: a sub-tab passes its spec to P.ShowTitleBar; Sync is grayed out while the other faction is shown.
+--   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). The sub-tabs register Horde and Alliance only, so Account and Character show the player's own faction. Horde and Alliance never mix.
+--   the Sync strip: a sub-tab sets panel.syncSpec and calls P.OnShow(key, panel) and P.OnHide(key); the strip (core's J.CreateSyncBar) sits at the top of its page with Sync now and that sub-tab's Auto-sync (PVPU), both grayed out while the other faction is shown.
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
---   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPX, PVPY, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (P.AchBox), mark chips (P.MarkText), and the Buffian tooltip lines.
+--   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (P.AchBox), mark chips (P.MarkText), and the Buffian tooltip lines.
 
 local J = Journal
 local P = {}
@@ -76,8 +76,9 @@ function P.Own()
 	return UnitFactionGroup and UnitFactionGroup("player") == "Horde" and "H" or "A"
 end
 
+-- The faction the PvP sub-tabs show: the master view's, or the player's own when the master view is Account or Character (core's J.ViewFor).
 function P.View()
-	return P.view or P.Own()
+	return J.ViewFor and J.ViewFor("pvp") or P.Own()
 end
 
 -----------------------------------------
@@ -351,106 +352,116 @@ function P.MaybeRefreshCompletion()
 end
 
 -----------------------------------------
--- the title bar: the faction toggle and the sub-tab's Sync
+-- the Sync strip on each sub-tab's page, and Auto-sync
 
-local bar, hordeButton, allianceButton, syncButton, autoCheck
-local currentSpec, currentKey
+local bars = {}       -- section key -> its page's Sync strip
+local currentKey      -- the PvP sub-tab shown, or nil
 
-local function syncTip(tooltip)
-	tooltip:AddLine("Sync now")
-	if not currentSpec then return end
+-- What each sub-tab's Sync now copies (the strip's caption), by section key; %s is the player's faction.
+local CAPTION = {
+	pvp = "Sync now gives this character the honor rank your %s characters reached together.",
+	pvpbg = "Sync now copies your %s characters' battleground and Call to Arms achievements, and their best battleground reputations, to this character.",
+	pvparena = "Sync now copies your %s characters' arena achievements to this character.",
+	pvpworld = "Sync now copies your %s characters' Wintergrasp, Gurubashi Arena, and World Combat achievements to this character.",
+	pvpbounty = "Sync now copies your %s characters' faction leader achievements to this character.",
+}
+
+-- The server's name of each sub-tab (PVPC rows, PVPY, PVPU), by section key.
+local TAB_OF = {}
+for _, t in ipairs(TABS) do TAB_OF[t.key] = t.tab end
+
+-- Auto-sync of each sub-tab for this character (PVPU), by server tab name; nil until the server answers (an older server never does, and the check box stays hidden).
+P.auto = nil
+
+local function refreshBars()
+	for _, bar in pairs(bars) do bar:Refresh() end
+end
+P.RefreshSyncBar = refreshBars
+
+-- Asks for this character's Auto-sync settings (once per login), or sets one (tab, on) and keeps the answer.
+function P.LoadAutoSync(tab, on)
+	if tab == nil then
+		if P.auto or P.autoAsked then return end
+		P.autoAsked = true
+	end
+	local fields = tab and { tab, on and "1" or "0" } or nil
+	J.Request("PVPU", fields, function (result)
+		if not result then return end
+		P.auto = {}
+		for i, t in ipairs(TABS) do P.auto[t.tab] = n(result.meta[i]) == 1 end
+		refreshBars()
+	end)
+end
+
+local function blocked()
 	if P.View() ~= P.Own() then
-		tooltip:AddLine(string.format("You're on a %s character, so Sync works only on the %s view. Switch back to %s at the left to sync.", P.NAME[P.Own()], P.NAME[P.Own()], P.NAME[P.Own()]), 1, 0.3, 0.3, true)
-		return
-	end
-	tooltip:AddLine(currentSpec.tip(), 1, 1, 1, true)
-end
-
-local function updateBar()
-	if not bar then return end
-	local view = P.View()
-	hordeButton:SetText(view == "H" and "|cffff5a4aHorde|r" or "|cff808080Horde|r")
-	allianceButton:SetText(view == "A" and "|cff6aa8ffAlliance|r" or "|cff808080Alliance|r")
-	if view == "H" then hordeButton:LockHighlight() allianceButton:UnlockHighlight() else allianceButton:LockHighlight() hordeButton:UnlockHighlight() end
-	if currentSpec then
-		syncButton:Show()
-		J.SetEnabled(syncButton, view == P.Own())
-		if currentSpec.auto then
-			autoCheck:Show()
-			autoCheck:SetChecked(currentSpec.auto.get() and true or false)
-			J.SetEnabled(autoCheck, view == P.Own())
-		else
-			autoCheck:Hide()
-		end
-	else
-		syncButton:Hide()
-		autoCheck:Hide()
+		return string.format("You're on a %s character, so Sync works only on the %s view. Pick %s at the top left to sync.", P.NAME[P.Own()], P.NAME[P.Own()], P.NAME[P.Own()])
 	end
 end
-P.UpdateTitleBar = updateBar
 
-local function makeBar()
-	if bar or not J.titleLeft then return end
-	bar = CreateFrame("Frame", nil, J.titleLeft)
-	bar:SetAllPoints(J.titleLeft)
-	bar:Hide()
-	hordeButton = J.CreateButton(bar, "Horde", 56, 20)
-	hordeButton:SetPoint("LEFT", bar, "LEFT", 0, 0)
-	allianceButton = J.CreateButton(bar, "Alliance", 66, 20)
-	allianceButton:SetPoint("LEFT", hordeButton, "RIGHT", 2, 0)
-	syncButton = J.CreateButton(bar, "Sync now", 80, 20)
-	syncButton:SetPoint("LEFT", allianceButton, "RIGHT", 10, 0)
-	autoCheck = J.CreateCheck(bar, "Auto-sync")
-	autoCheck:SetPoint("LEFT", syncButton, "RIGHT", 4, 0)
-	hordeButton:SetScript("OnClick", function () P.SetView("H") end)
-	allianceButton:SetScript("OnClick", function () P.SetView("A") end)
-	J.SetTooltip(hordeButton, "Show your Horde characters' PvP records.", "ANCHOR_BOTTOMRIGHT")
-	J.SetTooltip(allianceButton, "Show your Alliance characters' PvP records.", "ANCHOR_BOTTOMRIGHT")
-	syncButton:SetScript("OnEnter", function (self)
-		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-		syncTip(GameTooltip)
-		GameTooltip:Show()
-	end)
-	syncButton:SetScript("OnLeave", function () GameTooltip:Hide() end)
-	-- Hover still shows why Sync is grayed out (where the client has the call).
-	if syncButton.SetMotionScriptsWhileDisabled then syncButton:SetMotionScriptsWhileDisabled(true) end
-	syncButton:SetScript("OnClick", function ()
-		if currentSpec and P.View() == P.Own() then currentSpec.run() end
-	end)
-	autoCheck:SetScript("OnClick", function (self)
-		if currentSpec and currentSpec.auto then currentSpec.auto.set(self:GetChecked() and true or false) end
-	end)
-	J.SetTooltip(autoCheck, "When on, this character gets your account's rank titles at login and after each honorable kill. On by default.", "ANCHOR_BOTTOMRIGHT")
+local function autoTip(key)
+	if key == "pvp" then
+		return "When on, this character gets your account's rank titles at login and after each honorable kill. On by default."
+	end
+	return "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default."
 end
 
--- A sub-tab's onShow: the toggle, and its Sync (spec = { tip = fn() -> text, run = fn(), auto = { get = fn, set = fn(on) } } or nil).
-function P.ShowTitleBar(key, spec)
-	makeBar()
-	if not bar then return end
-	currentKey, currentSpec = key, spec
-	bar:Show()
-	updateBar()
-	-- Each showing asks for the boxes again, so achievements earned since (here or on another character) show.
+-- The strip at the top of a sub-tab's page, made at its first showing from panel.syncSpec ({ tip = fn, run = fn }); the page's scroll area moves down under it.
+local function makeBar(key, panel)
+	if bars[key] or not panel.syncSpec then return bars[key] end
+	local spec = panel.syncSpec
+	local tab = TAB_OF[key]
+	local bar = J.CreateSyncBar(panel, {
+		caption = function () return string.format(CAPTION[key] or "", P.FactionText(P.Own())) end,
+		tip = spec.tip,
+		run = spec.run,
+		blocked = blocked,
+		auto = {
+			get = function () return P.auto and P.auto[tab] end,
+			set = function (on) P.LoadAutoSync(tab, on) end,
+			tip = autoTip(key),
+		},
+	})
+	if panel.pg then panel.pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT) end
+	bars[key] = bar
+	return bar
+end
+
+-- A sub-tab's onShow: its Sync strip, and the boxes and counts asked for again, so achievements earned since (here or on another character) show.
+function P.OnShow(key, panel)
+	currentKey = key
+	local bar = makeBar(key, panel)
+	if bar then bar:Refresh() end
+	P.LoadAutoSync()
 	P.Forget()
 	P.MaybeRefreshCompletion()
 end
 
-function P.HideTitleBar(key)
-	if bar and currentKey == key then
-		bar:Hide()
-		currentKey, currentSpec = nil, nil
-	end
+function P.OnHide(key)
+	if currentKey == key then currentKey = nil end
 end
 
--- Switches the faction every PvP sub-tab shows.
+-- The PvP sub-tabs show Horde or Alliance only; the master view's Account and Character fall back to the player's own faction (J.ViewFor).
+for _, t in ipairs(TABS) do J.RegisterViews(t.key, { A = true, H = true }) end
+
+-- Switches the faction every PvP sub-tab shows: the master view.
 function P.SetView(f)
-	if f ~= "A" and f ~= "H" or f == P.View() then return end
-	P.view = f
-	updateBar()
-	P.ApplyCompletion()
-	J.Fire("PVP_VIEW", f)
+	if f ~= "A" and f ~= "H" then return end
+	J.SetMasterView(f)
 end
 
+-- Every sub-tab follows the master view; PVP_VIEW fires when the faction shown changes.
+local lastView
+J.On("MASTER_VIEW", function ()
+	local view = P.View()
+	refreshBars()
+	if view == lastView then return end
+	lastView = view
+	P.ApplyCompletion()
+	J.Fire("PVP_VIEW", view)
+end)
+
+-----------------------------------------
 -- What a Sync prints; held: the achievements it left out because they are past this character's progression stage.
 function P.ReportSync(granted, raised, what, held)
 	if granted == nil then
