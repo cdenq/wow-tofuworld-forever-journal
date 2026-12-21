@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the Achievements tab (achievements, statistics and titles), server side (batch dec18-journal, T3). Addon side: addon/Journal/TofuAchievements.lua.
+ * mod-forever-journal, Tofu Worldview fork: the Achievements and Titles sub-tabs of Accomplishments (claude/cj/achievements.md), server side. Addon side: addon/Journal/TofuAccomplish.lua (loading and counting), TofuAchievements.lua, and TofuTitles.lua. Statistics: JournalTofuStatistics.cpp.
  *
  * The client already knows every achievement it has in its Achievement.dbc (name, description, icon, points, criteria, the character's progress and dates) and every title in its CharTitles.dbc. What only the server knows is sent here:
  *
@@ -8,6 +8,10 @@
  *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 Tofu challenge (60000 and up), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799)
  *            faction A Alliance only, H Horde only, - both
  *            era     the mod-individual-progression state it can be earned at (Journal::Era::Achievement), 0 without era locks
+ *   ACHA:<req>                  -> ACHAR:<req>:<rows>, ACHAD rows, ACHAE   what the account's characters have (Journal::Account)
+ *       row  <id>,<Alliance guid>,<Alliance date>,<Horde guid>,<Horde date>   the first character of each faction to earn it; 0,0 when none did
+ *   ACHF:<req>                  -> ACHFR:<req>:<rows>, ACHFD rows, ACHFE   the faction achievements' texts, for a client that doesn't give the other faction's
+ *       row  <id>,<category>,<points>,<name>
  *   ACHW:<req>:<achievement>    -> ACHWR:<req>:<achievement>:<rows>, ACHWD rows, ACHWE   how to do each criterion
  *       row  <criterion>,<type>,<kind>,<id>,<count>,<pin>,<name>,<where>,<conditions>
  *            kind    U creature, O game object, I item, Q quest, A achievement, S spell, Z zone or area, F faction, K skill, M map, - nothing to point at (the client's criterion text says it all)
@@ -17,19 +21,20 @@
  *            name    the thing's name; where: where it is (dungeon boss, nearest spawn, zone, how to get an item); conditions: the server's extra requirements (difficulty, class, race, holiday, scripted)
  *   ACHM:<req>:<criterion>      -> ACHMR:<req>:<ok|none>:<where>, ACHME   flags the criterion's creature or object on the map
  *   TTL:<req>                   -> TTLR:<req>:<rows>:<lifetime honorable kills>, TTLD rows, TTLE   every title
- *       row  <title id>,<bit index>,<known 0/1>,<kind>,<id>,<need>,<faction>,<name>,<source name>
- *            kind    A achievement reward (id = achievement), Q quest reward (id = quest), H vanilla honor rank (mod-individual-progression; need = lifetime honorable kills), X unobtainable on this server (the arena season titles), - no source in this server's data
- *            faction A, H or - : the title's source is for that faction only
+ *       row  <title id>,<bit index>,<known 0/1>,<kind>,<id>,<need>,<faction>,<name>,<source name>,<era>,<Alliance guid>,<Horde guid>
+ *            kind    A achievement reward (id = achievement, the viewer's faction's own when each faction has one), Q quest reward (id = quest), H honor rank (Journal::PvpRank; need = lifetime honorable kills), X unobtainable on this server (the arena season titles), - no source in this server's data
+ *            faction A or H when only that faction can get the title, else -
  *            name    the male name (%s is the character), for clients without the title in their CharTitles.dbc; source name: the achievement's or quest's name
- *
- * Statistics are counter achievements: the addon reads their values from the client (GetStatistic), as the stock window does.
+ *            era     the progression stage its source opens at; the guids: a character of each faction on the account that has it, 0 when none does
  *
  * Released under the MIT License.
  */
 
 #include "Journal.h"
+#include "JournalAccount.h"
 #include "JournalSources.h"
 #include "JournalTofu.h"
+#include "JournalTofuPvpRank.h"
 #include "AchievementMgr.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
@@ -49,11 +54,6 @@
 #include <set>
 #include <unordered_map>
 #include <vector>
-
-#if __has_include("IndividualProgression.h")
-#include "IndividualProgression.h"
-#define TOFU_JOURNAL_HAS_PROGRESSION 1
-#endif
 
 namespace
 {
@@ -92,8 +92,8 @@ namespace
     struct TitleSource
     {
         char kind = '-';
-        uint32 id = 0;
-        uint32 need = 0;
+        uint32 id[2] = { 0, 0 }; // by TeamId: the achievement or quest that gives it to that faction
+        uint8 era = 0;
         char faction = '-';
     };
 
@@ -284,6 +284,12 @@ namespace
             sIndexRows.push_back(IndexRow(first, last, flags, faction, era));
     }
 
+    char FactionOf(bool alliance, bool horde)
+    {
+        return alliance == horde ? '-' : alliance ? 'A' : 'H';
+    }
+
+    // Honor rank titles are not here: their thresholds can change with .reload config, so HandleTitles asks Journal::PvpRank each time.
     void BuildTitleSources()
     {
         sTitleSources.clear();
@@ -295,19 +301,24 @@ namespace
             AchievementReward const* reward = sAchievementMgr->GetAchievementReward(ach);
             if (!reward)
                 continue;
-            // titleId[0] is the Alliance title, titleId[1] the Horde one (AchievementMgr.cpp, CompletedAchievement).
-            for (uint8 side = 0; side < 2; ++side)
+            // titleId[0] is the Alliance title, titleId[1] the Horde one (AchievementMgr.cpp, CompletedAchievement). A title both factions can have often comes from two achievements, one for each.
+            for (uint8 team : { TEAM_ALLIANCE, TEAM_HORDE })
             {
-                uint32 title = reward->titleId[side];
-                if (!title || sTitleSources.count(title))
+                uint32 title = reward->titleId[team];
+                if (!title || ach->requiredFaction == (team == TEAM_ALLIANCE ? 0 : 1))
                     continue;
-                TitleSource s;
+                TitleSource& s = sTitleSources[title];
                 s.kind = 'A';
-                s.id = id;
-                if (reward->titleId[0] != reward->titleId[1])
-                    s.faction = side == 0 ? 'A' : 'H';
-                sTitleSources[title] = s;
+                if (!s.id[team])
+                    s.id[team] = id;
             }
+        }
+        for (auto& [title, s] : sTitleSources)
+        {
+            s.faction = FactionOf(s.id[TEAM_ALLIANCE] != 0, s.id[TEAM_HORDE] != 0);
+            uint8 const alliance = s.id[TEAM_ALLIANCE] ? Era::Achievement(s.id[TEAM_ALLIANCE]) : 0xFF;
+            uint8 const horde = s.id[TEAM_HORDE] ? Era::Achievement(s.id[TEAM_HORDE]) : 0xFF;
+            s.era = std::min(alliance, horde);
         }
         for (auto const& [questId, quest] : sObjectMgr->GetQuestTemplates())
         {
@@ -316,24 +327,11 @@ namespace
                 continue;
             TitleSource s;
             s.kind = 'Q';
-            s.id = questId;
+            s.id[TEAM_ALLIANCE] = s.id[TEAM_HORDE] = questId;
+            if (uint32 map = Index::QuestMap(questId))
+                s.era = Era::Map(map);
             sTitleSources[title] = s;
         }
-#ifdef TOFU_JOURNAL_HAS_PROGRESSION
-        // mod-individual-progression gives the vanilla rank titles for lifetime honorable kills (IndividualProgression.cpp, AwardEarnedVanillaPvpTitles).
-        if (sIndividualProgression->enabled)
-        {
-            for (uint8 rank = 0; rank < IPP_PVP_RANK_COUNT; ++rank)
-                for (uint8 side = 0; side < 2; ++side)
-                {
-                    TitleSource s;
-                    s.kind = 'H';
-                    s.need = sIndividualProgression->GetVanillaPvpKillRequirement(rank);
-                    s.faction = side == TEAM_ALLIANCE ? 'A' : 'H';
-                    sTitleSources[TitleData[rank].TitleId[side]] = s;
-                }
-        }
-#endif
         // Arena season titles (Chris, 2026-12-18): stock gives them only at a season's end to the top of the ladder, and this server ends no season, so they are unobtainable here whatever achievement rewards them. Matched by the title's name with "%s" taken out. Bringing them back: claude/todo/ideas.md, Arena season titles.
         static char const* const ARENA_SEASON_TITLES[] =
         {
@@ -781,10 +779,52 @@ namespace
         Send(player, "ACHME:" + req);
     }
 
+    // Who on the account has each achievement: the first character of each faction.
+    void HandleAccount(Player* player, std::string const& req)
+    {
+        Account::Load(player, { { Account::KIND_ACHIEVEMENT, {} } }, [req](Player* viewer, Account::Snapshot const& snap)
+        {
+            std::vector<std::string> rows;
+            for (auto const& [id, who] : snap.done[Account::KIND_ACHIEVEMENT])
+            {
+                if (!Listed(sAchievementStore.LookupEntry(id)))
+                    continue;
+                std::string row = std::to_string(id);
+                for (Account::View view : { Account::View::ALLIANCE, Account::View::HORDE })
+                {
+                    std::vector<Account::Done> const list = snap.Who(Account::KIND_ACHIEVEMENT, id, view);
+                    row += list.empty() ? std::string(",0,0") : "," + std::to_string(list.front().guid) + "," + std::to_string(list.front().date);
+                }
+                rows.push_back(row);
+            }
+            Send(viewer, "ACHAR:" + req + ":" + std::to_string(rows.size()));
+            SendRows(viewer, "ACHAD:" + req, rows);
+            Send(viewer, "ACHAE:" + req);
+        });
+    }
+
+    void HandleFactionTexts(Player* player, std::string const& req)
+    {
+        std::vector<std::string> rows;
+        for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
+        {
+            AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
+            if (Listed(ach) && ach->requiredFaction >= 0)
+                rows.push_back(std::to_string(id) + "," + std::to_string(ach->categoryId) + "," + std::to_string(ach->points) + "," + Escape(AchievementName(id), 60));
+        }
+        Send(player, "ACHFR:" + req + ":" + std::to_string(rows.size()));
+        SendRows(player, "ACHFD:" + req, rows);
+        Send(player, "ACHFE:" + req);
+    }
+
     void HandleAchievementCommand(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
     {
         if (command == "ACH")
             HandleIndex(player, req);
+        else if (command == "ACHA")
+            HandleAccount(player, req);
+        else if (command == "ACHF")
+            HandleFactionTexts(player, req);
         else if (command == "ACHW")
             HandleHowTo(player, req, args);
         else if (command == "ACHM")
@@ -793,33 +833,61 @@ namespace
             SendError(player, req, "unknown");
     }
 
+    // A title's source: an honor rank by the Journal's own thresholds, else what BuildTitleSources found.
+    TitleSource SourceOfTitle(uint32 title, uint32& need)
+    {
+        need = 0;
+        if (PvpRank::Enabled())
+            for (uint8 rank = 1; rank <= PvpRank::RANKS; ++rank)
+                for (TeamId team : { TEAM_ALLIANCE, TEAM_HORDE })
+                    if (PvpRank::Title(rank, team) == title)
+                    {
+                        TitleSource s;
+                        s.kind = 'H';
+                        s.faction = team == TEAM_ALLIANCE ? 'A' : 'H';
+                        need = PvpRank::Need(rank);
+                        return s;
+                    }
+        auto itr = sTitleSources.find(title);
+        return itr != sTitleSources.end() ? itr->second : TitleSource();
+    }
+
     void HandleTitles(Player* player, std::string_view /*command*/, std::string const& req, std::vector<std::string_view> const& /*args*/)
     {
         EnsureBuilt();
-        std::string const header = "TTLD:" + req;
-        std::size_t const budget = MAX_PAYLOAD - header.size() - 1;
-        std::vector<std::string> rows;
-        for (uint32 id = 0; id < sCharTitlesStore.GetNumRows(); ++id)
+        Account::Load(player, { { Account::KIND_TITLE, {} } }, [req](Player* viewer, Account::Snapshot const& snap)
         {
-            CharTitlesEntry const* title = sCharTitlesStore.LookupEntry(id);
-            if (!title)
-                continue;
-            TitleSource s;
-            auto itr = sTitleSources.find(id);
-            if (itr != sTitleSources.end())
-                s = itr->second;
-            std::string head = std::to_string(id) + "," + std::to_string(title->bit_index) + "," + (player->HasTitle(title) ? "1" : "0") + "," + s.kind + "," + std::to_string(s.id) + "," + std::to_string(s.need) + "," + s.faction + ",";
-            std::string source = s.kind == 'A' ? AchievementName(s.id) : s.kind == 'Q' ? QuestName(s.id) : "";
-            std::string row = head + Escape(DbcString(title->nameMale), 60) + "," + Escape(source, 60);
-            if (row.size() > budget)
-                row = head + Escape(DbcString(title->nameMale), 30) + "," + Escape(source, 30);
-            if (row.size() > budget)
-                row = head + "-,-";
-            rows.push_back(row);
-        }
-        Send(player, "TTLR:" + req + ":" + std::to_string(rows.size()) + ":" + std::to_string(player->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS)));
-        SendRows(player, header, rows);
-        Send(player, "TTLE:" + req);
+            std::string const header = "TTLD:" + req;
+            std::size_t const budget = MAX_PAYLOAD - header.size() - 1;
+            uint8 const team = viewer->GetTeamId() == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE;
+            std::vector<std::string> rows;
+            for (uint32 id = 0; id < sCharTitlesStore.GetNumRows(); ++id)
+            {
+                CharTitlesEntry const* title = sCharTitlesStore.LookupEntry(id);
+                if (!title)
+                    continue;
+                uint32 need = 0;
+                TitleSource const s = SourceOfTitle(id, need);
+                uint32 const sourceId = s.id[team] ? s.id[team] : s.id[team == TEAM_HORDE ? TEAM_ALLIANCE : TEAM_HORDE];
+                std::string head = std::to_string(id) + "," + std::to_string(title->bit_index) + "," + (viewer->HasTitle(title) ? "1" : "0") + "," + s.kind + "," + std::to_string(sourceId) + "," + std::to_string(need) + "," + s.faction + ",";
+                std::string tail = "," + std::to_string(Era::On() ? s.era : 0);
+                for (Account::View view : { Account::View::ALLIANCE, Account::View::HORDE })
+                {
+                    std::vector<Account::Done> const list = snap.Who(Account::KIND_TITLE, id, view);
+                    tail += "," + std::to_string(list.empty() ? 0 : list.front().guid);
+                }
+                std::string source = s.kind == 'A' ? AchievementName(sourceId) : s.kind == 'Q' ? QuestName(sourceId) : "";
+                std::string row = head + Escape(DbcString(title->nameMale), 60) + "," + Escape(source, 60) + tail;
+                if (row.size() > budget)
+                    row = head + Escape(DbcString(title->nameMale), 30) + "," + Escape(source, 30) + tail;
+                if (row.size() > budget)
+                    row = head + "-,-" + tail;
+                rows.push_back(row);
+            }
+            Send(viewer, "TTLR:" + req + ":" + std::to_string(rows.size()) + ":" + std::to_string(viewer->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS)));
+            SendRows(viewer, header, rows);
+            Send(viewer, "TTLE:" + req);
+        });
     }
 
     class JournalTofuAchievementsWorld : public WorldScript
@@ -850,7 +918,7 @@ void AddJournalTofuAchievements()
                     items.push_back(item);
         });
     });
-    // ACH, ACHW and ACHM are long or walk every criterion; TTL is one short list.
+    // ACH's commands are long or read the database; TTL reads the account's titles.
     Journal::RegisterCommand("ACH", HandleAchievementCommand, 2.0f);
     Journal::RegisterCommand("TTL", HandleTitles, 2.0f);
     new JournalTofuAchievementsWorld();

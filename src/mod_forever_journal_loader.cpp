@@ -20,6 +20,7 @@ void Addmod_forever_journalScripts()
     AddJournalTofuAccount();
     // Tofu: one per Tofu tab (JournalTofu.h).
     AddJournalTofuAchievements();
+    AddJournalTofuStatistics();
     AddJournalTofuChallenges();
     AddJournalTofuGear();
     AddJournalTofuProfessions();

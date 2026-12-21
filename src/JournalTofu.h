@@ -9,7 +9,8 @@
  *
  * Reserved command prefixes (multi-letter, so they never shadow an upstream command):
  *   ACH, TTL  JournalTofuAchievements.cpp   achievements and titles
- *   CHL       JournalTofuChallenges.cpp     mod-challenge-modes challenges
+ *   STAT      JournalTofuStatistics.cpp     statistics of the account and each faction
+ *   CHL       JournalTofuChallenges.cpp     mod-challenge-modes challenges and progression tiers
  *   GEAR      JournalTofuGear.cpp           tier sets and legendaries
  *   PROF      JournalTofuProfessions.cpp    professions and recipes
  *   BTY       JournalTofuBounty.cpp         rares and faction leaders
@@ -67,6 +68,7 @@ namespace Journal
 
 // One per Tofu tab, each defined in its own src/JournalTofu<Tab>.cpp; the loader calls them all.
 void AddJournalTofuAchievements();
+void AddJournalTofuStatistics();
 void AddJournalTofuChallenges();
 void AddJournalTofuGear();
 void AddJournalTofuProfessions();

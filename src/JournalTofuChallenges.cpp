@@ -1,29 +1,41 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the Challenges tab (mod-challenge-modes), server side (batch dec18-journal, T3). Addon side: addon/Journal/TofuChallenges.lua.
+ * mod-forever-journal, Tofu Worldview fork: the Challenges and Progression sub-tabs of Accomplishments (claude/cj/achievements.md), server side. Addon side: addon/Journal/TofuChallenges.lua and TofuProgression.lua.
  *
- * Reads mod-challenge-modes' own loaded settings (ChallengeModes.h, its definitions as read from challenge_modes.conf) and the character's player settings, so a conf change shows after a restart or .reload config, as the shrine does. Built without mod-challenge-modes, CHL answers with no challenges.
+ * Everything shown is read from the server: the challenges, their rules text, and their rewards from mod-challenge-modes (ChallengeModes.h, as loaded from challenge_modes.conf), the tier names from mod-individual-progression-announce, and what each character did from its player settings (character_settings, source mod-challenge-modes) and rewarded quests.
  *
- *   CHL:<req>  -> CHLR:<req>:<rows>:<module on 0/1>:<master achievement>:<master gold copper>:<hard modes done for the master>:<hard modes in all>, CHLD rows, CHLE
- *       C,<index>,<status>,<end level>,<talent points>,<gold copper>,<achievement>,<title bit index>,<name>,<title name>
+ *   CHL:<req>  -> CHLR:<req>:<rows>:<module on 0/1>:<master achievement>:<master gold copper>:<reward mail sender's name>, CHLD rows, CHLE
+ *       C,<index>,<end level>,<talent points>,<gold copper>,<achievement>,<title bit index>,<name>,<title name>
  *           index   mod-challenge-modes' setting index (0 Hardcore, 2 Self Crafted, 3 Green Quality, 6 Quest Only, 9 One Rate, 10 Progression)
- *           status  0 not taken, 1 active, 2 completed, 3 Hardcore character dead
  *           end level 0: it never ends (Progression); rewards are summed over every level; title bit index -1 when there is none
  *       R,<index>,<text>          the rules, in pieces (join them in order)
  *       I,<index>,<item>,<count>  an item in the reward letter
  *       K,<index>,<name>          a redemption code in the reward letter (what it is for)
- *       P,<tier>,<name>,<next>    the character's progression tier, its name and the next gate (only for a Progression character)
+ *       T,<tier>,<name>,<next>    a progression tier, its name, and the next gate
+ *       S,<guid>,<name>,<team 0 Alliance, 1 Horde>,<class>,<level>,<active>,<completed>,<dead 0/1>,<master 0/1>,<tier>
+ *           one per character of the account, the viewer first. active and completed are masks, bit 1 << index; dead: a Hardcore character that died; master: it has the master achievement; tier: its progression tier, only for a character on Progression, else -1
+ *
+ * The addon counts from the S rows by character, faction, account, and class. The viewer's state comes from memory, every other character's from the database, so an online altbot lags until its next save.
  *
  * Released under the MIT License.
  */
 
 #include "Journal.h"
+#include "JournalAccount.h"
 #include "JournalTofu.h"
 #include "AchievementMgr.h"
 #include "DBCStores.h"
+#include "DatabaseEnv.h"
+#include "ObjectMgr.h"
 #include "Player.h"
+#include "PlayerSettings.h"
+#include "QueryResult.h"
 #include "QuestDef.h"
+#include "StringFormat.h"
+#include "WorldSession.h"
 #include <algorithm>
 #include <cctype>
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -41,7 +53,7 @@ namespace
 {
     using namespace Journal;
 
-    // mod-individual-progression's tier: the highest rewarded hidden quest 66001 to 66018 (as Journal.cpp's ProgressionState reads it).
+    // mod-individual-progression's tier: the highest rewarded hidden quest 66001 to 66018 (not Journal::ProgressionState, which is always the last tier in GM mode).
     constexpr uint32 PROGRESSION_QUEST_BASE = 66000;
     constexpr uint8 PROGRESSION_TIER_MAX = 18;
 
@@ -69,20 +81,23 @@ namespace
     // The challenges in the order the shrine offers them.
     ChallengeModeSettings const CHALLENGES[] = { SETTING_HARDCORE, SETTING_SELF_CRAFTED, SETTING_ITEM_QUALITY_LEVEL, SETTING_ONE_RATE, SETTING_QUEST_XP_ONLY, SETTING_PROGRESSION };
 
-    // The rules in a line, as the shrine's popups put them (mod-challenge-modes, ChallengeModes.cpp, gobject_challenge_modes Describe). Keep in step with the shrine; the module keeps its text private.
-    std::string Rules(ChallengeModeSettings setting)
+    // The shrine's own rules text without the name in front. A template, so the module still builds with a mod-challenge-modes that keeps its text private; then there is no text.
+    template <typename Modes>
+    std::string Rules(Modes const* modes, ChallengeModeSettings setting)
     {
-        std::string group = " While it is active you can only group with other challenge characters.";
-        switch (setting)
+        if constexpr (requires { modes->describe(setting); modes->describeGroupRule(setting); })
         {
-            case SETTING_HARDCORE: return "If you die, this character is dead for good." + group + " Ends at level 80.";
-            case SETTING_SELF_CRAFTED: return "You can only equip items you crafted yourself. Exempt: items needed for a quest, starting weapons and gear, tools such as fishing poles, shirts, tabards, and bags." + group + " Ends at level 80.";
-            case SETTING_ITEM_QUALITY_LEVEL: return "You can only equip items of green (Uncommon) quality or lower. Exempt: bags and quivers." + group + " Ends at level 80.";
-            case SETTING_ONE_RATE: return "Your personal XP rate (.xp) is set to x1 and locked." + group + " Ends at level 80.";
-            case SETTING_QUEST_XP_ONLY: return "Kills give you no XP (your pet still gets its kill XP). Your personal XP rate (.xp) is set to x2 and locked, or stays x1 if One Rate is also on, so quests, exploration, and other XP are doubled." + group + " Ends at level 80.";
-            case SETTING_PROGRESSION: return "The world opens up raid tier by raid tier, starting in Classic, and your level cap rises as you clear each tier. Rewards at level 80. Ends when you clear the final raid tier.";
-            default: return "";
+            std::string text = modes->describe(setting);
+            std::string const name = modes->getDisplayName(setting) + ": ";
+            if (text.rfind(name, 0) == 0)
+                text.erase(0, name.size());
+            if (!text.empty())
+                text[0] = char(std::toupper(uint8(text[0])));
+            std::string const group = modes->describeGroupRule(setting);
+            return group.empty() ? text : text + " " + group;
         }
+        else
+            return "";
     }
 
     // A mod-tcg-vendors reward_group key as words: PROMO_LIL_XT -> Lil Xt.
@@ -107,109 +122,172 @@ namespace
         return text;
     }
 
-    uint8 Status(Player* player, ChallengeModeSettings setting)
+    std::string const SETTINGS_SOURCE = "mod-challenge-modes";
+
+    // What one character did with each challenge, from its player settings.
+    struct State
     {
-        if (setting == SETTING_HARDCORE && player->GetPlayerSetting("mod-challenge-modes", HARDCORE_DEAD).value)
-            return 3;
-        if (sChallengeModes->challengeEnabledForPlayer(setting, player))
-            return 1;
-        if (sChallengeModes->isCompleted(player, setting))
-            return 2;
-        return 0;
+        uint32 active = 0;
+        uint32 completed = 0;
+        bool dead = false;
+    };
+
+    State StateFrom(PlayerSettingVector const& settings)
+    {
+        auto value = [&](uint32 index) { return index < settings.size() ? settings[index].value : 0; };
+        State s;
+        for (ChallengeModeSettings setting : CHALLENGES)
+            if (sChallengeModes->challengeEnabled(setting) && value(setting))
+                s.active |= 1u << setting;
+        s.completed = value(SETTING_COMPLETED);
+        s.dead = value(HARDCORE_DEAD) != 0;
+        return s;
     }
 
-    uint8 Tier(Player* player)
+    PlayerSettingVector SettingsOf(Player* player)
     {
-        uint8 tier = 0;
-        for (uint8 i = 1; i <= PROGRESSION_TIER_MAX; ++i)
-            if (player->GetQuestStatus(PROGRESSION_QUEST_BASE + i) == QUEST_STATUS_REWARDED)
-                tier = i;
-        return tier;
+        PlayerSettingVector out(SETTING_COMPLETED + 1);
+        for (uint32 i = 0; i < out.size(); ++i)
+            out[i] = player->GetPlayerSetting(SETTINGS_SOURCE, i);
+        return out;
     }
-#endif
 
-    void HandleChallenges(Player* player, std::string_view /*command*/, std::string const& req, std::vector<std::string_view> const& /*args*/)
+    // The challenges and tiers themselves: the same for every character but the title's wording.
+    void AddDefinitions(Player* player, std::vector<std::string>& rows)
     {
-        std::vector<std::string> rows;
-        bool on = false;
-        uint32 master = 0, masterGold = 0, masterDone = 0, masterOf = 0;
-#ifdef TOFU_JOURNAL_HAS_CHALLENGES
         ChallengeModes const* cm = sChallengeModes;
-        on = cm->enabled();
-        master = cm->masterAchievementId;
-        masterGold = cm->masterGoldReward;
-        if (on)
+        for (ChallengeModeSettings setting : CHALLENGES)
         {
-            for (ChallengeModeSettings setting : CHALLENGES)
+            ChallengeDefinition const* def = cm->getDefinition(setting);
+            if (!def || !def->enable)
+                continue;
+            uint32 talents = 0, gold = 0, achievement = 0;
+            for (auto const& [level, points] : def->talentRewards)
+                talents += points;
+            for (auto const& [level, copper] : def->goldRewards)
+                gold += copper;
+            for (auto const& [level, ids] : def->achievementRewards)
+                if (!ids.empty() && !achievement)
+                    achievement = ids.front();
+            // The title comes with the achievement (achievement_reward), as the shrine says; a TitleRewards title otherwise.
+            int32 titleBit = -1;
+            std::string titleName;
+            uint32 titleId = 0;
+            if (AchievementEntry const* ach = achievement ? sAchievementStore.LookupEntry(achievement) : nullptr)
+                if (AchievementReward const* reward = sAchievementMgr->GetAchievementReward(ach))
+                    titleId = reward->titleId[player->GetTeamId() == TEAM_ALLIANCE ? 0 : 1];
+            for (auto const& [level, ids] : def->titleRewards)
+                if (!titleId && !ids.empty())
+                    titleId = ids.front();
+            if (CharTitlesEntry const* title = titleId ? sCharTitlesStore.LookupEntry(titleId) : nullptr)
             {
-                ChallengeDefinition const* def = cm->getDefinition(setting);
-                if (!def || !def->enable)
-                    continue;
-                uint32 talents = 0, gold = 0, achievement = 0;
-                for (auto const& [level, points] : def->talentRewards)
-                    talents += points;
-                for (auto const& [level, copper] : def->goldRewards)
-                    gold += copper;
-                for (auto const& [level, ids] : def->achievementRewards)
-                    if (!ids.empty() && !achievement)
-                        achievement = ids.front();
-                // The title comes with the achievement (achievement_reward), as the shrine says; a TitleRewards title otherwise.
-                int32 titleBit = -1;
-                std::string titleName;
-                uint32 titleId = 0;
-                if (AchievementEntry const* ach = achievement ? sAchievementStore.LookupEntry(achievement) : nullptr)
-                    if (AchievementReward const* reward = sAchievementMgr->GetAchievementReward(ach))
-                        titleId = reward->titleId[player->GetTeamId() == TEAM_ALLIANCE ? 0 : 1];
-                for (auto const& [level, ids] : def->titleRewards)
-                    if (!titleId && !ids.empty())
-                        titleId = ids.front();
-                if (CharTitlesEntry const* title = titleId ? sCharTitlesStore.LookupEntry(titleId) : nullptr)
-                {
-                    titleBit = int32(title->bit_index);
-                    titleName = DbcString(player->getGender() == GENDER_FEMALE && title->nameFemale[LOCALE_enUS] && *title->nameFemale[LOCALE_enUS] ? title->nameFemale : title->nameMale);
-                }
-                std::string index = std::to_string(uint32(setting));
-                rows.push_back("C," + index + "," + std::to_string(Status(player, setting)) + "," + std::to_string(def->disableLevel) + "," + std::to_string(talents) + "," + std::to_string(gold) + "," + std::to_string(achievement) + "," + std::to_string(titleBit) + "," + Escape(def->displayName, 40) + "," + Escape(titleName, 50));
-                for (std::string const& piece : Pieces(Rules(setting), 90))
-                    rows.push_back("R," + index + "," + Escape(piece, 90));
-                for (auto const& [level, items] : def->itemRewards)
-                    for (ChallengeItemReward const& item : items)
-                        rows.push_back("I," + index + "," + std::to_string(item.itemId) + "," + std::to_string(item.count));
-                for (auto const& [level, keys] : def->tcgCodeRewards)
-                    for (std::string const& key : keys)
-                        rows.push_back("K," + index + "," + Escape(CodeName(key), 60));
-                // Master of Challenges counts the hard modes' achievements (not Progression).
-                if (setting != SETTING_PROGRESSION && achievement)
-                {
-                    ++masterOf;
-                    if (player->HasAchieved(achievement))
-                        ++masterDone;
-                }
+                titleBit = int32(title->bit_index);
+                titleName = DbcString(player->getGender() == GENDER_FEMALE && title->nameFemale[LOCALE_enUS] && *title->nameFemale[LOCALE_enUS] ? title->nameFemale : title->nameMale);
             }
-            if (cm->challengeEnabledForPlayer(SETTING_PROGRESSION, player))
-            {
-                uint8 tier = Tier(player);
-                std::string name = "Tier " + std::to_string(tier), next = "";
-#ifdef TOFU_JOURNAL_HAS_TIER_NAMES
-                // A tier with no entry uses the last entry below it (as mod-individual-progression-announce does).
-                for (IPAnnounceStateName const& s : IPAnnounceStates)
-                    if (s.level <= tier)
-                    {
-                        name = s.name;
-                        next = s.nextGate;
-                    }
-#endif
-                rows.push_back("P," + std::to_string(tier) + "," + Escape(name, 60) + "," + Escape(next, 60));
-            }
+            std::string const index = std::to_string(uint32(setting));
+            rows.push_back("C," + index + "," + std::to_string(def->disableLevel) + "," + std::to_string(talents) + "," + std::to_string(gold) + "," + std::to_string(achievement) + "," + std::to_string(titleBit) + "," + Escape(def->displayName, 40) + "," + Escape(titleName, 50));
+            for (std::string const& piece : Pieces(Rules(cm, setting), 90))
+                rows.push_back("R," + index + "," + Escape(piece, 90));
+            for (auto const& [level, items] : def->itemRewards)
+                for (ChallengeItemReward const& item : items)
+                    rows.push_back("I," + index + "," + std::to_string(item.itemId) + "," + std::to_string(item.count));
+            for (auto const& [level, keys] : def->tcgCodeRewards)
+                for (std::string const& key : keys)
+                    rows.push_back("K," + index + "," + Escape(CodeName(key), 60));
         }
+#ifdef TOFU_JOURNAL_HAS_TIER_NAMES
+        for (IPAnnounceStateName const& s : IPAnnounceStates)
+            rows.push_back("T," + std::to_string(s.level) + "," + Escape(s.name, 60) + "," + Escape(s.nextGate, 60));
 #endif
-        Send(player, "CHLR:" + req + ":" + std::to_string(rows.size()) + ":" + (on ? "1" : "0") + ":" + std::to_string(master) + ":" + std::to_string(masterGold) + ":" + std::to_string(masterDone) + ":" + std::to_string(masterOf));
+    }
+
+    void SendChallenges(Player* player, std::string const& req, Account::Snapshot const& snap, std::map<uint32, State> const& states)
+    {
+        ChallengeModes const* cm = sChallengeModes;
+        std::vector<std::string> rows;
+        AddDefinitions(player, rows);
+        for (Account::Character const& c : snap.characters)
+        {
+            auto itr = states.find(c.guid);
+            State const s = itr != states.end() ? itr->second : State();
+            int32 tier = -1;
+            if (s.active & (1u << SETTING_PROGRESSION))
+            {
+                tier = 0;
+                for (uint8 i = 1; i <= PROGRESSION_TIER_MAX; ++i)
+                    if (std::vector<Account::Done> const* who = snap.Who(Account::KIND_QUEST, PROGRESSION_QUEST_BASE + i))
+                        if (std::any_of(who->begin(), who->end(), [&c](Account::Done const& d) { return d.guid == c.guid; }))
+                            tier = i;
+            }
+            bool master = false;
+            if (std::vector<Account::Done> const* who = cm->masterAchievementId ? snap.Who(Account::KIND_ACHIEVEMENT, cm->masterAchievementId) : nullptr)
+                master = std::any_of(who->begin(), who->end(), [&c](Account::Done const& d) { return d.guid == c.guid; });
+            rows.push_back(Acore::StringFormat("S,{},{},{},{},{},{},{},{},{},{}", c.guid, Escape(c.name), c.team, c.cls, c.level, s.active, s.completed, s.dead ? 1 : 0, master ? 1 : 0, tier));
+        }
+        CreatureTemplate const* sender = cm->rewardMailSender ? sObjectMgr->GetCreatureTemplate(cm->rewardMailSender) : nullptr;
+        Send(player, "CHLR:" + req + ":" + std::to_string(rows.size()) + ":1:" + std::to_string(cm->masterAchievementId) + ":" + std::to_string(cm->masterGoldReward) + ":" + Escape(sender ? sender->Name : ""));
         SendRows(player, "CHLD:" + req, rows);
         Send(player, "CHLE:" + req);
+    }
+#endif
+
+    void SendOff(Player* player, std::string const& req)
+    {
+        Send(player, "CHLR:" + req + ":0:0:0:0:-");
+        Send(player, "CHLE:" + req);
+    }
+
+    void HandleChallenges(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& /*args*/)
+    {
+        if (command != "CHL")
+        {
+            SendError(player, req, "unknown");
+            return;
+        }
+#ifdef TOFU_JOURNAL_HAS_CHALLENGES
+        if (sChallengeModes->enabled())
+        {
+            std::vector<uint32> tiers;
+            for (uint8 i = 1; i <= PROGRESSION_TIER_MAX; ++i)
+                tiers.push_back(PROGRESSION_QUEST_BASE + i);
+            Account::Request request = { { Account::KIND_QUEST, tiers } };
+            if (sChallengeModes->masterAchievementId)
+                request.push_back({ Account::KIND_ACHIEVEMENT, { sChallengeModes->masterAchievementId } });
+            // The roster, tiers, and master achievement first, then every character's settings.
+            Account::Load(player, request, [req](Player* viewer, Account::Snapshot const& loaded)
+            {
+                auto snap = std::make_shared<Account::Snapshot>(loaded);
+                WorldSession* session = viewer->GetSession();
+                ObjectGuid const guid = viewer->GetGUID();
+                std::string const query = Acore::StringFormat(
+                    "SELECT CAST(c.`guid` AS UNSIGNED), s.`data` FROM `character_settings` s JOIN `characters` c ON c.`guid` = s.`guid` "
+                    "WHERE c.`account` = {} AND c.`deleteInfos_Name` IS NULL AND s.`source` = '{}'", snap->account, SETTINGS_SOURCE);
+                session->GetQueryProcessor().AddCallback(CharacterDatabase.AsyncQuery(query).WithCallback([session, guid, snap, req](QueryResult result)
+                {
+                    Player* current = session->GetPlayer();
+                    if (!current || current->GetGUID() != guid)
+                        return;
+                    std::map<uint32, State> states;
+                    if (result)
+                    {
+                        do
+                        {
+                            Field* f = result->Fetch();
+                            states[uint32(f[0].Get<uint64>())] = StateFrom(PlayerSettingsStore::ParseSettingsData(f[1].Get<std::string>()));
+                        } while (result->NextRow());
+                    }
+                    states[snap->viewer] = StateFrom(SettingsOf(current));
+                    SendChallenges(current, req, *snap, states);
+                }));
+            });
+            return;
+        }
+#endif
+        SendOff(player, req);
     }
 }
 
 void AddJournalTofuChallenges()
 {
-    Journal::RegisterCommand("CHL", HandleChallenges, 1.0f);
+    Journal::RegisterCommand("CHL", HandleChallenges, 2.0f);
 }
