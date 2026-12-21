@@ -13,11 +13,11 @@
 
 local J = Journal
 
--- The window's two levels (Shell S1): seven top tabs along the bottom, and each top tab's sub-tabs in a row under the window title. Every section (built-in, Tofu, or another addon's) keeps its own key and registers as before; this map alone places it. subs lists the sub-tabs in the order they show; a sub-tab that is not registered (its file disabled or not written yet) is skipped, and a top tab with none is hidden. A key with no row here goes to Server (key info), after Server's own sub-tabs, with a log line. Titles and Statistics are views inside the Achievements tab until the Achievements silo registers them as tabs (its item A1).
+-- The window's two levels (Shell S1): seven top tabs along the bottom, and each top tab's sub-tabs in a row under the window title. Every section (built-in, Tofu, or another addon's) keeps its own key and registers as before; this map alone places it. subs lists the sub-tabs in the order they show; a sub-tab that is not registered (its file disabled or not written yet) is skipped, and a top tab with none is hidden. A key with no row here goes to Server (key info), after Server's own sub-tabs, with a log line.
 --
 -- This file loads before Frame.lua (Journal.toc), so the map is in place when Frame.lua adds the upstream tabs.
 J.TOP_TABS = {
-	{ key = "achievements", name = "Achievements", subs = { "achievements", "titles", "statistics", "challenges" } },
+	{ key = "achievements", name = "Accomplishments", subs = { "achievements", "statistics", "titles", "challenges", "progression" } },
 	{ key = "world", name = "World", subs = { "quests", "lore", "bounty" } },
 	{ key = "pve", name = "PvE", subs = { "dungeons", "raids", "lfd" } },
 	{ key = "pvp", name = "PvP", subs = { "pvp", "pvpbg", "pvparena", "pvpworld", "pvpbounty", "pvpcombat" } },
@@ -34,8 +34,11 @@ for _, top in ipairs(J.TOP_TABS) do
 end
 
 J.TOFU_TABS = {
-	achievements = { name = "Achievements", order = 60, prefixes = { "ACH", "TTL" }, file = "TofuAchievements.lua" }, -- titles and statistics are views inside it
+	achievements = { name = "Achievements", order = 60, prefixes = { "ACH" }, file = "TofuAchievements.lua" }, -- the Accomplishments sub-tabs share TofuAccomplish.lua
+	statistics = { name = "Statistics", order = 61, prefixes = { "STAT" }, file = "TofuStatistics.lua" },
+	titles = { name = "Titles", order = 62, prefixes = { "TTL" }, file = "TofuTitles.lua" },
 	challenges = { name = "Challenges", order = 63, prefixes = { "CHL" }, file = "TofuChallenges.lua" },
+	progression = { name = "Progression", order = 64, prefixes = {}, file = "TofuProgression.lua" }, -- shares CHL
 	gear = { name = "Gear", order = 65, prefixes = { "GEAR" }, file = "TofuGear.lua" },
 	professions = { name = "Professions", order = 70, prefixes = { "PROF" }, file = "TofuProfessions.lua" },
 	bounty = { name = "Bounty", order = 75, prefixes = { "BTY" }, file = "TofuBounty.lua" },

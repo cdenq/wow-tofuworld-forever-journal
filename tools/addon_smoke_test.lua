@@ -662,6 +662,31 @@ local function serve(msg)
 	elseif cmd == "PVPT" then
 		list("PVPT", req, "8", { "D,559,Nagrand Arena", "D,562,Blade's Edge Arena", "D,572,Ruins of Lordaeron", "D,617,Dalaran Sewers", "D,618,The Ring of Valor",
 			"B,2,22,1766200000", "G,559,2,20,12,1766200000", "G,572,3,5,2,1766200000" })
+	-- Accomplishments (field order as src/JournalTofuAchievements.cpp, JournalTofuStatistics.cpp, and JournalTofuChallenges.cpp send it).
+	elseif cmd == "ACCT" then
+		list("ACCT", req, "3", { "C,1,Tester,1,1,0,34,0,3,1", "C,2,Zhaal,2,2,0,80,1,18,0", "C,3,Brannoc,3,2,0,20,0,0,0" })
+	elseif cmd == "ACH" then
+		list("ACH", req, "7", { "6-7,0,-,0", "610,0,A,0", "611,0,H,0", "700,4,-,0", "900,0,-,9", "60,1,-,0", "328,1,-,0", "1125,1,-,0" })
+	elseif cmd == "ACHA" then
+		list("ACHA", req, "3", { "6,1,1766102400,2,1766016000", "611,0,0,2,1766016000", "900,0,0,2,1766016000" })
+	elseif cmd == "ACHF" then
+		list("ACHF", req, "2", { "610,95,10,For the Alliance", "611,95,10,For the Horde%2C Brothers" })
+	elseif cmd == "ACHW" then
+		list("ACHW", req, args[3] .. ":2", { "71,0,U,639,1,1,Edwin,Westfall (30%2C 70),-", "72,8,A,6,0,0,Level 10,-,-" })
+	elseif cmd == "TTL" then
+		list("TTL", req, "5:120", {
+			"1,1,1,H,0,50,A,Private %25s,-,0,1,0", "15,15,0,H,0,50,H,Scout %25s,-,0,0,2", "125,90,0,A,6,0,-,Loremaster %25s,Level 10,9,0,2",
+			"42,28,0,X,0,0,-,Gladiator %25s,-,0,0,0", "77,50,0,-,0,0,-,%25s the Lost,-,0,0,0",
+		})
+	elseif cmd == "STAT" then
+		list("STAT", req, "3", { "60,N,1200,300,1500", "328,G,20000,10000,30000", "1125,M,0,501,501" })
+	elseif cmd == "CHL" then
+		list("CHL", req, "13:1:60005:100000000:Rhonin", {
+			"C,0,80,7,0,60000,-1,Hardcore,%25s the Unfallen", "R,0,If you die%2C this character is ", "R,0,dead for good.", "I,0,54218,5", "K,0,Lil Phylactery",
+			"C,2,80,5,0,60001,-1,Self Crafted,-", "C,10,0,0,50000000,0,-1,Progression,-", "R,10,The world opens up raid tier by raid tier.",
+			"T,0,Classic start,Molten Core", "T,1,Molten Core cleared,Onyxia", "T,2,Onyxia cleared,Blackwing Lair",
+			"S,1,Tester,0,1,34,1,0,0,0,-1", "S,2,Zhaal,1,2,80,1024,1,0,0,1", "S,3,Brannoc,0,2,20,4,0,0,0,-1",
+		})
 	elseif cmd == "PVPQ" then
 		reply("PVPQR:" .. req .. ":" .. (args[4] == "R" and "team" or "ok"))
 		reply("PVPQE:" .. req)
@@ -1849,6 +1874,116 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 	tick(0.5)
 end)
 
+step("Accomplishments: achievements, statistics, titles, challenges, progression, each by character, faction, and account", function ()
+	date = date or os.date
+	local names = { "GetAchievementInfo", "GetAchievementCategory", "GetCategoryList", "GetStatisticsCategoryList", "GetCategoryInfo", "GetCategoryNumAchievements", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "GetStatistic", "GetPreviousAchievement", "GetNextAchievement", "GetCurrentTitle", "SetCurrentTitle" }
+	local saved = {}
+	for _, n in ipairs(names) do saved[n] = _G[n] or false end
+	local client = {
+		[6] = { "Level 10", 10, true, 12, 19, 25, "Reach level 10.", 92 }, [7] = { "Level 20", 10, false, nil, nil, nil, "Reach level 20.", 92 }, [610] = { "For the Alliance", 20, false, nil, nil, nil, "Kill them.", 95 },
+		[700] = { "Old Feat", 0, false, nil, nil, nil, "Gone.", 81 }, [900] = { "Outland Hero", 10, false, nil, nil, nil, "Do Outland.", 92 },
+		[60] = { "Total deaths", 0, false, nil, nil, nil, "", 122 }, [328] = { "Total gold", 0, false, nil, nil, nil, "", 122 }, [1125] = { "Bandage used most", 0, false, nil, nil, nil, "", 122 },
+		[60000] = { "Unfallen", 0, false, nil, nil, nil, "", 81 }, [60001] = { "Self-Founded", 0, false, nil, nil, nil, "", 81 }, [60005] = { "Master of Challenges", 0, false, nil, nil, nil, "", 81 },
+	}
+	-- 611, the other faction's, is one the client doesn't give.
+	GetAchievementInfo = function (id, i)
+		if i then id = ({ [92] = { 7, 6 } })[id] and ({ 7, 6 })[i] end
+		local a = client[id]
+		if a then return id, a[1], a[2], a[3], a[4], a[5], a[6], a[7], 0, "Interface\\Icons\\A", "" end
+	end
+	GetAchievementCategory = function (id) return client[id] and client[id][8] end
+	GetCategoryList = function () return { 92, 95, 81 } end
+	GetStatisticsCategoryList = function () return { 1, 122 } end
+	GetCategoryInfo = function (id) return ({ [92] = "General", [95] = "Player vs. Player", [81] = "Feats of Strength", [1] = "Character", [122] = "Deaths" })[id], id == 122 and 1 or -1, 0 end
+	GetCategoryNumAchievements = function (id) return id == 92 and 2 or 0 end
+	GetAchievementNumCriteria = function (id) return (id == 7 or id == 1125) and 1 or 0 end
+	GetAchievementCriteriaInfo = function (id) if id == 1125 then return "Heavy Runecloth", 0, false, 0, 1, "", 0, 0, "", 501 end return "Reach level 20", 0, false, 12, 20, "", 0, 0, "12 / 20", 71 end
+	GetStatistic = function (id) return id == 60 and "7" or "--" end
+	GetPreviousAchievement = function (id) return id == 7 and 6 or nil end
+	GetNextAchievement = function (id) return id == 6 and 7 or nil end
+	local title = -1
+	GetCurrentTitle = function () return title end
+	SetCurrentTitle = function (bit_) title = bit_ end
+	local A = J.Accomplish
+	J.Account.Refresh()
+
+	-- asked for before the list is loaded: opens once it is (A8)
+	Journal.OpenAchievement(7)
+	tick(2)
+	assert(J.view.section == "achievements" and textShown("^Level 20$") and textShown("Reach level 20$"), "OpenAchievement before the list loaded didn't open it")
+	assert(textShown("12 / 20") and textShown("Previous step: Level 10"), "criteria or series missing")
+	assert(A.byId[6].doneHere and A.byId[6].first.name == "Zhaal" and A.byId[6].by.A.name == "Tester", "who earned it")
+	assert(textShown("^Accomplishments %("), "top tab's title")
+
+	-- the account counts both factions' and leaves out the Feat of Strength: 6, 611, and 900 of 6, 7, 610, 611, and 900
+	local function count(view) local d, n = A.Count(A.Counted(), view) return d .. "/" .. n end
+	assert(count("E") == "3/5" and count("C") == "1/4" and count("A") == "1/4" and count("H") == "3/4", "counts: " .. count("E") .. " " .. count("C") .. " " .. count("A") .. " " .. count("H"))
+	local function rail(name) return find(function (f) return f.__kind == "Button" and rawget(f, "category") and f.category.name == name and f:IsVisible() end) end
+	rail("Summary").__scripts.OnClick(rail("Summary"))
+	tick(1)
+	assert(textShown("Recent Achievements") and textShown("Progress Overview") and textShown("Achievements Earned"), "summary page")
+	rail("Player vs. Player").__scripts.OnClick(rail("Player vs. Player"))
+	tick(1)
+	assert(textShown("^For the Horde, Brothers$") and textShown("Horde|r$"), "the other faction's achievement not listed with its tag")
+	buttonShown("Character").__scripts.OnClick(buttonShown("Character"))
+	tick(1)
+	assert(not textShown("For the Horde") and textShown("^For the Alliance$"), "the character view lists the other faction's")
+	buttonShown("Account").__scripts.OnClick(buttonShown("Account"))
+	Journal.OpenAchievement(900)
+	tick(1)
+	assert(textShown("^Outland Hero$"), "OpenAchievement with the list loaded")
+	J.SetFilterShown("achievements", "doneAccount", false)
+	Journal.OpenAchievement(900)
+	tick(1)
+	assert(textShown("^Outland Hero$") and J.FilterShown("achievements", "doneAccount"), "OpenAchievement didn't open a filtered one")
+
+	J.OpenSection("statistics", true)
+	tick(2)
+	assert(textShown("^Total deaths$") and textShown("^7$") and textShown("^1,200$") and textShown("^1,500$"), "statistics columns")
+	assert(textShown("^Heavy Runecloth$"), "the leading criterion's name")
+
+	J.OpenSection("titles", true)
+	tick(2)
+	assert(textShown("^Loremaster Tester$") and textShown("Achievement: Level 10"), "title and its source")
+	assert(textShown("Private Tester") and textShown("50 lifetime honorable kills"), "honor rank title")
+	rail("Unobtainable").__scripts.OnClick(rail("Unobtainable"))
+	tick(1)
+	assert(textShown("Gladiator Tester") and not textShown("Loremaster Tester"), "title groups")
+	rail("Honor Ranks").__scripts.OnClick(rail("Honor Ranks"))
+	tick(1)
+	local use = buttonShown("Use")
+	use.__scripts.OnClick(use)
+	tick(1)
+	assert(title == 1 and buttonShown("In use"), "Use title")
+
+	J.OpenSection("challenges", true)
+	tick(2)
+	assert(textShown("Challenges by Class") and textShown("^Paladin$") and textShown("^1 / 2 completed$"), "challenges by class")
+	assert(rail("All Classes").category.done == 1 and rail("All Classes").category.total == 20, "every class has its own set")
+	rail("Paladin").__scripts.OnClick(rail("Paladin"))
+	tick(1)
+	assert(textShown("^If you die, this character is dead for good%.$") and textShown("Completed by Zhaal"), "rules or who did it")
+	assert(textShown("In progress: Brannoc %(level 20%)"), "a second character's challenge")
+	rail("Warrior").__scripts.OnClick(rail("Warrior"))
+	tick(1)
+	assert(textShown("In progress: Tester") and not textShown("Completed by"), "a paladin's challenge counted for the warrior")
+	buttonShown("Horde").__scripts.OnClick(buttonShown("Horde"))
+	tick(1)
+	assert(not textShown("In progress: Tester"), "the Horde view shows an Alliance character")
+	buttonShown("Character").__scripts.OnClick(buttonShown("Character"))
+	tick(1)
+	assert(not rail("Paladin") and rail("Warrior"), "the character view lists other classes")
+
+	J.OpenSection("progression", true)
+	tick(2)
+	assert(textShown("Progression by Class") and textShown("Zhaal: Molten Core cleared"), "progression by class")
+	rail("Paladin").__scripts.OnClick(rail("Paladin"))
+	tick(1)
+	assert(textShown("^Molten Core cleared$") and textShown("^Goal: Onyxia$") and rail("Paladin").category.done == 1, "tiers")
+	assert(rail("Warrior").category.done == 0, "a character that is not on Progression counted")
+	for _, n in ipairs(names) do _G[n] = saved[n] or nil end
+end)
+
 step("DragonUI's Pets & Mounts button opens the journal", function ()
 	assert(type(ToggleCollectionsJournal) == "function", "ToggleCollectionsJournal not defined")
 	JournalFrame:Hide()
@@ -1873,6 +2008,7 @@ step("two-level tabs", function ()
 	local tops = {}
 	for _, t in ipairs(J.TopTabs()) do tops[t.key] = t end
 	assert(tops.pve and tops.pve.shown and tops.pve.subs[1] == "dungeons" and tops.pve.subs[2] == "raids", "PvE doesn't hold Dungeons then Raids")
+	assert(tops.achievements and tops.achievements.name == "Accomplishments" and table.concat(tops.achievements.subs, ",") == "achievements,statistics,titles,challenges,progression", "Accomplishments' sub-tabs")
 	assert(tops.world and tops.world.subs[1] == "quests" and tops.world.subs[2] == "lore", "World doesn't hold Quests then Lore")
 	assert(tops.collections and tops.collections.subs[1] == "mounts" and tops.collections.subs[3] == "toys", "Collections doesn't hold Mounts, Pets, Toys")
 	local infoSubs = table.concat(tops.info and tops.info.subs or {}, ",")

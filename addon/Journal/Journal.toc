@@ -30,8 +30,12 @@ Collections.lua
 GoalTracker.lua
 TooltipHints.lua
 Minimap.lua
+TofuAccomplish.lua
 TofuAchievements.lua
+TofuStatistics.lua
+TofuTitles.lua
 TofuChallenges.lua
+TofuProgression.lua
 TofuGear.lua
 TofuProfessions.lua
 TofuBounty.lua
