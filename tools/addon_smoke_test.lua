@@ -666,11 +666,22 @@ local function serve(msg)
 	elseif cmd == "ACCT" then
 		list("ACCT", req, "3", { "C,1,Tester,1,1,0,34,0,3,1", "C,2,Zhaal,2,2,0,80,1,18,0", "C,3,Brannoc,3,2,0,20,0,0,0" })
 	elseif cmd == "ACH" then
-		list("ACH", req, "7", { "6-7,0,-,0", "610,0,A,0", "611,0,H,0", "700,4,-,0", "900,0,-,9", "60,1,-,0", "328,1,-,0", "1125,1,-,0" })
+		list("ACH", req, "9", { "6-7,0,-,0,-", "610,0,A,0,-", "611,0,H,0,-", "700,4,-,0,M", "701,6,-,0,4", "900,0,-,9,-", "1020,0,-,0,-", "60,1,-,0,-", "328,1,-,0,-", "1125,1,-,0,-" })
+	elseif cmd == "ACHP" then
+		list("ACHP", req, "3", { "7,N,20,1,12,12,80,80", "1020,N,2,3,1,1,1,2", "611,N,50,1,0,0,50,50" })
+	elseif cmd == "ACHC" then
+		if args[3] == "1020" then list("ACHC", req, "1020:3", { "81,15,1,1,0,1", "82,12,0,0,1,1", "83,0,0,0,0,0" })
+		else list("ACHC", req, args[3] .. ":1", { "71,12,12,12,80,80" }) end
+	elseif cmd == "ACHL" then
+		list("ACHL", req, args[3] .. ":2:2", { "Q,501,9,A,Grateful", "Q,502,0,-,Lost Boots" })
 	elseif cmd == "ACHA" then
 		list("ACHA", req, "3", { "6,1,1766102400,2,1766016000", "611,0,0,2,1766016000", "900,0,0,2,1766016000" })
 	elseif cmd == "ACHF" then
 		list("ACHF", req, "2", { "610,95,10,For the Alliance", "611,95,10,For the Horde%2C Brothers" })
+	elseif cmd == "ACHW" and args[3] == "1020" then
+		list("ACHW", req, "1020:3", { "81,57,I,20132,0,0,Arathor Battle Tabard,Vendor,-", "82,57,I,31776,0,0,Consortium Tabard,Vendor,-", "83,57,I,19160,0,0,Contest Winner's Tabard,No source,-" })
+	elseif cmd == "ACHW" and args[3] == "900" then
+		list("ACHW", req, "900:1", { "91,11,Z,3483,80,0,Hellfire Peninsula,-,-" })
 	elseif cmd == "ACHW" then
 		list("ACHW", req, args[3] .. ":2", { "71,0,U,639,1,1,Edwin,Westfall (30%2C 70),-", "72,8,A,6,0,0,Level 10,-,-" })
 	elseif cmd == "TTL" then
@@ -1881,7 +1892,7 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	for _, n in ipairs(names) do saved[n] = _G[n] or false end
 	local client = {
 		[6] = { "Level 10", 10, true, 12, 19, 25, "Reach level 10.", 92 }, [7] = { "Level 20", 10, false, nil, nil, nil, "Reach level 20.", 92 }, [610] = { "For the Alliance", 20, false, nil, nil, nil, "Kill them.", 95 },
-		[700] = { "Old Feat", 0, false, nil, nil, nil, "Gone.", 81 }, [900] = { "Outland Hero", 10, false, nil, nil, nil, "Do Outland.", 92 },
+		[700] = { "Old Feat", 0, false, nil, nil, nil, "Gone.", 81 }, [900] = { "Outland Hero", 10, false, nil, nil, nil, "Do Outland.", 92 }, [701] = { "Realm First! Miner", 0, false, nil, nil, nil, "Mine.", 81 }, [1020] = { "Ten Tabards", 10, false, nil, nil, nil, "Equip 10 tabards.", 92 },
 		[60] = { "Total deaths", 0, false, nil, nil, nil, "", 122 }, [328] = { "Total gold", 0, false, nil, nil, nil, "", 122 }, [1125] = { "Bandage used most", 0, false, nil, nil, nil, "", 122 },
 		[60000] = { "Unfallen", 0, false, nil, nil, nil, "", 81 }, [60001] = { "Self-Founded", 0, false, nil, nil, nil, "", 81 }, [60005] = { "Master of Challenges", 0, false, nil, nil, nil, "", 81 },
 	}
@@ -1910,14 +1921,22 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	-- asked for before the list is loaded: opens once it is (A8)
 	Journal.OpenAchievement(7)
 	tick(2)
-	assert(J.view.section == "achievements" and textShown("^Level 20$") and textShown("Reach level 20$"), "OpenAchievement before the list loaded didn't open it")
-	assert(textShown("12 / 20") and textShown("Previous step: Level 10"), "criteria or series missing")
+	assert(J.view.section == "achievements" and textShown("^Level 20$") and textShown("Reach level 20%.$"), "OpenAchievement before the list loaded didn't open it")
+	-- the series is one plate: its step, how many are done, and its steps under it when open
+	assert(textShown("^1 of 2$") and textShown("^Completed .* by Zhaal$"), "the series' plate or its done step")
+	assert(textShown("^20 / 20$") and textShown("Together your characters have enough") and textShown("Out of sync: your account is at 80, this character at 12%."), "the account's progress")
+	assert(textShown("^Series$") and textShown("^Origin$") and textShown("^Stock, Wrath of the Lich King 3.3.5a$"), "series or origin in the panel")
 	assert(A.byId[6].doneHere and A.byId[6].first.name == "Zhaal" and A.byId[6].by.A.name == "Tester", "who earned it")
 	assert(textShown("^Accomplishments %("), "top tab's title")
+	local plate = find(function (f) return f.__kind == "Button" and rawget(f, "spec") and f.spec.series and f:IsVisible() end)
+	plate.__scripts.OnClick(plate)
+	tick(1)
+	assert(not find(function (f) return f.__kind == "Button" and rawget(f, "spec") and f.spec.name == "Level 10" and f:IsVisible() end), "a closed series still shows its steps")
 
-	-- the account counts both factions' and leaves out the Feat of Strength: 6, 611, and 900 of 6, 7, 610, 611, and 900
+	-- the account counts both factions' and leaves out Feats of Strength
 	local function count(view) local d, n = A.Count(A.Counted(), view) return d .. "/" .. n end
-	assert(count("E") == "3/5" and count("C") == "1/4" and count("A") == "1/4" and count("H") == "3/4", "counts: " .. count("E") .. " " .. count("C") .. " " .. count("A") .. " " .. count("H"))
+	assert(count("E") == "3/6" and count("C") == "1/5" and count("A") == "1/5" and count("H") == "3/5", "counts: " .. count("E") .. " " .. count("C") .. " " .. count("A") .. " " .. count("H"))
+	assert(not buttonShown("Horde") and buttonShown("Alliance"), "the faction view isn't this character's own")
 	local function rail(name) return find(function (f) return f.__kind == "Button" and rawget(f, "category") and f.category.name == name and f:IsVisible() end) end
 	rail("Summary").__scripts.OnClick(rail("Summary"))
 	tick(1)
@@ -1929,9 +1948,29 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	tick(1)
 	assert(not textShown("For the Horde") and textShown("^For the Alliance$"), "the character view lists the other faction's")
 	buttonShown("Account").__scripts.OnClick(buttonShown("Account"))
+
+	-- any of these count: the stock line and bar first, every tabard on request
+	Journal.OpenAchievement(1020)
+	tick(1)
+	assert(textShown("^Any 2 of 3$") and textShown("^2 / 2$") and not textShown("Consortium Tabard"), "the stock criteria")
+	local all = buttonShown("Show all 3 that count")
+	all.__scripts.OnClick(all)
+	tick(1)
+	local tabard = find(function (f) return f.__kind == "Button" and rawget(f, "block") and f.block.text == "Consortium Tabard" and f:IsVisible() end)
+	assert(tabard and tabard.block.done and tabard.block.item == 31776 and textShown("Contest Winner's Tabard"), "the expanded list or what the account has of it")
+	-- a zone's quests
 	Journal.OpenAchievement(900)
 	tick(1)
-	assert(textShown("^Outland Hero$"), "OpenAchievement with the list loaded")
+	local quests = buttonShown("Show every quest that counts")
+	quests.__scripts.OnClick(quests)
+	tick(1)
+	assert(textShown("^Lost Boots$") and textShown("^Grateful$"), "the zone's quests")
+	-- Feats of Strength in subsections
+	Journal.OpenAchievement(701)
+	tick(1)
+	assert(rail("Realm Firsts") and rail("Rare Mounts") and textShown("^Professions$") and textShown("^Realm First! Miner$"), "Feats of Strength subsections")
+	rail("Feats of Strength").__scripts.OnClick(rail("Feats of Strength"))
+	tick(1)
 	J.SetFilterShown("achievements", "doneAccount", false)
 	Journal.OpenAchievement(900)
 	tick(1)
@@ -1967,9 +2006,10 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	rail("Warrior").__scripts.OnClick(rail("Warrior"))
 	tick(1)
 	assert(textShown("In progress: Tester") and not textShown("Completed by"), "a paladin's challenge counted for the warrior")
-	buttonShown("Horde").__scripts.OnClick(buttonShown("Horde"))
+	rail("Paladin").__scripts.OnClick(rail("Paladin"))
+	buttonShown("Alliance").__scripts.OnClick(buttonShown("Alliance"))
 	tick(1)
-	assert(not textShown("In progress: Tester"), "the Horde view shows an Alliance character")
+	assert(textShown("In progress: Brannoc") and not textShown("Completed by Zhaal"), "the faction view shows the other faction's character")
 	buttonShown("Character").__scripts.OnClick(buttonShown("Character"))
 	tick(1)
 	assert(not rail("Paladin") and rail("Warrior"), "the character view lists other classes")

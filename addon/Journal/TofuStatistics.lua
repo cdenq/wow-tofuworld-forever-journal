@@ -1,4 +1,4 @@
--- Tofu Worldview fork: the Statistics sub-tab of Accomplishments (claude/cj/achievements.md): the stock statistics page with four values a row: this character, the account's Alliance and Horde characters, and the whole account. Shared parts: TofuAccomplish.lua. Server prefix STAT (src/JournalTofuStatistics.cpp).
+-- Tofu Worldview fork: the Statistics sub-tab of Accomplishments (claude/cj/achievements.md): the stock statistics page with three values a row: this character, the account's characters of its faction, and the whole account. Shared parts: TofuAccomplish.lua. Server prefix STAT (src/JournalTofuStatistics.cpp).
 --
 -- This character's value is the client's own (GetStatistic), as the stock window shows it. The others come from the server: counters add up over the characters, records take the best one.
 
@@ -7,8 +7,7 @@ local A = J.Accomplish
 
 local KEY = "statistics"
 local ART = "Interface\\AchievementFrame\\UI-Achievement-Stat-Buttons"
-local COLUMNS = { { "C", "Character" }, { "A", "Alliance" }, { "H", "Horde" }, { "E", "Account" } }
-local COLUMN = 92
+local COLUMN = 110
 
 local function loadStatistics(done)
 	J.Request("STAT", nil, function (result)
@@ -26,6 +25,8 @@ local function build(panel)
 	JournalCharDB.tofuStatistics = db
 	local page = A.CreatePage(panel)
 	local body = page.body
+	local COLUMNS = {}
+	for _, v in ipairs(A.Views()) do table.insert(COLUMNS, 1, { v[1], v[2] }) end -- character, its faction, account
 	local values, failed
 	local render
 
