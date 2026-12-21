@@ -1937,7 +1937,7 @@ step("account-wide display", function ()
 	J.AddAccountLines(GameTooltip, doneLocked)
 	J.AddAccountLines(GameTooltip, acct)
 	local got = table.concat(tipLines, "|", before + 1)
-	assert(got:find("First done %d%d/%d%d/%d%d by Alty") and got:find("Advance to progression stage 12/18 %(Sunwell Plateau%) to unlock.") and got:find("First done by Alty", 1, true), "tooltip lines: " .. got)
+	assert(got:find("First done %d%d/%d%d/%d%d by Alty") and got:find("Advance to progression stage 12/18 %(Sunwell Plateau%) to unlock.") and got:find("Done by Alty", 1, true) and not got:find("First done by", 1, true), "tooltip lines: " .. got)
 	local all = { here, acct, open, locked, doneLocked, horde, mage }
 	local c = J.CountDone(all)
 	assert(c.account == 3 and c.total == 7 and c.here == 1 and c.hereTotal == 5, "CountDone")

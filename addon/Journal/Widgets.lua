@@ -286,7 +286,7 @@ end
 --   J.DoneState(entry)               "here", "account" (another character did it), "locked" (past the stage and not done on the account), or nil (open, not done)
 --   J.DoneButLocked(entry)           done on the account but past this character's stage: shows done, lock line in its tooltip only
 --   J.ApplyDoneLook(host, entry, opts)   J.SetLocked for state "locked" only; returns the state
---   J.AddFirstDoneLine(tooltip, first)   "First done 12/19/26 by <name>" (no date when it isn't kept)
+--   J.AddFirstDoneLine(tooltip, first)   "First done 12/19/26 by <name>", or "Done by <name>" when a date isn't kept and nobody can be called first
 --   J.AddAccountLines(tooltip, entry)    the first-done line, then the lock line when locked or done but locked
 --   J.OtherFaction(entry), J.OtherClass(entry), J.OtherTag(entry)   whether the entry is another faction's or class's, and its tag ("Horde", "Warlock", or "Horde, Warlock"), else nil
 -- Completion views: "C" this character, "E" every character of the account, "A" and "H" its Alliance or Horde characters. The view picks whose records count, the entry's scope how often it counts: "account" once; "faction" once per faction in "E"; "character" for this character only. An entry with a faction is not in the other faction's view, and "C" leaves out other factions' and classes' entries. The same rules as src/JournalAccount.h.
@@ -503,7 +503,7 @@ function J.AddFirstDoneLine(tooltip, first)
 	if not first then return false end
 	local name = first.name or (J.Account and J.Account.Name(first.guid)) or "another character"
 	local when = J.FormatDate(first.date)
-	tooltip:AddLine(when and ("First done " .. when .. " by " .. name) or ("First done by " .. name), 1, 0.82, 0, true)
+	tooltip:AddLine(when and ("First done " .. when .. " by " .. name) or ("Done by " .. name), 1, 0.82, 0, true)
 	return true
 end
 
