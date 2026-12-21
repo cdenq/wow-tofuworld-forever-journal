@@ -660,7 +660,7 @@ local function serve(msg)
 	elseif cmd == "PVPC" then
 		list("PVPC", req, "5", { "P,rank,0,14,6,14", "P,bg,0,50,1,50", "P,arena,0,20,0,20", "P,world,0,30,1,30", "P,bounty,0,10,2,10" })
 	elseif cmd == "PVPY" then
-		reply("PVPYR:" .. req .. ":1:" .. (args[3] == "bg" and "1" or "0"))
+		reply("PVPYR:" .. req .. ":1:" .. (args[3] == "bg" and "1" or "0") .. ":2")
 		reply("PVPYE:" .. req)
 	else
 		print("  !! unknown command " .. cmd)
@@ -1785,7 +1785,23 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 	J.OpenSection("pvpbounty", true)
 	tick(1)
 	assert(textShown("Brannoc"), "ganker row missing")
-	J.Pvp.SyncTab("bg", function (granted, raised) assert(granted == 1 and raised == 1, "PVPY answer not read") end)
+	local synced
+	J.Pvp.SyncTab("bg", function (granted, raised, held) synced = granted == 1 and raised == 1 and held == 2 end)
+	tick(1)
+	assert(synced, "PVPY answer not read")
+	-- Rank Sync, and the Auto-sync setting both ways.
+	for _, want in ipairs({ { true, nil, true }, { false, false, false }, { false, true, true } }) do
+		local auto
+		J.Pvp.SyncRank(want[1], want[2], function (granted, held, on) auto = on end)
+		tick(1)
+		assert(auto == want[3], "PVPS answer not read")
+	end
+	-- A faction switched while Arena is loading ends on the faction shown.
+	J.OpenSection("pvparena", true)
+	J.Pvp.SetView("H")
+	tick(2)
+	assert(sent[#sent]:find("^PVPA:%d+:H$"), "Arena kept the achievements of the faction it was loading: " .. sent[#sent])
+	J.Pvp.SetView("A")
 	tick(1)
 	J.OpenSection("dungeons", true)
 	tick(0.5)

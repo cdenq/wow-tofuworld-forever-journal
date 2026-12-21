@@ -169,11 +169,11 @@ function P.SetXpPaused(paused, done)
 	end)
 end
 
--- A sub-tab's achievement Sync (tab bg, arena, world, or bounty). done(granted, reputations raised) or done(nil).
+-- A sub-tab's achievement Sync (tab bg, arena, world, or bounty). done(granted, reputations raised, held back by the progression stage) or done(nil).
 function P.SyncTab(tab, done)
 	J.Request("PVPY", { tab }, function (result)
 		if not result then done(nil) return end
-		done(n(result.meta[1]), n(result.meta[2]))
+		done(n(result.meta[1]), n(result.meta[2]), n(result.meta[3]))
 	end)
 end
 
@@ -416,20 +416,23 @@ function P.SetView(f)
 	J.Fire("PVP_VIEW", f)
 end
 
--- What a Sync prints.
-function P.ReportSync(granted, raised, what)
+-- What a Sync prints; held: the achievements it left out because they are past this character's progression stage.
+function P.ReportSync(granted, raised, what, held)
 	if granted == nil then
 		J.Print("Sync didn't answer. Try again in a moment.")
 		return
 	end
+	held = held or 0
+	local later = held > 0 and string.format("%d achievement%s past this character's progression stage, so Sync again after advancing.", held, held == 1 and " is" or "s are") or nil
 	if granted == 0 and (raised or 0) == 0 then
+		if later then J.Print("Sync: nothing to add right now. " .. later) return end
 		J.Print("Sync: this character already has every " .. what .. " your " .. P.NAME[P.Own()] .. " characters have.")
 		return
 	end
 	local parts = {}
 	if granted > 0 then table.insert(parts, string.format("%d achievement%s", granted, granted == 1 and "" or "s")) end
 	if (raised or 0) > 0 then table.insert(parts, string.format("%d reputation%s raised", raised, raised == 1 and "" or "s")) end
-	J.Print("Sync: " .. table.concat(parts, " and ") .. " for this character.")
+	J.Print("Sync: " .. table.concat(parts, " and ") .. " for this character." .. (later and " " .. later or ""))
 end
 
 -- A sub-tab's achievement Sync spec (tab bg, arena, world, bounty); after it, onDone() redraws the sub-tab.
@@ -437,8 +440,8 @@ function P.TabSyncSpec(tab, what, tip, onDone)
 	return {
 		tip = function () return tip end,
 		run = function ()
-			P.SyncTab(tab, function (granted, raised)
-				P.ReportSync(granted, raised, what)
+			P.SyncTab(tab, function (granted, raised, held)
+				P.ReportSync(granted, raised, what, held)
 				P.Forget()
 				lastCompletion = 0
 				P.RefreshCompletion()

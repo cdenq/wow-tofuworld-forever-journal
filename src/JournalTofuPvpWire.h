@@ -1,0 +1,67 @@
+/*
+ * mod-forever-journal, Tofu Worldview fork: the fields of the PvP tab's requests, read in one place.
+ *
+ * A handler gets the whole split message: args[0] is the command, args[1] the request id, and the first field args[2] (JournalTofu.h). Every PvP handler reads its fields through these functions, never from args itself.
+ * Standard library only, so tools/pvp_wire_test.cpp compiles it alone and checks it against the messages the addon really sends.
+ *
+ * Released under the MIT License.
+ */
+
+#ifndef MOD_JOURNAL_TOFU_PVP_WIRE_H
+#define MOD_JOURNAL_TOFU_PVP_WIRE_H
+
+#include <cstddef>
+#include <string_view>
+#include <vector>
+
+namespace Journal::PvpWire
+{
+    using Args = std::vector<std::string_view>;
+
+    constexpr std::size_t FIRST_FIELD = 2;
+
+    // The nth field after the request id, counted from 0; empty when the message has none.
+    inline std::string_view Field(Args const& args, std::size_t n)
+    {
+        return args.size() > FIRST_FIELD + n ? args[FIRST_FIELD + n] : std::string_view();
+    }
+
+    // A one-letter field when it is one of the allowed letters, else 0.
+    inline char Letter(Args const& args, std::size_t n, std::string_view allowed)
+    {
+        std::string_view field = Field(args, n);
+        return field.size() == 1 && allowed.find(field[0]) != std::string_view::npos ? field[0] : '\0';
+    }
+
+    // PVPK, PVPA, PVPM, PVPB: A or H; 0 when left out (the player's own team).
+    inline char Team(Args const& args)
+    {
+        return Letter(args, 0, "AH");
+    }
+
+    // PVPS: grant the rank titles now, and the Auto-sync setting: 1, 0, or - to leave it (0 when missing).
+    struct RankSync
+    {
+        bool grant = false;
+        char autoSync = '\0';
+    };
+
+    inline RankSync ReadRankSync(Args const& args)
+    {
+        return { Letter(args, 0, "01") == '1', Letter(args, 1, "01-") };
+    }
+
+    // PVPX: 1 pauses, 0 resumes; 0 (the null character) when missing.
+    inline char Pause(Args const& args)
+    {
+        return Letter(args, 0, "01");
+    }
+
+    // PVPY: the sub-tab to sync.
+    inline std::string_view Tab(Args const& args)
+    {
+        return Field(args, 0);
+    }
+}
+
+#endif

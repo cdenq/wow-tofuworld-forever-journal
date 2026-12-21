@@ -60,15 +60,17 @@ local function build(panel)
 			pg:Status(J.noServer and "The journal's server part isn't answering." or "Loading...")
 			return
 		end
-		if not data or not boxes then
+		local view = P.View()
+		if not data or not boxes or boxes.view ~= view then
 			pg:Status("Loading your arena record...")
 			if loading then return end
 			loading = true
 			P.LoadPvp(function (d)
 				if not d then loading = false pg:Status("Your arena record couldn't be loaded. Try again in a moment.") return end
-				P.LoadBoxes(P.View(), function (b)
+				P.LoadBoxes(view, function (b)
 					loading = false
 					data, boxes = d, b or {}
+					boxes.view = view
 					render()
 				end)
 			end)
@@ -89,7 +91,7 @@ local function build(panel)
 		return "Gives this character the arena achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them). Nothing is taken away."
 	end
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
-	J.On("PVP_VIEW", function () if panel:IsVisible() then boxes = nil render() end end)
+	J.On("PVP_VIEW", function () if panel:IsVisible() then render() end end)
 end
 
 Journal.TofuTab("pvparena", {

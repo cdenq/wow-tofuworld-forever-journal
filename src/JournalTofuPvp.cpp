@@ -73,6 +73,7 @@
 
 #include "JournalTofuPvpProgress.h"
 #include "JournalTofuPvpRank.h"
+#include "JournalTofuPvpWire.h"
 
 #if __has_include("TofuBuffVendorRanks.h")
 #include "TofuBuffVendorRanks.h"
@@ -410,15 +411,15 @@ namespace
 
     void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        bool grant = !args.empty() && args[0] == "1";
-        if (args.size() > 1 && (args[1] == "0" || args[1] == "1"))
-            player->UpdatePlayerSetting(SYNC_SETTING, SYNC_OFF_INDEX, args[1] == "1" ? 0 : 1);
+        PvpWire::RankSync const wanted = PvpWire::ReadRankSync(args);
+        if (wanted.autoSync == '0' || wanted.autoSync == '1')
+            player->UpdatePlayerSetting(SYNC_SETTING, SYNC_OFF_INDEX, wanted.autoSync == '1' ? 0 : 1);
         auto reply = [req](Player* p, uint32 granted)
         {
             Send(p, "PVPSR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(PvpRank::Held(p)) + ":" + (AutoSync(p) ? "1" : "0"));
             Send(p, "PVPSE:" + req);
         };
-        if (!grant)
+        if (!wanted.grant)
         {
             reply(player, 0);
             return;
@@ -448,7 +449,8 @@ namespace
     {
         uint32 result = 0;
         bool const paused = player->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN);
-        if (!args.empty() && (args[0] == "0" || args[0] == "1") && (args[0] == "1") != paused)
+        char const wanted = PvpWire::Pause(args);
+        if (wanted && (wanted == '1') != paused)
         {
             uint32 const cost = sWorld->getIntConfig(CONFIG_TOGGLE_XP_COST);
             if (XpPauseRefused(player))
@@ -471,7 +473,7 @@ namespace
     void HandleRank(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         LoadRankAchievements();
-        TeamId team = PvpProgress::TeamFromArg(player, args, 0);
+        TeamId team = PvpProgress::RequestedTeam(player, args);
         Journal::Account::Load(player, {}, [req, team](Player* viewer, Journal::Account::Snapshot const& snap)
         {
             if (!viewer)

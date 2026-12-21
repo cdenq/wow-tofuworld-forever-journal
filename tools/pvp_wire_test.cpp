@@ -1,0 +1,105 @@
+// mod-forever-journal, Tofu Worldview fork: checks that the server reads the PvP tab's request fields where the addon puts them (src/JournalTofuPvpWire.h).
+//
+// The addon smoke test's server is a Lua stand-in, so it can't see a C++ handler that reads the wrong field. This test takes the messages the addon really sends (the smoke test prints each one as "  -> <message>"), splits them as Dispatch in src/Journal.cpp does, and reads them with the header the handlers use. It also fails when a PvP source file indexes args itself.
+//
+// From the repo, with the smoke test's output in smoke.log:
+//   g++ -std=gnu++20 -Wall -Wextra tools/pvp_wire_test.cpp -o /tmp/pvp_wire_test
+//   /tmp/pvp_wire_test src < smoke.log
+
+#include "../src/JournalTofuPvpWire.h"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <string>
+
+using namespace Journal;
+
+namespace
+{
+    int sErrors = 0;
+
+    void Check(bool ok, std::string const& what)
+    {
+        if (ok)
+            return;
+        ++sErrors;
+        std::cout << "FAIL: " << what << "\n";
+    }
+
+    // As Split in src/Journal.cpp: every field, empty ones included.
+    PvpWire::Args Split(std::string_view text)
+    {
+        PvpWire::Args parts;
+        std::size_t start = 0;
+        for (std::size_t pos = text.find(':'); pos != std::string_view::npos; pos = text.find(':', start))
+        {
+            parts.push_back(text.substr(start, pos - start));
+            start = pos + 1;
+        }
+        parts.push_back(text.substr(start));
+        return parts;
+    }
+
+    // Every message the addon sent must read as complete: no field missing or out of place.
+    void CheckSent(std::string const& message, std::map<std::string, int>& seen)
+    {
+        PvpWire::Args args = Split(message);
+        std::string const command(args[0]);
+        ++seen[command];
+        if (command == "PVPK" || command == "PVPA" || command == "PVPM" || command == "PVPB")
+            Check(PvpWire::Team(args) != 0, message + ": no team read");
+        else if (command == "PVPS")
+            Check(PvpWire::ReadRankSync(args).autoSync != 0, message + ": no Auto-sync field read");
+        else if (command == "PVPX")
+            Check(PvpWire::Pause(args) != 0, message + ": no pause read");
+        else if (command == "PVPY")
+        {
+            std::string_view const tab = PvpWire::Tab(args);
+            Check(tab == "bg" || tab == "arena" || tab == "world" || tab == "bounty", message + ": no sub-tab read");
+        }
+        else
+            Check(command == "PVP" || command == "PVPC", message + ": a PvP command this test doesn't know");
+    }
+}
+
+int main(int argc, char** argv)
+{
+    // The values, for messages written out by hand.
+    Check(PvpWire::Team(Split("PVPK:12:H")) == 'H' && PvpWire::Team(Split("PVPK:12:A")) == 'A' && PvpWire::Team(Split("PVPK:12")) == 0, "team");
+    Check(PvpWire::Team(Split("PVPK:A")) == 0, "the request id read as the team");
+    PvpWire::RankSync sync = PvpWire::ReadRankSync(Split("PVPS:7:1:-"));
+    Check(sync.grant && sync.autoSync == '-', "Sync now");
+    sync = PvpWire::ReadRankSync(Split("PVPS:1:0:0"));
+    Check(!sync.grant && sync.autoSync == '0', "Auto-sync off");
+    sync = PvpWire::ReadRankSync(Split("PVPS:0:0:1"));
+    Check(!sync.grant && sync.autoSync == '1', "Auto-sync on");
+    Check(PvpWire::Pause(Split("PVPX:0:1")) == '1' && PvpWire::Pause(Split("PVPX:1:0")) == '0', "pause");
+    Check(PvpWire::Tab(Split("PVPY:3:bg")) == "bg", "sub-tab");
+
+    // The messages the addon sent.
+    std::map<std::string, int> seen;
+    std::string line;
+    while (std::getline(std::cin, line))
+        if (line.rfind("  -> PVP", 0) == 0)
+            CheckSent(line.substr(5), seen);
+    for (char const* command : { "PVP", "PVPA", "PVPB", "PVPC", "PVPK", "PVPM", "PVPS", "PVPX", "PVPY" })
+        Check(seen[command] > 0, std::string("the smoke test never sent ") + command);
+
+    // No PvP file reads args on its own.
+    int files = 0;
+    for (auto const& entry : std::filesystem::directory_iterator(argc > 1 ? argv[1] : "src"))
+    {
+        std::string const name = entry.path().filename().string();
+        if (name.rfind("JournalTofuPvp", 0) != 0 || name == "JournalTofuPvpWire.h")
+            continue;
+        ++files;
+        std::ifstream file(entry.path());
+        for (int number = 1; std::getline(file, line); ++number)
+            Check(line.find("args[") == std::string::npos, name + ":" + std::to_string(number) + " reads args itself; use JournalTofuPvpWire.h");
+    }
+    Check(files > 0, "no PvP source files found");
+
+    std::cout << (sErrors ? std::to_string(sErrors) + " error(s)" : std::string("OK")) << "\n";
+    return sErrors ? 1 : 0;
+}

@@ -8,7 +8,7 @@
  *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
  *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty
- *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>, PVPYE: Sync (tab bg, arena, world, or bounty)
+ *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, or bounty)
  *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
  *       M,<item>,<this character's count>,<the team's account total>
  *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: the Bounty List
@@ -32,7 +32,8 @@
  * character of the team; bounty = enemy gankers killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills) plus enemy faction leaders killed
  * (the Bounty tab's kill table, or all four when a character of the team has its Faction Leaders achievement), of all enemy gankers plus the 4 enemy leaders.
  * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Player::CompletedAchievement (titles, points,
- * and mailed item rewards come with it). The battleground Sync also raises each battleground reputation (Warsong Outriders or Silverwing Sentinels, The Defilers or
+ * and mailed item rewards come with it), except those past the player's own progression stage: an achievement's stage is the later of Era::Achievement's and its box's (BoxStage),
+ * because arena and some battleground and Wintergrasp criteria name no map. The battleground Sync also raises each battleground reputation (Warsong Outriders or Silverwing Sentinels, The Defilers or
  * The League of Arathor, Frostwolf Clan or Stormpike Guard) to the team's best standing, never lowering one and with no spillover.
  *
  * Released under the MIT License.
@@ -41,6 +42,7 @@
 #include "JournalTofuPvpProgress.h"
 
 #include "AchievementMgr.h"
+#include "AreaDefines.h"
 #include "AreaTriggerScript.h"
 #include "Chat.h"
 #include "DBCStores.h"
@@ -51,7 +53,9 @@
 #include "GuildMgr.h"
 #include "Journal.h"
 #include "JournalAccount.h"
+#include "JournalSources.h"
 #include "JournalTofuPvpRank.h"
+#include "JournalTofuPvpWire.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
@@ -95,16 +99,16 @@ namespace
     constexpr uint32 CAT_PVP = 95;
     constexpr uint32 CAT_ARENA = 165;
 
-    struct CategoryBox { char const* key; uint32 category; Tab tab; };
+    struct CategoryBox { char const* key; uint32 category; Tab tab; uint32 map; };   // map: the battleground's, whose stage its achievements open at
     CategoryBox const CATEGORY_BOXES[] =
     {
-        { "AV", 14801, TAB_BG },
-        { "AB", 14802, TAB_BG },
-        { "EY", 14803, TAB_BG },
-        { "WS", 14804, TAB_BG },
-        { "SA", 14881, TAB_BG },
-        { "IC", 15003, TAB_BG },
-        { "WG", 14901, TAB_WORLD },
+        { "AV", 14801, TAB_BG, 30 },
+        { "AB", 14802, TAB_BG, 529 },
+        { "EY", 14803, TAB_BG, 566 },
+        { "WS", 14804, TAB_BG, 489 },
+        { "SA", 14881, TAB_BG, 607 },
+        { "IC", 15003, TAB_BG, 628 },
+        { "WG", 14901, TAB_WORLD, 571 },
     };
 
     struct NamedBox { char const* key; Tab tab; std::vector<char const*> names; };
@@ -605,6 +609,19 @@ namespace
         return raised;
     }
 
+    constexpr uint32 ARENA_MAP = 559;   // Nagrand Arena: the arena brackets open with it (as the Arena sub-tab's lock)
+
+    // The progression stage a box's content opens at; 0 for the boxes of no one place.
+    uint8 BoxStage(Box const& box)
+    {
+        if (box.tab == TAB_ARENA)
+            return Era::Map(ARENA_MAP);
+        for (CategoryBox const& cb : CATEGORY_BOXES)
+            if (box.key == cb.key)
+                return box.tab == TAB_WORLD ? Era::Zone(cb.map, AREA_WINTERGRASP) : Era::Map(cb.map);
+        return 0;
+    }
+
     Tab TabFromArg(std::string_view arg)
     {
         for (uint8 t = TAB_BG; t < TAB_COUNT; ++t)
@@ -638,19 +655,16 @@ namespace Journal::PvpProgress
         return out;
     }
 
-    TeamId TeamFromArg(Player* player, std::vector<std::string_view> const& args, std::size_t index)
+    TeamId RequestedTeam(Player* player, std::vector<std::string_view> const& args)
     {
-        if (args.size() > index && args[index] == "A")
-            return TEAM_ALLIANCE;
-        if (args.size() > index && args[index] == "H")
-            return TEAM_HORDE;
-        return player->GetTeamId(true);
+        char const letter = PvpWire::Team(args);
+        return letter == 'A' ? TEAM_ALLIANCE : letter == 'H' ? TEAM_HORDE : player->GetTeamId(true);
     }
 
     void HandleBoxes(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         Build();
-        TeamId team = TeamFromArg(player, args, 0);
+        TeamId team = RequestedTeam(player, args);
         Account::Load(player, { { Account::KIND_ACHIEVEMENT, AllBoxIds() } }, [req, team](Player* viewer, Snapshot const& snap)
         {
             if (!viewer)
@@ -765,7 +779,7 @@ namespace Journal::PvpProgress
     void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         Build();
-        Tab tab = args.empty() ? TAB_COUNT : TabFromArg(args[0]);
+        Tab tab = TabFromArg(PvpWire::Tab(args));
         if (tab == TAB_COUNT || tab == TAB_RANK)
         {
             SendError(player, req, "tab");
@@ -781,30 +795,42 @@ namespace Journal::PvpProgress
             if (viewer->IsGameMaster())
             {
                 ChatHandler(viewer->GetSession()).SendSysMessage("Sync gives no achievements in GM mode. Type .gm off, then Sync again.");
-                Send(viewer, "PVPYR:" + req + ":0:0");
+                Send(viewer, "PVPYR:" + req + ":0:0:0");
                 Send(viewer, "PVPYE:" + req);
                 return;
             }
-            for (uint32 id : AllBoxIds(tab))
+            uint32 heldBack = 0;   // past the character's progression stage
+            for (Box const& b : sBoxes)
             {
-                AchievementEntry const* a = sAchievementStore.LookupEntry(id);
-                if (!a || !ForTeam(a, team) || viewer->HasAchieved(id) || !DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
+                if (b.tab != tab)
                     continue;
-                viewer->CompletedAchievement(a);
-                if (viewer->HasAchieved(id))
-                    ++granted;
+                uint8 const boxStage = BoxStage(b);
+                for (uint32 id : b.ids)
+                {
+                    AchievementEntry const* a = sAchievementStore.LookupEntry(id);
+                    if (!a || !ForTeam(a, team) || viewer->HasAchieved(id) || !DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
+                        continue;
+                    if (Era::Locked(viewer, std::max(boxStage, Era::Achievement(id))))
+                    {
+                        ++heldBack;
+                        continue;
+                    }
+                    viewer->CompletedAchievement(a);
+                    if (viewer->HasAchieved(id))
+                        ++granted;
+                }
             }
             uint32 raised = tab == TAB_BG ? SyncReputations(viewer, snap) : 0;
             if (granted || raised)
                 LOG_INFO("module", "mod-forever-journal: PvP Sync ({}): {} got {} achievement(s) and {} reputation(s) from its account", TAB_KEYS[tab], viewer->GetName(), granted, raised);
-            Send(viewer, "PVPYR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(raised));
+            Send(viewer, "PVPYR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(raised) + ":" + std::to_string(heldBack));
             Send(viewer, "PVPYE:" + req);
         });
     }
 
     void HandleMarks(Player* player, std::string const& req, std::vector<std::string_view> const& args, std::vector<uint32> const& items)
     {
-        TeamId team = TeamFromArg(player, args, 0);
+        TeamId team = RequestedTeam(player, args);
         Account::Load(player, {}, [req, team, items](Player* viewer, Snapshot const& snap)
         {
             if (!viewer)
@@ -850,7 +876,7 @@ namespace Journal::PvpProgress
     void HandleBounty(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         Build();
-        TeamId team = TeamFromArg(player, args, 0);
+        TeamId team = RequestedTeam(player, args);
         Account::Load(player, { { Account::KIND_KILL, LeaderEntries() }, { Account::KIND_ACHIEVEMENT, AllBoxIds(TAB_BOUNTY) } }, [req, team](Player* viewer, Snapshot const& snap)
         {
             if (!viewer)

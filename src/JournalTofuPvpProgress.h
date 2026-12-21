@@ -35,8 +35,8 @@ namespace Journal::PvpProgress
     // Lifetime honorable kills and honor held of each character: online ones from memory (the database lags until the next save), the rest from `characters`.
     std::unordered_map<uint32, Totals> LoadTotals(std::vector<Journal::Account::Character> const& characters);
 
-    // The team a wire letter names (A or H), else the player's own.
-    TeamId TeamFromArg(Player* player, std::vector<std::string_view> const& args, std::size_t index);
+    // The team a request names in its first field (A or H), else the player's own.
+    TeamId RequestedTeam(Player* player, std::vector<std::string_view> const& args);
 
     // PVPA:<req>:<team>: every achievement box and whether the team's characters have each achievement.
     void HandleBoxes(Player* player, std::string const& req, std::vector<std::string_view> const& args);
@@ -44,7 +44,7 @@ namespace Journal::PvpProgress
     // PVPC:<req>: done and total of each PvP sub-tab, for both teams.
     void HandleCompletion(Player* player, std::string const& req);
 
-    // PVPY:<req>:<tab>: Sync of a sub-tab's achievements (and, for battlegrounds, their reputations) from the player's own team.
+    // PVPY:<req>:<tab>: Sync of a sub-tab's achievements (and, for battlegrounds, their reputations) from the player's own team, up to the player's progression stage.
     void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
     // PVPM:<req>:<team>: the player's count and the team's account total of each mark and token in items.
