@@ -484,7 +484,8 @@ namespace Journal::Account
                     finish(QueryResult(nullptr));
                     return;
                 }
-                next.SetNextQuery(CharacterDatabase.AsyncQuery(progress).WithCallback(std::move(finish)));
+                // SetNextQuery takes only the next query's result, not its callbacks, so finish is added to this chain first.
+                next.WithCallback(std::function<void(QueryResult)>(finish)).SetNextQuery(CharacterDatabase.AsyncQuery(progress));
             }));
     }
 }
