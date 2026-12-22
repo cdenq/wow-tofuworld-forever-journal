@@ -194,12 +194,19 @@ function J.CreateInset(parent)
 		local bg = tiled(pane, "BACKGROUND", -5, D._dir .. "UI\\ui-background-marble")
 		bg:SetAllPoints(pane)
 		NineSliceUtils.ApplyLayout(pane, NineSliceUtils.GetLayout("InsetFrameTemplate"))
+		J.LevelInset(pane, pane:GetFrameLevel())
 	else
 		pane:SetBackdrop(OPTIONS_BOX_BACKDROP)
 		pane:SetBackdropColor(0.1, 0.1, 0.1, 1)
 		pane:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
 	end
 	return pane
+end
+
+-- Sets an inset's frame level and every child frame's (DragonUI's border pieces) to that same level, so its border never draws above frames placed one level higher (a page's text over its cards).
+function J.LevelInset(pane, level)
+	pane:SetFrameLevel(level)
+	for _, child in ipairs({ pane:GetChildren() }) do child:SetFrameLevel(level) end
 end
 
 -- The stock category bar (the Currency tab's headers) behind a header row, for the look without
@@ -1139,13 +1146,21 @@ function J.CreateScrollArea(parent)
 	end)
 	local _, CP = J.Dragon()
 	if CP and CP.ReskinScrollBar then pcall(CP.ReskinScrollBar, scroll, scroll, -7, 18, -7, true) end
+	-- The scroll child always draws at full brightness and above the scroll bar and any skin art: whatever a skin does to the scroll frame's alpha or levels, the page is never dimmed (Chris's screenshot, 2026-12-21: every page in the scroll area at about a third of its brightness under DragonUI). A fade asked of the scroll frame goes to its scroll bar.
+	local bar = _G[name .. "ScrollBar"]
+	local setAlpha = scroll.SetAlpha
+	setAlpha(scroll, 1)
+	content:SetAlpha(1)
+	scroll.SetAlpha = function (_, a) if bar then bar:SetAlpha(a) end end
+	content.SetAlpha = function () end
+	if bar then bar:SetFrameLevel(scroll:GetFrameLevel() + 1) end
+	content:SetFrameLevel(scroll:GetFrameLevel() + 3)
 
 	function scroll:SetContentHeight(h)
 		content:SetHeight(math.max(1, h))
 		self:UpdateScrollChildRect()
 		local maxScroll = math.max(0, h - self:GetHeight())
 		if self:GetVerticalScroll() > maxScroll then self:SetVerticalScroll(maxScroll) end
-		local bar = _G[name .. "ScrollBar"]
 		if bar then
 			if maxScroll > 0 then bar:Show() else bar:Hide() end
 		end

@@ -642,14 +642,15 @@ function P.Page(panel)
 	area:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -24, 2)
 	pg.area = area
 	panel.pg = pg
-	-- Everything is placed on an inner frame PAD_X and PAD_Y inside the scroll child, so the cards (pg:Box, which reach 6 past the text on every side) are not clipped at the scroll area's edges; it sits two levels up, so its text draws above the cards, which are on the scroll child.
+	-- Everything is placed on an inner frame PAD_X and PAD_Y inside the scroll child, so the cards (pg:Box, which reach 6 past the text on every side) are not clipped at the scroll area's edges. Levels, set again at every draw and on every pooled frame as it is used (levels set once drift when the scroll child's level changes after the page is made, and cards then cover the text, Battlegrounds showing pictures but no text, 2026-12-21): cards at the scroll child + 1, the text frame at + 4, links and bars at the text frame + 1, buttons and achievement boxes at + 2.
 	local PAD_X, PAD_Y = 8, 8
 	local cards = area.content
 	local content = CreateFrame("Frame", nil, cards)
 	content:SetPoint("TOPLEFT", cards, "TOPLEFT", PAD_X, -PAD_Y)
 	content:SetPoint("TOPRIGHT", cards, "TOPRIGHT", -PAD_X, -PAD_Y)
 	content:SetHeight(1)
-	content:SetFrameLevel(cards:GetFrameLevel() + 2)
+	local function levelContent() content:SetFrameLevel(cards:GetFrameLevel() + 4) end
+	levelContent()
 	pg.content = content
 
 	local fonts = J.CreatePool(function ()
@@ -681,7 +682,6 @@ function P.Page(panel)
 	end)
 	local insets = J.CreatePool(function ()
 		local f = J.CreateInset(cards)
-		f:SetFrameLevel(cards:GetFrameLevel() + 1)
 		f.tint = f:CreateTexture(nil, "BACKGROUND", nil, 7)
 		f.tint:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3)
 		f.tint:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
@@ -696,17 +696,16 @@ function P.Page(panel)
 	-- core's achievement boxes; opening or closing one draws the page again (not while the page is being drawn)
 	local achBoxes = J.CreatePool(function ()
 		local box = J.CreateAchievementBox(content, { onResize = function (b) if not pg.drawing and b.redraw then b.redraw() end end })
-		box:SetFrameLevel(content:GetFrameLevel() + 3)
 		return box
 	end)
 	local buttons = J.CreatePool(function ()
 		local b = J.CreateButton(content, "", 100, 20)
-		b:SetFrameLevel(content:GetFrameLevel() + 3)
 		return b
 	end)
 
 	function pg:Begin()
 		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset() achBoxes:Reset()
+		levelContent()
 		self.y = 0
 		self.width = math.max(400, (area:GetWidth() or 640) - 2 * PAD_X - 8)
 		status:Hide()
@@ -765,6 +764,7 @@ function P.Page(panel)
 	-- A clickable text; at = { x, top, w } places it without moving down the page.
 	function pg:Link(str, x, onClick, tip, at)
 		local b = links:Get()
+		b:SetFrameLevel(content:GetFrameLevel() + 1)
 		local w = at and at[3] or (self.width - (x or 0))
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", content, "TOPLEFT", at and at[1] or (x or 0), at and at[2] or self.y)
@@ -786,6 +786,7 @@ function P.Page(panel)
 
 	function pg:Bar(value, max, label, x, r, g, b, w, top)
 		local s = bars:Get()
+		s:SetFrameLevel(content:GetFrameLevel() + 1)
 		s:ClearAllPoints()
 		s:SetPoint("TOPLEFT", content, "TOPLEFT", x or 0, top or self.y)
 		s:SetWidth(w or math.min(380, self.width - (x or 0)))
@@ -802,6 +803,7 @@ function P.Page(panel)
 	-- A card behind everything placed since startY. opts: tint = { r, g, b, a }, art = texture path (a battleground's picture), dim = true.
 	function pg:Box(startY, opts)
 		local f = insets:Get()
+		J.LevelInset(f, cards:GetFrameLevel() + 1)
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", content, "TOPLEFT", -6, startY + 6)
 		f:SetWidth(self.width + 12)
@@ -828,6 +830,7 @@ function P.Page(panel)
 	function pg:AchBox(key, label, entries, view, x, redraw, w)
 		x = x or 0
 		local box = achBoxes:Get()
+		box:SetFrameLevel(content:GetFrameLevel() + 2)
 		box.redraw = redraw
 		box:ClearAllPoints()
 		box:SetPoint("TOPLEFT", content, "TOPLEFT", x, self.y)
@@ -876,6 +879,7 @@ function P.Page(panel)
 	-- A button placed at an exact spot.
 	function pg:Button(text, x, top, w, onClick, tip, enabled)
 		local b = buttons:Get()
+		b:SetFrameLevel(content:GetFrameLevel() + 2)
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", content, "TOPLEFT", x, top)
 		b:SetSize(w, 20)
