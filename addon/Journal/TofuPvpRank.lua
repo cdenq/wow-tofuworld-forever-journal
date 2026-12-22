@@ -1,14 +1,16 @@
 -- Tofu Worldview fork: the PvP top tab's Honor Rank sub-tab (key pvp; PvP silo V6, faction split in build 1, views in the Honor Rank rework). Shared code: TofuPvp.lua. Server: PVPK, PVPS, and PVPX (src/JournalTofuPvp.cpp).
 --
 -- Views (the master view, P.RankView): Account, Horde, or Alliance; no Character view. The rank is always a faction's: the summed lifetime honorable kills of the account's characters of that faction, against the Journal's rank thresholds (Journal::PvpRank); the account view shows the higher of the two, tagged "(Highest earned: <faction>)".
--- From the top: a red notice when this character's rank titles are behind its own faction's rank; the rank (icon, "Rank N: <title>", the bar "n / m kills") at the left and the Pause XP or Resume XP button at the right; four boxes (the view's total, this character, today, and yesterday); the rank ladder; the rank achievements box (core's box: the view's faction's 14, or all 28 on the account view); and Contributions, the view's characters.
--- Sync (the strip at the top of the page, TofuPvp.lua) gives this character its own faction's rank titles and rank achievements in every view but the other faction's; its Auto-sync is on by default.
+-- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view); the rank (icon, "Rank N: <title>", the bar "n / m kills") at the left and the Pause XP or Resume XP button at the right; four boxes (the view's total, this character, today, and yesterday); the rank ladder; and Contributions, the view's characters.
+-- Sync (the row at the top of the page) gives this character its own faction's rank titles and rank achievements in every view but the other faction's; its Auto-sync is on by default.
 
 local J = Journal
 local P = J.Pvp
 
 -- The width of the Pause XP / Resume XP button at the right of the rank.
 local XP_WIDTH = 100
+-- The width of the ladder's and Contributions' buttons, flush with the right edge like the experience button.
+local MORE_WIDTH = 110
 
 -- The faction crests in the Contributions list (the game's PvP flag icons; the crest fills the top left of the texture).
 local CREST = { H = "Interface\\TargetingFrame\\UI-PVP-Horde", A = "Interface\\TargetingFrame\\UI-PVP-Alliance" }
@@ -46,7 +48,27 @@ local function build(panel)
 		render()
 	end
 
-	local syncSpec = {
+	-- The Sync row. This page sets no panel.syncSpec, so the title bar shows no Sync for it.
+	J.CreateSyncBar(panel, {
+		-- this character's titles are behind its own faction's rank (not on the other faction's view, where Sync is off)
+		notice = function ()
+			local own = P.Own()
+			local ownRank = rk and rk.factions[own] and rk.factions[own].rank
+			if ownRank and (rk.view == "E" or rk.view == own) and rk.held < ownRank then
+				return "This character's Honor Rank is outdated; sync to gain the appropriate unlocks."
+			end
+		end,
+		blocked = function ()
+			local own = P.NAME[P.Own()]
+			if P.View() ~= P.Own() then
+				return string.format("You're on a %s character, so Sync works only on the %s view. Pick %s at the top left to sync.", own, own, own)
+			end
+		end,
+		auto = {
+			get = function () return P.auto and P.auto.rank end,
+			set = function (on) P.LoadAutoSync("rank", on) end,
+			tip = "When on, this character gets your account's rank titles at login and after each honorable kill. On by default.",
+		},
 		tip = function ()
 			return "Gives this character the honor rank your " .. P.NAME[P.Own()] .. " characters have reached together: each rank's title and its rank achievement, up to that rank. Nothing is taken away, and honor and honorable kills stay with each character."
 		end,
@@ -63,7 +85,8 @@ local function build(panel)
 				reload()
 			end)
 		end,
-	}
+	})
+	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT)
 
 	local function honorLink(text, x, at)
 		return pg:Link(text, x, P.OpenCurrency, "View in Currency tab.", at)
@@ -118,17 +141,17 @@ local function build(panel)
 
 	local function draw()
 		local view = rk.view
-		local own = P.Own()
 		local w = pg.width
 
-		-- out of sync: this character's titles are behind its own faction's rank (not on the other faction's view)
-		local ownRank = rk.factions[own] and rk.factions[own].rank
-		if view ~= (own == "H" and "A" or "H") and ownRank and rk.held < ownRank then
-			pg:Notice("This character's Honor Rank is outdated; sync to gain the appropriate unlocks.")
+		-- the rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view
+		local start = pg.y
+		if ach then
+			pg:AchBox("pvp-RANK", "Achievements", ach.entries("RANK"), view, 0, render)
+			if pg.y ~= start then pg:Box(start) end
 		end
 
 		-- the rank at the left: icon, "Rank N: <title>", and the bar toward the next rank; the experience button at the right
-		local start = pg.y
+		start = pg.y
 		if rk.xp then drawXp(start) end
 		local right = rk.xp and (XP_WIDTH + 16) or 0
 		local t = rk.ranks[rk.rank]
@@ -181,9 +204,9 @@ local function build(panel)
 
 		-- the ladder: two ranks either side of this one, or all 14
 		start = pg.y
-		pg:Cell("Rank ladder" .. highest(), 0, pg.y, w - 80, GameFontNormalLarge, 1, 0.82, 0)
-		pg:Link("|cffffd200" .. (ladderAll and "Collapse" or "Expand") .. "|r", nil, function () ladderAll = not ladderAll render() end,
-			ladderAll and "Show only the ranks around this one." or "Show all 14 ranks.", { w - 70, pg.y, 70 })
+		pg:Cell("Rank ladder" .. highest(), 0, pg.y, w - MORE_WIDTH - 10, GameFontNormalLarge, 1, 0.82, 0)
+		pg:Button(ladderAll and "Collapse" or "Expand", w - MORE_WIDTH, pg.y + 2, MORE_WIDTH, function () ladderAll = not ladderAll render() end,
+			ladderAll and "Show only the ranks around this one." or "Show all 14 ranks.")
 		pg.y = pg.y - 24
 		local cols = { 0, 46, 74, 250, 340 }
 		local headers = { { "Rank", cols[1], 44 }, { "", cols[2], 24 }, { "Title", cols[3], cols[4] - cols[3] - 4 }, { "Kills", cols[4], 86 } }
@@ -212,14 +235,6 @@ local function build(panel)
 		end
 		pg:Box(start)
 
-		-- the 28 rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view
-		if ach then
-			start = pg.y
-			local before = pg.y
-			pg:AchBox("pvp-RANK", "Rank achievements", ach.entries("RANK"), view, 0, render)
-			if pg.y ~= before then pg:Box(start) end
-		end
-
 		-- Contributions: the view's characters by kills, the top 3 or all
 		start = pg.y
 		local list = {}
@@ -231,28 +246,40 @@ local function build(panel)
 		pg:Cell("Contributions", 0, pg.y, 300, GameFontNormalLarge, 1, 0.82, 0)
 		local whose = view == "E" and "character on your account" or (P.NAME[view] .. " character on your account")
 		if #list > 3 then
-			pg:Link("|cffffd200" .. (accountAll and "Show the top 3" or string.format("Show all (%d)", #list)) .. "|r", nil, function () accountAll = not accountAll render() end,
-				"Every " .. whose .. " and its share of the kills.", { w - 110, pg.y, 110 })
+			pg:Button(accountAll and "Show top 3" or string.format("Show all (%d)", #list), w - MORE_WIDTH, pg.y + 2, MORE_WIDTH, function () accountAll = not accountAll render() end,
+				"Every " .. whose .. " and its share of the kills.")
 		end
 		pg.y = pg.y - 24
-		local c = { 0, 28, 236, 290, 350, 440, 540 }
+		-- the columns' shares of the full width; c the left edges, cw the widths
+		local c, cw, x = {}, {}, 0
+		for i, share in ipairs({ 0.04, 0.2, 0.13, 0.07, 0.08, 0.1, 0.12, 0.2, 0.06 }) do
+			c[i], cw[i] = math.floor(x * w), math.floor(share * w) - 4
+			x = x + share
+		end
 		local top = pg.y
-		pg:Row({ { "#", c[1], 24 }, { "Character", c[2], 204 }, { "Faction", c[3], 50 }, { "%", c[4], 56 }, { "Kills", c[5], 86 }, { "Honor", c[6], 96 } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
-		pg:Link("|cffb3b3b3Personal Rank|r", nil, nil, "Kill-to-rank equivalency.", { c[7], top, 110 })
+		pg:Row({ { "#", c[1], cw[1] }, { "Character", c[2], cw[2] }, { "Class", c[3], cw[3] }, { "Level", c[4], cw[4] }, { "Faction", c[5], cw[5] }, { "Kills", c[6], cw[6] }, { "Honor", c[7], cw[7] }, { "%", c[9], cw[9] } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
+		pg:Link("|cffb3b3b3Personal Rank|r", nil, nil, "Kill-to-rank equivalency.", { c[8], top, cw[8] })
 		if #list == 0 then
 			pg:Line(view == "E" and "No characters on this account." or ("No " .. P.NAME[view] .. " characters on this account."), GameFontHighlightSmall, 0, 0.6, 0.6, 0.6)
 		end
 		for i, ch in ipairs(list) do
 			if not accountAll and i > 3 then break end
 			local share = rk.kills > 0 and string.format("%d%%", math.floor(100 * ch.kills / rk.kills + 0.5)) or "-"
+			local file = P.CLASS_FILE[ch.class]
+			local class = file and (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or file) or "-"
 			local rowTop = pg.y
 			pg:Row({
-				{ tostring(i), c[1], 24 },
-				{ string.format("%s  %d%s", P.ClassColored(ch.name, ch.class), ch.level, ch.me and "  (you)" or ""), c[2], 204 },
-				{ "", c[3], 50 }, { share, c[4], 56 }, { J.Number(ch.kills), c[5], 86 }, { J.Number(ch.honor), c[6], 96 },
-				{ ch.own > 0 and string.format("%d %s", ch.own, rankName(ch.own, ch.team)) or "-", c[7], w - c[7] },
+				{ tostring(i), c[1], cw[1] },
+				{ P.ClassColored(ch.name, ch.class) .. (ch.me and "  (you)" or ""), c[2], cw[2] },
+				{ P.ClassColored(class, ch.class), c[3], cw[3] },
+				{ tostring(ch.level), c[4], cw[4] },
+				{ "", c[5], cw[5] },
+				{ J.Number(ch.kills), c[6], cw[6] },
+				{ J.Number(ch.honor), c[7], cw[7] },
+				{ ch.own > 0 and string.format("%d %s", ch.own, rankName(ch.own, ch.team)) or "-", c[8], cw[8] },
+				{ share, c[9], cw[9] },
 			}, GameFontHighlightSmall)
-			if CREST[ch.team] then pg:Texture(CREST[ch.team], c[3] + 8, rowTop + 2, 18, 18, CREST_COORDS) end
+			if CREST[ch.team] then pg:Texture(CREST[ch.team], c[5] + 8, rowTop + 2, 18, 18, CREST_COORDS) end
 		end
 		pg:Box(start)
 	end
@@ -289,7 +316,6 @@ local function build(panel)
 		rk, ach = nil, nil
 		render()
 	end
-	panel.syncSpec = syncSpec
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
 	J.On("PVP_VIEW", function () if panel:IsVisible() then render() end end)
 end
@@ -299,7 +325,7 @@ Journal.TofuTab("pvp", {
 	icon = "Interface\\Icons\\INV_BannerPVP_02",
 	build = build,
 	onShow = function (p)
-		P.OnShow("pvp", p)
+		P.OnShow("pvp", p) -- also refreshes the Sync row (J.RefreshTitleSync)
 		if p.Render then p.Render() end
 	end,
 	onHide = function () P.OnHide("pvp") end,
