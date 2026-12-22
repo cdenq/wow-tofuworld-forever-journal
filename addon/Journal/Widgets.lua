@@ -186,13 +186,11 @@ local OPTIONS_BOX_BACKDROP = {
 	insets = { left = 5, right = 5, top = 5, bottom = 5 },
 }
 
--- A recessed pane: retail's InsetFrameTemplate with DragonUI, the stock options box without.
+-- A recessed pane: retail's InsetFrameTemplate with DragonUI, the stock options box without. With DragonUI it is the gold trim only, with no fill, so the window shows through: its marble fill made every page look grayed out (Chris, 2026-12-22).
 function J.CreateInset(parent)
 	local pane = CreateFrame("Frame", nil, parent)
 	local D = J.Dragon()
 	if D then
-		local bg = tiled(pane, "BACKGROUND", -5, D._dir .. "UI\\ui-background-marble")
-		bg:SetAllPoints(pane)
 		NineSliceUtils.ApplyLayout(pane, NineSliceUtils.GetLayout("InsetFrameTemplate"))
 		J.LevelInset(pane, pane:GetFrameLevel())
 	else
