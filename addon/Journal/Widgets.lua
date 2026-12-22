@@ -813,6 +813,75 @@ function J.CreateDropdown(parent, width, items)
 	return btn
 end
 
+-- Tofu (Shell): the Sync row at the top of a sub-tab's page (Chris, 2026-12-21, chosen from mockups over Sync in the title bar): Auto-sync and Sync now at the right, and at the left a red text only while the character is out of sync. The row stays when there is no text. The page's scroll area starts J.SYNC_BAR_HEIGHT lower. A sub-tab uses this or J.SetTitleSync (Frame.lua), never both. spec:
+--   notice = fn() -> text or nil     what to say while this character is out of sync
+--   tip = fn() -> text               Sync now's hover: what it copies
+--   blocked = fn() -> reason or nil  why Sync can't run right now (grays both out, and says why on hover)
+--   run = fn()                       Sync now
+--   auto = { get = fn() -> true, false, or nil (not known yet: hidden), set = fn(on), tip = text } or nil
+-- bar:Refresh() after anything those read changes; J.RefreshTitleSync() refreshes every row on screen too.
+J.SYNC_BAR_HEIGHT = 26
+J.syncBars = {}
+
+function J.CreateSyncBar(parent, spec)
+	local bar = CreateFrame("Frame", nil, parent)
+	bar:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, -4)
+	bar:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, -4)
+	bar:SetHeight(J.SYNC_BAR_HEIGHT - 4)
+	local button = J.CreateButton(bar, "Sync now", 86, 20)
+	button:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+	local auto = J.CreateCheck(bar, "Auto-sync")
+	local text = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	text:SetPoint("LEFT", bar, "LEFT", 4, 0)
+	text:SetHeight(20)
+	text:SetJustifyH("LEFT")
+	text:SetTextColor(1, 0.35, 0.3)
+	bar.button, bar.auto, bar.text = button, auto, text
+
+	local function hover(control, title, body)
+		-- hover still says why a grayed-out control is off (where the client has the call)
+		if control.SetMotionScriptsWhileDisabled then control:SetMotionScriptsWhileDisabled(true) end
+		control:SetScript("OnEnter", function (self)
+			GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+			GameTooltip:AddLine(title)
+			local why = spec.blocked and spec.blocked()
+			if why then GameTooltip:AddLine(why, 1, 0.3, 0.3, true) end
+			local line = body()
+			if line and line ~= "" then GameTooltip:AddLine(line, 1, 1, 1, true) end
+			GameTooltip:Show()
+		end)
+		control:SetScript("OnLeave", function () GameTooltip:Hide() end)
+	end
+	hover(button, "Sync now", function () return spec.tip and spec.tip() end)
+	hover(auto, "Auto-sync", function () return spec.auto and spec.auto.tip end)
+	button:SetScript("OnClick", function ()
+		if not (spec.blocked and spec.blocked()) then spec.run() end
+	end)
+	auto:SetScript("OnClick", function (self)
+		if spec.auto then spec.auto.set(self:GetChecked() and true or false) end
+	end)
+
+	function bar:Refresh()
+		local why = spec.blocked and spec.blocked()
+		J.SetEnabled(button, not why)
+		local on = spec.auto and spec.auto.get()
+		if on == nil then
+			auto:Hide()
+			text:SetPoint("RIGHT", button, "LEFT", -8, 0)
+		else
+			auto:ClearAllPoints()
+			auto:SetPoint("RIGHT", button, "LEFT", -(math.ceil(auto.label:GetStringWidth() or 50) + 12), 0)
+			auto:SetChecked(on and true or false)
+			J.SetEnabled(auto, not why)
+			auto:Show()
+			text:SetPoint("RIGHT", auto, "LEFT", -8, 0)
+		end
+		text:SetText(spec.notice and spec.notice() or "")
+	end
+	table.insert(J.syncBars, bar)
+	return bar
+end
+
 -----------------------------------------
 -- Tofu (Shell, K6): the achievement box, one for the whole Journal (Chris, 2026-12-21). A header row (a caret, the label, "done / total", and a bar that fills the rest of the row), and under it, while open, the achievements in two columns. It counts by the view (J.CountIn, J.DoneIn): a faction view holds the neutral achievements plus that faction's own, the account view all of them, a neutral one (scope "faction") counted once per faction. A neutral achievement is never cloned per faction: the view decides whose characters count.
 --

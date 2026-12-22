@@ -142,14 +142,14 @@ J.On("LOGIN", updateViewButton)
 frame:HookScript("OnShow", updateViewButton)
 
 -----------------------------------------
--- Tofu (Shell): Sync tab and Auto-sync in the title bar, right of the view button, the same place on every tab (Chris, 2026-12-21; they were a strip at the top of each page). Sync tab copies only the shown sub-tab's progress from your other characters, so its hover says what it copies. A sub-tab with nothing to sync shows neither.
+-- Tofu (Shell): Sync tab and Auto-sync in the title bar, right of the view button. Honor Rank has them in its page instead (J.CreateSyncBar, Widgets.lua; Chris, 2026-12-21), and the other PvP sub-tabs are to follow (claude/cj/index.md, Cross-tab requests). Sync tab copies only the shown sub-tab's progress from your other characters, so its hover says what it copies. A sub-tab with nothing to sync shows neither.
 --   J.SetTitleSync(key, spec)   spec for section key, or nil to remove it:
 --     caption = fn() -> text           what Sync tab copies, from where (the first line of its hover)
 --     tip = fn() -> text               more for the hover, or nil
 --     blocked = fn() -> reason or nil  why Sync can't run right now (grays both out, and says why on hover)
 --     run = fn()                       Sync tab
 --     auto = { get = fn() -> true, false, or nil (not known yet: hidden), set = fn(on), tip = text } or nil
---   J.RefreshTitleSync()        after anything those read changes (also runs on every sub-tab change and MASTER_VIEW)
+--   J.RefreshTitleSync()        after anything those read changes (also runs on every sub-tab change and MASTER_VIEW); it refreshes the in-page Sync rows on screen (J.CreateSyncBar, Widgets.lua) too
 
 local titleSyncs = {}
 local syncButton = J.CreateButton(titleLeft, "Sync tab", 70, 20)
@@ -199,6 +199,9 @@ end)
 autoCheck:SetScript("OnLeave", function () GameTooltip:Hide() end)
 
 function J.RefreshTitleSync()
+	for _, bar in ipairs(J.syncBars) do
+		if bar:IsVisible() then bar:Refresh() end
+	end
 	local spec = shownSync()
 	if not spec then
 		syncButton:Hide()
