@@ -2,7 +2,8 @@
 --
 -- Two columns of cards. Row 1: this week's Call to Arms battleground (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one.
 -- A battleground card: the game's picture behind it at one brightness, levels and the view's win rate, its mark, the game's description, Join and Group Join, its achievement box (core's, by P.BoxView), and its lore behind a link. The Call to Arms and Random cards add the game's win and loss rewards as icons and "First-win-of-the-day Bonus available." from their own client call.
--- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. The descriptions and group sizes come the same way: at each showing the page asks for every battleground in turn and keeps GetBattlefieldInfo's answer. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
+-- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
+-- The descriptions are the stock window's, kept here (DESCRIPTIONS); the reward amounts are the game's times the server's Rate.Honor (the S row), as the server pays them.
 
 local J = Journal
 local P = J.Pvp
@@ -24,6 +25,18 @@ local BOX = { [1] = "AV", [2] = "WS", [3] = "AB", [7] = "EY", [9] = "SA", [30] =
 
 -- The mark of each battleground type (the PVP answer's currency groups).
 local MARK_GROUP = { [1] = "1", [2] = "2", [3] = "3", [7] = "7", [9] = "9", [30] = "30" }
+
+-- The stock window's description of each battleground (3.3.5a client text, as the game's Battlegrounds window shows it; Chris's screenshots, 2026-12-21). Isle of Conquest's is still to be added.
+local DESCRIPTIONS = {
+	[2] = "A valley bordering Ashenvale Forest and the Barrens, Warsong Gulch hosts a constant battle between the Horde and the Alliance.\n\nOrcs use their Warsong Mill to cut lumber reaped from Ashenvale, provoking the night elves of Silverwing Hold.\n\nEager to aid their allies, members of every race in Azeroth rush to the Gulch to lend sword, or spell, to the conflict.",
+	[3] = "The Arathi Basin is one of the main staging points of war between the humans and the Forsaken in Azeroth.\n\nThe Defiler's elite troopers seek to sever the vital connection between the humans and their dwarven allies to the south.\n\nMeanwhile, the League of Arathor seek to reclaim lost lands for their benefactors in Stormwind.",
+	[1] = "Hidden within the Alterac Mountains, Alterac Valley is the home of Thrall's own clan of orcs, the Frostwolves.\n\nThe Stormpike dwarves have established a foothold in the valley and seek to plumb its depths for riches and links to their ancestral past.\n\nThe territorial Frostwolves, unwilling to suffer the dwarven incursion, have rallied an army... an army eager for righteous slaughter.",
+	[7] = "Hovering high above the ravaged landscape of Netherstorm is the island known as the Eye of the Storm.\n\nThis battlefield is coveted by the blood elves for its rich energy deposits.\n\nThe draenei seek to claim it due to its proximity to the naaru's mysterious vessel, Tempest Keep.",
+	[9] = "To the south of Dragonblight lies the resting place of a legendary Titan artifact, known by the Alliance and Horde to possess critical information regarding the Titans and their methods.\n\nPrepare yourself for battle, for fate cannot determine success upon this Strand of the Ancients.",
+}
+
+-- The Call to Arms text (the client's BATTLEGROUND_HOLIDAY_EXPLANATION, with this copy when the client lacks it).
+local CTA_TEXT = "Your urgent assistance is needed to combat our foes! Completing this Battleground will earn you extra rewards."
 
 -- A paragraph of lore for each battleground (3.3.5a, written for the Journal).
 local LORE = {
@@ -76,57 +89,36 @@ local function build(panel)
 	local pg = P.Page(panel)
 	local data, boxes, marks, wins, loading = nil, nil, nil, nil, false
 	local loreOpen = {}
-	local descs, sizes = {}, {}       -- the game's description and group size, by battleground type
-	local queue, asked, answered      -- the description round: indexes still to ask, the one asked, the last index whose list arrived
+	local answered                    -- the last index whose list arrived
 	local inFlight = false            -- a list asked for and not yet in
 	local pending                     -- a Join waiting for its battleground's list: { index, group, asked }
+	local asked
 
 	local function request(index)
+		if not RequestBattlegroundInstanceInfo then return end
 		asked, inFlight = index, true
 		RequestBattlegroundInstanceInfo(index)
 	end
-	local render
 
-	-- the description round: one battleground at a time
-	local function askNext()
-		if pending or not queue then return end
-		local index = table.remove(queue, 1)
-		if index and RequestBattlegroundInstanceInfo then request(index) else queue = nil end
-	end
-
-	local function startRound()
-		if not GetNumBattlegroundTypes then return end
-		queue = {}
-		for i = 1, GetNumBattlegroundTypes() do table.insert(queue, i) end
-		askNext()
-	end
-
+	-- A list arrived (PVPQUEUE_ANYWHERE_SHOW): it is the one asked for, and a waiting Join can go.
 	local function onList()
-		local index = asked
 		answered = asked or answered
 		inFlight = false
-		if pending then
-			-- a list asked before the Join came in first: now ask for the Join's own
-			if not pending.asked then
-				pending.asked = true
-				request(pending.index)
-				return
-			end
-			local p = pending
-			pending = nil
-			if JoinBattlefield then JoinBattlefield(0, p.group or nil) end
-			askNext()
+		if not pending then return end
+		if not pending.asked then
+			pending.asked = true
+			request(pending.index)
 			return
 		end
-		if index and GetBattlefieldInfo and GetBattlegroundInfo then
-			local ok, name, desc, maxGroup = pcall(GetBattlefieldInfo)
-			local ok2, _, _, _, _, id = pcall(GetBattlegroundInfo, index)
-			if ok and ok2 and id then
-				if desc and desc ~= "" then descs[id] = desc end
-				if tonumber(maxGroup) and tonumber(maxGroup) > 0 then sizes[id] = tonumber(maxGroup) end
-			end
-		end
-		askNext()
+		local p = pending
+		pending = nil
+		if JoinBattlefield then JoinBattlefield(0, p.group or nil) end
+	end
+
+	-- Asks for one list, so the reward amounts and first wins are current (every list carries both bonuses).
+	local function refreshRewards()
+		if inFlight or pending or not GetNumBattlegroundTypes or GetNumBattlegroundTypes() == 0 then return end
+		request(1)
 	end
 
 	-- Joins a battleground: at once when its list is the last one in, else after asking for it.
@@ -144,7 +136,7 @@ local function build(panel)
 	end
 
 	local function maxGroupOf(id)
-		return (data and data.maxGroup[id]) or sizes[id]
+		return data and data.maxGroup[id]
 	end
 
 	local function joinButtons(e, id, x, cw, enabled)
@@ -204,8 +196,10 @@ local function build(panel)
 		local ok, hasWin, winHonor, winArena, lossHonor, lossArena = pcall(fn)
 		if not ok or winHonor == nil then return end
 		local honorIcon = "Interface\\PVPFrame\\PVP-Currency-" .. ((UnitFactionGroup and UnitFactionGroup("player")) or "Alliance")
+		local rate = data.honorRate or 1
 		for i, row in ipairs(REWARD_ROWS) do
-			local honor, arena = i == 1 and winHonor or lossHonor, i == 1 and winArena or lossArena
+			-- the server multiplies honor by Rate.Honor (Player::RewardHonor, cut to a whole number); arena points are paid as shown
+			local honor, arena = math.floor((i == 1 and winHonor or lossHonor or 0) * rate), i == 1 and winArena or lossArena
 			local top = pg.y
 			pg:Texture("Interface\\Buttons\\WHITE8X8", x, top, cw, 24, nil, row.tint[1], row.tint[2], row.tint[3])
 			pg:Cell(row.label, x + 10, top - 6, 50, GameFontHighlight)
@@ -258,7 +252,8 @@ local function build(panel)
 		pg.y = pg.y - 18
 		if markLink(bg, x, cw) then pg.y = pg.y - 18 end
 		if lockLine then pg:Line(lockLine, GameFontHighlightSmall, x, nil, nil, nil, cw) end
-		if descs[bg.type] then pg:Line(descs[bg.type], GameFontHighlightSmall, x, 0.95, 0.95, 0.95, cw) end
+		if cta then pg:Line(BATTLEGROUND_HOLIDAY_EXPLANATION or CTA_TEXT, GameFontHighlightSmall, x, 1, 0.82, 0, cw) end
+		if DESCRIPTIONS[bg.type] then pg:Line(DESCRIPTIONS[bg.type], GameFontHighlightSmall, x, 0.95, 0.95, 0.95, cw) end
 		pg.y = pg.y - 2
 		if cta then rewards(x, cw, false) end
 		joinButtons(e, bg.type, x, cw, e and e.canEnter ~= false and not lockLine)
@@ -401,7 +396,7 @@ local function build(panel)
 
 	panel.Render = function ()
 		data, boxes, marks, wins = nil, nil, nil, nil
-		startRound()
+		refreshRewards()
 		render()
 	end
 	panel.syncSpec = P.TabSyncSpec("bg", "battleground achievement and reputation",
@@ -415,8 +410,8 @@ local function build(panel)
 	for _, ev in ipairs({ "PVPQUEUE_ANYWHERE_SHOW", "UPDATE_BATTLEFIELD_STATUS", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD" }) do events:RegisterEvent(ev) end
 	events:SetScript("OnEvent", function (_, event)
 		if event == "PVPQUEUE_ANYWHERE_SHOW" then onList() end
-		-- after a game the rewards and first wins change: ask for the lists again
-		if event == "PLAYER_ENTERING_WORLD" and panel:IsVisible() then startRound() end
+		-- after a game the rewards and first wins change: ask for a list again
+		if event == "PLAYER_ENTERING_WORLD" and panel:IsVisible() then refreshRewards() end
 		if panel:IsVisible() and data then J.Debounce("pvpbg", 0.3, render) end
 	end)
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)

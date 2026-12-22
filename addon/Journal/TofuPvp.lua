@@ -102,6 +102,8 @@ function P.LoadPvp(done)
 			if kind == "S" then
 				out.honor, out.honorCap, out.arenaPoints, out.arenaCap = n(r[2]), n(r[3]), n(r[4]), n(r[5])
 				out.kills, out.today, out.yesterday, out.season = n(r[6]), n(r[7]), n(r[8]), n(r[9])
+				-- Rate.Honor, which the game's reward amounts leave out (1 from a server before forever-journal's battleground descriptions commit)
+				out.honorRate = r[10] and n(r[10]) / 100 or 1
 			elseif kind == "W" then
 				out.wg = { loaded = n(r[2]) == 1, defender = tostring(r[3] or "N"), war = n(r[4]) == 1, seconds = n(r[5]), locked = n(r[6]) == 1, era = n(r[7]) }
 			elseif kind == "T" then

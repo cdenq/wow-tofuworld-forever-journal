@@ -4,7 +4,7 @@
  * The client already has the character's titles, achievements, statistics, and Feats of Strength. What only the server knows, or knows reliably, is sent here:
  *
  *   PVP:<req>  -> PVPR:<req>:<rows>:<team A|H>, PVPD rows, PVPE
- *       S,<honor>,<honor cap>,<arena points>,<arena cap>,<lifetime honorable kills>,<today>,<yesterday>,<arena season>
+ *       S,<honor>,<honor cap>,<arena points>,<arena cap>,<lifetime honorable kills>,<today>,<yesterday>,<arena season>,<Rate.Honor x 100>  (Player::RewardHonor multiplies every honor gain by Rate.Honor, battleground bonuses included)
  *       W,<loaded 0/1>,<defender A|H|N>,<war 0/1>,<seconds to the next change>,<locked 0/1>,<era>          Wintergrasp (BattlefieldMgr)
  *       T,<slot>,<size>,<rating>,<week games>,<week wins>,<season games>,<season wins>,<rank>,<name>      an arena team of the character
  *       M,<slot>,<class>,<personal rating>,<season games>,<season wins>,<week games>,<online 0/1>,<name>  a member of that team
@@ -699,7 +699,7 @@ namespace
         rows.push_back("S," + std::to_string(player->GetHonorPoints()) + "," + std::to_string(sWorld->getIntConfig(CONFIG_MAX_HONOR_POINTS))
             + "," + std::to_string(player->GetArenaPoints()) + "," + std::to_string(sWorld->getIntConfig(CONFIG_MAX_ARENA_POINTS))
             + "," + std::to_string(player->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS)) + "," + std::to_string(today) + "," + std::to_string(yesterday)
-            + "," + std::to_string(sArenaSeasonMgr->GetCurrentSeason()));
+            + "," + std::to_string(sArenaSeasonMgr->GetCurrentSeason()) + "," + std::to_string(uint32(sWorld->getRate(RATE_HONOR) * 100.0f + 0.5f)));
 
         {
             Battlefield* wg = sBattlefieldMgr->GetBattlefieldByBattleId(BATTLEFIELD_BATTLEID_WG);
