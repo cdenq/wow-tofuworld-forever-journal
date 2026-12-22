@@ -52,7 +52,7 @@ local dragon, contentTop = J.DressWindow(frame, {
 frame:SetTitleText("Journal")
 J.dragon = dragon
 
--- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The master view's button sits at its left (below); a tab may parent controls of its own to J.titleLeft, right of that button, showing them in its onShow and hiding them in its onHide. Stock and "Open with" sit at the right end (TofuRedirect.lua). Sync now and Auto-sync sit in the page itself (J.CreateSyncBar).
+-- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The master view's button sits at its left (below); a tab may parent controls of its own to J.titleLeft, right of that button, showing them in its onShow and hiding them in its onHide. Stock and "Open with" sit at the right end (TofuRedirect.lua). Sync tab and Auto-sync sit right of the view button (J.SetTitleSync, below).
 local titleLeft = CreateFrame("Frame", nil, frame.chrome or frame)
 titleLeft:SetSize(dragon and 330 or 280, 22)
 titleLeft:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 8 or 14, dragon and -1 or -8)
@@ -90,7 +90,7 @@ J.content = content
 local VIEW_COLOR = { E = "ffd200", H = "ff5a4a", A = "6aa8ff", C = "ffffff" }
 local VIEW_TEXT = { E = "all your characters", H = "your Horde characters", A = "your Alliance characters", C = "this character only" }
 
-local viewButton = J.CreateDropdown(titleLeft, 170, function ()
+local viewButton = J.CreateDropdown(titleLeft, 150, function ()
 	local key = J.view.section
 	local views = J.ViewsOf(key) or {}
 	local shown = J.ViewFor(key)
@@ -140,6 +140,91 @@ J.On("VIEW", updateViewButton)
 J.On("MASTER_VIEW", updateViewButton)
 J.On("LOGIN", updateViewButton)
 frame:HookScript("OnShow", updateViewButton)
+
+-----------------------------------------
+-- Tofu (Shell): Sync tab and Auto-sync in the title bar, right of the view button, the same place on every tab (Chris, 2026-12-21; they were a strip at the top of each page). Sync tab copies only the shown sub-tab's progress from your other characters, so its hover says what it copies. A sub-tab with nothing to sync shows neither.
+--   J.SetTitleSync(key, spec)   spec for section key, or nil to remove it:
+--     caption = fn() -> text           what Sync tab copies, from where (the first line of its hover)
+--     tip = fn() -> text               more for the hover, or nil
+--     blocked = fn() -> reason or nil  why Sync can't run right now (grays both out, and says why on hover)
+--     run = fn()                       Sync tab
+--     auto = { get = fn() -> true, false, or nil (not known yet: hidden), set = fn(on), tip = text } or nil
+--   J.RefreshTitleSync()        after anything those read changes (also runs on every sub-tab change and MASTER_VIEW)
+
+local titleSyncs = {}
+local syncButton = J.CreateButton(titleLeft, "Sync tab", 70, 20)
+syncButton:SetPoint("LEFT", viewButton, "RIGHT", 6, 0)
+local autoCheck = J.CreateCheck(titleLeft, "Auto-sync")
+autoCheck:SetPoint("LEFT", syncButton, "RIGHT", 4, 0)
+for _, c in ipairs({ syncButton, autoCheck }) do
+	if c.SetMotionScriptsWhileDisabled then c:SetMotionScriptsWhileDisabled(true) end
+	c:Hide()
+end
+
+local function shownSync()
+	return titleSyncs[J.view and J.view.section]
+end
+
+syncButton:SetScript("OnClick", function ()
+	local spec = shownSync()
+	if spec and not (spec.blocked and spec.blocked()) then spec.run() end
+end)
+syncButton:SetScript("OnEnter", function (self)
+	local spec = shownSync()
+	if not spec then return end
+	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+	GameTooltip:AddLine("Sync tab")
+	local why = spec.blocked and spec.blocked()
+	if why then GameTooltip:AddLine(why, 1, 0.3, 0.3, true) end
+	if spec.caption then GameTooltip:AddLine(spec.caption(), 1, 1, 1, true) end
+	local tip = spec.tip and spec.tip()
+	if tip and tip ~= "" then GameTooltip:AddLine(tip, 0.75, 0.75, 0.75, true) end
+	GameTooltip:Show()
+end)
+syncButton:SetScript("OnLeave", function () GameTooltip:Hide() end)
+autoCheck:SetScript("OnClick", function (self)
+	local spec = shownSync()
+	if spec and spec.auto then spec.auto.set(self:GetChecked() and true or false) end
+end)
+autoCheck:SetScript("OnEnter", function (self)
+	local spec = shownSync()
+	if not spec then return end
+	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+	GameTooltip:AddLine("Auto-sync")
+	local why = spec.blocked and spec.blocked()
+	if why then GameTooltip:AddLine(why, 1, 0.3, 0.3, true) end
+	GameTooltip:AddLine(spec.auto and spec.auto.tip or "", 1, 1, 1, true)
+	GameTooltip:Show()
+end)
+autoCheck:SetScript("OnLeave", function () GameTooltip:Hide() end)
+
+function J.RefreshTitleSync()
+	local spec = shownSync()
+	if not spec then
+		syncButton:Hide()
+		autoCheck:Hide()
+		return
+	end
+	local why = spec.blocked and spec.blocked()
+	syncButton:Show()
+	J.SetEnabled(syncButton, not why)
+	local on = spec.auto and spec.auto.get()
+	if on == nil then
+		autoCheck:Hide()
+	else
+		autoCheck:SetChecked(on and true or false)
+		J.SetEnabled(autoCheck, not why)
+		autoCheck:Show()
+	end
+end
+
+function J.SetTitleSync(key, spec)
+	titleSyncs[key] = spec
+	J.RefreshTitleSync()
+end
+
+J.On("VIEW", J.RefreshTitleSync)
+J.On("MASTER_VIEW", J.RefreshTitleSync)
 J.UpdateViewButton = updateViewButton
 
 -- Dungeons and Raids share this panel: the navigation bar and the pages under it.
@@ -688,11 +773,15 @@ local function setTabText(tab, text)
 	end
 end
 
--- "Name (pct%)", or "Name (done/total)" on the sub-tab that is shown; green once complete.
+-- "Name (pct%)", or "Name (done/total)" on the sub-tab that is shown; green once complete. A tab that set its own label (Journal.SetTabProgress's fifth field) shows "Name <label>" instead, label.shown on the shown sub-tab and label.other on the others, with only the name green once complete.
 function labelSub(s, selected)
 	local p = s.progress
 	local text = s.name
-	if p and p.total and p.total > 0 then
+	if p and p.label then
+		local label = selected and p.label.shown or p.label.other
+		local name = (p.total and p.total > 0 and p.done >= p.total) and ("|cff40ff40" .. s.name .. "|r") or s.name
+		text = (label and label ~= "") and (name .. " " .. label) or name
+	elseif p and p.total and p.total > 0 then
 		local count = selected and (p.done .. "/" .. p.total) or (math.floor(100 * p.done / p.total) .. "%")
 		text = text .. " (" .. count .. ")"
 		if p.done >= p.total then text = "|cff40ff40" .. text .. "|r" end
@@ -730,6 +819,7 @@ local function showSection()
 	shownSection = s
 	s.panel:Show()
 	if s.onShow and not was then pcall(s.onShow, s.panel) end
+	J.RefreshTitleSync()
 	updateTabs()
 end
 
@@ -916,11 +1006,13 @@ end)
 -----------------------------------------
 -- completion in the title and on the tabs (Tofu Worldview fork, Shell; PvP silo build 1)
 
--- Journal.SetTabProgress(key, done, total, tip): the sub-tab shows "(pct%)", or "(done/total)" while it is shown, green once done >= total; hovering it shows tip. nil done clears it.
-function Journal.SetTabProgress(key, done, total, tip)
+-- Journal.SetTabProgress(key, done, total, tip, label): the sub-tab shows "(pct%)", or "(done/total)" while it is shown, green once done >= total; hovering it shows tip. label replaces that text: a string for every state, or { shown = text, other = text } (PvP's colored per-faction counts). nil done clears it.
+function Journal.SetTabProgress(key, done, total, tip, label)
 	local s = sections[key]
 	if not s then return false end
-	s.progress = done and { done = tonumber(done) or 0, total = tonumber(total) or 0, tip = tip } or nil
+	if type(label) == "string" then label = { shown = label, other = label } end
+	if type(label) ~= "table" then label = nil end
+	s.progress = done and { done = tonumber(done) or 0, total = tonumber(total) or 0, tip = tip, label = label } or nil
 	labelSub(s, J.view.section == key)
 	local top = topByKey[s.top]
 	if top and frame:IsShown() and sections[J.view.section] and sections[J.view.section].top == s.top then layoutSubs(top) end

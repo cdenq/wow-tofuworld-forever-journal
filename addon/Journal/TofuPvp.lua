@@ -2,7 +2,7 @@
 --
 -- The PvP top tab has five sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), World PvP (TofuPvpWorld.lua, pvpworld), and Bounty List (TofuPvpBounty.lua, pvpbounty). This file holds what they share, as Journal.Pvp (J.Pvp):
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). The sub-tabs register Horde and Alliance only, so Account and Character show the player's own faction. Horde and Alliance never mix.
---   the Sync strip: a sub-tab sets panel.syncSpec and calls P.OnShow(key, panel) and P.OnHide(key); the strip (core's J.CreateSyncBar) sits at the top of its page with Sync now and that sub-tab's Auto-sync (PVPU), both grayed out while the other faction is shown.
+--   Sync: a sub-tab sets panel.syncSpec and calls P.OnShow(key, panel) and P.OnHide(key); core's Sync tab and Auto-sync in the title bar (J.SetTitleSync) run that sub-tab's Sync and Auto-sync (PVPU), both grayed out while the other faction is shown.
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
 --   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkText), and the Buffian tooltip lines.
 
@@ -412,7 +412,7 @@ local function percent(c)
 	return 100 * c.done / c.total
 end
 
--- Shows the loaded completion. Sub-tabs: the done/total count of the view's faction (the player's own on the account view), and, for core's label (Journal.SetTabProgress's fifth field, cross-tab request in claude/cj/index.md), the colored text "(2/14, 14%)" or on the account view "(2/14, 14% | 7/14, 50%)", Horde first. Title: each faction's equal-weight average of its five sub-tab percentages, one decimal, in the faction's color: both on the account view, one on a faction view (Chris, 2026-12-21).
+-- Shows the loaded completion. Sub-tabs: the done/total count of the view's faction (the player's own on the account view), and, for core's label (Journal.SetTabProgress's fifth field, cross-tab request in claude/cj/index.md), { shown = "(2/14, 14%)", other = "(14%)" }, on the account view "(2/14, 14% | 7/14, 50%)" and "(14% | 50%)", Horde first, each part in its faction's color. Title: each faction's equal-weight average of its five sub-tab percentages, one decimal, in the faction's color: both on the account view, one on a faction view (Chris, 2026-12-21).
 local function colored(f, text)
 	return "|cff" .. P.COLOR[f] .. text .. "|r"
 end
@@ -426,13 +426,17 @@ function P.ApplyCompletion()
 	for _, t in ipairs(TABS) do
 		local v = c[t.tab] and c[t.tab][view]
 		if v and v.total > 0 then
-			local parts = {}
+			local shown, other = {}, {}
 			for _, f in ipairs(factions) do
 				local x = c[t.tab] and c[t.tab][f]
-				if x and x.total > 0 then table.insert(parts, colored(f, string.format("%d/%d, %d%%", x.done, x.total, math.floor(100 * x.done / x.total)))) end
+				if #factions == 1 then x = v end
+				if x and x.total > 0 then
+					local pct = math.floor(100 * x.done / x.total)
+					table.insert(shown, colored(f, string.format("%d/%d, %d%%", x.done, x.total, pct)))
+					table.insert(other, colored(f, pct .. "%"))
+				end
 			end
-			local label = "(" .. table.concat(parts, " | ") .. ")"
-			if #factions == 1 then label = colored(factions[1], "(" .. string.format("%d/%d, %d%%", v.done, v.total, math.floor(100 * v.done / v.total)) .. ")") end
+			local label = { shown = "(" .. table.concat(shown, " | ") .. ")", other = "(" .. table.concat(other, " | ") .. ")" }
 			Journal.SetTabProgress(t.key, v.done, v.total, string.format(TIPS[t.tab], P.NAME[view]), label)
 		else
 			Journal.SetTabProgress(t.key, nil)
@@ -477,12 +481,12 @@ function P.MaybeRefreshCompletion()
 end
 
 -----------------------------------------
--- the Sync strip on each sub-tab's page, and Auto-sync
+-- Sync tab and Auto-sync (core's, in the title bar) for each sub-tab
 
-local bars = {}       -- section key -> its page's Sync strip
+local bars = {}       -- section key -> true once its spec is given to core
 local currentKey      -- the PvP sub-tab shown, or nil
 
--- What each sub-tab's Sync now copies (the strip's caption), by section key; %s is the player's faction.
+-- What each sub-tab's Sync copies (the first line of Sync tab's hover), by section key; %s is the player's faction.
 local CAPTION = {
 	pvp = "Sync now gives this character the honor rank your %s characters reached together.",
 	pvpbg = "Sync now copies your %s characters' battleground and Call to Arms achievements, and their best battleground reputations, to this character.",
@@ -499,7 +503,7 @@ for _, t in ipairs(TABS) do TAB_OF[t.key] = t.tab end
 P.auto = nil
 
 local function refreshBars()
-	for _, bar in pairs(bars) do bar:Refresh() end
+	J.RefreshTitleSync()
 end
 P.RefreshSyncBar = refreshBars
 
@@ -531,12 +535,12 @@ local function autoTip(key)
 	return "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default."
 end
 
--- The strip at the top of a sub-tab's page, made at its first showing from panel.syncSpec ({ tip = fn, run = fn }); the page's scroll area moves down under it.
+-- Gives core the sub-tab's Sync at its first showing, from panel.syncSpec ({ tip = fn, run = fn }).
 local function makeBar(key, panel)
-	if bars[key] or not panel.syncSpec then return bars[key] end
+	if bars[key] or not panel.syncSpec then return end
 	local spec = panel.syncSpec
 	local tab = TAB_OF[key]
-	local bar = J.CreateSyncBar(panel, {
+	J.SetTitleSync(key, {
 		caption = function () return string.format(CAPTION[key] or "", P.FactionText(P.Own())) end,
 		tip = spec.tip,
 		run = spec.run,
@@ -547,16 +551,14 @@ local function makeBar(key, panel)
 			tip = autoTip(key),
 		},
 	})
-	if panel.pg then panel.pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT) end
-	bars[key] = bar
-	return bar
+	bars[key] = true
 end
 
--- A sub-tab's onShow: its Sync strip, and the boxes and counts asked for again, so achievements earned since (here or on another character) show.
+-- A sub-tab's onShow: its Sync, and the boxes and counts asked for again, so achievements earned since (here or on another character) show.
 function P.OnShow(key, panel)
 	currentKey = key
-	local bar = makeBar(key, panel)
-	if bar then bar:Refresh() end
+	makeBar(key, panel)
+	J.RefreshTitleSync()
 	P.LoadAutoSync()
 	P.Forget()
 	P.MaybeRefreshCompletion()
