@@ -814,7 +814,7 @@ function J.CreateDropdown(parent, width, items)
 end
 
 -----------------------------------------
--- Tofu (Shell, K6): the achievement box, one for the whole Journal (Chris, 2026-12-21). A header row (a caret, the label, "done / total", and a bar), and under it, while open, the achievements in two columns. It counts by the view (J.CountIn, J.DoneIn): a faction view holds the neutral achievements plus that faction's own, the account view all of them, a neutral one (scope "faction") counted once per faction. A neutral achievement is never cloned per faction: the view decides whose characters count.
+-- Tofu (Shell, K6): the achievement box, one for the whole Journal (Chris, 2026-12-21). A header row (a caret, the label, "done / total", and a bar that fills the rest of the row), and under it, while open, the achievements in two columns. It counts by the view (J.CountIn, J.DoneIn): a faction view holds the neutral achievements plus that faction's own, the account view all of them, a neutral one (scope "faction") counted once per faction. A neutral achievement is never cloned per faction: the view decides whose characters count.
 --
 --   J.CreateAchievementBox(parent, opts)   a frame the page places itself (TOPLEFT and a width); opts.onResize(box) runs when its height changes (opened, closed, new data)
 --   box:SetData(key, label, entries, view)   key names the box (its open state is kept per character in JournalCharDB.achBoxOpen[key]); entries are core entries (Widgets.lua, Account-wide display) with an id, in the order to list them; view "E", "A", "H", or "C" (nil: "E")
@@ -906,12 +906,18 @@ function J.CreateAchievementBox(parent, opts)
 	text:SetJustifyH("LEFT")
 	local bar = CreateFrame("StatusBar", nil, header)
 	bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-	bar:SetSize(120, 12)
+	-- from the count to the right edge, with a border and a dark track, so an empty bar still shows (Chris, 2026-12-21)
+	bar:SetHeight(12)
 	bar:SetPoint("LEFT", text, "RIGHT", 8, 0)
+	bar:SetPoint("RIGHT", header, "RIGHT", -2, 0)
 	bar:SetMinMaxValues(0, 1)
-	bar.bg = bar:CreateTexture(nil, "BACKGROUND")
+	bar.edge = bar:CreateTexture(nil, "BACKGROUND")
+	bar.edge:SetPoint("TOPLEFT", bar, "TOPLEFT", -1, 1)
+	bar.edge:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 1, -1)
+	bar.edge:SetTexture(0.5, 0.45, 0.35, 1)
+	bar.bg = bar:CreateTexture(nil, "BORDER")
 	bar.bg:SetAllPoints(bar)
-	bar.bg:SetTexture(0, 0, 0, 0.5)
+	bar.bg:SetTexture(0.06, 0.05, 0.04, 1)
 	bar:EnableMouse(false)
 	box.header, box.caret, box.text, box.bar = header, caret, text, bar
 
