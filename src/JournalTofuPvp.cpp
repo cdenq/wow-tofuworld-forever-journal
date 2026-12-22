@@ -14,6 +14,10 @@
  *       C,<item>,<count>,<group>,<name>                                                                    a PvP currency the character holds or can earn
  *       G,<valid 0/1>,<run on 0/1>,<seconds to the next run>,<chests up>,<locked 0/1>,<era>               the Gurubashi Arena chest (game event 16)
  *       V,<event>,<on 0/1>,<seconds to its end, or to its next start>,<name>                              a Call to Arms battleground weekend
+ *       Q,<type>,<max group size>                                                                          the largest party or raid that may join a battleground as a group (BattlemasterList.dbc maxGroupSize, which the core checks in Group::CanJoinBattlegroundQueue); the six and the Random Battleground (32)
+ *
+ *   PVPW:<req>:<view E|A|H> -> PVPWR:<req>:<rows>:<view>, PVPWD rows, PVPWE: battleground games of the view's characters other than the asking one (the addon adds its own from GetStatistic)
+ *       R,<type>,<played>,<won>                                                                            from the played and won statistics' criteria in character_achievement_progress; an online character's figures are those of its last save
  *
  *   PVPK:<req>:<team A|H> -> PVPKR:<req>:<rows>:<team A|H>, PVPKD rows, PVPKE: Honor Rank for one team (the player's own when left out)
  *       K,<ranks on 1>,<team rank>,<team kills>,<team honor>,<own kills>,<own honor>,<honor cap>,<today kills>,<today honor>,<yesterday kills>,<yesterday honor>,<held rank>,<auto-sync 0/1>,<unlocks 0/1>
@@ -563,8 +567,63 @@ namespace
         });
     }
 
+    // The criterion of a one-criterion statistic, else 0.
+    uint32 StatisticCriterion(uint32 achievement)
+    {
+        AchievementCriteriaEntryList const* criteria = achievement ? sAchievementMgr->GetAchievementCriteriaByAchievement(achievement) : nullptr;
+        return criteria && criteria->size() == 1 ? criteria->front()->ID : 0;
+    }
+
+    // PVPW: the view's battleground games and wins, without the asking character's own.
+    void HandleWins(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        Build();
+        char view = PvpWire::View(args);
+        if (!view)
+            view = player->GetTeamId(true) == TEAM_HORDE ? 'H' : 'A';
+        Journal::Account::Load(player, {}, [req, view](Player* viewer, Journal::Account::Snapshot const& snap)
+        {
+            if (!viewer)
+                return;
+            std::string guids;
+            for (Journal::Account::Character const& c : snap.characters)
+            {
+                if (c.guid == snap.viewer)
+                    continue;
+                char const letter = c.team == TEAM_HORDE ? 'H' : 'A';
+                if (view != 'E' && letter != view)
+                    continue;
+                guids += (guids.empty() ? "" : ",") + std::to_string(c.guid);
+            }
+            std::unordered_map<uint32, uint32> counts;   // criterion -> summed counter
+            std::string criteria;
+            for (Stats const& st : sStats)
+                for (uint32 a : { st.played, st.won })
+                    if (uint32 c = StatisticCriterion(a))
+                        criteria += (criteria.empty() ? "" : ",") + std::to_string(c);
+            if (!guids.empty() && !criteria.empty())
+                if (QueryResult result = CharacterDatabase.Query("SELECT `criteria`, CAST(SUM(`counter`) AS UNSIGNED) FROM `character_achievement_progress` WHERE `guid` IN ({}) AND `criteria` IN ({}) GROUP BY `criteria`", guids, criteria))
+                    do
+                    {
+                        Field* f = result->Fetch();
+                        counts[f[0].Get<uint32>()] = uint32(f[1].Get<uint64>());
+                    } while (result->NextRow());
+            std::vector<std::string> rows;
+            for (std::size_t i = 0; i < std::size(BATTLEGROUNDS); ++i)
+                rows.push_back("R," + std::to_string(BATTLEGROUNDS[i].type) + "," + std::to_string(counts[StatisticCriterion(sStats[i].played)]) + "," + std::to_string(counts[StatisticCriterion(sStats[i].won)]));
+            Send(viewer, "PVPWR:" + req + ":" + std::to_string(rows.size()) + ":" + std::string(1, view));
+            SendRows(viewer, "PVPWD:" + req, rows);
+            Send(viewer, "PVPWE:" + req);
+        });
+    }
+
     void HandlePvp(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
     {
+        if (command == "PVPW")
+        {
+            HandleWins(player, req, args);
+            return;
+        }
         if (command == "PVPK")
         {
             HandleRank(player, req, args);
@@ -672,6 +731,14 @@ namespace
             std::string name = t && t->BattlemasterEntry ? DbcString(t->BattlemasterEntry->name) : Index::MapName(bg.map);
             rows.push_back("B," + std::to_string(bg.type) + "," + std::to_string(bg.map) + "," + std::to_string(minLevel) + "," + std::to_string(maxLevel)
                 + "," + std::to_string(sStats[i].played) + "," + std::to_string(sStats[i].won) + "," + LockFields(player, Era::Map(bg.map)) + "," + Escape(name, 40));
+        }
+
+        for (std::size_t i = 0; i <= std::size(BATTLEGROUNDS); ++i)
+        {
+            BattlegroundTypeId const type = i < std::size(BATTLEGROUNDS) ? BATTLEGROUNDS[i].type : BATTLEGROUND_RB;
+            BattlegroundTemplate const* t = sBattlegroundMgr->GetBattlegroundTemplateByTypeId(type);
+            if (t && t->BattlemasterEntry)
+                rows.push_back("Q," + std::to_string(type) + "," + std::to_string(t->BattlemasterEntry->maxGroupSize));
         }
 
         rows.push_back("A," + LockFields(player, Era::Map(ARENA_MAP)));

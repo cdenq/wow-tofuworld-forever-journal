@@ -1,7 +1,8 @@
--- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1). Shared code: TofuPvp.lua. Server: PVP (battleground rows, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPY bg (Sync).
+-- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPW (the view's games and wins), PVPY bg (Sync).
 --
--- Queues like the game's own PvP window, with the same calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): clicking a card selects that battleground (RequestBattlegroundInstanceInfo), and Join Battle or Join as Group queues for the selected one (JoinBattlefield(0, asGroup)).
--- Each battleground's card: the game's own picture (Interface\PVPFrame\PvpBg-*), its mark (this character and the viewed faction's account total; click opens the Currency tab), levels, win rate (the game's statistics), its achievement box (core's J.CreateAchievementBox through pg:AchBox, counted by the master view: Account, Horde, or Alliance; Character counts the player's own faction, with a notice above when this character lacks some of its faction's), the game's description and a lore paragraph when selected; gray with the condition when locked by level or progression; green when every achievement is earned.
+-- Two columns of cards. Row 1: this week's Call to Arms battleground (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one.
+-- A battleground card: the game's picture behind it at one brightness, levels and the view's win rate, its mark, the game's description, Join and Group Join, its achievement box (core's, by P.BoxView), and its lore behind a link. The Call to Arms and Random cards add the game's win and loss rewards as icons and "First-win-of-the-day Bonus available." from their own client call.
+-- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. The descriptions and group sizes come the same way: at each showing the page asks for every battleground in turn and keeps GetBattlefieldInfo's answer. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
 
 local J = Journal
 local P = J.Pvp
@@ -50,31 +51,250 @@ local function clientList()
 	return out
 end
 
+-- The stock window's crop of a picture (PVPBattlegroundFrame.xml and BattlefieldFrame.xml: 0.6504 of the texture's width, 0.9414 of its height, shown 333 x 241), and one brightness for every card.
+local ART_W, ART_H, ART_RATIO = 0.6504, 0.9414, 333 / 241
+local ART_SHADE = 0.42
+
+-- The battlegrounds after the first row, in the stock order; 32 is Random Battleground.
+local ORDER = { 2, 3, 1, 7, 9, 30 }
+local RANDOM = 32
+local GAP = 14
+
+local REWARD_ROWS = {
+	{ label = "Win", tint = { 0.12, 0.3, 0.1 } },
+	{ label = "Loss", tint = { 0.35, 0.1, 0.08 } },
+}
+
+-- Members of the player's party or raid, the player included (1 alone).
+local function groupSize()
+	local raid = GetNumRaidMembers and GetNumRaidMembers() or 0
+	if raid > 0 then return raid end
+	return (GetNumPartyMembers and GetNumPartyMembers() or 0) + 1
+end
+
 local function build(panel)
 	local pg = P.Page(panel)
-	local data, boxes, marks, loading = nil, nil, nil, false
-	local selected   -- battleground type, or "random"
+	local data, boxes, marks, wins, loading = nil, nil, nil, nil, false
 	local loreOpen = {}
+	local descs, sizes = {}, {}       -- the game's description and group size, by battleground type
+	local queue, asked, answered      -- the description round: indexes still to ask, the one asked, the last index whose list arrived
+	local inFlight = false            -- a list asked for and not yet in
+	local pending                     -- a Join waiting for its battleground's list: { index, group, asked }
+
+	local function request(index)
+		asked, inFlight = index, true
+		RequestBattlegroundInstanceInfo(index)
+	end
 	local render
 
-	local function select(e, key)
-		selected = key
-		if e and RequestBattlegroundInstanceInfo then RequestBattlegroundInstanceInfo(e.index) end
-		render()
+	-- the description round: one battleground at a time
+	local function askNext()
+		if pending or not queue then return end
+		local index = table.remove(queue, 1)
+		if index and RequestBattlegroundInstanceInfo then request(index) else queue = nil end
 	end
 
-	local function joinButtons(e, x, top, w)
-		local canGroup = CanJoinBattlefieldAsGroup and CanJoinBattlefieldAsGroup()
-		pg:Button("Join Battle", x + w - 236, top, 112, function () if JoinBattlefield then JoinBattlefield(0) end end, "Queue for it alone.", e and e.canEnter ~= false)
-		pg:Button("Join as Group", x + w - 118, top, 118, function () if JoinBattlefield then JoinBattlefield(0, true) end end, "Queue with your party or raid.", e and e.canEnter ~= false and canGroup and true or false)
+	local function startRound()
+		if not GetNumBattlegroundTypes then return end
+		queue = {}
+		for i = 1, GetNumBattlegroundTypes() do table.insert(queue, i) end
+		askNext()
 	end
 
-	local function markLink(bg, x, top)
-		for _, c in ipairs(data.currencies) do
-			if c.group == MARK_GROUP[bg.type] then
-				return pg:Link(P.MarkText(c.item, c.name, marks and marks[c.item], "Mark"), nil, P.OpenCurrency, P.MarkTip(c.name), { x, top, 260 })
+	local function onList()
+		local index = asked
+		answered = asked or answered
+		inFlight = false
+		if pending then
+			-- a list asked before the Join came in first: now ask for the Join's own
+			if not pending.asked then
+				pending.asked = true
+				request(pending.index)
+				return
+			end
+			local p = pending
+			pending = nil
+			if JoinBattlefield then JoinBattlefield(0, p.group or nil) end
+			askNext()
+			return
+		end
+		if index and GetBattlefieldInfo and GetBattlegroundInfo then
+			local ok, name, desc, maxGroup = pcall(GetBattlefieldInfo)
+			local ok2, _, _, _, _, id = pcall(GetBattlegroundInfo, index)
+			if ok and ok2 and id then
+				if desc and desc ~= "" then descs[id] = desc end
+				if tonumber(maxGroup) and tonumber(maxGroup) > 0 then sizes[id] = tonumber(maxGroup) end
 			end
 		end
+		askNext()
+	end
+
+	-- Joins a battleground: at once when its list is the last one in, else after asking for it.
+	local function join(e, group)
+		if not e or not JoinBattlefield then return end
+		if answered == e.index and not pending then
+			JoinBattlefield(0, group or nil)
+			return
+		end
+		pending = { index = e.index, group = group }
+		if not inFlight and RequestBattlegroundInstanceInfo then
+			pending.asked = true
+			request(e.index)
+		end
+	end
+
+	local function maxGroupOf(id)
+		return (data and data.maxGroup[id]) or sizes[id]
+	end
+
+	local function joinButtons(e, id, x, cw, enabled)
+		local top = pg.y
+		local name = e and e.name or "it"
+		pg:Button("Join", x, top, 100, function () join(e, false) end, "Queue for " .. name .. " alone.", enabled)
+		local size, max = groupSize(), maxGroupOf(id)
+		local canGroup = CanJoinBattlefieldAsGroup and CanJoinBattlefieldAsGroup()
+		local tip
+		if size <= 1 then
+			tip = "Join with your party or raid. You're not in a group."
+		elseif max and size > max then
+			tip = string.format("|cffff5555Your group has %d players; %s allows %d.|r", size, name, max)
+		elseif not canGroup then
+			tip = "Only the party or raid leader can join as a group."
+		else
+			tip = "Queue for " .. name .. " with your party or raid" .. (max and (", up to " .. max .. " players.") or ".")
+		end
+		pg:Button("Group Join", x + 106, top, 110, function ()
+			local s, m = groupSize(), maxGroupOf(id)
+			if m and s > m then
+				J.Print(string.format("|cffff5555Your group has %d players; %s allows %d. Make the group smaller to join together.|r", s, name, m))
+				return
+			end
+			join(e, true)
+		end, tip, enabled and size > 1 and canGroup and true or false)
+		pg.y = top - 26
+	end
+
+	local function markLink(bg, x, cw)
+		for _, c in ipairs(data.currencies) do
+			if c.group == MARK_GROUP[bg.type] then
+				return pg:Link(P.MarkText(c.item, c.name, marks and marks[c.item], "Mark"), x, P.OpenCurrency, P.MarkTip(c.name), { x, pg.y, cw })
+			end
+		end
+	end
+
+	-- The win rate in the master view: this character's own statistics, plus the other characters of the view (PVPW).
+	local function winRate(bg)
+		local view = J.ViewFor and J.ViewFor("pvpbg") or P.View()
+		local played, won = P.Statistic(bg.played) or 0, P.Statistic(bg.won) or 0
+		local whose = "this character"
+		if view ~= "C" then
+			if view ~= "E" and view ~= P.Own() then played, won = 0, 0 end
+			local other = wins and wins[bg.type]
+			if other then played, won = played + other.played, won + other.won end
+			whose = view == "E" and "your account" or ("your " .. P.NAME[view] .. " characters")
+		end
+		if played <= 0 then return "No games yet", whose end
+		return string.format("Win rate %d%% (%d / %d)", math.floor(100 * won / played), won, played), whose
+	end
+
+	-- The win and loss rewards as the stock window draws them (icons and amounts), and the first win of the day.
+	local function rewards(x, cw, isRandom)
+		local fn = isRandom and GetRandomBGHonorCurrencyBonuses or GetHolidayBGHonorCurrencyBonuses
+		if not fn then return end
+		local ok, hasWin, winHonor, winArena, lossHonor, lossArena = pcall(fn)
+		if not ok or winHonor == nil then return end
+		local honorIcon = "Interface\\PVPFrame\\PVP-Currency-" .. ((UnitFactionGroup and UnitFactionGroup("player")) or "Alliance")
+		for i, row in ipairs(REWARD_ROWS) do
+			local honor, arena = i == 1 and winHonor or lossHonor, i == 1 and winArena or lossArena
+			local top = pg.y
+			pg:Texture("Interface\\Buttons\\WHITE8X8", x, top, cw, 24, nil, row.tint[1], row.tint[2], row.tint[3])
+			pg:Cell(row.label, x + 10, top - 6, 50, GameFontHighlight)
+			local ax = x + 70
+			if (honor or 0) > 0 then
+				pg:Texture(honorIcon, ax, top - 1, 22, 22)
+				pg:Cell(J.Number(honor), ax + 26, top - 6, 70, GameFontHighlight)
+				ax = ax + 110
+			end
+			if (arena or 0) > 0 then
+				pg:Texture("Interface\\PVPFrame\\PVP-ArenaPoints-Icon", ax, top - 1, 22, 22)
+				pg:Cell(J.Number(arena), ax + 26, top - 6, 60, GameFontHighlight)
+			end
+			pg.y = top - 26
+		end
+		if not hasWin then pg:Line("|cff40ff40First-win-of-the-day Bonus available.|r", GameFontHighlightSmall, x, nil, nil, nil, cw) end
+	end
+
+	-- the "?" on the Call to Arms card: the time left and the next one
+	local function ctaHelp(x, top)
+		local now, nextOne
+		for _, c in ipairs(data.callToArms) do
+			if c.active then now = c elseif not nextOne or c.seconds < nextOne.seconds then nextOne = c end
+		end
+		pg:Link("|cffffd200(?)|r", nil, nil, function (tip)
+			tip:AddLine("Call to Arms")
+			if now then tip:AddLine(now.name .. ": " .. J.Duration(now.seconds) .. " left.", 1, 1, 1) end
+			if nextOne then tip:AddLine("Next: " .. nextOne.name .. " in " .. J.Duration(nextOne.seconds) .. ".", 1, 1, 1) end
+			tip:AddLine("A win here pays extra honor, and its own first win of the day.", 0.8, 0.8, 0.8, true)
+		end, { x, top, 30 })
+	end
+
+	-- A battleground card (bg: the server's B row; e: the client's entry; cta: this week's Call to Arms). Returns its lowest line.
+	local function bgCard(bg, e, cta, x, cw, top)
+		pg.y = top
+		local level = UnitLevel and UnitLevel("player") or 80
+		local lockLine
+		if bg.locked then
+			lockLine = P.LockText(bg.era)
+		elseif bg.minLevel > 0 and level < bg.minLevel then
+			lockLine = string.format("|cffff5555Opens at level %d (you are %d).|r", bg.minLevel, level)
+		end
+		local title = (cta and "Call to Arms: " or "") .. bg.name
+		local tw, fs = pg:Cell("|cffffd200" .. title .. "|r", x, pg.y, cw - 36, GameFontNormalLarge)
+		if cta then ctaHelp(x + math.min(cw - 30, (fs:GetStringWidth() or 0) + 6), pg.y) end
+		pg.y = pg.y - tw - 4
+		local rate, whose = winRate(bg)
+		pg:Link(string.format("|cffd8d8d8Levels %d to %d · %s|r", bg.minLevel, bg.maxLevel, rate), x, nil,
+			"Games and wins of " .. whose .. " here (the game's statistics; another character's as of its last save).", { x, pg.y, cw })
+		pg.y = pg.y - 18
+		if markLink(bg, x, cw) then pg.y = pg.y - 18 end
+		if lockLine then pg:Line(lockLine, GameFontHighlightSmall, x, nil, nil, nil, cw) end
+		if descs[bg.type] then pg:Line(descs[bg.type], GameFontHighlightSmall, x, 0.95, 0.95, 0.95, cw) end
+		pg.y = pg.y - 2
+		if cta then rewards(x, cw, false) end
+		joinButtons(e, bg.type, x, cw, e and e.canEnter ~= false and not lockLine)
+		local box = pg:AchBox("pvpbg-" .. bg.type, "Achievements", boxes.entries(BOX[bg.type]), boxes.view, x, render, cw)
+		local done, total = box:GetCounts()
+		if total > 0 and done >= total then pg:Line("|cff40ff40All achievements earned.|r", GameFontHighlightSmall, x, nil, nil, nil, cw) end
+		if LORE[bg.type] then
+			if loreOpen[bg.type] then pg:Line(LORE[bg.type], GameFontHighlightSmall, x, 0.8, 0.75, 0.6, cw) end
+			pg:Link("|cffffd200" .. (loreOpen[bg.type] and "Hide the lore" or "Read the lore") .. "|r", x, function () loreOpen[bg.type] = not loreOpen[bg.type] render() end, "The story of " .. bg.name .. ".", { x, pg.y, cw })
+			pg.y = pg.y - 18
+		end
+		return pg.y, total > 0 and done >= total
+	end
+
+	local function randomCard(e, x, cw, top)
+		pg.y = top
+		local tw = pg:Cell("|cffffd200" .. (e.name or "Random Battleground") .. "|r", x, pg.y, cw, GameFontNormalLarge)
+		pg.y = pg.y - tw - 4
+		pg:Line(RANDOM_BATTLEGROUND_EXPLANATION or "Join a random battleground.", GameFontHighlightSmall, x, 0.95, 0.95, 0.95, cw)
+		pg.y = pg.y - 2
+		rewards(x, cw, true)
+		joinButtons(e, RANDOM, x, cw, e.canEnter ~= false)
+		pg:AchBox("pvpbg-CTA", "Call to Arms achievements", boxes.entries("CTA"), boxes.view, x, render, cw)
+		return pg.y, false
+	end
+
+	-- Fits a card's picture: the stock crop, cut to the card's shape, one brightness.
+	local function fitArt(f, art, w, h)
+		if not art or not f.art then return end
+		local ratio = w / math.max(1, h)
+		if ratio > ART_RATIO then
+			f.art:SetTexCoord(0, ART_W, 0, ART_H * ART_RATIO / ratio)
+		else
+			f.art:SetTexCoord(0, ART_W * ratio / ART_RATIO, 0, ART_H)
+		end
+		f.art:SetVertexColor(ART_SHADE, ART_SHADE, ART_SHADE)
 	end
 
 	local function draw()
@@ -84,83 +304,59 @@ local function build(panel)
 		for _, key in pairs(BOX) do table.insert(all, boxes.entries(key)) end
 		P.MissingNotice(pg, "pvpbg", all)
 
-		-- Call to Arms and the queue
+		-- the queue
 		local start = pg.y
-		local now, nextOne
-		for _, c in ipairs(data.callToArms) do
-			if c.active then now = c elseif not nextOne or c.seconds < nextOne.seconds then nextOne = c end
-		end
-		pg:Line((now and ("|cffffd200Call to Arms: " .. now.name .. "|r · " .. J.Duration(now.seconds) .. " left") or "No Call to Arms right now")
-			.. (nextOne and (" · next: " .. nextOne.name .. " in " .. J.Duration(nextOne.seconds)) or ""), GameFontHighlight)
 		local q = P.QueueLines()
 		pg:Line(#q > 0 and table.concat(q, "\n") or "|cff9d9d9dNot in a queue.|r", GameFontHighlightSmall)
 		pg:Box(start)
 
-		-- Random Battleground and the Call to Arms battleground: rewards and joining
-		for _, entry in ipairs({ { e = list.random, key = "random" }, { e = list.holiday, key = "holiday" } }) do
-			local e = entry.e
-			if e then
-				start = pg.y
-				local isSel = selected == entry.key
-				pg:Link("|cffffd200" .. e.name .. "|r", nil, function () select(e, entry.key) end, "Select it to queue.", { 0, pg.y, w - 250 })
-				pg.y = pg.y - 20
-				local ok, hasWin, winHonor, winArena, lossHonor, lossArena = pcall(e.isRandom and GetRandomBGHonorCurrencyBonuses or GetHolidayBGHonorCurrencyBonuses)
-				if ok and winHonor then
-					pg:Line(string.format("Win: %s honor%s · Loss: %s honor%s%s", J.Number(winHonor), (winArena or 0) > 0 and (", " .. winArena .. " arena points") or "",
-						J.Number(lossHonor or 0), (lossArena or 0) > 0 and (", " .. lossArena .. " arena points") or "", hasWin and "" or "  |cff40ff40(first win of the day not taken yet)|r"), GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
+		-- the cards: row 1 Call to Arms and Random, then the stock order without the Call to Arms one
+		local byType = {}
+		for _, bg in ipairs(data.battlegrounds) do byType[bg.type] = bg end
+		local ctaType = list.holiday and list.holiday.id
+		if not (ctaType and byType[ctaType]) then
+			ctaType = nil
+			for _, c in ipairs(data.callToArms) do
+				if c.active then
+					for _, bg in ipairs(data.battlegrounds) do
+						if c.name:find(bg.name, 1, true) then ctaType = bg.type end
+					end
 				end
-				local explain = e.isRandom and RANDOM_BATTLEGROUND_EXPLANATION or BATTLEGROUND_HOLIDAY_EXPLANATION
-				if isSel and explain then pg:Line(explain, GameFontHighlightSmall, 0, 0.8, 0.8, 0.8) end
-				if isSel then joinButtons(e, 0, start, w) end
-				if entry.key == "holiday" or not list.holiday then
-					pg:AchBox("pvpbg-CTA", "Call to Arms achievements", boxes.entries("CTA"), boxes.view, 0, render)
-				end
-				pg:Box(start, { tint = isSel and { 0.6, 0.5, 0.1, 0.18 } or nil })
 			end
 		end
+		local cards = {}
+		if ctaType then table.insert(cards, { kind = "bg", type = ctaType, cta = true }) end
+		if list.random then table.insert(cards, { kind = "random" }) end
+		for _, t in ipairs(ORDER) do
+			if t ~= ctaType and byType[t] then table.insert(cards, { kind = "bg", type = t }) end
+		end
 
-		-- the battlegrounds
-		for _, bg in ipairs(data.battlegrounds) do
-			start = pg.y
-			local e = list.byType[bg.type]
-			local level = UnitLevel and UnitLevel("player") or 80
-			local lockLine
-			if bg.locked then
-				lockLine = P.LockText(bg.era)
-			elseif bg.minLevel > 0 and level < bg.minLevel then
-				lockLine = string.format("|cffff5555Opens at level %d (you are %d).|r", bg.minLevel, level)
-			end
-			local boxEntries = boxes.entries(BOX[bg.type])
-			local isSel = selected == bg.type
-			local nameColor = lockLine and "|cff8a8a8a" or "|cffffd200"
-			pg:Link(nameColor .. bg.name .. "|r", nil, function () if not lockLine then select(e, bg.type) end end,
-				lockLine and "Locked." or "Select it to see its description and queue.", { 0, pg.y, 200 })
-			markLink(bg, 210, pg.y)
-			local played, won = P.Statistic(bg.played), P.Statistic(bg.won)
-			local rate = (played and played > 0) and string.format("Win rate %d%% (%d / %d)", math.floor(100 * (won or 0) / played), won or 0, played) or "No games yet"
-			pg:Cell(string.format("Levels %d to %d · %s", bg.minLevel, bg.maxLevel, rate), w - 260, pg.y, 260, GameFontHighlightSmall, 0.85, 0.85, 0.85)
-			pg.y = pg.y - 22
-			if lockLine then pg:Line(lockLine, GameFontHighlightSmall) end
-			local achBox = pg:AchBox("pvpbg-" .. bg.type, "Achievements", boxEntries, boxes.view, 0, render)
-			local done, total = achBox:GetCounts()
-			local complete = total > 0 and done >= total
-			if complete then pg:Line("|cff40ff40All achievements earned.|r", GameFontHighlightSmall) end
-			if isSel and not lockLine then
-				local _, desc = nil, nil
-				if GetBattlefieldInfo then
-					local ok, mapName, mapDescription = pcall(GetBattlefieldInfo)
-					if ok and mapName == bg.name then desc = mapDescription end
+		local cw = math.floor((w - GAP) / 2)
+		for i = 1, #cards, 2 do
+			local top = pg.y
+			local frames, bottom = {}, top
+			for j = 0, 1 do
+				local c = cards[i + j]
+				if c then
+					local x = j * (cw + GAP)
+					local low, complete
+					if c.kind == "random" then
+						low, complete = randomCard(list.random, x, cw, top)
+					else
+						low, complete = bgCard(byType[c.type], list.byType[c.type], c.cta, x, cw, top)
+					end
+					bottom = math.min(bottom, low)
+					table.insert(frames, { x = x, art = ART[c.kind == "random" and RANDOM or c.type], complete = complete, cta = c.cta })
 				end
-				pg:Line(desc or "|cff9d9d9dLoading the description...|r", GameFontHighlightSmall, 0, 0.95, 0.95, 0.95)
-				joinButtons(e, 0, start, w)
 			end
-			if LORE[bg.type] then
-				if loreOpen[bg.type] then pg:Line(LORE[bg.type], GameFontHighlightSmall, 0, 0.8, 0.75, 0.6) end
-				pg:Link("|cffffd200" .. (loreOpen[bg.type] and "Hide the lore" or "Read the lore") .. "|r", 0, function () loreOpen[bg.type] = not loreOpen[bg.type] render() end, "The story of " .. bg.name .. ".")
+			pg.y = bottom
+			for _, fr in ipairs(frames) do
+				local tint
+				if fr.complete then tint = { 0.1, 0.6, 0.1, 0.25 } elseif fr.cta then tint = { 0.6, 0.5, 0.1, 0.15 } end
+				local f = pg:Card(top, fr.x, cw, { tint = tint, art = fr.art })
+				fitArt(f, fr.art, cw + 6, top - bottom)
 			end
-			local tint
-			if complete then tint = { 0.1, 0.6, 0.1, 0.3 } elseif isSel then tint = { 0.6, 0.5, 0.1, 0.18 } end
-			pg:Box(start, { tint = tint, art = ART[bg.type], dim = lockLine and true or false })
+			pg.y = bottom - 20
 		end
 	end
 
@@ -171,6 +367,7 @@ local function build(panel)
 			return
 		end
 		local view, boxView = P.View(), P.BoxView("pvpbg")
+		local winView = J.ViewFor and J.ViewFor("pvpbg") or view
 		if not data or not boxes or not marks or marks.team ~= view or boxes.view ~= boxView then
 			pg:Status("Loading the battlegrounds...")
 			if loading then return end
@@ -188,6 +385,14 @@ local function build(panel)
 			end)
 			return
 		end
+		-- the other characters' games load on their own; the cards show this character's until they come
+		if winView ~= "C" and (not wins or wins.view ~= winView) and not (wins and wins.loading == winView) then
+			wins = { view = winView, loading = winView }
+			P.LoadWins(winView, function (x)
+				wins = x or { view = winView }
+				if panel:IsVisible() then render() end
+			end)
+		end
 		pg:Begin()
 		local ok, err = pcall(draw)
 		if not ok then pg:Line("This page couldn't be drawn: " .. tostring(err), GameFontHighlightSmall, 0, 1, 0.3, 0.3) end
@@ -195,7 +400,8 @@ local function build(panel)
 	end
 
 	panel.Render = function ()
-		data, boxes, marks = nil, nil, nil
+		data, boxes, marks, wins = nil, nil, nil, nil
+		startRound()
 		render()
 	end
 	panel.syncSpec = P.TabSyncSpec("bg", "battleground achievement and reputation",
@@ -206,10 +412,15 @@ local function build(panel)
 	end
 
 	local events = CreateFrame("Frame")
-	for _, ev in ipairs({ "PVPQUEUE_ANYWHERE_SHOW", "UPDATE_BATTLEFIELD_STATUS", "PARTY_MEMBERS_CHANGED" }) do events:RegisterEvent(ev) end
-	events:SetScript("OnEvent", function () if panel:IsVisible() and data then J.Debounce("pvpbg", 0.3, render) end end)
+	for _, ev in ipairs({ "PVPQUEUE_ANYWHERE_SHOW", "UPDATE_BATTLEFIELD_STATUS", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD" }) do events:RegisterEvent(ev) end
+	events:SetScript("OnEvent", function (_, event)
+		if event == "PVPQUEUE_ANYWHERE_SHOW" then onList() end
+		-- after a game the rewards and first wins change: ask for the lists again
+		if event == "PLAYER_ENTERING_WORLD" and panel:IsVisible() then startRound() end
+		if panel:IsVisible() and data then J.Debounce("pvpbg", 0.3, render) end
+	end)
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
-	J.On("PVP_VIEW", function () if panel:IsVisible() then boxes, marks = nil, nil render() end end)
+	J.On("PVP_VIEW", function () if panel:IsVisible() then boxes, marks, wins = nil, nil, nil render() end end)
 end
 
 Journal.TofuTab("pvpbg", {

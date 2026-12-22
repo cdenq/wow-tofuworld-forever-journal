@@ -47,7 +47,7 @@ namespace
         PvpWire::Args args = Split(message);
         std::string const command(args[0]);
         ++seen[command];
-        if (command == "PVPK")
+        if (command == "PVPK" || command == "PVPW")
             Check(PvpWire::View(args) != 0, message + ": no view read");
         else if (command == "PVPA" || command == "PVPM" || command == "PVPB")
             Check(PvpWire::Team(args) != 0, message + ": no team read");

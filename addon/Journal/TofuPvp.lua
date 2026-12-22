@@ -96,7 +96,7 @@ end
 function P.LoadPvp(done)
 	J.Request("PVP", nil, function (result)
 		if not result then done(nil) return end
-		local out = { team = tostring(result.meta[2] or "A"), teams = {}, bySlot = {}, battlegrounds = {}, zones = {}, currencies = {}, callToArms = {}, arena = { locked = false, era = 0 } }
+		local out = { team = tostring(result.meta[2] or "A"), teams = {}, bySlot = {}, battlegrounds = {}, zones = {}, currencies = {}, callToArms = {}, maxGroup = {}, arena = { locked = false, era = 0 } }
 		for _, r in ipairs(result.rows) do
 			local kind = r[1]
 			if kind == "S" then
@@ -122,6 +122,8 @@ function P.LoadPvp(done)
 			elseif kind == "V" then
 				local name = J.Unescape(tostring(r[5] or "-")):gsub("^Call to Arms:%s*", ""):gsub("!$", "")
 				table.insert(out.callToArms, { id = n(r[2]), active = n(r[3]) == 1, seconds = n(r[4]), name = name })
+			elseif kind == "Q" then
+				out.maxGroup[n(r[2])] = n(r[3])
 			elseif kind == "C" then
 				table.insert(out.currencies, { item = n(r[2]), count = n(r[3]), group = tostring(r[4] or ""), name = J.Unescape(tostring(r[5] or "-")) })
 			end
@@ -257,6 +259,18 @@ function P.LoadBoxes(team, done)
 			end
 		end
 		P.boxes[team] = out
+		done(out)
+	end)
+end
+
+-- Battleground games of a view's characters other than this one (PVPW, view E, A, or H): done(wins) with wins[type] = { played, won }, or done(nil).
+function P.LoadWins(view, done)
+	J.Request("PVPW", { view }, function (result)
+		if not result then done(nil) return end
+		local out = { view = view }
+		for _, r in ipairs(result.rows) do
+			if r[1] == "R" then out[n(r[2])] = { played = n(r[3]), won = n(r[4]) } end
+		end
 		done(out)
 	end)
 end
@@ -809,19 +823,30 @@ function P.Page(panel)
 	end
 
 	-- core's achievement box at x on this line, entries counted in view (E, A, H); redraw draws the page again when it opens or closes. Returns the box (box:GetCounts()), which hides when nothing is in the view.
-	function pg:AchBox(key, label, entries, view, x, redraw)
+	function pg:AchBox(key, label, entries, view, x, redraw, w)
 		x = x or 0
 		local box = achBoxes:Get()
 		box.redraw = redraw
 		box:ClearAllPoints()
 		box:SetPoint("TOPLEFT", content, "TOPLEFT", x, self.y)
-		box:SetWidth(self.width - x)
+		box:SetWidth(w or (self.width - x))
 		self.drawing = true
 		box:SetData(key, label, entries, view)
 		self.drawing = false
 		local h = box:GetContentHeight()
 		if h > 0 then self.y = self.y - h - 2 end
 		return box
+	end
+
+	-- A card at x, w wide, behind everything placed since startY down to the current line, without moving down (cards side by side; the caller moves on). Returns the frame (.art the picture texture).
+	function pg:Card(startY, x, w, opts)
+		local y = self.y
+		local f = self:Box(startY, opts)
+		self.y = y
+		f:ClearAllPoints()
+		f:SetPoint("TOPLEFT", content, "TOPLEFT", x - 6, startY + 6)
+		f:SetWidth(w + 12)
+		return f
 	end
 
 	-- A red notice in its own floating card (the Honor Rank out-of-sync line).
