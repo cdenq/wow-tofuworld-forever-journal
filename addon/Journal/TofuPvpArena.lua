@@ -1,17 +1,16 @@
--- Tofu Worldview fork: the PvP top tab's Arena sub-tab (key pvparena). Shared code: TofuPvp.lua. Server: PVP (season, teams and members), PVPA (achievement boxes), PVPY arena (Sync), and PVPF, PVPQ, and PVPT (JournalTofuPvpArena.cpp).
+-- Tofu Worldview fork: the PvP top tab's Arena sub-tab (key pvparena; views and layout from Chris's draft, 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (arena points, the stage lock), PVPA (achievement boxes), PVPY arena (Sync), and PVPF, PVPQ, and PVPT (JournalTofuPvpArena.cpp).
 --
--- From the top: arena points with the general achievements, the queue (the server joins it, so no arena battlemaster is needed; entering stays with the game's own pop-up and minimap icon), a box per team size with the team's banner, record, achievements, and members, and this character's rated results on each arena.
--- Teams, peaks, and results belong to the character, so they show on its own faction's view only; the achievement boxes are the viewed faction's.
--- Peak ratings are the game's own statistics (the highest rating this character reached with any team of that size). Best ranks and results by arena are kept by the server from the day it began to.
+-- Views (the master view), all four. PVPT brings the whole account's record once, and the page picks from it: Character shows this character's own teams, peaks, and results; Horde, Alliance, and Account show, for each team size, the highest rated team any of the view's characters is on, with those characters' names, and their results added up (a match two of them played on the same side counts once, by the server's repeats). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each achievement once per faction. Every arena achievement is neutral.
+-- From the top: the Sync row (core's J.CreateSyncBar); all the arena achievements; this character's arena points with Nearest Arena Organizer; a box per team size with its own queue buttons, the members, and that size's achievements; and the results by arena.
+-- The queue buttons belong to the character played: they are gray on a team it isn't on (Chris: the skirmishes too). Without a team a skirmish still works. The server joins the queue, so no arena battlemaster is needed; entering a ready game stays with the game's own pop-up and minimap icon.
 
 local J = Journal
 local P = J.Pvp
+local n = P.n
+
+J.RegisterViews("pvparena", { E = true, H = true, A = true, C = true })
 
 local SIZES = { 2, 3, 5 }
-
--- The statistics "Highest <size> man team rating" and "Highest <size> man personal rating".
-local TEAM_PEAK = { [2] = 374, [3] = 590, [5] = 589 }
-local PERSONAL_PEAK = { [2] = 370, [3] = 595, [5] = 596 }
 
 -- The arenas' loading screens (LoadingScreens.dbc), by map.
 local ART = {
@@ -36,51 +35,165 @@ local JOIN_RESULT = {
 	bad = "The server didn't understand the request.",
 }
 
+-- The queue buttons, left to right: mode (PVPQ), text, width.
+local QUEUE_BUTTONS = { { "R", "Rated", 64 }, { "S", "Skirmish", 76 }, { "G", "Skirmish as group", 128 } }
+local QUEUE_GAP = 6
+local QUEUE_WIDTH = 64 + 76 + 128 + 2 * QUEUE_GAP
+
+local TEXT_X = 60          -- where a team box's text starts, right of the banner
+local BANNER_HEIGHT = 94   -- the least height of a team box, for its banner
+local ORGANIZER_WIDTH = 170
+
+-- The members' columns: head, share of the width.
+local MEMBER_COLUMNS = { { "Name", 0.2 }, { "Class", 0.14 }, { "Status", 0.11 }, { "Week played", 0.13 }, { "Season played", 0.14 }, { "Season won", 0.13 }, { "Personal rating", 0.15 } }
+
 local function bracketName(size) return size .. "v" .. size end
 
-local function percentWon(wins, games)
-	return games > 0 and string.format("%d%%", math.floor(100 * wins / games)) or nil
+-- "60% (12 / 20)", or "-" without a game
+local function rate(wins, games)
+	return games > 0 and string.format("%d%% (%d / %d)", math.floor(100 * wins / games), wins, games) or "-"
 end
 
-local function record(wins, games)
-	local pct = percentWon(wins, games)
-	return string.format("%d / %d won%s", wins, games, pct and (" (" .. pct .. ")") or "")
+-- "a match", "3 matches"
+local function matches(count) return count == 1 and "1 match" or J.Number(count) .. " matches" end
+
+-- An ARGB color number as red, green, and blue from 0 to 1.
+local function rgb(v)
+	return math.floor(v / 65536) % 256 / 255, math.floor(v / 256) % 256 / 255, v % 256 / 255
+end
+
+-- The account's arena record (PVPT, its rows in JournalTofuPvpArena.cpp): arenas = { { map, name }, ... }, characters = { { guid, team, class, me, name }, ... }, teams, and by guid peaks[guid][size], bestRank[guid][size], and results[guid][map][size]. done(record) or done(nil).
+local function loadRecord(done)
+	J.Request("PVPT", nil, function (result)
+		if not result then done(nil) return end
+		local out = { arenas = {}, characters = {}, byGuid = {}, teams = {}, byTeam = {}, peaks = {}, bestRank = {}, results = {} }
+		local function slot(t, key)
+			t[key] = t[key] or {}
+			return t[key]
+		end
+		local function name(v) return J.Unescape(tostring(v or "-")) end
+		for _, r in ipairs(result.rows) do
+			local kind, id = r[1], n(r[2])
+			if kind == "D" then
+				table.insert(out.arenas, { map = id, name = name(r[3]) })
+			elseif kind == "C" then
+				local c = { guid = id, team = tostring(r[3]), class = n(r[4]), me = n(r[5]) == 1, name = name(r[6]) }
+				table.insert(out.characters, c)
+				out.byGuid[id] = c
+			elseif kind == "T" then
+				local t = { id = id, size = n(r[3]), rating = n(r[4]), weekGames = n(r[5]), weekWins = n(r[6]), seasonGames = n(r[7]), seasonWins = n(r[8]), rank = n(r[9]), name = name(r[10]), members = {} }
+				table.insert(out.teams, t)
+				out.byTeam[id] = t
+			elseif kind == "M" and out.byTeam[id] then
+				table.insert(out.byTeam[id].members, { guid = n(r[3]), class = n(r[4]), rating = n(r[5]), seasonGames = n(r[6]), seasonWins = n(r[7]), weekGames = n(r[8]), online = n(r[9]) == 1, name = name(r[10]) })
+			elseif kind == "E" and out.byTeam[id] then
+				out.byTeam[id].banner = { background = n(r[3]), emblem = n(r[4]), emblemColor = n(r[5]), border = n(r[6]), borderColor = n(r[7]) }
+			elseif kind == "K" then
+				slot(out.peaks, id)[n(r[3])] = { team = n(r[4]), personal = n(r[5]) }
+			elseif kind == "B" then
+				slot(out.bestRank, id)[n(r[3])] = { rank = n(r[4]), date = n(r[5]) }
+			elseif kind == "G" then
+				slot(slot(out.results, id), n(r[3]))[n(r[4])] = { games = n(r[5]), wins = n(r[6]), first = n(r[7]), factionGames = n(r[8]), factionWins = n(r[9]), accountGames = n(r[10]), accountWins = n(r[11]) }
+			end
+		end
+		-- a server older than this page sends no characters
+		done(#out.characters > 0 and out or nil)
+	end)
 end
 
 local function build(panel)
 	local pg = P.Page(panel)
-	local data, boxes, arena, loading = nil, nil, nil, false
-	local size = 2        -- the bracket to queue for
-	local closed = {}     -- team boxes the player collapsed, by size
+	local data, record, ach, loading = nil, nil, nil, false
 	local render
+	local queueText, queueLine    -- the queued bracket's text on the page, and what it says now
 
-	-- The client's copy of the team, for the banner's colors and emblem (as PVPFrame.lua reads it).
-	local function clientTeam(teamSize)
-		if not GetArenaTeam then return nil end
-		for i = 1, 3 do
-			local t = { pcall(GetArenaTeam, i) }
-			if t[1] and t[2] and t[3] == teamSize then
-				return { background = { t[13], t[14], t[15] }, emblem = t[16], emblemColor = { t[17], t[18], t[19] }, border = t[20], borderColor = { t[21], t[22], t[23] } }
+	local function view() return J.ViewFor("pvparena") end
+
+	-- Whether a character of the account counts in the view.
+	local function inView(c, v)
+		if v == "C" then return c.me end
+		return v == "E" or c.team == v
+	end
+
+	-- Whose figures the view shows, for the hovers.
+	local function whose(v)
+		if v == "C" then return "this character" end
+		return v == "E" and "your account" or ("your " .. P.NAME[v] .. " characters")
+	end
+
+	-- The view's characters on a team, this one first, then by name.
+	local function ownersOf(t, v)
+		local out = {}
+		for _, m in ipairs(t.members) do
+			local c = record.byGuid[m.guid]
+			if c and inView(c, v) then table.insert(out, c) end
+		end
+		table.sort(out, function (a, b)
+			if a.me ~= b.me then return a.me end
+			return a.name < b.name
+		end)
+		return out
+	end
+
+	-- The view's highest rated team of a size and its characters; the better ranked one, then this character's, on a tie.
+	local function bestTeam(size, v)
+		local best, owners
+		for _, t in ipairs(record.teams) do
+			local o = t.size == size and ownersOf(t, v) or {}
+			if #o > 0 then
+				local better = not best or t.rating > best.rating
+				if best and t.rating == best.rating then
+					local a, b = t.rank > 0 and t.rank or math.huge, best.rank > 0 and best.rank or math.huge
+					better = a < b or (a == b and o[1].me and not owners[1].me)
+				end
+				if better then best, owners = t, o end
 			end
 		end
+		return best, owners
 	end
 
-	-- The stock banner: the cloth, its border, and its emblem, layered and placed as in the PvP window; plain and dark without a team.
-	local function banner(teamSize, top, hasTeam)
-		local path = "Interface\\PVPFrame\\PVP-Banner-" .. teamSize
-		local c = hasTeam and clientTeam(teamSize)
-		local bg = c and c.background or (hasTeam and { 1, 1, 1 } or { 0.3, 0.3, 0.3 })
-		pg:Texture(path, 0, top, 45, 90, nil, bg[1], bg[2], bg[3]):SetDrawLayer("BORDER")
-		if not c then return end
-		if c.border and c.border ~= -1 then
-			pg:Texture(path .. "-Border-" .. c.border, 0, top, 45, 90, nil, c.borderColor[1], c.borderColor[2], c.borderColor[3])
+	-- The view's games and wins on an arena with a team size, and each character's own.
+	local function resultsOf(map, size, v)
+		local sum = { games = 0, wins = 0, first = 0, by = {} }
+		for _, c in ipairs(record.characters) do
+			local r = inView(c, v) and record.results[c.guid]
+			r = r and r[map] and r[map][size]
+			if r and r.games > 0 then
+				local games, wins = r.games, r.wins
+				if v == "E" then games, wins = games - r.accountGames, wins - r.accountWins elseif v ~= "C" then games, wins = games - r.factionGames, wins - r.factionWins end
+				sum.games, sum.wins = sum.games + games, sum.wins + wins
+				if r.first > 0 and (sum.first == 0 or r.first < sum.first) then sum.first = r.first end
+				table.insert(sum.by, { c = c, games = r.games, wins = r.wins })
+			end
 		end
-		if c.emblem and c.emblem ~= -1 then
-			pg:Texture("Interface\\PVPFrame\\Icons\\PVP-Banner-Emblem-" .. c.emblem, 5, top - 16, 24, 24, nil, c.emblemColor[1], c.emblemColor[2], c.emblemColor[3]):SetDrawLayer("OVERLAY")
-		end
+		return sum
 	end
 
-	local function join(mode)
+	-- This character's battleground and arena queues: the arena one's size, status, and text, and whether it is in any.
+	local function queueState()
+		local q = { any = false }
+		if not GetBattlefieldStatus then return q end
+		for i = 1, MAX_BATTLEFIELD_QUEUES or 2 do
+			local ok, status, _, _, _, _, teamSize, rated = pcall(GetBattlefieldStatus, i)
+			if ok and (status == "queued" or status == "confirm" or status == "active") then
+				q.any = true
+				if (teamSize or 0) > 0 then
+					local what = rated and "Rated" or "Skirmish"
+					q.size = teamSize
+					if status == "queued" then
+						q.text = string.format("|cff40ff40In queue:|r %s · %s", what, J.Duration((GetBattlefieldTimeWaited and GetBattlefieldTimeWaited(i) or 0) / 1000))
+					elseif status == "confirm" then
+						q.text = "|cffffd200Ready:|r " .. what .. " · enter from the minimap icon"
+					else
+						q.text = "|cffffd200In the arena:|r " .. what
+					end
+				end
+			end
+		end
+		return q
+	end
+
+	local function join(size, mode)
 		P.JoinArena(size, mode, function (result)
 			if result == nil then
 				J.Print("The arena queue didn't answer. Try again in a moment.")
@@ -91,55 +204,105 @@ local function build(panel)
 		end)
 	end
 
-	local function queueBox(teams)
-		local start = pg.y
-		local w = pg.width
-		pg:Cell("Queue", 0, start, 60, GameFontNormalLarge, 1, 0.82, 0)
-		for i, s in ipairs(SIZES) do
-			local on = s == size
-			pg:Button((on and "|cffffd200" or "|cff9d9d9d") .. bracketName(s) .. "|r", 64 + (i - 1) * 50, start, 48, function () size = s render() end, "Queue for " .. bracketName(s) .. ".")
+	-- A team size's queue buttons, or the queue it is in. t: the team shown, nil without one; mine: this character is on it.
+	local function queueButtons(size, t, mine, top, v)
+		local q = queueState()
+		if q.size == size then
+			local _, fs = pg:Cell(q.text, pg.width - QUEUE_WIDTH, top - 4, QUEUE_WIDTH, GameFontHighlight)
+			queueText, queueLine = fs, q.text
+			return
 		end
-		local members = (GetNumPartyMembers and GetNumPartyMembers() or 0) + 1
-		local leads = members > 1 and (not IsPartyLeader or IsPartyLeader() and true or false)
-		local lines = P.QueueLines()
-		local free = #lines == 0 and not data.arena.locked
-		local full = leads and members == size
-		pg:Button("Skirmish", w - 366, start, 90, function () join("S") end, "A practice game alone: you are put in a team with others in the queue. It changes no rating and isn't counted below.", free)
-		pg:Button("Skirmish as group", w - 272, start, 132, function () join("G") end, "A practice game with your party. It changes no rating and isn't counted below.", free and full)
-		pg:Button("Join Rated (team)", w - 136, start, 136, function () join("R") end, "A rated game with your " .. bracketName(size) .. " arena team.", free and full and teams[size] ~= nil)
-		pg.y = start - 26
+		local name = bracketName(size)
+		local party = (GetNumPartyMembers and GetNumPartyMembers() or 0) + 1
+		local raid = GetNumRaidMembers and GetNumRaidMembers() or 0
+		local leads = party > 1 and raid == 0 and (not IsPartyLeader or IsPartyLeader() and true or false)
+		-- why every button is off
+		local off
 		if data.arena.locked then
-			pg:Line(P.LockText(data.arena.era), GameFontHighlightSmall)
-		elseif #lines > 0 then
-			pg:Line(table.concat(lines, "\n"), GameFontHighlightSmall)
-		else
-			local need
-			if not teams[size] then
-				need = "Rated games need a " .. bracketName(size) .. " team."
-			end
-			if not full then
-				need = (need and need .. " " or "") .. "To queue as a group or for a rated game, lead a party of exactly " .. size .. "."
-			end
-			pg:Line("|cff9d9d9dNot in a queue." .. (need and " " .. need or "") .. "|r", GameFontHighlightSmall)
+			off = P.LockText(data.arena.era)
+		elseif q.any then
+			off = JOIN_RESULT.queued
+		elseif t and not mine then
+			off = "This character isn't on " .. t.name .. ". Pick Character at the top left to queue for its own " .. name .. "."
+		elseif not t and v ~= "C" and v ~= "E" and v ~= P.Own() then
+			off = "You're on a " .. P.NAME[P.Own()] .. " character. Pick Character at the top left to queue for its own " .. name .. "."
 		end
-		pg:Box(start, { tint = { 0.6, 0.5, 0.1, 0.18 } })
+		local group = not (leads and party == size) and ("Lead a party of exactly " .. size .. " to queue it.") or nil
+		local reasons = { R = off or (not t and "A rated game needs a " .. name .. " team.") or group, S = off, G = off or group }
+		local tips = {
+			R = "A rated " .. name .. " game with " .. (t and t.name or "your team") .. ".",
+			S = "A " .. name .. " practice game alone: you are put in a team with others in the queue. It changes no rating and isn't counted below.",
+			G = "A " .. name .. " practice game with your party. It changes no rating and isn't counted below.",
+		}
+		local x = pg.width - QUEUE_WIDTH
+		for _, def in ipairs(QUEUE_BUTTONS) do
+			local mode, reason = def[1], reasons[def[1]]
+			local b = pg:Button(def[2], x, top, def[3], function () join(size, mode) end, function (tip)
+				tip:AddLine(def[2])
+				if reason then tip:AddLine(reason, 1, 0.3, 0.3, true) end
+				tip:AddLine(tips[mode], 1, 1, 1, true)
+			end, not reason)
+			-- the hover still says why a gray button is off
+			if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
+			x = x + def[3] + QUEUE_GAP
+		end
 	end
 
-	local function ratingTip(t, peak, best)
+	-- The stock banner: the cloth, its border, and its emblem in the team's colors, layered and placed as in the PvP window; plain and dark without a team.
+	local function banner(size, top, t)
+		local path = "Interface\\PVPFrame\\PVP-Banner-" .. size
+		local c = t and t.banner
+		local r, g, b = 0.3, 0.3, 0.3
+		if c then r, g, b = rgb(c.background) elseif t then r, g, b = 1, 1, 1 end
+		pg:Texture(path, 0, top, 45, 90, nil, r, g, b):SetDrawLayer("BORDER")
+		if not c then return end
+		if c.border > 0 then
+			r, g, b = rgb(c.borderColor)
+			pg:Texture(path .. "-Border-" .. c.border, 0, top, 45, 90, nil, r, g, b)
+		end
+		if c.emblem > 0 then
+			r, g, b = rgb(c.emblemColor)
+			pg:Texture("Interface\\PVPFrame\\Icons\\PVP-Banner-Emblem-" .. c.emblem, 5, top - 16, 24, 24, nil, r, g, b):SetDrawLayer("OVERLAY")
+		end
+	end
+
+	-- The best peaks among the view's characters on a team: { value, c } for the team and the personal rating, { rank, date, c } for the rank.
+	local function peaksOf(size, owners)
+		local team, personal, rank = { value = 0 }, { value = 0 }, nil
+		for _, c in ipairs(owners) do
+			local k = record.peaks[c.guid] and record.peaks[c.guid][size]
+			if k and k.team > team.value then team = { value = k.team, c = c } end
+			if k and k.personal > personal.value then personal = { value = k.personal, c = c } end
+			local b = record.bestRank[c.guid] and record.bestRank[c.guid][size]
+			if b and b.rank > 0 and (not rank or b.rank < rank.rank) then rank = { rank = b.rank, date = b.date, c = c } end
+		end
+		return team, personal, rank
+	end
+
+	local function ratingTip(t, owners)
+		local team, personal, rank = peaksOf(t.size, owners)
+		local name = bracketName(t.size)
 		return function (tip)
 			tip:AddLine(t.name)
-			tip:AddLine("Peak rating: the highest " .. bracketName(t.size) .. " team rating this character has reached, with this or any earlier team.", 1, 1, 1, true)
-			tip:AddLine((peak or 0) > 0 and ("Its own highest personal rating: " .. J.Number(P.Statistic(PERSONAL_PEAK[t.size]) or 0) .. ".") or "No rated game has raised it yet.", 0.8, 0.8, 0.8, true)
-			tip:AddLine("Peak rank: the best place among this server's " .. bracketName(t.size) .. " teams right after one of its rated games" .. (best and best.date > 0 and (", reached " .. P.Date(best.date)) or "") .. ". Counted since the Journal began keeping it.", 1, 1, 1, true)
+			if team.c then
+				tip:AddLine("Peak rating: " .. team.c.name .. "'s highest " .. name .. " team rating, with this or any earlier team.", 1, 1, 1, true)
+			else
+				tip:AddLine("Peak rating: no rated game has raised it yet.", 1, 1, 1, true)
+			end
+			if personal.c then tip:AddLine("Highest personal rating: " .. J.Number(personal.value) .. " (" .. personal.c.name .. ").", 0.8, 0.8, 0.8, true) end
+			local reached = rank and P.Date(rank.date)
+			tip:AddLine("Peak rank: the best place among this server's " .. name .. " teams right after a rated game" .. (rank and (", " .. rank.c.name .. "'s" .. (reached and " on " .. reached or "")) or "") .. ". Kept since the Journal began to.", 1, 1, 1, true)
 		end
 	end
 
-	local MEMBER_COLUMNS = { { "Name", 0, 130 }, { "Class", 134, 96 }, { "Status", 234, 56 }, { "Week played", 294, 80 }, { "Season played", 378, 88 }, { "Season won", 470, 76 }, { "Personal rating", 550, 100 } }
-
 	local function memberTable(t)
+		local w = pg.width - TEXT_X
 		local function row(values, font, r, g, b)
-			local cells = {}
-			for i, col in ipairs(MEMBER_COLUMNS) do cells[i] = { values[i], col[2], col[3] } end
+			local cells, x = {}, 0
+			for i, col in ipairs(MEMBER_COLUMNS) do
+				cells[i] = { values[i], TEXT_X + math.floor(x * w), math.floor(col[2] * w) - 4 }
+				x = x + col[2]
+			end
 			pg:Row(cells, font, r, g, b)
 		end
 		local heads = {}
@@ -151,27 +314,50 @@ local function build(panel)
 		end)
 		for _, m in ipairs(t.members) do
 			local file = P.CLASS_FILE[m.class]
-			row({ P.ClassIcon(m.class, 14) .. " " .. P.ClassColored(m.name, m.class), file and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or "-", m.online and "|cff40ff40Online|r" or "|cff9d9d9dOffline|r",
+			local c = record.byGuid[m.guid]
+			row({ P.ClassColored(m.name, m.class) .. (c and c.me and " (you)" or ""), file and (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or file) or "-", m.online and "|cff40ff40Online|r" or "|cff9d9d9dOffline|r",
 				tostring(m.weekGames), tostring(m.seasonGames), tostring(m.seasonWins), J.Number(m.rating) }, GameFontHighlightSmall)
 		end
 	end
 
-	local function teamBox(t)
+	local function teamBox(size, v)
 		local start = pg.y
-		local open = not closed[t.size]
-		banner(t.size, start, true)
-		pg:Cell(t.name .. "  |cff9d9d9d" .. bracketName(t.size) .. "|r", 60, start - 4, pg.width - 150, GameFontNormalLarge, 1, 0.82, 0)
-		pg:Link("|cffffd200" .. (open and "Collapse" or "Expand") .. "|r", nil, function () closed[t.size] = open render() end, open and "Hide the achievements and members." or "Show the achievements and members.", { pg.width - 70, start - 4, 70 })
-		local peak = P.Statistic(TEAM_PEAK[t.size])
-		local best = arena.bestRank[t.size]
-		pg:Link(string.format("Rating %s (Peak: %s) · Rank %s (Peak: %s)", J.Number(t.rating), (peak or 0) > 0 and J.Number(peak) or "-", t.rank > 0 and t.rank or "-", best and best.rank or "-"),
-			nil, nil, ratingTip(t, peak, best), { 60, start - 28, pg.width - 60 })
-		pg:Cell("This week " .. record(t.weekWins, t.weekGames) .. " · Season " .. record(t.seasonWins, t.seasonGames), 60, start - 46, pg.width - 60, GameFontHighlightSmall, 0.8, 0.75, 0.6)
-		pg.y = start - 94
-		if open then
-			pg:AchBox("pvparena-" .. t.size, bracketName(t.size) .. " achievements", P.BoxEntries(boxes, "ARENA" .. t.size), P.View(), 0, render)
+		local t, owners = bestTeam(size, v)
+		local mine = owners and owners[1].me or false
+		local titleW = pg.width - TEXT_X - QUEUE_WIDTH - 12
+		banner(size, start, t)
+		queueButtons(size, t, mine, start - 2, v)
+		if t then
+			local title = "|cffffd200" .. t.name .. "|r"
+			if v ~= "C" then
+				local names, factions = {}, {}
+				for _, c in ipairs(owners) do
+					table.insert(names, c.name)
+					factions[c.team] = true
+				end
+				title = title .. " (" .. table.concat(names, ", ") .. ")"
+				if v == "E" then
+					local tags = {}
+					for _, f in ipairs({ "H", "A" }) do if factions[f] then table.insert(tags, P.FactionText(f)) end end
+					title = title .. "  " .. table.concat(tags, " | ")
+				end
+			end
+			local y = start - 4
+			y = y - pg:Cell(title, TEXT_X, y, titleW, GameFontNormalLarge, 1, 1, 1) - 5
+			local peak, _, rank = peaksOf(size, owners)
+			local l = pg:Link(string.format("Rating %s (Peak: %s) · Rank %s (Peak: %s)", J.Number(t.rating), peak.value > 0 and J.Number(peak.value) or "-", t.rank > 0 and J.Number(t.rank) or "-", rank and J.Number(rank.rank) or "-"),
+				nil, nil, ratingTip(t, owners), { TEXT_X, y, titleW })
+			y = y - l:GetHeight() - 3
+			y = y - pg:Cell("This week " .. rate(t.weekWins, t.weekGames) .. " · Season " .. rate(t.seasonWins, t.seasonGames), TEXT_X, y, titleW, GameFontHighlightSmall, 0.8, 0.75, 0.6)
+			pg.y = y - 8
 			memberTable(t)
+			pg.y = pg.y - 4
+		else
+			pg:Cell("No " .. bracketName(size) .. " team", TEXT_X, start - 4, titleW, GameFontNormalLarge, 0.6, 0.6, 0.6)
+			pg.y = start - BANNER_HEIGHT + J.ACH_BOX_HEADER + 2
 		end
+		pg:AchBox("pvparena-" .. size, "Achievements", ach.entries("ARENA" .. size), ach.view, TEXT_X, render)
+		pg.y = math.min(pg.y, start - BANNER_HEIGHT)
 		pg:Box(start)
 	end
 
@@ -187,71 +373,115 @@ local function build(panel)
 		end)
 	end
 
-	local function emptyBox(s, own)
+	-- This character's arena points, in every view, and the organizer who sells team charters.
+	local function pointsBox()
 		local start = pg.y
-		banner(s, start, false)
-		if own then
-			pg:Cell("No " .. bracketName(s) .. " team", 60, start - 4, pg.width - 250, GameFontNormalLarge, 0.6, 0.6, 0.6)
-			pg:Button("Nearest Arena Organizer", pg.width - 180, start - 2, 180, findOrganizer, "Marks the nearest Arena Organizer with a flag on your map. The organizer sells the team charter.")
-			pg:Cell("Rated games need a team; an Arena Organizer sells the charter. Skirmishes need no team.", 60, start - 30, pg.width - 60, GameFontHighlightSmall, 0.7, 0.7, 0.7)
-		else
-			pg:Cell(bracketName(s), 60, start - 4, pg.width - 60, GameFontNormalLarge, 0.6, 0.6, 0.6)
-			pg:Cell("Teams belong to a character. The achievements below are your " .. P.NAME[P.View()] .. " characters'.", 60, start - 30, pg.width - 60, GameFontHighlightSmall, 0.7, 0.7, 0.7)
+		pg:Texture("Interface\\PVPFrame\\PVP-ArenaPoints-Icon", 4, start - 2, 52, 52)
+		pg:Cell("Arena points", 68, start - 6, 200, GameFontNormalSmall, 0.8, 0.75, 0.6)
+		local h, fs = pg:Cell(J.Number(data.arenaPoints), 68, start - 24, 300, GameFontNormalHuge or GameFontNormalLarge, 1, 0.82, 0)
+		local w = fs:GetStringWidth() or 60
+		pg:Cell("/ " .. J.Number(data.arenaCap), 68 + w + 8, start - 24 - math.max(0, h - 14), 150, GameFontHighlight, 0.8, 0.75, 0.6)
+		local open = pg:Link("", nil, P.OpenCurrency, "View in Currency tab.", { 0, start, 60 })
+		open:SetWidth(68 + w + 100)
+		open:SetHeight(56)
+		local b = pg:Button("Nearest Arena Organizer", pg.width - ORGANIZER_WIDTH - 4, start - 16, ORGANIZER_WIDTH, findOrganizer, "Marks the nearest Arena Organizer with a flag on your map. The organizer sells the team charter.")
+		b:SetHeight(26)
+		pg.y = start - 60
+		if data.arena.locked then pg:Line(P.LockText(data.arena.era), GameFontHighlightSmall, 4) end
+		pg:Box(start, { tint = { 0.6, 0.5, 0.1, 0.18 } })
+	end
+
+	local function resultsTip(a, size, sum, v)
+		return function (tip)
+			tip:AddLine(a.name .. ", " .. bracketName(size))
+			if sum.games == 0 then
+				tip:AddLine("No rated game of " .. whose(v) .. " here yet.", 1, 1, 1, true)
+				return
+			end
+			local since = P.Date(sum.first)
+			tip:AddLine(string.format("%d won of %s of %s%s.", sum.wins, matches(sum.games), whose(v), since and ", since " .. since or ""), 1, 1, 1, true)
+			if v ~= "C" then
+				for _, x in ipairs(sum.by) do tip:AddLine(P.ClassColored(x.c.name, x.c.class) .. "  " .. rate(x.wins, x.games)) end
+				if #sum.by > 1 then tip:AddLine("A match two of them played together counts once.", 0.7, 0.7, 0.7, true) end
+			end
 		end
-		pg.y = start - 94
-		pg:AchBox("pvparena-" .. s, bracketName(s) .. " achievements", P.BoxEntries(boxes, "ARENA" .. s), P.View(), 0, render)
+	end
+
+	local function resultsBox(v)
+		local start = pg.y
+		pg:Heading("Results by arena")
+		local gap, count = 10, math.max(1, #record.arenas)
+		local cardW = math.floor((pg.width - gap * (count - 1)) / count)
+		local artH = math.floor(cardW * 0.36)
+		local top = pg.y
+		for i, a in ipairs(record.arenas) do
+			local x = (i - 1) * (cardW + gap)
+			-- A band from the middle of the loading screen.
+			if ART[a.map] then pg:Texture(ART[a.map], x, top, cardW, artH, { 0, 1, 0.36, 0.66 }) end
+			pg:Cell(a.name, x, top - artH - 5, cardW, GameFontNormalSmall, 1, 0.82, 0)
+			for k, s in ipairs(SIZES) do
+				local y = top - artH - 24 - (k - 1) * 16
+				local sum = resultsOf(a.map, s, v)
+				pg:Cell("|cffc9b88f" .. bracketName(s) .. "|r", x, y, 30)
+				pg:Link(rate(sum.wins, sum.games), nil, nil, resultsTip(a, s, sum, v), { x + 40, y, cardW - 40 })
+			end
+		end
+		pg.y = top - artH - 24 - #SIZES * 16 - 2
 		pg:Box(start)
 	end
 
-	local function resultsBox()
-		local start = pg.y
-		pg:Heading("Results by arena")
-		local gap = 8
-		local cardW = math.floor((pg.width - gap * (#arena.arenas - 1)) / math.max(1, #arena.arenas))
-		local artH = math.floor(cardW * 0.5)
-		local top = pg.y
-		for i, a in ipairs(arena.arenas) do
-			local x = (i - 1) * (cardW + gap)
-			-- A band from the middle of the loading screen.
-			if ART[a.map] then pg:Texture(ART[a.map], x, top, cardW, artH, { 0, 1, 0.3, 0.72 }) end
-			pg:Cell(a.name, x, top - artH - 4, cardW, GameFontNormalSmall, 1, 0.82, 0)
-			local by = arena.results[a.map] or {}
-			for k, s in ipairs(SIZES) do
-				local y = top - artH - 32 - (k - 1) * 16
-				local r = by[s]
-				pg:Cell("|cffc9b88f" .. bracketName(s) .. "|r", x, y, 30)
-				local text = r and r.games > 0 and string.format("%s (%d / %d)", percentWon(r.wins, r.games), r.wins, r.games) or "-"
-				pg:Link(text, nil, nil, r and string.format("%d won of %d rated %s games on this arena, since %s.", r.wins, r.games, bracketName(s), P.Date(r.first) or "?") or ("No rated " .. bracketName(s) .. " game on this arena yet."), { x + 32, y, cardW - 32 })
-			end
+	-- Every arena achievement: the general ones, then each team size's.
+	local function allEntries()
+		local out = {}
+		for _, key in ipairs({ "ARENA", "ARENA2", "ARENA3", "ARENA5" }) do
+			for _, e in ipairs(ach.entries(key)) do table.insert(out, e) end
 		end
-		pg.y = top - artH - 32 - #SIZES * 16 - 4
-		pg:Line("Win rate (wins / games) of this character's rated games. Skirmishes are practice and don't count, and neither do games from before the Journal began keeping this.", GameFontHighlightSmall, 0, 0.6, 0.6, 0.6)
-		pg:Box(start)
+		return out
 	end
 
 	local function draw()
-		local own = P.View() == P.Own()
+		local v = view()
+		queueText, queueLine = nil, nil
 		local start = pg.y
-		pg:Link(string.format("Arena points |cffffd200%s / %s|r", J.Number(data.arenaPoints), J.Number(data.arenaCap)), 0, P.OpenCurrency, "View in Currency tab.")
-		pg:Line(string.format("Season %d. The season titles (Gladiator, Duelist, Rival, and Challenger) are awarded when a season ends, and this server doesn't end seasons yet.", data.season), GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
-		pg:AchBox("pvparena-general", "Arena achievements", P.BoxEntries(boxes, "ARENA"), P.View(), 0, render)
-		pg:Box(start)
-
-		local teams = {}
-		for _, t in ipairs(data.teams) do teams[t.size] = t end
-		queueBox(teams)
-		for _, s in ipairs(SIZES) do
-			if own and teams[s] then teamBox(teams[s]) else emptyBox(s, own) end
-		end
-		if own then
-			resultsBox()
-		else
-			start = pg.y
-			pg:Heading("Results by arena")
-			pg:Line("Results belong to this character, so they show on the " .. P.NAME[P.Own()] .. " view.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
-			pg:Box(start)
-		end
+		pg:AchBox("pvparena-all", "Achievements", allEntries(), ach.view, 0, render)
+		if pg.y ~= start then pg:Box(start) end
+		pointsBox()
+		for _, s in ipairs(SIZES) do teamBox(s, v) end
+		resultsBox(v)
 	end
+
+	-- The Sync row. This page sets no panel.syncSpec, so the title bar shows no Sync for it.
+	local sync = P.TabSyncSpec("arena", "arena achievement", "", function () panel.Render() end)
+	J.CreateSyncBar(panel, {
+		-- achievements the player's faction has that this character lacks and its stage allows (not on the other faction's view, where Sync is off)
+		notice = function ()
+			if not ach or P.View() ~= P.Own() then return end
+			local open = {}
+			for _, e in ipairs(allEntries()) do
+				if not J.StageLocked(e.era) then table.insert(open, e) end
+			end
+			local missing = P.MissingHere({ open })
+			if missing > 0 then
+				return string.format("This character is missing %d arena achievement%s your %s characters have.", missing, missing == 1 and "" or "s", P.NAME[P.Own()])
+			end
+		end,
+		blocked = function ()
+			local own = P.NAME[P.Own()]
+			if P.View() ~= P.Own() then
+				return string.format("You're on a %s character, so Sync works only on the %s view. Pick %s at the top left to sync.", own, own, own)
+			end
+		end,
+		auto = {
+			get = function () return P.auto and P.auto.arena end,
+			set = function (on) P.LoadAutoSync("arena", on) end,
+			tip = "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
+		},
+		tip = function ()
+			return "Gives this character the arena achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them), once its progression has reached the arenas. Nothing is taken away."
+		end,
+		run = sync.run,
+	})
+	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT)
 
 	render = function ()
 		if not panel:IsVisible() then return end
@@ -259,8 +489,8 @@ local function build(panel)
 			pg:Status(J.noServer and "The journal's server part isn't answering." or "Loading...")
 			return
 		end
-		local view = P.View()
-		if not data or not arena or not boxes or boxes.view ~= view then
+		local boxView = P.BoxView("pvparena")
+		if not data or not record or not ach or ach.view ~= boxView then
 			pg:Status("Loading your arena record...")
 			if loading then return end
 			loading = true
@@ -268,16 +498,23 @@ local function build(panel)
 				loading = false
 				pg:Status("Your arena record couldn't be loaded. Try again in a moment.")
 			end
+			local function boxes()
+				P.LoadAchievements(boxView, function (a)
+					if not a then failed() return end
+					loading = false
+					ach = a
+					P.RefreshSyncBar()
+					render()
+				end)
+			end
+			-- another view needs only its achievements
+			if data and record then boxes() return end
 			P.LoadPvp(function (d)
 				if not d then failed() return end
-				P.LoadArenaRecord(function (a)
-					if not a then failed() return end
-					P.LoadBoxes(view, function (b)
-						loading = false
-						data, arena, boxes = d, a, b or {}
-						boxes.view = view
-						render()
-					end)
+				loadRecord(function (r)
+					if not r then failed() return end
+					data, record = d, r
+					boxes()
 				end)
 			end)
 			return
@@ -289,18 +526,30 @@ local function build(panel)
 	end
 
 	panel.Render = function ()
-		data, boxes, arena = nil, nil, nil
+		data, record, ach = nil, nil, nil
 		render()
 	end
-	panel.syncSpec = P.TabSyncSpec("arena", "arena achievement", "", function () panel.Render() end)
-	panel.syncSpec.tip = function ()
-		return "Gives this character the arena achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them), once its progression has reached the arenas. Nothing is taken away."
-	end
 
-	-- The queue, the party, and the team change while the page is open.
+	-- The queue and the party change while the page is open; a game played changes everything on it.
 	local events = CreateFrame("Frame")
-	for _, ev in ipairs({ "UPDATE_BATTLEFIELD_STATUS", "PARTY_MEMBERS_CHANGED", "PARTY_LEADER_CHANGED", "ARENA_TEAM_UPDATE" }) do events:RegisterEvent(ev) end
-	events:SetScript("OnEvent", function () if panel:IsVisible() and data then J.Debounce("pvparena", 0.3, render) end end)
+	for _, ev in ipairs({ "UPDATE_BATTLEFIELD_STATUS", "PARTY_MEMBERS_CHANGED", "PARTY_LEADER_CHANGED", "RAID_ROSTER_UPDATE", "ARENA_TEAM_UPDATE", "PLAYER_ENTERING_WORLD" }) do events:RegisterEvent(ev) end
+	events:SetScript("OnEvent", function (_, event)
+		if not panel:IsVisible() or not data then return end
+		if event == "PLAYER_ENTERING_WORLD" then panel.Render() else J.Debounce("pvparena", 0.3, render) end
+	end)
+	-- the time waited, each second
+	local elapsed = 0
+	events:SetScript("OnUpdate", function (_, dt)
+		elapsed = elapsed + (dt or 0)
+		if elapsed < 1 then return end
+		elapsed = 0
+		if not queueText or not panel:IsVisible() then return end
+		local text = queueState().text
+		if text and text ~= queueLine then
+			queueLine = text
+			queueText:SetText(text)
+		end
+	end)
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
 	J.On("PVP_VIEW", function () if panel:IsVisible() then render() end end)
 end
@@ -310,7 +559,7 @@ Journal.TofuTab("pvparena", {
 	icon = "Interface\\Icons\\INV_BannerPVP_02",
 	build = build,
 	onShow = function (p)
-		P.OnShow("pvparena", p)
+		P.OnShow("pvparena", p) -- also refreshes the Sync row (J.RefreshTitleSync)
 		if p.Render then p.Render() end
 	end,
 	onHide = function () P.OnHide("pvparena") end,

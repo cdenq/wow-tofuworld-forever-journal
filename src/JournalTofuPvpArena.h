@@ -19,7 +19,7 @@ namespace Journal::PvpArena
     // PVPQ:<req>:<size>:<mode>: joins the arena queue.
     void HandleQueue(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
-    // PVPT:<req>: the character's rated results per arena and team size, and its best team ranks.
+    // PVPT:<req>: the account's arena record: its characters' teams with their members and banners, peak ratings, best ranks, and rated results per arena and team size.
     void HandleRecord(Player* player, std::string const& req);
 
     // PVPF:<req>: flags the nearest Arena Organizer on the character's map.
