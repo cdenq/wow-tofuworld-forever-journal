@@ -14,7 +14,7 @@ J.RegisterViews("pvpgeneral", { E = true, H = true, A = true, C = true })
 local PVP_CATEGORY = 21
 local DUELS_WON, DUELS_LOST = 319, 320
 
-local TILE_GAP, TILE_HEIGHT = 18, 48
+local TILE_GAP, TILE_HEIGHT = 18, 54
 local COLUMN_GAP = 24
 local HEAD_HEIGHT, ROW_HEIGHT = 20, 15
 local VALUE_WIDTH = 150
