@@ -481,7 +481,7 @@ function P.MaybeRefreshCompletion()
 end
 
 -----------------------------------------
--- Sync tab and Auto-sync (core's, in the title bar) for each sub-tab
+-- Sync now and Auto-sync (core's Sync row, J.CreateSyncBar) for each sub-tab
 
 local currentKey      -- the PvP sub-tab shown, or nil
 

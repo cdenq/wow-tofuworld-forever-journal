@@ -52,7 +52,7 @@ local dragon, contentTop = J.DressWindow(frame, {
 frame:SetTitleText("Journal")
 J.dragon = dragon
 
--- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The master view's button sits at its left (below); a tab may parent controls of its own to J.titleLeft, right of that button, showing them in its onShow and hiding them in its onHide. Stock and "Open with" sit at the right end (TofuRedirect.lua). Sync tab and Auto-sync sit right of the view button (J.SetTitleSync, below).
+-- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The master view's button sits at its left (below); a tab may parent controls of its own to J.titleLeft, right of that button, showing them in its onShow and hiding them in its onHide. Stock and "Open with" sit at the right end (TofuRedirect.lua).
 local titleLeft = CreateFrame("Frame", nil, frame.chrome or frame)
 titleLeft:SetSize(dragon and 330 or 280, 22)
 titleLeft:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 8 or 14, dragon and -1 or -8)
@@ -142,88 +142,12 @@ J.On("LOGIN", updateViewButton)
 frame:HookScript("OnShow", updateViewButton)
 
 -----------------------------------------
--- Tofu (Shell): Sync tab and Auto-sync in the title bar, right of the view button. Honor Rank has them in its page instead (J.CreateSyncBar, Widgets.lua; Chris, 2026-12-21), and the other PvP sub-tabs are to follow (claude/cj/index.md, Cross-tab requests). Sync tab copies only the shown sub-tab's progress from your other characters, so its hover says what it copies. A sub-tab with nothing to sync shows neither.
---   J.SetTitleSync(key, spec)   spec for section key, or nil to remove it:
---     caption = fn() -> text           what Sync tab copies, from where (the first line of its hover)
---     tip = fn() -> text               more for the hover, or nil
---     blocked = fn() -> reason or nil  why Sync can't run right now (grays both out, and says why on hover)
---     run = fn()                       Sync tab
---     auto = { get = fn() -> true, false, or nil (not known yet: hidden), set = fn(on), tip = text } or nil
---   J.RefreshTitleSync()        after anything those read changes (also runs on every sub-tab change and MASTER_VIEW); it refreshes the in-page Sync rows on screen (J.CreateSyncBar, Widgets.lua) too
-
-local titleSyncs = {}
-local syncButton = J.CreateButton(titleLeft, "Sync tab", 70, 20)
-syncButton:SetPoint("LEFT", viewButton, "RIGHT", 6, 0)
-local autoCheck = J.CreateCheck(titleLeft, "Auto-sync")
-autoCheck:SetPoint("LEFT", syncButton, "RIGHT", 4, 0)
-for _, c in ipairs({ syncButton, autoCheck }) do
-	if c.SetMotionScriptsWhileDisabled then c:SetMotionScriptsWhileDisabled(true) end
-	c:Hide()
-end
-
-local function shownSync()
-	return titleSyncs[J.view and J.view.section]
-end
-
-syncButton:SetScript("OnClick", function ()
-	local spec = shownSync()
-	if spec and not (spec.blocked and spec.blocked()) then spec.run() end
-end)
-syncButton:SetScript("OnEnter", function (self)
-	local spec = shownSync()
-	if not spec then return end
-	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-	GameTooltip:AddLine("Sync tab")
-	local why = spec.blocked and spec.blocked()
-	if why then GameTooltip:AddLine(why, 1, 0.3, 0.3, true) end
-	if spec.caption then GameTooltip:AddLine(spec.caption(), 1, 1, 1, true) end
-	local tip = spec.tip and spec.tip()
-	if tip and tip ~= "" then GameTooltip:AddLine(tip, 0.75, 0.75, 0.75, true) end
-	GameTooltip:Show()
-end)
-syncButton:SetScript("OnLeave", function () GameTooltip:Hide() end)
-autoCheck:SetScript("OnClick", function (self)
-	local spec = shownSync()
-	if spec and spec.auto then spec.auto.set(self:GetChecked() and true or false) end
-end)
-autoCheck:SetScript("OnEnter", function (self)
-	local spec = shownSync()
-	if not spec then return end
-	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-	GameTooltip:AddLine("Auto-sync")
-	local why = spec.blocked and spec.blocked()
-	if why then GameTooltip:AddLine(why, 1, 0.3, 0.3, true) end
-	GameTooltip:AddLine(spec.auto and spec.auto.tip or "", 1, 1, 1, true)
-	GameTooltip:Show()
-end)
-autoCheck:SetScript("OnLeave", function () GameTooltip:Hide() end)
+-- Tofu (Shell): J.RefreshTitleSync() refreshes the Sync row on screen (J.CreateSyncBar, Widgets.lua), after anything its spec reads changes; it also runs at every sub-tab change and MASTER_VIEW.
 
 function J.RefreshTitleSync()
 	for _, bar in ipairs(J.syncBars) do
 		if bar:IsVisible() then bar:Refresh() end
 	end
-	local spec = shownSync()
-	if not spec then
-		syncButton:Hide()
-		autoCheck:Hide()
-		return
-	end
-	local why = spec.blocked and spec.blocked()
-	syncButton:Show()
-	J.SetEnabled(syncButton, not why)
-	local on = spec.auto and spec.auto.get()
-	if on == nil then
-		autoCheck:Hide()
-	else
-		autoCheck:SetChecked(on and true or false)
-		J.SetEnabled(autoCheck, not why)
-		autoCheck:Show()
-	end
-end
-
-function J.SetTitleSync(key, spec)
-	titleSyncs[key] = spec
-	J.RefreshTitleSync()
 end
 
 J.On("VIEW", J.RefreshTitleSync)

@@ -811,7 +811,7 @@ function J.CreateDropdown(parent, width, items)
 	return btn
 end
 
--- Tofu (Shell): the Sync row at the top of a sub-tab's page (Chris, 2026-12-21, chosen from mockups over Sync in the title bar): Auto-sync and Sync now at the right, and at the left a red text only while the character is out of sync. The row stays when there is no text. The page's scroll area starts J.SYNC_BAR_HEIGHT lower. A sub-tab uses this or J.SetTitleSync (Frame.lua), never both. spec:
+-- Tofu (Shell): the Sync row at the top of a sub-tab's page (Chris, 2026-12-21, chosen from mockups over Sync in the title bar): Auto-sync and Sync now at the right, and at the left a red text only while the character is out of sync. The row stays when there is no text. The page's scroll area starts J.SYNC_BAR_HEIGHT lower. spec:
 --   notice = fn() -> text or nil     what to say while this character is out of sync
 --   tip = fn() -> text               Sync now's hover: what it copies
 --   blocked = fn() -> reason or nil  why Sync can't run right now (grays both out, and says why on hover)
