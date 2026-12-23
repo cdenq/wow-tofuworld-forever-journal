@@ -5,7 +5,7 @@
  *
  *   PVPA:<req>:<team>  -> PVPAR:<req>:<rows>:<team>:<objectives tracked 0/1>, PVPAD rows, PVPAE: the achievement boxes and world PvP objectives
  *       X,<box>,<achievement>,<done by the team 0/1>,<first date>,<first by>        an achievement the team can earn
- *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010)
+ *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010: then only SI and GURU are recorded)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
  *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, combat
  *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, bounty, or combat)
@@ -27,6 +27,7 @@
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
  * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
+ * the Gurubashi Arena chest (gameobject 179697) counts once one of its characters looted it (OnPlayerLootItem, once per chest).
  * Stored per character in mod_forever_journal_tofu_pvp_objectives (captures, first and last time); random and addclass bots are never recorded.
  * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
  * character of the team; bounty = enemy targets (map gankers, assassins, and elites) killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills), of all of them.
@@ -67,6 +68,7 @@
 #include "WorldScript.h"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <map>
 #include <mutex>
 #include <set>
@@ -130,7 +132,7 @@ namespace
         { "DUEL", TAB_COMBAT, { "Duel-icious", "Tilted!" } },
     };
 
-    // World PvP objectives: capture points by their gameobject entry (from the core's OutdoorPvP scripts), and Silithyst by its turn-in area trigger, per team.
+    // World PvP objectives: capture points by their gameobject entry (from the core's OutdoorPvP scripts), Silithyst by its turn-in area trigger, per team, and the Gurubashi Arena chest by its gameobject entry.
     struct Objective { char const* zone; uint32 id; int team; };   // team: -1 both, else the TeamId that can earn it
     Objective const OBJECTIVES[] =
     {
@@ -141,12 +143,25 @@ namespace
         { "EP", 182097, -1 }, { "EP", 181899, -1 }, { "EP", 182098, -1 }, { "EP", 182096, -1 },
         { "SI", 4162, TEAM_ALLIANCE }, { "SI", 4168, TEAM_HORDE },
         { "GH", 189310, -1 },
+        { "GURU", 179697, -1 },
     };
+    constexpr uint32 GURUBASHI_CHEST = 179697;   // Arena Treasure Chest
     constexpr uint32 SILITHYST_FLAG = 29519;   // the aura a player carries Silithyst with (core OutdoorPvPSI.h)
 
     bool ObjectiveForTeam(Objective const& o, TeamId team)
     {
         return o.team < 0 || TeamId(o.team) == team;
+    }
+
+    // Whether this build records an objective: captures need core patch 0010.
+    bool ObjectiveTracked(Objective const& o)
+    {
+#ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
+        (void)o;
+        return true;
+#else
+        return std::string_view(o.zone) == "SI" || std::string_view(o.zone) == "GURU";
+#endif
     }
 
     std::string ObjectiveName(Objective const& o)
@@ -778,20 +793,18 @@ namespace Journal::PvpProgress
                             }
             }
 
-#ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
             // World PvP objectives count only where they can be tracked.
             for (uint8 t = 0; t < 2; ++t)
             {
                 std::unordered_map<uint32, ObjectiveDone> objectives = ObjectivesDone(Guids(snap, TeamId(t)));
                 for (Objective const& o : OBJECTIVES)
-                    if (ObjectiveForTeam(o, TeamId(t)))
+                    if (ObjectiveForTeam(o, TeamId(t)) && ObjectiveTracked(o))
                     {
                         ++counts[t][TAB_WORLD].total;
                         if (objectives.count(o.id))
                             ++counts[t][TAB_WORLD].done;
                     }
             }
-#endif
 
             bool on = false;
             std::vector<std::pair<char, std::string>> guilds;
@@ -1055,7 +1068,7 @@ namespace Journal::PvpProgress
 
 namespace
 {
-    // World PvP objectives: captures (core patch 0010), Silithyst turn-ins, deleted characters, and orphan rows.
+    // World PvP objectives: captures (core patch 0010), the Gurubashi Arena chest, Silithyst turn-ins (the area trigger script below), deleted characters, and orphan rows.
     class JournalTofuPvpObjectivesPlayer : public PlayerScript
     {
     public:
@@ -1064,6 +1077,7 @@ namespace
 #ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
                 PLAYERHOOK_ON_OUTDOOR_PVP_CAPTURE,
 #endif
+                PLAYERHOOK_ON_LOOT_ITEM,
                 PLAYERHOOK_ON_DELETE_FROM_DB,
             }) { }
 
@@ -1075,10 +1089,22 @@ namespace
         }
 #endif
 
+        // The first item taken from a chest counts it for whoever took it; the rest of that chest's items don't. Every booty run brings a new chest with a GUID of its own.
+        void OnPlayerLootItem(Player* player, Item* /*item*/, uint32 /*count*/, ObjectGuid lootguid) override
+        {
+            if (!lootguid.IsGameObject() || lootguid.GetEntry() != GURUBASHI_CHEST || !Journal::GetConfig().enabled)
+                return;
+            if (_lastChest.exchange(lootguid.GetRawValue()) != lootguid.GetRawValue())
+                RecordObjective(player, GURUBASHI_CHEST);
+        }
+
         void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
         {
             trans->Append("DELETE FROM `mod_forever_journal_tofu_pvp_objectives` WHERE `guid` = {}", guid);
         }
+
+    private:
+        std::atomic<uint64> _lastChest{0};   // the last chest counted; map threads
     };
 
     // Area triggers 4162 (Alliance) and 4168 (Horde), bound in areatrigger_scripts by the module's world SQL. The core asks this script first and, as it returns false, then
@@ -1110,7 +1136,7 @@ namespace
             if (Journal::GetConfig().enabled)
                 CharacterDatabase.Execute("DELETE o FROM `mod_forever_journal_tofu_pvp_objectives` o LEFT JOIN `characters` c ON c.`guid` = o.`guid` WHERE c.`guid` IS NULL");
 #ifndef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
-            LOG_INFO("module", "mod-forever-journal: PvP tab: built without core patch 0010, so world PvP captures are not tracked (Silithyst turn-ins are)");
+            LOG_INFO("module", "mod-forever-journal: PvP tab: built without core patch 0010, so world PvP captures are not tracked (Silithyst turn-ins and the Gurubashi Arena chest are)");
 #endif
         }
     };

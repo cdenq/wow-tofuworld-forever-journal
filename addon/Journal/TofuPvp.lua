@@ -385,7 +385,7 @@ local TIPS = {
 	rank = "Counts the %s honor ranks your account has reached, of 14.",
 	bg = "Counts the battleground, Call to Arms, and Wintergrasp achievements your %s characters have earned.",
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
-	world = "Counts the Gurubashi Arena and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
+	world = "Counts the Gurubashi Arena and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, a Silithyst turn-in, and the Gurubashi Arena chest).",
 	bounty = "Counts the enemy gankers, assassins, and elites your %s characters have killed at least once.",
 	combat = "Counts the dueling and world combat achievements your %s characters have earned, For The Horde! and For The Alliance! included.",
 }
@@ -497,7 +497,7 @@ function P.LoadAutoSync(tab, on)
 end
 
 -- A sub-tab's onShow: its Sync, and the boxes and counts asked for again, so achievements earned since (here or on another character) show.
-function P.OnShow(key, panel)
+function P.OnShow(key)
 	currentKey = key
 	J.RefreshTitleSync()
 	P.LoadAutoSync()

@@ -207,7 +207,7 @@ Journal.TofuTab("pvpcombat", {
 	icon = "Interface\\Icons\\Ability_DualWield",
 	build = build,
 	onShow = function (p)
-		P.OnShow("pvpcombat", p) -- also refreshes the Sync row (J.RefreshTitleSync)
+		P.OnShow("pvpcombat") -- also refreshes the Sync row (J.RefreshTitleSync)
 		if p.Render then p.Render() end
 	end,
 	onHide = function () P.OnHide("pvpcombat") end,

@@ -643,7 +643,7 @@ Journal.TofuTab("pvparena", {
 	icon = "Interface\\Icons\\INV_BannerPVP_02",
 	build = build,
 	onShow = function (p)
-		P.OnShow("pvparena", p) -- also refreshes the Sync row (J.RefreshTitleSync)
+		P.OnShow("pvparena") -- also refreshes the Sync row (J.RefreshTitleSync)
 		if p.Render then p.Render() end
 	end,
 	onHide = function () P.OnHide("pvparena") end,

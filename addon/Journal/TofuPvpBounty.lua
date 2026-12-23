@@ -237,7 +237,7 @@ Journal.TofuTab(KEY, {
 	icon = "Interface\\Icons\\INV_BannerPVP_02",
 	build = build,
 	onShow = function (p)
-		P.OnShow(KEY, p)
+		P.OnShow(KEY)
 		if p.Render then p.Render() end
 	end,
 	onHide = function () P.OnHide(KEY) end,

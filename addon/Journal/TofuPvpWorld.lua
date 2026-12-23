@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's World Objectives sub-tab (key pvpworld; layout from Chris's draft, 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (Gurubashi Arena, world PvP zones, currencies), PVPA (objectives, and the achievement boxes GURU and GH), PVPM (tokens), PVPY world (Sync). Docs: claude/cj/pvp.md, World Objectives.
 --
 -- Views (the master view): Account, Horde, and Alliance; Character shows the player's own faction. The account view gives each objective a column per faction and counts it once for each.
--- Two columns of cards, one per zone, each over that zone's world map: its tokens, who holds it, what holding it gives, its objectives with the first date and who, and its achievements. An objective is done once one of a faction's characters stood at the capture point when it turned (core patch 0010) or turned Silithyst in.
+-- Two columns of cards, one per zone, each over that zone's world map: its tokens, who holds it, what holding it gives, its objectives with the first date and who, and its achievements. An objective is done once one of a faction's characters stood at the capture point when it turned (core patch 0010) or turned Silithyst in, or opened the Gurubashi Arena's chest.
 -- Wintergrasp is on Battlegrounds (P.WintergraspCard; Chris, 2026-12-23).
 
 local J = Journal
@@ -24,7 +24,9 @@ local GIVES = {
 -- The achievement box of each card that has one (server box keys), and what the objective count is called where it isn't "Captured".
 local BOX = { GURU = "GURU", GH = "GH" }
 local BOX_LABEL = { GH = "Venture Bay Achievements" }
-local COUNTED = { SI = "Turned In" }
+local COUNTED = { SI = "Turned In", GURU = "Looted" }
+-- What counts as done, for the count's hover; the capture points' is in objectiveRows. These two are recorded by a server without core patch 0010 too.
+local COUNTED_TIP = { SI = "Silithyst turned in at your faction's camp.", GURU = "The chest of a booty run opened by one of your characters. The first item taken from it counts it." }
 
 -- Tokens only one faction earns; the other faction's view leaves them out.
 local TOKEN_FACTION = { [24579] = "A", [24581] = "H" }
@@ -158,7 +160,7 @@ local function build(panel)
 	-- The count, its bar, and a line per objective with the first date and who for each faction shown. Returns done and total.
 	local function objectiveRows(key, x, w)
 		local rows, shown = objectivesOf(key), factions()
-		if key ~= "SI" and #rows > 0 and not tracked() then
+		if not COUNTED_TIP[key] and #rows > 0 and not tracked() then
 			pg:Line("|cff9d9d9dCaptures aren't tracked on this server.|r", GameFontHighlightSmall, x, nil, nil, nil, w)
 			return 0, 0
 		end
@@ -174,7 +176,7 @@ local function build(panel)
 		end
 		countBar(COUNTED[key] or "Captured", done, total, x, w, function (tip)
 			tip:AddLine(COUNTED[key] or "Captured")
-			tip:AddLine(key == "SI" and "Silithyst turned in at your faction's camp." or "Points your characters stood at when they turned to your faction.", 1, 1, 1, true)
+			tip:AddLine(COUNTED_TIP[key] or "Points your characters stood at when they turned to your faction.", 1, 1, 1, true)
 			if #shown == 2 then tip:AddLine("Each one counts once for the Horde and once for the Alliance.", 1, 1, 1, true) end
 			tip:AddLine("Counted from the day the Journal began to track it.", 0.6, 0.6, 0.6, true)
 		end)
@@ -318,7 +320,7 @@ local function build(panel)
 			tip = "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
 		},
 		tip = function ()
-			return "Gives this character the Gurubashi Arena and Venture Bay achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them). Captures and tokens stay with each character. Nothing is taken away."
+			return "Gives this character the Gurubashi Arena and Venture Bay achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them). Captures, turn-ins, chests, and tokens stay with each character. Nothing is taken away."
 		end,
 		run = sync.run,
 	})
@@ -387,7 +389,7 @@ Journal.TofuTab("pvpworld", {
 	icon = "Interface\\Icons\\INV_BannerPVP_02",
 	build = build,
 	onShow = function (p)
-		P.OnShow("pvpworld", p) -- also refreshes the Sync row (J.RefreshTitleSync)
+		P.OnShow("pvpworld") -- also refreshes the Sync row (J.RefreshTitleSync)
 		if p.Render then p.Render() end
 	end,
 	onHide = function () P.OnHide("pvpworld") end,
