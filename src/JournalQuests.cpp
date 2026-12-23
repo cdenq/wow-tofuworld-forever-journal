@@ -12,11 +12,26 @@
  * spawn. Build writes journal_quest_audit.tsv in the logs folder: every quest of the realm, and
  * where it is listed or why it isn't.
  *
- *   G:<req>              -> GR:<req>:<headings>:<the player's heading>, then GD rows:
- *                           G,<group>,<heading>,<quests>,<countable>,<done>,<era state>,<low level>,<high level>,<name>
- *   Z:<req>:<heading>    -> ZR:<req>:<heading>:<quests sent>:<quests>, ZD rows (Q/R, as Index::HandleQuests), ZE
- *   X:<req>:<text>       -> XR:<req>:<quests>, XD rows: C,<quest>,<heading> before its Q/R rows, XE
- *   I:<req>:<quest>      -> IR:<req>:<0/1>, ID rows as X's for that one quest, IE
+ *   G:<req>:<view>:<order>           -> GR:<req>:<headings>:<the player's heading>, then GD rows:
+ *                           G,<group>,<heading>,<quests>,<countable>,<done>,<era state>,<low level>,<high level>,<name>,<territory A/H/->
+ *   Z:<req>:<heading>:<view>:<order> -> ZR:<req>:<heading>:<quests sent>:<quests>, ZD rows (Q/R, as Index::HandleQuests), ZE
+ *   X:<req>:<text>:<view>:<order>    -> XR:<req>:<quests>, XD rows: C,<quest>,<heading> before its Q/R rows, XE
+ *   I:<req>:<quest>:<view>:<order>   -> IR:<req>:<0/1>, ID rows as X's for that one quest, IE
+ *
+ * Tofu: view is a letter of Journal::Account::View, whose quests are listed and whose progress
+ * counts: C (the default) what this character can do, A and H what that faction can, E every quest;
+ * done when a character of the view turned it in. In C a quest's versions and alternatives count
+ * once, in the others every quest counts on its own. order: S (the default) sorts by source, the
+ * quest log's own headings; Z by zone, where a dungeon's or a class's quest is under the zone of its
+ * entrance or its giver, and only quests with no place keep a heading of their own (group X).
+ *
+ * Tofu: every quest has a V row:
+ *   V,<quest>,<team A/H/->,<race mask>,<class mask>,<end stage>,<highest level>,<type>,<bits>,<done by>,<characters that did it>
+ * race mask: 0 for a whole faction or everyone; class mask: 0 for every class; end stage: the
+ * progression stage it goes away at, 0 for never; highest level: 0 for no limit; type: QuestTypes,
+ * or 1001 and 1002 for a random dungeon's first and later runs, 1003 for a holiday boss; bits: 1 this
+ * character can't do it, 2 this character missed it but another can do it, 4 a world event's,
+ * 8 not on offer today.
  *
  * A quest that's part of a chain has an S row after its Q/R rows: where the chain starts (see
  * Index::HandleQuests).
@@ -44,6 +59,7 @@
  */
 
 #include "Journal.h"
+#include "JournalAccount.h"
 #include "ConditionMgr.h"
 #include "Config.h"
 #include "CreatureData.h"
@@ -68,6 +84,7 @@
 #include "World.h"
 #include <algorithm>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <tuple>
 #include <unordered_map>
@@ -80,6 +97,7 @@ namespace Journal::Quests
         constexpr uint32 OTHER = 0;
         constexpr uint32 SORT_BASE = 100000;
         constexpr uint32 INSTANCE_BASE = 200000;
+        constexpr uint32 DUNGEON_FINDER = 300000; // Tofu
         constexpr uint32 IP_QUEST_BASE = 66000;
         constexpr uint32 IP_STATE_MAX = 18;
         constexpr std::size_t MAX_HEADING_QUESTS = 400;
@@ -136,6 +154,40 @@ namespace Journal::Quests
             { QUEST_SORT_NOBLEGARDEN, 'W', "Noblegarden" },
             { QUEST_SORT_PILGRIMS_BOUNTY, 'W', "Pilgrim's Bounty" },
             { QUEST_SORT_LOVE_IS_IN_THE_AIR, 'W', "Love is in the Air" },
+        };
+
+        // Tofu: the levels a zone is for (warcraft.wiki.gg, Zones by level (original), with Searing
+        // Gorge and Zul'Drak as the teleporter A.R.T.H.A.S has them). The levels of its quests would
+        // do worse: a few late quests stretch Westfall to 44.
+        struct LevelRange
+        {
+            uint32 id;
+            uint8 low;
+            uint8 high;
+        };
+
+        constexpr LevelRange ZONE_LEVELS[] =
+        {
+            { 14, 1, 10 }, { 215, 1, 10 }, { 85, 1, 10 }, { 3430, 1, 10 }, { 12, 1, 10 }, { 1, 1, 10 }, { 141, 1, 10 }, { 3524, 1, 10 },
+            { 130, 10, 20 }, { 3433, 10, 20 }, { 40, 10, 20 }, { 38, 10, 20 }, { 148, 10, 20 }, { 3525, 10, 20 }, { 17, 10, 25 },
+            { 44, 15, 25 }, { 406, 15, 27 }, { 331, 18, 30 }, { 10, 18, 30 }, { 267, 20, 30 }, { 11, 20, 30 }, { 400, 25, 35 },
+            { 36, 30, 40 }, { 45, 30, 40 }, { 405, 30, 40 }, { 33, 30, 45 }, { 15, 35, 45 }, { 3, 35, 45 }, { 8, 35, 45 },
+            { 357, 40, 50 }, { 47, 40, 50 }, { 440, 40, 50 }, { 51, 43, 50 }, { 16, 45, 55 }, { 4, 45, 55 }, { 490, 48, 55 }, { 361, 48, 55 },
+            { 46, 50, 58 }, { 28, 51, 58 }, { 139, 53, 60 }, { 618, 53, 60 }, { 41, 55, 60 }, { 493, 55, 60 }, { 1377, 55, 60 }, { 4298, 55, 58 },
+            { 3483, 58, 63 }, { 3521, 60, 64 }, { 3519, 62, 65 }, { 3518, 64, 67 }, { 3522, 65, 68 }, { 3523, 67, 70 }, { 3520, 67, 70 }, { 4080, 70, 73 },
+            { 3537, 68, 72 }, { 495, 68, 72 }, { 65, 71, 75 }, { 394, 73, 75 }, { 66, 74, 77 }, { 3711, 76, 78 }, { 2817, 77, 80 }, { 4742, 77, 80 },
+            { 210, 77, 80 }, { 67, 77, 80 }, { 4197, 77, 80 },
+        };
+
+        // Tofu: the same for dungeon maps, as A.R.T.H.A.S's menu has them (a dungeon of several wings: all of them).
+        constexpr LevelRange DUNGEON_LEVELS[] =
+        {
+            { 389, 12, 18 }, { 36, 16, 22 }, { 43, 16, 22 }, { 33, 17, 23 }, { 48, 20, 26 }, { 34, 21, 27 }, { 47, 23, 29 }, { 90, 24, 30 },
+            { 189, 29, 42 }, { 129, 33, 39 }, { 70, 36, 42 }, { 349, 42, 50 }, { 209, 42, 48 }, { 109, 46, 52 }, { 230, 46, 58 }, { 429, 54, 60 },
+            { 229, 56, 60 }, { 289, 57, 60 }, { 329, 58, 60 }, { 543, 60, 62 }, { 542, 61, 63 }, { 547, 62, 64 }, { 546, 63, 65 }, { 557, 64, 66 },
+            { 558, 65, 67 }, { 560, 66, 68 }, { 556, 67, 69 }, { 545, 68, 70 }, { 555, 69, 70 }, { 540, 69, 70 }, { 554, 70, 70 }, { 553, 70, 70 },
+            { 552, 70, 70 }, { 269, 70, 70 }, { 574, 70, 72 }, { 576, 71, 73 }, { 601, 72, 74 }, { 619, 73, 75 }, { 600, 74, 76 }, { 608, 75, 77 },
+            { 604, 76, 78 }, { 599, 77, 79 }, { 602, 79, 80 }, { 578, 79, 80 }, { 575, 79, 80 }, { 595, 79, 80 },
         };
 
         struct Spot
@@ -269,6 +321,7 @@ namespace Journal::Quests
         struct Entry
         {
             uint32 heading = OTHER;
+            uint32 zoneHeading = OTHER; // Tofu: the one it is under by zone
             char giverKind = '-';  // C creature, G gameobject, I item, - something else
             uint32 giverEntry = 0;
             std::string giver;
@@ -301,6 +354,7 @@ namespace Journal::Quests
             uint8 high = 0;
             uint32 zone = 0;       // the zone a zone heading is
             uint32 map = 0;        // the map an instance heading is
+            char territory = '-';  // Tofu: A or H for a zone that is a faction's, - for a contested one
             std::vector<uint32> quests;
         };
 
@@ -310,6 +364,9 @@ namespace Journal::Quests
             std::unordered_map<uint32, std::vector<uint32>> twins; // group -> the versions of a quest
             std::vector<Heading> headings;
             std::unordered_map<uint32, std::size_t> byId;
+            std::vector<Heading> zones;                    // Tofu: the headings by zone
+            std::unordered_map<uint32, std::size_t> zoneById;
+            std::unordered_map<uint32, uint32> entrances;  // instance map -> the zone its entrance is in, filled by Build
             std::unordered_map<uint32, std::string> chainNames; // Tofu: first quest -> its chain's name
         };
 
@@ -363,6 +420,12 @@ namespace Journal::Quests
             }
         }
 
+        // Tofu: whose territory a zone is.
+        char TerritoryOf(AreaTableEntry const* zone)
+        {
+            return zone->team == AREATEAM_ALLY ? 'A' : zone->team == AREATEAM_HORDE ? 'H' : '-';
+        }
+
         Heading& HeadingFor(uint32 id)
         {
             auto [itr, inserted] = sData.byId.emplace(id, sData.headings.size());
@@ -385,6 +448,7 @@ namespace Journal::Quests
                 h.zone = zone->ID;
                 h.map = zone->mapid;
                 h.era = Collections::ZoneEra(zone->mapid, zone->ID);
+                h.territory = TerritoryOf(zone);
                 // Battlegrounds aren't in the dungeon journal: by their map's expansion.
                 if (MapEntry const* map = sMapStore.LookupEntry(zone->mapid); map && map->Instanceable())
                     h.era = std::max(h.era, Index::MapEra(zone->mapid));
@@ -700,7 +764,10 @@ namespace Journal::Quests
             if (!player->SatisfyQuestRace(q, false) || !player->SatisfyQuestClass(q, false))
                 return false;
             auto itr = sData.entries.find(q->GetQuestId());
-            return itr == sData.entries.end() || itr->second.team < 0 || itr->second.team == int8(player->GetTeamId(true));
+            if (itr == sData.entries.end())
+                return true;
+            Entry const& e = itr->second;
+            return (!e.classes || (e.classes & player->getClassMask())) && (e.team < 0 || e.team == int8(player->GetTeamId(true)));
         }
 
         bool CanSee(Player* player, Quest const* q)
@@ -769,6 +836,140 @@ namespace Journal::Quests
             }
         }
 
+        // Tofu: the zone an instance's entrance is in, 0 when it has none (battlegrounds). Only for
+        // Build: it reads terrain, which isn't safe once maps update.
+        uint32 EntranceZone(uint32 mapId)
+        {
+            auto [itr, inserted] = sData.entrances.emplace(mapId, 0);
+            if (inserted)
+            {
+                int32 map = 0;
+                float x = 0.0f, y = 0.0f;
+                MapEntry const* entry = sMapStore.LookupEntry(mapId);
+                if (entry && entry->Instanceable() && entry->GetEntrancePos(map, x, y))
+                    if (AreaTableEntry const* zone = TopZone(ZoneAt(uint32(map), x, y, 0.0f)))
+                        itr->second = zone->ID;
+            }
+            return itr->second;
+        }
+
+        // Tofu: the headings by zone, made from the ones by source: a quest under a zone stays there,
+        // a dungeon's goes to the zone of its entrance, any other to its giver's zone. World events,
+        // the Dungeon Finder, and what has no place keep their heading, under Miscellaneous.
+        void BuildZones()
+        {
+            auto zoneOf = [](Heading const& h, Entry const& e) -> uint32
+            {
+                MapEntry const* map = h.map || h.zone ? sMapStore.LookupEntry(h.map) : nullptr;
+                bool instance = map && map->Instanceable();
+                if (h.zone && !instance)
+                    return h.zone;
+                if (h.id == DUNGEON_FINDER || h.group == 'W')
+                    return 0;
+                if (instance)
+                    if (uint32 zone = EntranceZone(h.map))
+                        return zone;
+                if (!e.spot.placed)
+                    return 0;
+                if (!e.spot.zone)
+                    return EntranceZone(e.spot.map);
+                AreaTableEntry const* zone = TopZone(e.spot.zone);
+                return zone ? zone->ID : 0;
+            };
+            std::unordered_map<uint32, std::size_t> index;
+            for (Heading const& h : sData.headings)
+                for (uint32 questId : h.quests)
+                {
+                    Entry& e = sData.entries[questId];
+                    uint32 zoneId = zoneOf(h, e);
+                    uint32 id = zoneId ? zoneId : h.id;
+                    auto [itr, inserted] = index.emplace(id, sData.zones.size());
+                    if (inserted)
+                    {
+                        Heading fresh;
+                        fresh.id = id;
+                        if (AreaTableEntry const* zone = zoneId ? sAreaTableStore.LookupEntry(zoneId) : nullptr)
+                        {
+                            fresh.group = ZoneGroup(zone);
+                            fresh.name = Index::AreaName(zoneId);
+                            fresh.zone = zoneId;
+                            fresh.map = zone->mapid;
+                            fresh.era = Collections::ZoneEra(zone->mapid, zoneId);
+                            fresh.territory = TerritoryOf(zone);
+                        }
+                        else
+                        {
+                            fresh.group = 'X';
+                            fresh.name = h.name;
+                            fresh.era = h.era;
+                        }
+                        sData.zones.push_back(std::move(fresh));
+                    }
+                    sData.zones[itr->second].quests.push_back(questId);
+                    e.zoneHeading = id;
+                }
+        }
+
+        // Tofu: a heading's level range: the zone's or dungeon's own, none for a city, else the range
+        // most of its quests are in.
+        void SetLevels(Heading& h)
+        {
+            MapEntry const* map = h.map || h.zone ? sMapStore.LookupEntry(h.map) : nullptr;
+            bool instance = map && map->Instanceable();
+            if (h.zone && !instance)
+            {
+                for (LevelRange const& r : ZONE_LEVELS)
+                    if (r.id == h.zone)
+                    {
+                        h.low = r.low;
+                        h.high = r.high;
+                    }
+                return;
+            }
+            if (instance)
+                for (LevelRange const& r : DUNGEON_LEVELS)
+                    if (r.id == h.map)
+                    {
+                        h.low = r.low;
+                        h.high = r.high;
+                        return;
+                    }
+            std::vector<uint32> levels;
+            for (uint32 id : h.quests)
+                if (Quest const* q = sObjectMgr->GetQuestTemplate(id); q && q->GetQuestLevel() > 0)
+                    levels.push_back(uint32(q->GetQuestLevel()));
+            std::sort(levels.begin(), levels.end());
+            if (!levels.empty())
+            {
+                h.low = uint8(std::min<uint32>(levels[levels.size() / 10], 255));
+                h.high = uint8(std::min<uint32>(levels[(levels.size() - 1) * 9 / 10], 255));
+            }
+        }
+
+        // Group by group, then in levelling order (cities, which have no levels, last).
+        void SortHeadings(std::vector<Heading>& headings)
+        {
+            std::string const groups = "EKONDRBCPWX";
+            std::sort(headings.begin(), headings.end(), [&](Heading const& a, Heading const& b)
+            {
+                std::size_t ga = groups.find(a.group), gb = groups.find(b.group);
+                if (ga != gb)
+                    return ga < gb;
+                if (a.id == OTHER || b.id == OTHER)
+                    return b.id == OTHER && a.id != OTHER;
+                if (a.id == DUNGEON_FINDER || b.id == DUNGEON_FINDER)
+                    return a.id == DUNGEON_FINDER && b.id != DUNGEON_FINDER;
+                // Classes, professions and events by name; places by level.
+                if (a.group != 'C' && a.group != 'P' && a.group != 'W' && a.group != 'X')
+                {
+                    uint32 la = a.low ? a.low : 256, lb = b.low ? b.low : 256;
+                    if (la != lb)
+                        return la < lb;
+                }
+                return a.name < b.name;
+            });
+        }
+
         // Where the giver is, said only when it isn't the heading itself.
         std::string WhereOf(Spot const& spot, Heading const* heading)
         {
@@ -833,10 +1034,88 @@ namespace Journal::Quests
             }
         }
 
-        void AppendEntry(Player* player, Quest const* q, Entry const& e, Heading const* heading, std::vector<std::string>& rows)
+        // Tofu: who asks, and whose quests and progress they look at. snapshot: the account's
+        // turned-in quests, null in the character's own view.
+        struct Look
         {
-            GiverOption g = PickGiver(player, e);
-            AppendRows(player, q, g.kind, g.entry, g.name, WhereOf(g.spot, heading), rows);
+            Player* player = nullptr;
+            Account::View view = Account::View::CHARACTER;
+            Account::Snapshot const* snapshot = nullptr;
+            bool byZone = false;
+
+            bool Own() const { return view == Account::View::CHARACTER; }
+            std::vector<Heading> const& Headings() const { return byZone ? sData.zones : sData.headings; }
+            uint32 HeadingOf(Entry const& e) const { return byZone ? e.zoneHeading : e.heading; }
+            Heading const* Find(uint32 id) const
+            {
+                auto const& index = byZone ? sData.zoneById : sData.byId;
+                auto itr = index.find(id);
+                return itr == index.end() ? nullptr : &Headings()[itr->second];
+            }
+        };
+
+        // Whether a view lists a quest.
+        bool Lists(Look const& look, Quest const* q, Entry const& e)
+        {
+            switch (look.view)
+            {
+                case Account::View::ACCOUNT: return true;
+                case Account::View::ALLIANCE: return e.team != TEAM_HORDE;
+                case Account::View::HORDE: return e.team != TEAM_ALLIANCE;
+                default: return Mine(look.player, q);
+            }
+        }
+
+        bool DoneIn(Look const& look, uint32 questId)
+        {
+            return look.snapshot ? look.snapshot->Has(Account::KIND_QUEST, questId, look.view) : look.player->IsQuestRewarded(questId);
+        }
+
+        // Whether the player can do a quest and their progress counts in the view.
+        bool CanDo(Look const& look, Quest const* q)
+        {
+            if ((look.view == Account::View::ALLIANCE && look.player->GetTeamId(true) != TEAM_ALLIANCE)
+                || (look.view == Account::View::HORDE && look.player->GetTeamId(true) != TEAM_HORDE))
+                return false;
+            return Mine(look.player, q);
+        }
+
+        constexpr uint32 BIT_NOT_YOURS = 1;
+        constexpr uint32 BIT_MISSED_HERE = 2;
+        constexpr uint32 BIT_WORLD_EVENT = 4;
+        constexpr uint32 BIT_RESTS = 8;
+
+        // A quest's state in a view, and what the player should know about it (bits).
+        QuestState StateIn(Look const& look, Quest const* q, Entry const& e, uint32& bits)
+        {
+            uint32 questId = q->GetQuestId();
+            if (RestsToday(questId))
+                bits |= BIT_RESTS;
+            if (look.Own())
+                return StateOf(look.player, q, e);
+            bool can = CanDo(look, q);
+            QuestState own = can ? StateOf(look.player, q, e) : QSTATE_LOCKED;
+            if (!can)
+                bits |= BIT_NOT_YOURS;
+            if (own == QSTATE_COMPLETE || own == QSTATE_ACTIVE)
+                return own;
+            if (DoneIn(look, questId))
+                return q->IsRepeatable() && own == QSTATE_AVAILABLE ? QSTATE_AVAILABLE : QSTATE_DONE;
+            if (own == QSTATE_MISSED)
+            {
+                bits |= BIT_MISSED_HERE;
+                return QSTATE_LOCKED;
+            }
+            return own;
+        }
+
+        void AppendRowsIn(Look const& look, Quest const* q, char giverKind, uint32 giverEntry, std::string_view giver,
+            std::string_view where, std::vector<std::string>& rows);
+
+        void AppendEntry(Look const& look, Quest const* q, Entry const& e, Heading const* heading, std::vector<std::string>& rows)
+        {
+            GiverOption g = PickGiver(look.player, e);
+            AppendRowsIn(look, q, g.kind, g.entry, g.name, WhereOf(g.spot, heading), rows);
         }
     }
 
@@ -1167,7 +1446,13 @@ namespace Journal::Quests
             uint32 instanceMap = sort >= 0 ? Index::QuestMap(q->GetQuestId()) : 0;
 
             Heading* h;
-            if (instanceMap && !(zone && zone->mapid == instanceMap))
+            if (dungeonFinder.count(q->GetQuestId()))
+            {
+                h = &HeadingFor(DUNGEON_FINDER);
+                h->group = 'D';
+                h->name = "Dungeon Finder";
+            }
+            else if (instanceMap && !(zone && zone->mapid == instanceMap))
                 h = &InstanceHeading(instanceMap);
             else if (zone)
                 h = &ZoneHeading(zone);
@@ -1181,7 +1466,13 @@ namespace Journal::Quests
             h->quests.push_back(q->GetQuestId());
 
             uint8 era = std::max({ h->era, e.spot.eraMin, e.era });
-            e.eraEnd = e.spot.eraEnd;
+            // It goes away when the last of its givers does.
+            e.eraEnd = itemGivers.count(q->GetQuestId()) ? 255 : e.spot.eraEnd;
+            for (GiverOption const& g : e.others)
+                e.eraEnd = std::max(e.eraEnd, g.spot.eraEnd);
+            for (uint32 object : objectGivers[q->GetQuestId()])
+                if (objectSpots[object].placed)
+                    e.eraEnd = std::max(e.eraEnd, objectSpots[object].eraEnd);
             if (auto itr = conditionEnd.find(q->GetQuestId()); itr != conditionEnd.end())
                 e.eraEnd = std::min(e.eraEnd, itr->second);
             if (e.spot.placed)
@@ -1197,7 +1488,7 @@ namespace Journal::Quests
         // quests of an instance, join the instance's own heading, when its other quests made one.
         for (Heading& h : sData.headings)
         {
-            if (h.id < INSTANCE_BASE || h.quests.empty())
+            if (h.id < INSTANCE_BASE || h.id == DUNGEON_FINDER || h.quests.empty())
                 continue;
             for (Heading& zone : sData.headings)
             {
@@ -1311,49 +1602,28 @@ namespace Journal::Quests
         }
 
         auto levelOf = [](Quest const* q) { return uint32(q->GetQuestLevel() > 0 ? q->GetQuestLevel() : q->GetMinLevel()); };
-        for (Heading& h : sData.headings)
+        auto key = [&](uint32 id)
         {
-            auto key = [&](uint32 id)
+            Quest const* q = sObjectMgr->GetQuestTemplate(id);
+            auto [rootId, step] = chain[id];
+            Quest const* root = sObjectMgr->GetQuestTemplate(rootId);
+            return std::make_tuple(root->GetMinLevel(), levelOf(root), rootId, step, levelOf(q), id);
+        };
+        BuildZones();
+        for (std::vector<Heading>* headings : { &sData.headings, &sData.zones })
+        {
+            for (Heading& h : *headings)
             {
-                Quest const* q = sObjectMgr->GetQuestTemplate(id);
-                auto [rootId, step] = chain[id];
-                Quest const* root = sObjectMgr->GetQuestTemplate(rootId);
-                return std::make_tuple(root->GetMinLevel(), levelOf(root), rootId, step, levelOf(q), id);
-            };
-            std::sort(h.quests.begin(), h.quests.end(), [&](uint32 a, uint32 b) { return key(a) < key(b); });
-
-            // The level range most of its quests are in.
-            std::vector<uint32> levels;
-            for (uint32 id : h.quests)
-                if (Quest const* q = sObjectMgr->GetQuestTemplate(id); q && q->GetQuestLevel() > 0)
-                    levels.push_back(uint32(q->GetQuestLevel()));
-            std::sort(levels.begin(), levels.end());
-            if (!levels.empty())
-            {
-                h.low = uint8(std::min<uint32>(levels[levels.size() / 10], 255));
-                h.high = uint8(std::min<uint32>(levels[(levels.size() - 1) * 9 / 10], 255));
+                std::sort(h.quests.begin(), h.quests.end(), [&](uint32 a, uint32 b) { return key(a) < key(b); });
+                SetLevels(h);
             }
+            SortHeadings(*headings);
         }
-
-        // Group by group, then in levelling order.
-        std::string const groups = "EKONDRBCPWX";
-        std::sort(sData.headings.begin(), sData.headings.end(), [&](Heading const& a, Heading const& b)
-        {
-            std::size_t ga = groups.find(a.group), gb = groups.find(b.group);
-            if (ga != gb)
-                return ga < gb;
-            if (a.id == OTHER || b.id == OTHER)
-                return b.id == OTHER && a.id != OTHER;
-            // Classes, professions and events by name; places by level.
-            if (a.group == 'C' || a.group == 'P' || a.group == 'W' || a.group == 'X')
-                return a.name < b.name;
-            if (a.low != b.low)
-                return a.low < b.low;
-            return a.name < b.name;
-        });
         sData.byId.clear();
         for (std::size_t i = 0; i < sData.headings.size(); ++i)
             sData.byId[sData.headings[i].id] = i;
+        for (std::size_t i = 0; i < sData.zones.size(); ++i)
+            sData.zoneById[sData.zones[i].id] = i;
 
         WriteAudit(leftOut);
         LOG_INFO("server.loading", ">> mod-forever-journal: {} quests under {} headings ({} left out, see journal_quest_audit.tsv) in {} ms",
@@ -1373,7 +1643,8 @@ namespace Journal::Quests
             if (!q || !CanSee(player, q))
                 continue;
             Entry const& e = sData.entries[id];
-            uint8 rank = StateRank(StateOf(player, q, e));
+            // Tofu: a game master sees every version, the ones they could do themselves first.
+            uint8 rank = StateRank(StateOf(player, q, e)) + (Mine(player, q) ? 0 : 100);
             if (rank < bestRank)
             {
                 best = id;
@@ -1383,11 +1654,45 @@ namespace Journal::Quests
         return best ? best : questId;
     }
 
-    void AppendBreadcrumbRows(Player* player, Quest const* q, std::vector<std::string>& rows);
-
     void AppendRows(Player* player, Quest const* q, char giverKind, uint32 giverEntry, std::string_view giver,
         std::string_view where, std::vector<std::string>& rows)
     {
+        Look look;
+        look.player = player;
+        AppendRowsIn(look, q, giverKind, giverEntry, giver, where, rows);
+    }
+
+    namespace
+    {
+    void AppendBreadcrumbRows(Look const& look, Quest const* q, std::vector<std::string>& rows);
+
+    // Tofu: the V row (the file's header).
+    std::string LimitsRow(Look const& look, Quest const* q, Entry const& e, uint32 bits)
+    {
+        uint32 questId = q->GetQuestId();
+        uint32 type = q->GetType();
+        if (q->IsDFQuest() && e.heading == DUNGEON_FINDER)
+            type = e.shownTitle.find("another run") != std::string::npos ? 1002 : e.shownTitle.find("first of the day") != std::string::npos ? 1001 : 1003;
+        if (auto h = sData.byId.find(e.heading); h != sData.byId.end() && sData.headings[h->second].group == 'W')
+            bits |= BIT_WORLD_EVENT;
+        std::string by = "-";
+        std::size_t count = 0;
+        if (look.snapshot)
+        {
+            std::vector<Account::Done> who = look.snapshot->Who(Account::KIND_QUEST, questId, look.view);
+            count = who.size();
+            if (!who.empty())
+                if (Account::Character const* c = look.snapshot->Find(who.front().guid))
+                    by = c->name;
+        }
+        return Acore::StringFormat("V,{},{},{},{},{},{},{},{},{},{}", questId, e.team == TEAM_ALLIANCE ? 'A' : e.team == TEAM_HORDE ? 'H' : '-',
+            e.races, e.classes, e.eraEnd < 255 ? uint32(e.eraEnd) : 0, uint32(e.maxLevel), type, bits, Escape(by, 20), count);
+    }
+
+    void AppendRowsIn(Look const& look, Quest const* q, char giverKind, uint32 giverEntry, std::string_view giver,
+        std::string_view where, std::vector<std::string>& rows)
+    {
+        Player* player = look.player;
         uint32 questId = q->GetQuestId();
         auto known = sData.entries.find(questId);
         Entry const& e = known != sData.entries.end() ? known->second : NO_ENTRY;
@@ -1396,7 +1701,8 @@ namespace Journal::Quests
         uint32 first = e.first;
         uint8 steps = e.steps;
         uint32 group = first; // Tofu: the chain's first quest at startup, the same for every player
-        QuestState state = StateOf(player, q, e);
+        uint32 bits = 0;
+        QuestState state = StateIn(look, q, e, bits);
 
         uint32 flags = 0;
         if (q->IsDaily())
@@ -1425,7 +1731,7 @@ namespace Journal::Quests
         if (q->GetRequiredClasses() || (q->GetZoneOrSort() < 0 && ClassByQuestSort(-q->GetZoneOrSort())))
             flags |= 64;
         // Tofu: a repeatable the player has turned in before ("done before").
-        if (q->IsRepeatable() && player->IsQuestRewarded(questId))
+        if (q->IsRepeatable() && DoneIn(look, questId))
             flags |= 128;
 
         uint32 xp = 0;
@@ -1444,6 +1750,8 @@ namespace Journal::Quests
         rows.push_back(Acore::StringFormat("R,{},{},{}", questId,
             Index::ItemList(q->RewardItemId, q->RewardItemIdCount, QUEST_REWARDS_COUNT),
             Index::ItemList(q->RewardChoiceItemId, q->RewardChoiceItemCount, QUEST_REWARD_CHOICES_COUNT)));
+
+        rows.push_back(LimitsRow(look, q, e, bits));
 
         // Where its chain starts for the player: the first quest, who gives it and where.
         if (steps > 1)
@@ -1471,14 +1779,15 @@ namespace Journal::Quests
             }
         }
 
-        AppendBreadcrumbRows(player, q, rows);
+        AppendBreadcrumbRows(look, q, rows);
     }
 
     // Tofu: the T row of a breadcrumb (the quest it leads to), and up to MAX_BREADCRUMB_ROWS B rows:
-    // the breadcrumbs the player can see that lead into this quest or an earlier quest of its chain,
+    // the breadcrumbs the view lists that lead into this quest or an earlier quest of its chain,
     // the nearest step first, one version each.
-    void AppendBreadcrumbRows(Player* player, Quest const* q, std::vector<std::string>& rows)
+    void AppendBreadcrumbRows(Look const& look, Quest const* q, std::vector<std::string>& rows)
     {
+        Player* player = look.player;
         uint32 questId = q->GetQuestId();
         if (uint32 target = q->GetBreadcrumbForQuestId())
             if (Quest const* to = sObjectMgr->GetQuestTemplate(target))
@@ -1497,111 +1806,213 @@ namespace Journal::Quests
                     return;
                 Quest const* b = sObjectMgr->GetQuestTemplate(id);
                 auto itr = sData.entries.find(id);
-                if (!b || itr == sData.entries.end() || !CanSee(player, b))
+                if (!b || itr == sData.entries.end() || !Lists(look, b, itr->second))
                     continue;
-                uint32 version = ShownVersion(player, id);
-                if (version != id || !shown.insert(id).second)
+                if ((look.Own() && ShownVersion(player, id) != id) || !shown.insert(id).second)
                     continue;
                 Entry const& e = itr->second;
+                uint32 bits = 0;
                 GiverOption g = PickGiver(player, e);
                 rows.push_back(Acore::StringFormat("B,{},{},{},{},{},{},{},{}", questId, id,
-                    uint32(StateOf(player, b, e)), g.kind, Escape(TitleOf(b), 60), Escape(g.name, 30),
+                    uint32(StateIn(look, b, e, bits)), g.kind, Escape(TitleOf(b), 60), Escape(g.name, 30),
                     Escape(WhereOf(g.spot, nullptr), 30), into));
                 ++sent;
             }
         }
     }
 
-    void HandleCategories(Player* player, std::string const& req)
+    // Tofu: reads the view and the order from a request (their places in args), and calls answer with
+    // them: at once for the character's own view, else when the account's quests are read.
+    void Answer(Player* player, std::vector<std::string_view> const& args, std::size_t at, std::function<void(Look const&)> answer)
     {
-        std::vector<std::string> rows;
-        for (Heading const& h : sData.headings)
+        Look look;
+        look.player = player;
+        if (args.size() > at && !args[at].empty())
+            look.view = Account::ViewFromLetter(args[at].front(), Account::View::CHARACTER);
+        look.byZone = args.size() > at + 1 && !args[at + 1].empty() && args[at + 1].front() == 'Z';
+        if (look.Own())
         {
-            uint32 total = 0;
-            uint32 countable = 0;
-            uint32 done = 0;
-            std::unordered_map<int32, bool> exclusive; // a group of alternatives counts once
-            std::unordered_map<uint32, bool> versions; // so does a quest with versions
-            for (uint32 questId : h.quests)
+            answer(look);
+            return;
+        }
+        Account::Load(player, { { Account::KIND_QUEST, {} } }, [look, answer = std::move(answer)](Player* viewer, Account::Snapshot const& snapshot) mutable
+        {
+            if (!viewer)
+                return;
+            look.player = viewer;
+            look.snapshot = &snapshot;
+            answer(look);
+        });
+    }
+
+    // How many quests of a heading a view lists, counts, and has done. In the character's own view a
+    // group of alternatives and a quest with versions count once.
+    struct HeadingCount
+    {
+        uint32 total = 0;
+        uint32 countable = 0;
+        uint32 done = 0;
+    };
+
+    HeadingCount CountHeading(Look const& look, Heading const& h)
+    {
+        HeadingCount c;
+        std::unordered_map<int32, bool> exclusive;
+        std::unordered_map<uint32, uint32> shown; // a version group's shown quest, worked out once
+        for (uint32 questId : h.quests)
+        {
+            Quest const* q = sObjectMgr->GetQuestTemplate(questId);
+            Entry const& e = sData.entries[questId];
+            if (!q || !Lists(look, q, e))
+                continue;
+            bool done = DoneIn(look, questId);
+            if (look.Own())
             {
-                Quest const* q = sObjectMgr->GetQuestTemplate(questId);
-                if (!q || !CanSee(player, q))
-                    continue;
-                Entry const& e = sData.entries[questId];
-                if (!e.twin || ShownVersion(player, questId) == questId)
-                    ++total;
-                bool rewarded = player->IsQuestRewarded(questId);
                 if (e.twin)
                 {
-                    auto [itr, inserted] = versions.emplace(e.twin, rewarded);
-                    itr->second = itr->second || rewarded;
-                    continue;
+                    auto [itr, inserted] = shown.emplace(e.twin, 0);
+                    if (inserted)
+                        itr->second = ShownVersion(look.player, questId);
+                    if (itr->second != questId)
+                        continue;
+                    for (uint32 version : sData.twins[e.twin])
+                        done = done || look.player->IsQuestRewarded(version);
                 }
-                if (q->GetExclusiveGroup() > 0)
+                else if (q->GetExclusiveGroup() > 0)
                 {
-                    auto [itr, inserted] = exclusive.emplace(q->GetExclusiveGroup(), rewarded);
-                    itr->second = itr->second || rewarded;
+                    ++c.total;
+                    auto [itr, inserted] = exclusive.emplace(q->GetExclusiveGroup(), done);
+                    itr->second = itr->second || done;
                     continue;
                 }
-                ++countable;
-                if (rewarded)
-                    ++done;
             }
-            for (auto const& [group, rewarded] : exclusive)
-            {
-                ++countable;
-                if (rewarded)
-                    ++done;
-            }
-            for (auto const& [group, rewarded] : versions)
-            {
-                ++countable;
-                if (rewarded)
-                    ++done;
-            }
-            if (total)
-                rows.push_back(Acore::StringFormat("G,{},{},{},{},{},{},{},{},{}", h.group, h.id, total, countable, done,
-                    uint32(h.era), uint32(h.low), uint32(h.high), Escape(h.name, 40)));
+            ++c.total;
+            ++c.countable;
+            if (done)
+                ++c.done;
         }
+        for (auto const& [group, done] : exclusive)
+        {
+            ++c.countable;
+            if (done)
+                ++c.done;
+        }
+        return c;
+    }
 
-        // The heading of where the player is: their zone, or the instance they're in.
+    void SendCategories(Look const& look, std::string const& req)
+    {
+        std::vector<std::string> rows;
+        for (Heading const& h : look.Headings())
+            if (HeadingCount c = CountHeading(look, h); c.total)
+                rows.push_back(Acore::StringFormat("G,{},{},{},{},{},{},{},{},{},{}", h.group, h.id, c.total, c.countable, c.done,
+                    uint32(h.era), uint32(h.low), uint32(h.high), Escape(h.name, 40), h.territory));
+
+        // The heading of where the player is: their zone, or the instance they're in (by zone: its entrance's zone).
+        Player* player = look.player;
         uint32 here = OTHER;
-        if (AreaTableEntry const* zone = TopZone(player->GetZoneId()); zone && sData.byId.count(zone->ID))
+        if (AreaTableEntry const* zone = TopZone(player->GetZoneId()); zone && look.Find(zone->ID))
             here = zone->ID;
-        else if (sData.byId.count(INSTANCE_BASE + player->GetMapId()))
+        else if (look.Find(INSTANCE_BASE + player->GetMapId()))
             here = INSTANCE_BASE + player->GetMapId();
+        else if (auto entrance = sData.entrances.find(player->GetMapId()); look.byZone && entrance != sData.entrances.end() && look.Find(entrance->second))
+            here = entrance->second;
 
         Send(player, "GR:" + req + ":" + std::to_string(rows.size()) + ":" + std::to_string(here));
         SendRows(player, "GD:" + req, rows);
         Send(player, "GE:" + req);
     }
 
+    // Whether a view has a row for a quest: the character's own shows one version of it.
+    bool ShowsRow(Look const& look, Quest const* q, Entry const& e)
+    {
+        return q && Lists(look, q, e) && (!look.Own() || ShownVersion(look.player, q->GetQuestId()) == q->GetQuestId());
+    }
+
+    void SendCategory(Look const& look, std::string const& req, uint32 id)
+    {
+        Heading const* h = look.Find(id);
+        if (!h)
+        {
+            SendError(look.player, req, "bad");
+            return;
+        }
+        std::vector<std::string> rows;
+        uint32 count = 0;
+        uint32 total = 0;
+        for (uint32 questId : h->quests)
+        {
+            Quest const* q = sObjectMgr->GetQuestTemplate(questId);
+            Entry const& e = sData.entries[questId];
+            if (!ShowsRow(look, q, e))
+                continue;
+            if (++total > MAX_HEADING_QUESTS)
+                continue;
+            AppendEntry(look, q, e, h, rows);
+            ++count;
+        }
+        Send(look.player, "ZR:" + req + ":" + std::to_string(h->id) + ":" + std::to_string(count) + ":" + std::to_string(total));
+        SendRows(look.player, "ZD:" + req, rows);
+        Send(look.player, "ZE:" + req);
+    }
+
+    void SendSearch(Look const& look, std::string const& req, std::string const& text)
+    {
+        std::vector<std::string> rows;
+        uint32 count = 0;
+        for (Heading const& h : look.Headings())
+            for (uint32 questId : h.quests)
+            {
+                if (count >= MAX_SEARCH_RESULTS)
+                    break;
+                Entry const& e = sData.entries[questId];
+                if (e.title.find(text) == std::string::npos)
+                    continue;
+                Quest const* q = sObjectMgr->GetQuestTemplate(questId);
+                if (!ShowsRow(look, q, e))
+                    continue;
+                rows.push_back(Acore::StringFormat("C,{},{}", questId, h.id));
+                AppendEntry(look, q, e, &h, rows);
+                ++count;
+            }
+        Send(look.player, "XR:" + req + ":" + std::to_string(count));
+        SendRows(look.player, "XD:" + req, rows);
+        Send(look.player, "XE:" + req);
+    }
+
+    void SendQuest(Look const& look, std::string const& req, uint32 questId)
+    {
+        std::vector<std::string> rows;
+        // Asked for a version that isn't listed: the one that is.
+        if (Quest const* asked = sObjectMgr->GetQuestTemplate(questId); asked && look.Own() && Mine(look.player, asked))
+            questId = ShownVersion(look.player, questId);
+        Quest const* q = sObjectMgr->GetQuestTemplate(questId);
+        if (auto itr = sData.entries.find(questId); q && itr != sData.entries.end() && Lists(look, q, itr->second))
+            if (Heading const* h = look.Find(look.HeadingOf(itr->second)))
+            {
+                rows.push_back(Acore::StringFormat("C,{},{}", questId, h->id));
+                AppendEntry(look, q, itr->second, h, rows);
+            }
+        Send(look.player, "IR:" + req + ":" + std::string(rows.empty() ? "0" : "1"));
+        SendRows(look.player, "ID:" + req, rows);
+        Send(look.player, "IE:" + req);
+    }
+    }
+
+    void HandleCategories(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        Answer(player, args, 2, [req](Look const& look) { SendCategories(look, req); });
+    }
+
     void HandleCategory(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         uint32 id = 0;
-        auto itr = args.size() > 2 && ParseUInt(args[2], id) ? sData.byId.find(id) : sData.byId.end();
-        if (itr == sData.byId.end())
+        if (args.size() < 3 || !ParseUInt(args[2], id))
         {
             SendError(player, req, "bad");
             return;
         }
-        Heading const& h = sData.headings[itr->second];
-        std::vector<std::string> rows;
-        uint32 count = 0;
-        uint32 total = 0;
-        for (uint32 questId : h.quests)
-        {
-            Quest const* q = sObjectMgr->GetQuestTemplate(questId);
-            if (!q || !CanSee(player, q) || ShownVersion(player, questId) != questId)
-                continue;
-            if (++total > MAX_HEADING_QUESTS)
-                continue;
-            AppendEntry(player, q, sData.entries[questId], &h, rows);
-            ++count;
-        }
-        Send(player, "ZR:" + req + ":" + std::to_string(h.id) + ":" + std::to_string(count) + ":" + std::to_string(total));
-        SendRows(player, "ZD:" + req, rows);
-        Send(player, "ZE:" + req);
+        Answer(player, args, 3, [req, id](Look const& look) { SendCategory(look, req, id); });
     }
 
     void HandleSearch(Player* player, std::string const& req, std::vector<std::string_view> const& args)
@@ -1612,26 +2023,7 @@ namespace Journal::Quests
             SendError(player, req, "bad");
             return;
         }
-        std::vector<std::string> rows;
-        uint32 count = 0;
-        for (Heading const& h : sData.headings)
-            for (uint32 questId : h.quests)
-            {
-                if (count >= MAX_SEARCH_RESULTS)
-                    break;
-                Entry const& e = sData.entries[questId];
-                if (e.title.find(text) == std::string::npos)
-                    continue;
-                Quest const* q = sObjectMgr->GetQuestTemplate(questId);
-                if (!q || !CanSee(player, q) || ShownVersion(player, questId) != questId)
-                    continue;
-                rows.push_back(Acore::StringFormat("C,{},{}", questId, h.id));
-                AppendEntry(player, q, e, &h, rows);
-                ++count;
-            }
-        Send(player, "XR:" + req + ":" + std::to_string(count));
-        SendRows(player, "XD:" + req, rows);
-        Send(player, "XE:" + req);
+        Answer(player, args, 3, [req, text](Look const& look) { SendSearch(look, req, text); });
     }
 
     void HandleQuest(Player* player, std::string const& req, std::vector<std::string_view> const& args)
@@ -1642,21 +2034,7 @@ namespace Journal::Quests
             SendError(player, req, "bad");
             return;
         }
-        std::vector<std::string> rows;
-        // Asked for a version that isn't listed: the one that is.
-        if (Quest const* asked = sObjectMgr->GetQuestTemplate(questId); asked && CanSee(player, asked))
-            questId = ShownVersion(player, questId);
-        auto itr = sData.entries.find(questId);
-        Quest const* q = sObjectMgr->GetQuestTemplate(questId);
-        auto heading = itr != sData.entries.end() ? sData.byId.find(itr->second.heading) : sData.byId.end();
-        if (q && heading != sData.byId.end() && CanSee(player, q))
-        {
-            rows.push_back(Acore::StringFormat("C,{},{}", questId, itr->second.heading));
-            AppendEntry(player, q, itr->second, &sData.headings[heading->second], rows);
-        }
-        Send(player, "IR:" + req + ":" + std::string(rows.empty() ? "0" : "1"));
-        SendRows(player, "ID:" + req, rows);
-        Send(player, "IE:" + req);
+        Answer(player, args, 3, [req, questId](Look const& look) { SendQuest(look, req, questId); });
     }
 
     bool GiverOf(uint32 questId, char& kind, uint32& entry, std::string& giver, std::string& where)

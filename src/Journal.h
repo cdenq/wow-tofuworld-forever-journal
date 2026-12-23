@@ -392,13 +392,13 @@ namespace Journal
         // After the dungeon index: who gives every quest, where, and under which heading.
         void Build();
 
-        // G:<req> -> GR, GD rows, GE: the headings, with the player's counts.
-        void HandleCategories(Player* player, std::string const& req);
-        // Z:<req>:<category> -> ZR, ZD rows (Q/R), ZE: a heading's quests.
+        // G:<req>:<view>:<order> -> GR, GD rows, GE: the headings, with the counts of the view. Tofu: the view and the order, last in all four, are described at the top of JournalQuests.cpp.
+        void HandleCategories(Player* player, std::string const& req, std::vector<std::string_view> const& args);
+        // Z:<req>:<category>:<view>:<order> -> ZR, ZD rows (Q/R), ZE: a heading's quests.
         void HandleCategory(Player* player, std::string const& req, std::vector<std::string_view> const& args);
-        // X:<req>:<text> -> XR, XD rows (C/Q/R), XE: quests by name.
+        // X:<req>:<text>:<view>:<order> -> XR, XD rows (C/Q/R), XE: quests by name.
         void HandleSearch(Player* player, std::string const& req, std::vector<std::string_view> const& args);
-        // I:<req>:<quest> -> IR, ID rows (C/Q/R), IE: one quest and the heading it's under.
+        // I:<req>:<quest>:<view>:<order> -> IR, ID rows (C/Q/R), IE: one quest and the heading it's under.
         void HandleQuest(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
         // The version of a quest the player is shown (versions: the same name at the same step of a

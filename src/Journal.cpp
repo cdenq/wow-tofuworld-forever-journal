@@ -23,9 +23,9 @@
  *   W:<req>:<M|P|T>:<id>              -> WR, WD rows, WE        where one comes from
  *   O:<req>                           -> OR, OD rows, OE        toys the character has
  *   M:<req>:S:<M|P|T>:<id>:<source>   -> M:<req>:ok:<where>     flags a source
- *   G:<req>                           -> GR, GD rows, GE        quest headings, with the player's counts
- *   Z:<req>:<heading>                 -> ZR, ZD rows (Q/R), ZE  every quest under a heading
- *   X:<req>:<text>                    -> XR, XD rows (C/Q/R), XE  quests by name
+ *   G:<req>:<view>:<order>            -> GR, GD rows, GE        quest headings, with the view's counts (Tofu: view, order: JournalQuests.cpp)
+ *   Z:<req>:<heading>:<view>:<order>  -> ZR, ZD rows (Q/R), ZE  every quest under a heading
+ *   X:<req>:<text>:<view>:<order>     -> XR, XD rows (C/Q/R), XE  quests by name
  *   N:<req>:<C|P|S>:<value>           -> NR, ND rows, NE        the town directory
  *   M:<req>:N:<place>:<entry>         -> M:<req>:ok:<where>     flags a directory result
  *   Y:<req>                           -> YR, YD rows, YE        lore: zones, with the player's counts
@@ -536,7 +536,7 @@ namespace Journal
             else if (command == "T" && sConfig.collections)
                 Collections::HandleLive(player, req, args);
             else if (command == "G" && sConfig.quests)
-                Quests::HandleCategories(player, req);
+                Quests::HandleCategories(player, req, args);
             else if (command == "Z" && sConfig.quests)
                 Quests::HandleCategory(player, req, args);
             else if (command == "X" && sConfig.quests)
