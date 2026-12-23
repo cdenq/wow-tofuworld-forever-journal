@@ -7,6 +7,11 @@
  * world event runs), an item, a spell, a SmartAI script, the Dungeon Finder or the quest before it
  * in a chain. Disabled quests and the hidden tracking quests are left out.
  *
+ * Tofu: also listed are the quests of a daily rotation that are not on offer today (the core takes
+ * them out of its giver maps; the pool manager still knows them), and quests whose giver has no
+ * spawn. Build writes journal_quest_audit.tsv in the logs folder: every quest of the realm, and
+ * where it is listed or why it isn't.
+ *
  *   G:<req>              -> GR:<req>:<headings>:<the player's heading>, then GD rows:
  *                           G,<group>,<heading>,<quests>,<countable>,<done>,<era state>,<low level>,<high level>,<name>
  *   Z:<req>:<heading>    -> ZR:<req>:<heading>:<quests sent>:<quests>, ZD rows (Q/R, as Index::HandleQuests), ZE
@@ -34,7 +39,8 @@
  * area id, SORT_BASE + a quest sort, INSTANCE_BASE + a map, or 0 for quests with no place at all.
  * countable (Tofu) counts repeatable, daily, weekly, monthly, and seasonal quests too, done once
  * turned in at least once (the core keeps them in character_queststatus_rewarded for good), and
- * breadcrumbs the player went past, as not done; it leaves out Dungeon Finder reward quests.
+ * quests the player missed for good, as not done: a breadcrumb gone past, a quest of a progression
+ * stage they are past, and one whose highest level they are over (the Dungeon Finder's, say).
  */
 
 #include "Journal.h"
@@ -49,6 +55,7 @@
 #include "Log.h"
 #include "MapMgr.h"
 #include "ObjectMgr.h"
+#include "PoolMgr.h"
 #include "Player.h"
 #include "QueryResult.h"
 #include "QuestDef.h"
@@ -60,6 +67,7 @@
 #include "Timer.h"
 #include "World.h"
 #include <algorithm>
+#include <fstream>
 #include <map>
 #include <tuple>
 #include <unordered_map>
@@ -273,6 +281,13 @@ namespace Journal::Quests
             uint32 first = 0;      // the quest its chain starts with
             uint8 steps = 0;       // quests in its chain's longest line
             uint32 twin = 0;       // its versions' group (the first one's id), 0 when it has none
+            int8 team = -1;        // Tofu: the TeamId that alone can do it, -1 for both
+            uint32 races = 0;      // Tofu: the playable races that can, 0 when it is a whole faction or everyone
+            uint32 classes = 0;    // Tofu: the classes that can, 0 for all
+            uint8 minLevel = 0;    // Tofu: the Dungeon Finder's bracket starts here, 0 for the quest's own level
+            uint8 maxLevel = 0;    // Tofu: the highest level it can be done at, 0 for no limit
+            bool spawned = true;   // Tofu: false when its giver has no spawn
+            std::string shownTitle; // Tofu: a readable name for a quest whose own is internal
             std::string title;     // lower case, for the search
         };
 
@@ -299,6 +314,7 @@ namespace Journal::Quests
         };
 
         Data sData;
+        Entry const NO_ENTRY; // Tofu: for a quest the tab doesn't list
 
         // The zone an area is in (an area of a subzone, a subzone of a zone).
         AreaTableEntry const* TopZone(uint32 areaId)
@@ -532,6 +548,38 @@ namespace Journal::Quests
             return 0;
         }
 
+        constexpr uint32 RACES_ALLIANCE = 1101;
+        constexpr uint32 RACES_HORDE = 690;
+
+        // Tofu: the faction (TeamId) a giver belongs to, -1 for one of neither. Only the Alliance's
+        // and the Horde's own count: a neutral faction that starts out hostile (the Frost Vrykul of
+        // the Storm Peaks) can turn friendly, so it keeps a quest from nobody.
+        int8 TeamOfFaction(uint32 faction)
+        {
+            FactionTemplateEntry const* theirs = faction ? sFactionTemplateStore.LookupEntry(faction) : nullptr;
+            FactionTemplateEntry const* human = sFactionTemplateStore.LookupEntry(1);
+            FactionTemplateEntry const* orc = sFactionTemplateStore.LookupEntry(2);
+            if (!theirs || !human || !orc)
+                return -1;
+            bool alliance = (theirs->ourMask & FACTION_MASK_ALLIANCE) != 0;
+            bool horde = (theirs->ourMask & FACTION_MASK_HORDE) != 0;
+            if (alliance && !horde && theirs->IsHostileTo(*orc))
+                return TEAM_ALLIANCE;
+            if (horde && !alliance && theirs->IsHostileTo(*human))
+                return TEAM_HORDE;
+            return -1;
+        }
+
+        // Tofu: the title of a quest that was never meant to be seen.
+        bool IsInternalTitle(std::string const& title)
+        {
+            if (title.empty() || title == "REUSE")
+                return true;
+            static char const* const MARKS[] = { "<UNUSED", "<DEPRECATED", "<NYI", "<TXT", "<CHANGE", "[UNUSED", "[DEPRECATED", "[PH]", "[NYI",
+                "UNUSED", "DEPRECATED", "DESTROY THIS QUEST", "zzOLD", "ZZOLD" };
+            return std::any_of(std::begin(MARKS), std::end(MARKS), [&](char const* m) { return title.find(m) != std::string::npos; });
+        }
+
         // Tofu: a breadcrumb the player went past: not taken or turned in, and the quest it leads to
         // is in their log or turned in, so the core won't give it any more (SatisfyQuestBreadcrumb).
         bool IsMissedBreadcrumb(Player* player, Quest const* q)
@@ -547,7 +595,14 @@ namespace Journal::Quests
                 || status == QUEST_STATUS_FAILED;
         }
 
-        QuestState StateOf(Player* player, Quest const* q, uint8 era, uint8 eraEnd)
+        // Tofu: whether a quest belongs to a rotation and isn't on offer today.
+        bool RestsToday(uint32 questId)
+        {
+            return sPoolMgr->IsPartOfAPool<Quest>(questId) && !sPoolMgr->IsSpawnedObject<Quest>(questId);
+        }
+
+        // maxLevel (Tofu): the highest level the quest can be done at, 0 for no limit.
+        QuestState StateOf(Player* player, Quest const* q, uint8 era, uint8 eraEnd, uint8 minLevel, uint8 maxLevel)
         {
             uint32 questId = q->GetQuestId();
             QuestStatus status = player->GetQuestStatus(questId);
@@ -567,11 +622,17 @@ namespace Journal::Quests
                 return QSTATE_MISSED;
             if (era && ProgressionState(player) < era)
                 return QSTATE_ERA;
-            // Its giver is gone at the character's stage (game masters see every spawn).
+            // Tofu: gone at the character's stage (game masters see every spawn), or over its highest
+            // level: missed for good.
             if (eraEnd < 255 && !player->IsGameMaster() && ProgressionState(player) >= eraEnd)
-                return QSTATE_LOCKED;
-            if (!player->SatisfyQuestLevel(q, false))
+                return QSTATE_MISSED;
+            if (maxLevel && player->GetLevel() > maxLevel)
+                return QSTATE_MISSED;
+            if (player->GetLevel() < minLevel || !player->SatisfyQuestLevel(q, false))
                 return QSTATE_LOW_LEVEL;
+            // Tofu: the Dungeon Finder hands its reward quests out itself.
+            if (q->IsDFQuest())
+                return QSTATE_AVAILABLE;
             if (!player->SatisfyQuestPreviousQuest(q, false) || !player->SatisfyQuestPrevChain(q, false))
                 return QSTATE_PREREQ;
             if (player->CanTakeQuest(q, false))
@@ -579,19 +640,13 @@ namespace Journal::Quests
             return QSTATE_LOCKED;
         }
 
-        // A quest the character can do, or did: its giver not gone at their stage. Tofu: repeatables
-        // count (done once turned in), and so do breadcrumbs they went past (as not done); Dungeon
-        // Finder reward quests don't.
-        bool Countable(Player* player, Quest const* q, Entry const& e)
+        QuestState StateOf(Player* player, Quest const* q, Entry const& e)
         {
-            if (q->IsDFQuest())
-                return false;
-            uint32 questId = q->GetQuestId();
-            if (player->IsQuestRewarded(questId))
-                return true;
-            if (e.eraEnd < 255 && !player->IsGameMaster() && ProgressionState(player) >= e.eraEnd)
-                return false;
-            return true;
+            QuestState state = StateOf(player, q, e.era, e.eraEnd, e.minLevel, e.maxLevel);
+            // Tofu: a quest of a rotation that isn't on offer today.
+            if (state == QSTATE_AVAILABLE && RestsToday(q->GetQuestId()))
+                return player->IsQuestRewarded(q->GetQuestId()) ? QSTATE_DONE : QSTATE_LOCKED;
+            return state;
         }
 
         // A giver the player can talk to: one whose faction isn't hostile to theirs.
@@ -637,28 +692,20 @@ namespace Journal::Quests
             return best;
         }
 
-        // A quest open to every race that only creatures hostile to the player hand out (their
-        // own faction keeps it to them, as Fel'zerul's Sunken Temple quest is Horde only).
-        bool HostileOnly(Player* player, Quest const* q)
+        // Tofu: whether the player's race, class, and faction can do a quest. A quest is the other
+        // faction's when its races are, or when every giver belongs to that faction (as Fel'zerul's
+        // Sunken Temple quest is Horde only).
+        bool Mine(Player* player, Quest const* q)
         {
-            if (q->GetAllowableRaces())
+            if (!player->SatisfyQuestRace(q, false) || !player->SatisfyQuestClass(q, false))
                 return false;
             auto itr = sData.entries.find(q->GetQuestId());
-            if (itr == sData.entries.end() || itr->second.giverKind != 'C')
-                return false;
-            Entry const& e = itr->second;
-            if (Friendly(player, e.giverFaction))
-                return false;
-            for (GiverOption const& g : e.others)
-                if (Friendly(player, g.faction))
-                    return false;
-            return true;
+            return itr == sData.entries.end() || itr->second.team < 0 || itr->second.team == int8(player->GetTeamId(true));
         }
 
         bool CanSee(Player* player, Quest const* q)
         {
-            return player->IsGameMaster() || (player->SatisfyQuestRace(q, false) && player->SatisfyQuestClass(q, false)
-                && !HostileOnly(player, q));
+            return player->IsGameMaster() || Mine(player, q);
         }
 
         // Where a chain starts for the player: back through the quests before it, taking the one
@@ -742,12 +789,67 @@ namespace Journal::Quests
             return WhereOf(e.spot, heading);
         }
 
+        // Tofu: the name a quest is shown under.
+        std::string TitleOf(Quest const* q)
+        {
+            auto itr = sData.entries.find(q->GetQuestId());
+            return itr == sData.entries.end() || itr->second.shownTitle.empty() ? q->GetTitle() : itr->second.shownTitle;
+        }
+
+        // Tofu: journal_quest_audit.tsv in the logs folder: every quest of the realm, where it is
+        // listed and who can do it, or why it isn't listed. Rewritten at every startup.
+        void WriteAudit(std::map<uint32, char const*> const& leftOut)
+        {
+            std::ofstream out(sLog->GetLogsDir() + "journal_quest_audit.tsv", std::ios::trunc);
+            if (!out)
+            {
+                LOG_WARN("server.loading", "mod-forever-journal: couldn't write {}journal_quest_audit.tsv", sLog->GetLogsDir());
+                return;
+            }
+            auto clean = [](std::string text)
+            {
+                std::replace_if(text.begin(), text.end(), [](char c) { return c == '\t' || c == '\n' || c == '\r'; }, ' ');
+                return text;
+            };
+            out << "quest\ttitle\tzone_or_sort\tresult\theading\tteam\traces\tclasses\tgiver\tgiver_name\tspawned\trotation\tstage\tend_stage\tmax_level\ttype\n";
+            std::map<uint32, Quest const*> all(sObjectMgr->GetQuestTemplates().begin(), sObjectMgr->GetQuestTemplates().end());
+            for (auto const& [questId, q] : all)
+            {
+                out << questId << '\t' << clean(q->GetTitle()) << '\t' << q->GetZoneOrSort() << '\t';
+                auto itr = sData.entries.find(questId);
+                if (itr == sData.entries.end())
+                {
+                    auto why = leftOut.find(questId);
+                    out << "left out: " << (why == leftOut.end() ? "?" : why->second) << "\t\t\t\t\t\t\t\t\t\t\t\t" << q->GetType() << '\n';
+                    continue;
+                }
+                Entry const& e = itr->second;
+                auto heading = sData.byId.find(e.heading);
+                out << "listed\t" << (heading == sData.byId.end() ? "?" : clean(sData.headings[heading->second].name)) << '\t'
+                    << (e.team == TEAM_ALLIANCE ? "Alliance" : e.team == TEAM_HORDE ? "Horde" : "both") << '\t' << e.races << '\t' << e.classes << '\t'
+                    << e.giverKind << e.giverEntry << '\t' << clean(e.giver) << '\t' << (e.spawned ? 1 : 0) << '\t'
+                    << (sPoolMgr->IsPartOfAPool<Quest>(questId) ? 1 : 0) << '\t' << uint32(e.era) << '\t' << (e.eraEnd < 255 ? uint32(e.eraEnd) : 0) << '\t'
+                    << uint32(e.maxLevel) << '\t' << q->GetType() << '\n';
+            }
+        }
+
         void AppendEntry(Player* player, Quest const* q, Entry const& e, Heading const* heading, std::vector<std::string>& rows)
         {
             GiverOption g = PickGiver(player, e);
             AppendRows(player, q, g.kind, g.entry, g.name, WhereOf(g.spot, heading), rows);
         }
     }
+
+    // Tofu: what the Dungeon Finder pays with a reward quest.
+    struct DungeonFinderQuest
+    {
+        uint32 low = 0;
+        uint32 high = 0;
+        uint32 expansion = 0;
+        bool random = false;  // a random dungeon's, not a holiday boss's
+        bool again = false;   // for the runs after the day's first
+        std::string name;
+    };
 
     void Build()
     {
@@ -762,8 +864,23 @@ namespace Journal::Quests
             giver.emplace(quest, std::make_pair('C', creature));
             creatureGivers[quest].push_back(creature);
         }
+        std::unordered_map<uint32, std::vector<uint32>> objectGivers;
+        // Tofu: a rotation's quests that aren't on offer today are only in the pool manager's lists.
+        for (auto const& [quest, creature] : sPoolMgr->mQuestCreatureRelation)
+        {
+            giver.emplace(quest, std::make_pair('C', creature));
+            creatureGivers[quest].push_back(creature);
+        }
         for (auto const& [object, quest] : *sObjectMgr->GetGOQuestRelationMap())
+        {
             giver.emplace(quest, std::make_pair('G', object));
+            objectGivers[quest].push_back(object);
+        }
+        for (auto const& [quest, object] : sPoolMgr->mQuestGORelation)
+        {
+            giver.emplace(quest, std::make_pair('G', object));
+            objectGivers[quest].push_back(object);
+        }
         // Holiday quests are given out only while their event runs.
         if (QueryResult result = WorldDatabase.Query("SELECT CAST(quest AS UNSIGNED), CAST(id AS UNSIGNED) FROM game_event_creature_quest"))
             do
@@ -777,10 +894,15 @@ namespace Journal::Quests
             {
                 Field* f = result->Fetch();
                 giver.emplace(uint32(f[0].Get<uint64>()), std::make_pair('G', uint32(f[1].Get<uint64>())));
+                objectGivers[uint32(f[0].Get<uint64>())].push_back(uint32(f[1].Get<uint64>()));
             } while (result->NextRow());
+        std::unordered_set<uint32> itemGivers;
         for (auto const& [entry, proto] : *sObjectMgr->GetItemTemplateStore())
             if (proto.StartQuest)
+            {
                 giver.emplace(proto.StartQuest, std::make_pair('I', entry));
+                itemGivers.insert(proto.StartQuest);
+            }
 
         // Quests something else hands out: a spell, a SmartAI script, the Dungeon Finder's reward
         // quests, or the quest before them in a chain.
@@ -795,13 +917,45 @@ namespace Journal::Quests
             {
                 started.insert(uint32(result->Fetch()[0].Get<uint64>())); // SMART_ACTION_OFFER_QUEST
             } while (result->NextRow());
-        if (QueryResult result = WorldDatabase.Query("SELECT CAST(firstQuestId AS UNSIGNED), CAST(otherQuestId AS UNSIGNED) FROM lfg_dungeon_rewards"))
+        // Tofu: each with the levels it is given at: a random dungeon's row covers the levels from the
+        // one after the row before it to its maxLevel, the last row to the dungeon's own highest
+        // level (LFGMgr::GetRandomDungeonReward, GetRandomAndSeasonalDungeons).
+        std::unordered_map<uint32, DungeonFinderQuest> dungeonFinder;
+        if (QueryResult result = WorldDatabase.Query("SELECT CAST(dungeonId AS UNSIGNED), CAST(maxLevel AS UNSIGNED), CAST(firstQuestId AS UNSIGNED), "
+            "CAST(otherQuestId AS UNSIGNED) FROM lfg_dungeon_rewards ORDER BY dungeonId, maxLevel"))
+        {
+            struct Row
+            {
+                uint32 dungeon, maxLevel, first, other;
+            };
+            std::vector<Row> rewards;
             do
             {
                 Field* f = result->Fetch();
-                started.insert(uint32(f[0].Get<uint64>()));
-                started.insert(uint32(f[1].Get<uint64>()));
+                rewards.push_back({ uint32(f[0].Get<uint64>()), uint32(f[1].Get<uint64>()), uint32(f[2].Get<uint64>()), uint32(f[3].Get<uint64>()) });
             } while (result->NextRow());
+            for (std::size_t i = 0; i < rewards.size(); ++i)
+            {
+                Row const& r = rewards[i];
+                LFGDungeonEntry const* dungeon = sLFGDungeonStore.LookupEntry(r.dungeon);
+                bool firstRow = i == 0 || rewards[i - 1].dungeon != r.dungeon;
+                bool lastRow = i + 1 == rewards.size() || rewards[i + 1].dungeon != r.dungeon;
+                DungeonFinderQuest d;
+                d.low = firstRow ? (dungeon ? dungeon->MinLevel : 1) : rewards[i - 1].maxLevel + 1;
+                d.high = lastRow && dungeon ? dungeon->MaxLevel : r.maxLevel;
+                d.name = dungeon && dungeon->Name[0] ? dungeon->Name[0] : "Random Dungeon";
+                d.expansion = dungeon ? dungeon->ExpansionLevel : 0;
+                d.random = r.other != 0;
+                for (uint32 quest : { r.first, r.other })
+                {
+                    if (!quest)
+                        continue;
+                    d.again = quest == r.other;
+                    dungeonFinder.emplace(quest, d);
+                    started.insert(quest);
+                }
+            }
+        }
         for (auto const& [id, quest] : sObjectMgr->GetQuestTemplates())
             if (quest->GetNextQuestInChain())
                 started.insert(quest->GetNextQuestInChain());
@@ -821,25 +975,60 @@ namespace Journal::Quests
                     era = std::max(era, state);
                 } while (result->NextRow());
 
-        // The quests, and where their givers stand.
+        // Tofu: and the lowest one that closes them (NOT rewarded: mod-individual-progression's quests of an era that ends).
+        std::unordered_map<uint32, uint8> conditionEnd;
+        if (GetConfig().progressionEnabled && GetConfig().eraLocks)
+            if (QueryResult result = WorldDatabase.Query("SELECT CAST(SourceEntry AS UNSIGNED), CAST(MIN(ConditionValue1) AS UNSIGNED) "
+                "FROM conditions WHERE SourceTypeOrReferenceId = {} AND ConditionTypeOrReference = {} AND NegativeCondition = 1 "
+                "AND ConditionValue1 BETWEEN {} AND {} GROUP BY SourceEntry", uint32(CONDITION_SOURCE_TYPE_QUEST_AVAILABLE),
+                uint32(CONDITION_QUESTREWARDED), IP_QUEST_BASE + 1, IP_QUEST_BASE + IP_STATE_MAX))
+                do
+                {
+                    Field* f = result->Fetch();
+                    conditionEnd[uint32(f[0].Get<uint64>())] = uint8(f[1].Get<uint64>() - IP_QUEST_BASE);
+                } while (result->NextRow());
+
+        // The quests, and where their givers stand. leftOut (Tofu): why a quest isn't listed, for the audit file.
+        std::map<uint32, char const*> leftOut;
         std::vector<Quest const*> quests;
         std::unordered_map<uint32, Spot> creatureSpots, objectSpots;
         for (auto const& [questId, quest] : sObjectMgr->GetQuestTemplates())
         {
-            if (quest->HasFlag(QUEST_FLAGS_TRACKING))
-                continue;
             auto g = giver.find(questId);
-            if (g == giver.end() && !started.count(questId))
+            char const* why = nullptr;
+            if (quest->HasFlag(QUEST_FLAGS_TRACKING))
+                why = "hidden tracking quest";
+            else if (DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, questId, nullptr))
+                why = "disabled";
+            else if (IsInternalTitle(quest->GetTitle()))
+                why = "unused or untitled";
+            else if (g == giver.end() && !started.count(questId))
+                why = "nothing starts it";
+            if (why)
+            {
+                leftOut[questId] = why;
                 continue;
-            if (DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, questId, nullptr))
-                continue;
+            }
             quests.push_back(quest);
             Entry& e = sData.entries[questId];
-            e.title = Lower(quest->GetTitle());
+            e.maxLevel = uint8(std::min<uint32>(quest->GetMaxLevel(), 255));
+            if (auto d = dungeonFinder.find(questId); d != dungeonFinder.end())
+            {
+                DungeonFinderQuest const& f = d->second;
+                e.minLevel = uint8(f.low);
+                e.maxLevel = f.high >= sWorld->getIntConfig(CONFIG_MAX_PLAYER_LEVEL) ? 0 : uint8(f.high);
+                e.era = f.expansion >= 2 ? 13 : f.expansion == 1 ? 8 : 0;
+                e.shownTitle = f.name;
+                if (f.random)
+                    e.shownTitle += Acore::StringFormat(" ({}-{}): {}", f.low, f.high, f.again ? "another run" : "first of the day");
+            }
+            e.title = Lower(e.shownTitle.empty() ? quest->GetTitle() : e.shownTitle);
             if (g == giver.end())
                 continue;
             e.giverKind = g->second.first;
             e.giverEntry = g->second.second;
+            for (uint32 object : objectGivers[questId])
+                objectSpots.emplace(object, Spot());
             if (e.giverKind == 'C')
             {
                 creatureSpots.emplace(e.giverEntry, Spot());
@@ -860,7 +1049,6 @@ namespace Journal::Quests
             }
             else if (e.giverKind == 'G')
             {
-                objectSpots.emplace(e.giverEntry, Spot());
                 if (GameObjectTemplate const* t = sObjectMgr->GetGameObjectTemplate(e.giverEntry))
                     e.giver = t->name;
             }
@@ -878,19 +1066,77 @@ namespace Journal::Quests
             return t ? t->ScriptId : 0u;
         });
 
-        // A creature or object that's never spawned (nor summoned) gives nothing.
-        quests.erase(std::remove_if(quests.begin(), quests.end(), [&](Quest const* q)
+        // Tofu: a quest whose first giver has no spawn takes another that has; with none it stays listed
+        // (a script may bring its giver, as with Brann Bronzebeard's in the Storm Peaks).
+        for (Quest const* q : quests)
         {
-            Entry const& e = sData.entries[q->GetQuestId()];
-            bool gone = (e.giverKind == 'C' && !creatureSpots[e.giverEntry].placed && !Index::IsSummonable(e.giverEntry))
-                || (e.giverKind == 'G' && !objectSpots[e.giverEntry].placed);
-            if (gone && !started.count(q->GetQuestId()))
+            Entry& e = sData.entries[q->GetQuestId()];
+            if (e.giverKind == 'G')
+                for (uint32 object : objectGivers[q->GetQuestId()])
+                    if (!objectSpots[e.giverEntry].placed && objectSpots[object].placed)
+                    {
+                        e.giverEntry = object;
+                        if (GameObjectTemplate const* t = sObjectMgr->GetGameObjectTemplate(object))
+                            e.giver = t->name;
+                    }
+            if (e.giverKind != 'C')
             {
-                sData.entries.erase(q->GetQuestId());
-                return true;
+                e.spawned = e.giverKind != 'G' || objectSpots[e.giverEntry].placed;
+                continue;
             }
-            return false;
-        }), quests.end());
+            auto there = [&](uint32 entry) { return creatureSpots[entry].placed || Index::IsSummonable(entry); };
+            if (there(e.giverEntry))
+                continue;
+            auto other = std::find_if(e.others.begin(), e.others.end(), [&](GiverOption const& g) { return there(g.entry); });
+            if (other != e.others.end())
+            {
+                std::swap(e.giverEntry, other->entry);
+                std::swap(e.giver, other->name);
+                std::swap(e.giverFaction, other->faction);
+                continue;
+            }
+            for (uint32 object : objectGivers[q->GetQuestId()])
+                if (objectSpots[object].placed)
+                {
+                    e.giverKind = 'G';
+                    e.giverEntry = object;
+                    GameObjectTemplate const* t = sObjectMgr->GetGameObjectTemplate(object);
+                    e.giver = t ? t->name : "";
+                    e.others.clear();
+                    break;
+                }
+            e.spawned = e.giverKind == 'G';
+        }
+
+        // Tofu: who can do each: its races, its class, and else the faction all its givers belong to.
+        for (Quest const* q : quests)
+        {
+            uint32 questId = q->GetQuestId();
+            Entry& e = sData.entries[questId];
+            e.classes = q->GetRequiredClasses() & CLASSMASK_ALL_PLAYABLE;
+            if (e.classes == CLASSMASK_ALL_PLAYABLE)
+                e.classes = 0;
+            if (!e.classes && q->GetZoneOrSort() < 0)
+                if (uint8 cls = ClassByQuestSort(-q->GetZoneOrSort()))
+                    e.classes = 1u << (cls - 1);
+            if (uint32 races = q->GetAllowableRaces() & (RACES_ALLIANCE | RACES_HORDE))
+            {
+                if (!(races & RACES_HORDE))
+                    e.team = TEAM_ALLIANCE;
+                else if (!(races & RACES_ALLIANCE))
+                    e.team = TEAM_HORDE;
+                if (races != RACES_ALLIANCE && races != RACES_HORDE && races != (RACES_ALLIANCE | RACES_HORDE))
+                    e.races = races;
+            }
+            else if (e.giverKind == 'C' && objectGivers[questId].empty() && !itemGivers.count(questId))
+            {
+                int8 team = TeamOfFaction(e.giverFaction);
+                for (GiverOption const& g : e.others)
+                    if ((creatureSpots[g.entry].placed || Index::IsSummonable(g.entry)) && TeamOfFaction(g.faction) != team)
+                        team = -1;
+                e.team = team;
+            }
+        }
 
         // Headings, and each quest's era.
         for (Quest const* q : quests)
@@ -934,8 +1180,10 @@ namespace Journal::Quests
             e.heading = h->id;
             h->quests.push_back(q->GetQuestId());
 
-            uint8 era = std::max(h->era, e.spot.eraMin);
+            uint8 era = std::max({ h->era, e.spot.eraMin, e.era });
             e.eraEnd = e.spot.eraEnd;
+            if (auto itr = conditionEnd.find(q->GetQuestId()); itr != conditionEnd.end())
+                e.eraEnd = std::min(e.eraEnd, itr->second);
             if (e.spot.placed)
                 era = std::max(era, Collections::ZoneEra(e.spot.map, e.spot.zone));
             if (auto itr = conditionEra.find(q->GetQuestId()); itr != conditionEra.end())
@@ -1107,8 +1355,9 @@ namespace Journal::Quests
         for (std::size_t i = 0; i < sData.headings.size(); ++i)
             sData.byId[sData.headings[i].id] = i;
 
-        LOG_INFO("server.loading", ">> mod-forever-journal: {} quests under {} headings in {} ms",
-            quests.size(), sData.headings.size(), GetMSTimeDiffToNow(start));
+        WriteAudit(leftOut);
+        LOG_INFO("server.loading", ">> mod-forever-journal: {} quests under {} headings ({} left out, see journal_quest_audit.tsv) in {} ms",
+            quests.size(), sData.headings.size(), leftOut.size(), GetMSTimeDiffToNow(start));
     }
 
     uint32 ShownVersion(Player* player, uint32 questId)
@@ -1124,7 +1373,7 @@ namespace Journal::Quests
             if (!q || !CanSee(player, q))
                 continue;
             Entry const& e = sData.entries[id];
-            uint8 rank = StateRank(StateOf(player, q, e.era, e.eraEnd));
+            uint8 rank = StateRank(StateOf(player, q, e));
             if (rank < bestRank)
             {
                 best = id;
@@ -1140,21 +1389,14 @@ namespace Journal::Quests
         std::string_view where, std::vector<std::string>& rows)
     {
         uint32 questId = q->GetQuestId();
-        uint8 era = 0;
-        uint8 eraEnd = 255;
-        uint8 step = 0;
-        uint32 first = 0;
-        uint8 steps = 0;
-        if (auto itr = sData.entries.find(questId); itr != sData.entries.end())
-        {
-            era = itr->second.era;
-            eraEnd = itr->second.eraEnd;
-            step = itr->second.step;
-            first = itr->second.first;
-            steps = itr->second.steps;
-        }
+        auto known = sData.entries.find(questId);
+        Entry const& e = known != sData.entries.end() ? known->second : NO_ENTRY;
+        uint8 era = e.era;
+        uint8 step = e.step;
+        uint32 first = e.first;
+        uint8 steps = e.steps;
         uint32 group = first; // Tofu: the chain's first quest at startup, the same for every player
-        QuestState state = StateOf(player, q, era, eraEnd);
+        QuestState state = StateOf(player, q, e);
 
         uint32 flags = 0;
         if (q->IsDaily())
@@ -1197,8 +1439,8 @@ namespace Journal::Quests
             money += q->GetRewMoneyMaxLevel();
 
         rows.push_back(Acore::StringFormat("Q,{},{},{},{},{},{},{},{},{},{},{},{},{},{}", questId, uint32(state),
-            q->GetQuestLevel() > 0 ? q->GetQuestLevel() : 0, q->GetMinLevel(), flags, xp, money > 0 ? money : 0,
-            giverKind, giverEntry, Escape(q->GetTitle(), 60), Escape(giver, 30), Escape(where, 30), uint32(step), uint32(era)));
+            q->GetQuestLevel() > 0 ? q->GetQuestLevel() : 0, std::max<uint32>(q->GetMinLevel(), e.minLevel), flags, xp, money > 0 ? money : 0,
+            giverKind, giverEntry, Escape(TitleOf(q), 60), Escape(giver, 30), Escape(where, 30), uint32(step), uint32(era)));
         rows.push_back(Acore::StringFormat("R,{},{},{}", questId,
             Index::ItemList(q->RewardItemId, q->RewardItemIdCount, QUEST_REWARDS_COUNT),
             Index::ItemList(q->RewardChoiceItemId, q->RewardChoiceItemCount, QUEST_REWARD_CHOICES_COUNT)));
@@ -1219,7 +1461,7 @@ namespace Journal::Quests
                 whereOfFirst = WhereOf(g.spot, nullptr);
             }
             rows.push_back(Acore::StringFormat("S,{},{},{},{},{},{},{},{}", questId, first, uint32(steps), kind,
-                Escape(firstQuest->GetTitle(), 60), Escape(giverOfFirst, 30), Escape(whereOfFirst, 30), group));
+                Escape(TitleOf(firstQuest), 60), Escape(giverOfFirst, 30), Escape(whereOfFirst, 30), group));
             // Tofu: the chain's name, once per answer.
             if (auto name = sData.chainNames.find(group); name != sData.chainNames.end())
             {
@@ -1263,7 +1505,7 @@ namespace Journal::Quests
                 Entry const& e = itr->second;
                 GiverOption g = PickGiver(player, e);
                 rows.push_back(Acore::StringFormat("B,{},{},{},{},{},{},{},{}", questId, id,
-                    uint32(StateOf(player, b, e.era, e.eraEnd)), g.kind, Escape(b->GetTitle(), 60), Escape(g.name, 30),
+                    uint32(StateOf(player, b, e)), g.kind, Escape(TitleOf(b), 60), Escape(g.name, 30),
                     Escape(WhereOf(g.spot, nullptr), 30), into));
                 ++sent;
             }
@@ -1288,8 +1530,6 @@ namespace Journal::Quests
                 Entry const& e = sData.entries[questId];
                 if (!e.twin || ShownVersion(player, questId) == questId)
                     ++total;
-                if (!Countable(player, q, e))
-                    continue;
                 bool rewarded = player->IsQuestRewarded(questId);
                 if (e.twin)
                 {
