@@ -20,10 +20,10 @@
  * Achievement boxes (built at the first request): the game's PvP achievement categories (from recall, each checked to be a child of Player vs. Player, 95, with a log error when not):
  * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
  * split into the general box and one box per team size by the highest team or personal rating criterion's team type. Named boxes (achievements matched by their English name
- * anywhere in the achievement data, a missing name logged): Call to Arms (none named yet), Gurubashi Arena, Faction Leaders, and Dueling. World Combat: every other achievement filed
+ * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Faction Leaders, and Dueling. World Combat: every other achievement filed
  * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
- * Tabs and their boxes: bg = the six battlegrounds and Call to Arms; arena = the four arena boxes; world = Wintergrasp and Gurubashi Arena, plus the world PvP objectives;
+ * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, and Call to Arms; arena = the four arena boxes; world = Wintergrasp and Gurubashi Arena, plus the world PvP objectives;
  * general = Dueling, World Combat, and Faction Leaders. World PvP also shows and syncs World Combat, and the Bounty List Faction Leaders (InTab), but only general counts them.
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
@@ -115,10 +115,11 @@ namespace
     };
 
     struct NamedBox { char const* key; Tab tab; std::vector<char const*> names; };
-    // Achievements matched by English name; claimed before the categories are walked.
+    // Achievements matched by English name, both of a Horde and Alliance pair with one name; claimed before the categories are walked.
     std::vector<NamedBox> const NAMED_BOXES =
     {
-        { "CTA", TAB_BG, {} },
+        { "CTA", TAB_BG, { "Call to Arms!" } },
+        { "ANYBG", TAB_BG, { "The Grim Reaper", "Damage Control", "Wrecking Ball", "The Justicar", "The Conqueror", "Battlemaster" } },
         { "GURU", TAB_WORLD, { "Gurubashi Arena Master", "Gurubashi Arena Grand Master" } },
         { "LEADERS", TAB_GENERAL, { "For The Horde!", "For The Alliance!" } },
         { "DUEL", TAB_GENERAL, { "Duel-icious", "Tilted!" } },
@@ -266,18 +267,17 @@ namespace
             for (char const* name : nb.names)
             {
                 std::string want = Lower(name);
-                uint32 found = 0;
-                for (uint32 id = 0; id < sAchievementStore.GetNumRows() && !found; ++id)
+                AchievementEntry const* found = nullptr;
+                for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
                     if (AchievementEntry const* a = sAchievementStore.LookupEntry(id))
-                        if (Countable(a) && Lower(DbcString(a->name)) == want)
-                            found = id;
+                        if (Countable(a) && (!found || a->categoryId == found->categoryId) && Lower(DbcString(a->name)) == want)
+                        {
+                            found = a;
+                            box.ids.push_back(id);
+                            claimed.insert(id);
+                        }
                 if (!found)
-                {
                     LOG_ERROR("module", "mod-forever-journal: PvP tab: no achievement named \"{}\" for the {} box", name, nb.key);
-                    continue;
-                }
-                box.ids.push_back(found);
-                claimed.insert(found);
             }
             sBoxes.push_back(box);
         }

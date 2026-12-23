@@ -19,8 +19,6 @@ local COLUMN_GAP = 24
 local HEAD_HEIGHT, ROW_HEIGHT = 20, 15
 local VALUE_WIDTH = 150
 
-local WHOSE = { E = "Horde and Alliance added together", H = "All your Horde characters", A = "All your Alliance characters", C = "This character" }
-
 -- The client's statistics under Player vs. Player, by category in the client's order: { { name, rows = { { id, name }, ... } }, ... }.
 local function statisticGroups()
 	local groups = {}
@@ -116,12 +114,10 @@ local function build(panel)
 		tip:AddLine(P.FactionText("A") .. "  " .. text(f.A), 1, 1, 1)
 	end
 
-	-- A section's title, with whose figures it shows at the right.
-	local function title(text, v)
+	-- A section's title. It never says whose figures follow: the "Viewing" button does (Chris, 2026-12-23).
+	local function title(text)
 		local top = pg.y
 		pg:Cell(text, 0, top, 200, GameFontNormalLarge, 1, 0.82, 0)
-		local _, fs = pg:Cell(v == "E" and WHOSE.E or v == "C" and WHOSE.C or ("|cff" .. P.COLOR[v] .. WHOSE[v] .. "|r"), pg.width - 300, top - 2, 300, GameFontHighlightSmall, 0.85, 0.8, 0.65)
-		fs:SetJustifyH("RIGHT")
 		pg.y = top - 22
 	end
 
@@ -144,7 +140,7 @@ local function build(panel)
 
 	local function duels(v)
 		local start = pg.y
-		title("Duels", v)
+		title("Duels")
 		local won, lost, honor = figures.stats[DUELS_WON], figures.stats[DUELS_LOST], figures.duelHonor
 		local w, l = pick(won, v), pick(lost, v)
 		local fought = w + l
@@ -219,7 +215,7 @@ local function build(panel)
 
 	local function statistics(v)
 		local start = pg.y
-		title("Statistics", v)
+		title("Statistics")
 		if #groups == 0 then
 			pg:Line("The game's statistics aren't there.", GameFontHighlightSmall, 0, 0.7, 0.7, 0.7)
 			pg:Box(start)

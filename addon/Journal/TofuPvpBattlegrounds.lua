@@ -295,7 +295,7 @@ local function build(panel)
 	local function draw()
 		local w = pg.width
 		local list = clientList()
-		local all = { boxes.entries("CTA") }
+		local all = { boxes.entries("CTA"), boxes.entries("ANYBG") }
 		for _, key in pairs(BOX) do table.insert(all, boxes.entries(key)) end
 		P.MissingNotice(pg, "pvpbg", all)
 
@@ -304,6 +304,11 @@ local function build(panel)
 		local q = P.QueueLines()
 		pg:Line(#q > 0 and table.concat(q, "\n") or "|cff9d9d9dNot in a queue.|r", GameFontHighlightSmall)
 		pg:Box(start)
+
+		-- the achievements of no single battleground
+		start = pg.y
+		pg:AchBox("pvpbg-ANYBG", "General battleground achievements", boxes.entries("ANYBG"), boxes.view, 0, render)
+		if pg.y ~= start then pg:Box(start) end
 
 		-- the cards: row 1 Call to Arms and Random, then the stock order without the Call to Arms one
 		local byType = {}
