@@ -86,7 +86,7 @@ namespace Journal::Counters
         WorldSession* session = viewer->GetSession();
         ObjectGuid const guid = viewer->GetGUID();
         std::string const query = Acore::StringFormat(
-            "SELECT CAST(c.`race` AS UNSIGNED), CAST(p.`criteria` AS UNSIGNED), CAST(p.`counter` AS UNSIGNED) FROM `character_achievement_progress` p "
+            "SELECT CAST(c.`guid` AS UNSIGNED), CAST(c.`race` AS UNSIGNED), CAST(p.`criteria` AS UNSIGNED), CAST(p.`counter` AS UNSIGNED) FROM `character_achievement_progress` p "
             "JOIN `characters` c ON c.`guid` = p.`guid` WHERE c.`account` = {} AND c.`deleteInfos_Name` IS NULL AND c.`guid` <> {}",
             session->GetAccountId(), guid.GetCounter());
         session->GetQueryProcessor().AddCallback(CharacterDatabase.AsyncQuery(query).WithCallback([session, guid, callback = std::move(callback)](QueryResult result)
@@ -100,8 +100,11 @@ namespace Journal::Counters
                 do
                 {
                     Field* f = result->Fetch();
-                    TeamId const team = Player::TeamIdForRace(uint8(f[0].Get<uint64>()));
-                    table.byCriterion[uint32(f[1].Get<uint64>())][team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE].Add(uint32(f[2].Get<uint64>()));
+                    TeamId const team = Player::TeamIdForRace(uint8(f[1].Get<uint64>()));
+                    uint32 const criterion = uint32(f[2].Get<uint64>());
+                    uint32 const counter = uint32(f[3].Get<uint64>());
+                    table.byCriterion[criterion][team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE].Add(counter);
+                    table.byCharacter[criterion][uint32(f[0].Get<uint64>())] = counter;
                 } while (result->NextRow());
             }
             uint8 const mine = Player::TeamIdForRace(player->getRace(true)) == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE;
@@ -111,6 +114,7 @@ namespace Journal::Counters
                     {
                         table.byCriterion[c->ID][mine].Add(progress->counter);
                         table.own[c->ID] = progress->counter;
+                        table.byCharacter[c->ID][guid.GetCounter()] = progress->counter;
                     }
             callback(player, table);
         }));

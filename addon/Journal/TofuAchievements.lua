@@ -1,15 +1,18 @@
--- Tofu Worldview fork: the Achievements sub-tab of Accomplishments (claude/cj/achievements.md): the stock achievement window's categories and plates, for the account, this character's faction on it, or this character, with a detail panel at the right. Shared parts: TofuAccomplish.lua. Server prefix ACH (src/JournalTofuAchievements.cpp, src/JournalTofuProgress.cpp).
+-- Tofu Worldview fork: the Achievements sub-tab of Accomplishments (claude/cj/achievements.md, Decisions): the one home of every achievement. Shared parts: TofuAccomplish.lua. Server prefix ACH (src/JournalTofuAchievements.cpp, src/JournalTofuProgress.cpp).
 --
--- More than the stock window: every achievement the server has (both factions', Feats of Strength not yet earned, every step of a series, retail's and the Tofu challenges'), who on the account earned each one first, how far the account is, what counts toward it and where, and where it was made. A series is one plate that opens to its steps. Feats of Strength have subsections.
+-- Top to bottom: core's Sync row; the points card and the Recently earned card; then the category tree with bars, the list of cards with its Filter, and the detail panel (PROGRESS, CRITERIA, SERIES, WHERE). Whose progress counts is core's master view; every count is over distinct achievements, never a sum over characters.
 
 local J = Journal
 local A = J.Accomplish
 
 local KEY = "achievements"
-local SUMMARY = "summary"
 local FEATS = 81
-local SEARCH_LIMIT = 200 -- plates shown for a search
 local VIEW_BIT = { C = 1, A = 2, H = 4, E = 8 } -- the done mask of ACHC and ACHL
+local SYNC = J.SYNC_BAR_HEIGHT
+local SUMMARY = 86
+local TOP = SYNC + SUMMARY + 6
+local MOUNTS, PETS = 777, 778
+local FACTION_TEXT = { H = "|cffff5555Horde|r", A = "|cff6699ffAlliance|r" }
 
 -- Feats of Strength by the server's section letter (SectionOf in src/JournalTofuAchievements.cpp).
 local SECTIONS = {
@@ -31,14 +34,13 @@ local function sectionOf(e)
 	return "feat:" .. ((e.section or "-") == "-" and "X" or e.section)
 end
 
-local function originOf(e)
-	if e.id >= 60000 then return "Tofu Worldview's challenges" end
-	if e.id >= 9300 and e.id <= 9799 then return "mod-retail-achievements (from later versions of the game)" end
-	if e.id >= 9200 and e.id < 9300 then return "mod-retail-pets (from later versions of the game)" end
-	return "Stock, Wrath of the Lich King 3.3.5a"
+local function idTip(id)
+	if id >= 60000 then return "Achievement ID: Tofu Worldview's challenges" end
+	if id >= 9300 and id <= 9799 then return "Achievement ID: mod-retail-achievements" end
+	if id >= 9200 and id < 9300 then return "Achievement ID: mod-retail-pets" end
+	return "Achievement ID"
 end
 
--- What to do for each criterion of an achievement: { [criterion id] = row, ordered = { row } }.
 local function loadHowTo(id, done)
 	J.Request("ACHW", { tostring(id) }, function (result)
 		local out = { ordered = {} }
@@ -54,7 +56,6 @@ local function loadHowTo(id, done)
 	end)
 end
 
--- Each criterion by view: { [criterion id] = { mask, C, A, H, E } }.
 local function loadCriteria(id, done)
 	J.Request("ACHC", { tostring(id) }, function (result)
 		local out = {}
@@ -65,7 +66,6 @@ local function loadCriteria(id, done)
 	end)
 end
 
--- What counts toward a criterion that only gives a number: { total, { kind, id, mask, faction, name } }.
 local function loadEligible(id, done)
 	J.Request("ACHL", { tostring(id) }, function (result)
 		local out = { total = tonumber(result and result.meta[3]) or 0 }
@@ -79,16 +79,11 @@ end
 local function pin(criterion)
 	J.Request("ACHM", { tostring(criterion) }, function (result)
 		local meta = result and result.meta or {}
-		if meta[1] == "ok" then
-			J.Print(J.Unescape(meta[2] or "") .. ". Flagged on your map.")
-		else
-			J.Print("that can't be flagged on the map.")
-		end
+		if meta[1] == "ok" then J.Print(J.Unescape(meta[2] or "") .. ". Flagged on your map.") else J.Print("that can't be flagged on the map.") end
 	end)
 end
 
--- The kinds of criterion ACHL lists: a zone's quests (11), and the spells of a skill line (75, 112) other than mounts and pets, which have their own tabs.
-local MOUNTS, PETS = 777, 778
+-- What ACHL lists for a single criterion: a zone's quests, or a skill line's spells (mounts and pets have their own tabs).
 local function listKind(how)
 	local first = how and #how.ordered == 1 and how.ordered[1]
 	if not first then return nil end
@@ -97,70 +92,198 @@ local function listKind(how)
 	return nil
 end
 
-local wanted -- an achievement Journal.OpenAchievement asked for before the list was loaded
+-- "Zhaal 11/02/26", or the name alone when no date is kept.
+local function whoText(first)
+	if not first then return nil end
+	local name = first.name or J.Account.Name(first.guid) or "?"
+	local when = J.FormatDate(first.date)
+	return when and (name .. " " .. when) or name
+end
+
+local function amountText(have, need, kind)
+	return A.AmountText(have, kind) .. " / " .. A.AmountText(need, kind)
+end
+
+local CATS = {
+	{ key = "earned", text = "Earned", test = function (e, view) return J.DoneIn(e, view) end },
+	{ key = "progress", text = "In progress", test = function (e, view) return not J.DoneIn(e, view) and not J.StageLocked(e.era) and (A.AmountIn(e, view) or 0) > 0 end },
+	{ key = "notStarted", text = "Not started", test = function (e, view) return not J.DoneIn(e, view) and not J.StageLocked(e.era) and (A.AmountIn(e, view) or 0) == 0 end },
+	{ key = "locked", text = "Locked by a later stage", test = function (e, view) return J.StageLocked(e.era) and not J.DoneIn(e, view) end },
+	{ key = "otherFaction", text = "Other faction", test = function (e, view) return (view == "E" or view == nil) and J.OtherFaction(e) end }, -- a faction view holds only its own faction's
+}
+
+local wanted, wantedFrom -- an achievement Journal.OpenAchievement asked for, and the section it came from
 
 local function build(panel)
 	local db = JournalCharDB.tofuAchievements or {}
 	JournalCharDB.tofuAchievements = db
-	local state = { howTo = {}, criteria = {}, eligible = {}, openSeries = {}, selected = nil, all = false }
+	J.RegisterViews(KEY, A.VIEWS)
+	local state = { howTo = {}, criteria = {}, eligible = {}, openSeries = {}, selected = nil, open = false, from = nil }
+	local function view() return J.ViewFor(KEY) end
 
 	local page = A.CreatePage(panel)
 	local body = page.body
 	local render, open, choose, drawDetail
 
-	local bar = A.CreateTopBar(body, KEY, function () render() end)
-	local cats = J.FilterCategories()
-	local filter = J.CreateDropdown(bar, 90, function () return J.FilterMenuItems(KEY, cats, function () render() end) end)
-	filter:SetText("Filter")
-	filter:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -4, -3)
-	local search = A.CreateSearch(bar, function () if panel:IsVisible() then render() end end)
-	search:SetPoint("RIGHT", filter, "LEFT", -10, 0)
+	-----------------------------------------
+	-- Sync row: Feats of Strength and titles (A6), without Realm Firsts and the challenge runs (claude/cj/core.md, Sync)
 
-	local shield = bar:CreateTexture(nil, "ARTWORK")
-	shield:SetTexture("Interface\\AchievementFrame\\UI-Achievement-TinyShield")
-	shield:SetTexCoord(0, 0.625, 0, 0.625)
-	shield:SetSize(20, 20)
-	shield:SetPoint("RIGHT", search, "LEFT", -14, -1)
-	local points = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	points:SetPoint("RIGHT", shield, "LEFT", -3, 1)
-	local pointsHover = CreateFrame("Frame", nil, bar)
-	pointsHover:SetPoint("TOPLEFT", points, "TOPLEFT", -4, 4)
-	pointsHover:SetPoint("BOTTOMRIGHT", shield, "BOTTOMRIGHT", 0, 0)
-	pointsHover:EnableMouse(true)
-	J.SetTooltip(pointsHover, function (tip)
-		tip:AddLine("Achievement points")
-		tip:AddLine("Each achievement counts once, however many of your characters have it.", 1, 1, 1, true)
-		tip:AddLine("This character: " .. J.Number(state.ownPoints or 0), 0.7, 0.7, 0.7)
-	end)
-
-	local rail = A.CreateRail(body, function (id) choose(id) end)
-	local detail = A.CreateDetail(body)
-	local stage = A.CreateStage(body, rail, A.DETAIL_WIDTH + 4)
-	local list = A.CreateList(stage, { cell = A.CELL, header = A.HEADER, bars = A.BARS, note = A.NOTE })
+	local function missingFeats()
+		local n, own = 0, J.OwnFaction()
+		for _, e in ipairs(A.entries or {}) do
+			if A.Has(e.flags, A.FLAG_FEAT) and not A.Has(e.flags, A.FLAG_REALM_FIRST) and e.id < 60000 and e.first and not e.doneHere and not J.StageLocked(e.era) and (not e.faction or e.faction == own) then n = n + 1 end
+		end
+		return n
+	end
+	local sync = J.CreateSyncBar(body, {
+		notice = function () if A.entries and missingFeats() > 0 then return "Your character is out of sync with the journal. Sync?" end end,
+		tip = function () return "Copies the Feats of Strength and titles your account has to this character, up to its progression stage. Missing here: " .. missingFeats() .. " Feats of Strength." end,
+		blocked = function ()
+			local v = view()
+			if (v == "A" or v == "H") and v ~= J.OwnFaction() then return "This is the other faction's view; Sync copies only from your own faction." end
+			return "Not built yet: Sync for Feats of Strength and titles comes with the Journal's sync framework."
+		end,
+		run = function () end,
+		auto = { get = function () return true end, set = function () end, tip = "Runs the same Sync at every login." },
+	})
 
 	-----------------------------------------
-	-- one achievement as a plate
+	-- the points card and the Recently earned card
 
-	local function tagOf(e)
-		if e.faction then return e.faction == "H" and "|cffff5555Horde|r" or "|cff6699ffAlliance|r" end
-		return ""
+	local points = J.CreateInset(body)
+	points:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -SYNC)
+	points:SetSize(236, SUMMARY)
+	points:EnableMouse(true)
+	local shield = points:CreateTexture(nil, "ARTWORK")
+	shield:SetTexture("Interface\\AchievementFrame\\UI-Achievement-Shields")
+	shield:SetTexCoord(0, 0.5, 0, 1)
+	shield:SetSize(70, 70)
+	shield:SetPoint("LEFT", points, "LEFT", 8, 0)
+	local pointsText = points:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+	pointsText:SetPoint("CENTER", shield, "CENTER", -1, 4)
+	local earnedText = points:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	earnedText:SetPoint("TOPLEFT", shield, "TOPRIGHT", 6, -14)
+	earnedText:SetPoint("RIGHT", points, "RIGHT", -10, 0)
+	earnedText:SetJustifyH("LEFT")
+	local earnedSub = points:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	earnedSub:SetPoint("TOPLEFT", earnedText, "BOTTOMLEFT", 0, -2)
+	earnedSub:SetText("achievements earned")
+	local earnedBar = CreateFrame("StatusBar", nil, points)
+	earnedBar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+	earnedBar:SetStatusBarColor(0.1, 0.6, 0.1)
+	earnedBar:SetHeight(8)
+	earnedBar:SetPoint("TOPLEFT", earnedSub, "BOTTOMLEFT", 0, -6)
+	earnedBar:SetPoint("RIGHT", points, "RIGHT", -12, 0)
+	local track = earnedBar:CreateTexture(nil, "BACKGROUND")
+	track:SetAllPoints(earnedBar)
+	track:SetTexture(0, 0, 0, 0.6)
+	J.SetTooltip(points, function (tip)
+		tip:AddLine("Achievement points")
+		tip:AddLine("Unique achievements: one earned on two characters counts once. Feats of Strength have no points and are not in the count.", 1, 1, 1, true)
+	end)
+
+	local recent = J.CreateInset(body)
+	recent:SetPoint("TOPLEFT", points, "TOPRIGHT", 6, 0)
+	recent:SetPoint("RIGHT", body, "RIGHT", 0, 0)
+	recent:SetHeight(SUMMARY)
+	local recentTitle = recent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	recentTitle:SetPoint("TOPLEFT", recent, "TOPLEFT", 10, -7)
+	recentTitle:SetText("Recently earned")
+	local recentNone = recent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	recentNone:SetPoint("CENTER", recent, "CENTER", 0, -6)
+	recentNone:SetText("Nothing earned yet.")
+	local tiles = {}
+	for i = 1, 5 do
+		local b = CreateFrame("Button", nil, recent)
+		b:SetHeight(SUMMARY - 28)
+		b:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, edgeSize = 10, tileSize = 16, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+		b:SetBackdropBorderColor(0.4, 0.4, 0.4)
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetSize(24, 24)
+		b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 6, -6)
+		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.name:SetPoint("TOPLEFT", b.icon, "BOTTOMLEFT", 0, -3)
+		b.name:SetPoint("RIGHT", b, "RIGHT", -5, 0)
+		b.name:SetHeight(12)
+		b.name:SetJustifyH("LEFT")
+		b.who = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		b.who:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -1)
+		b.who:SetPoint("RIGHT", b, "RIGHT", -5, 0)
+		b.who:SetHeight(12)
+		b.who:SetJustifyH("LEFT")
+		b:SetScript("OnClick", function (self) if self.id then open(self.id) end end)
+		J.SetTooltip(b, function (tip, self)
+			if not self.id then return end
+			local inf = A.Info(self.id)
+			tip:AddLine(inf.name)
+			tip:AddLine(inf.description, 1, 1, 1, true)
+		end)
+		tiles[i] = b
+	end
+	recent:SetScript("OnSizeChanged", function (self, w)
+		local width = math.floor(((w or self:GetWidth()) - 20 - 4 * 6) / 5)
+		for i, b in ipairs(tiles) do
+			b:SetWidth(width)
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", recent, "TOPLEFT", 10 + (i - 1) * (width + 6), -22)
+		end
+	end)
+
+	-----------------------------------------
+	-- tree, list, and detail
+
+	local rail = A.CreateRail(body, function (id) choose(id) end, { top = TOP, bars = true })
+	local detail = A.CreateDetail(body, TOP)
+	local stage = A.CreateStage(body, rail, A.DETAIL_WIDTH + 4)
+	local header = CreateFrame("Frame", nil, stage)
+	header:SetPoint("TOPLEFT", stage, "TOPLEFT", 8, -6)
+	header:SetPoint("TOPRIGHT", stage, "TOPRIGHT", -8, -6)
+	header:SetHeight(22)
+	local headerName = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	headerName:SetPoint("LEFT", header, "LEFT", 2, 0)
+	local headerCount = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	headerCount:SetPoint("LEFT", headerName, "RIGHT", 8, 0)
+	local filter = J.CreateDropdown(header, 90, function () return J.FilterMenuItems(KEY, CATS, function () render() end) end)
+	filter:SetText("Filter")
+	filter:SetPoint("RIGHT", header, "RIGHT", 0, 0)
+	local listHost = CreateFrame("Frame", nil, stage)
+	listHost:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, -26)
+	listHost:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
+	local list = A.CreateList(listHost, { cell = A.CELL, header = A.HEADER, note = A.NOTE, bars = A.BARS })
+
+	-----------------------------------------
+	-- one achievement as a card
+
+	-- done, half (account view: one faction has it, the other not), locked, or open
+	local function stateOf(e, v)
+		if J.DoneIn(e, v) then
+			if v == "E" and not e.faction and e.by and ((e.by.A ~= nil) ~= (e.by.H ~= nil)) then return "half" end
+			return "done"
+		end
+		if J.StageLocked(e.era) then return "locked" end
+		return "open"
 	end
 
-	local function completedText(e, view)
-		local when = A.DateIn(e, view)
-		local first = view ~= "C" and ((view == "E" and e.first) or (e.by and e.by[view])) or nil
-		return "Completed" .. (when and (" " .. when) or "") .. (first and first.name and (" by " .. first.name) or "")
+	local function firstIn(e, v)
+		if v == "C" then
+			local when = A.DateIn(e, "C")
+			return e.doneHere and ((UnitName("player") or "") .. (when and (" " .. when) or "")) or nil
+		end
+		return whoText((v == "A" or v == "H") and e.by and e.by[v] or v == "E" and e.first or nil)
 	end
 
-	local function amountOf(e, view)
-		local have, need, kind = A.AmountIn(e, view)
+	-- The furthest character's progress: "Brannoc 37 / 100", or "37 / 100" on the character view.
+	local function progressText(e, v)
+		local have, need, kind, _, who = A.AmountIn(e, v)
 		if not have then return nil end
-		return { have = have, need = need, text = A.AmountText(have, kind) .. " / " .. A.AmountText(need, kind) }
+		local name = who and who > 0 and J.Account.Name(who)
+		return (name and (name .. " ") or "") .. amountText(have, need, kind), have, need
 	end
 
 	local function select_(id)
 		PlaySound("igMainMenuOptionCheckBoxOn")
-		state.selected, state.all = id, false
+		if state.selected ~= id then state.open = false end
+		state.selected = id
 		render(true)
 		drawDetail()
 	end
@@ -170,69 +293,110 @@ local function build(panel)
 		if ok and text then ChatEdit_InsertLink(text) end
 	end
 
-	local function spec(e, view)
+	local function cardSpec(e, v)
 		local inf = A.Info(e.id)
-		local done = J.DoneIn(e, view)
-		local locked = J.StageLocked(e.era)
+		local st = stateOf(e, v)
+		local line, amount
+		if st == "done" or st == "half" then
+			line = firstIn(e, v)
+			if st == "half" then line = (e.by.H and "Horde: " or "Alliance: ") .. (line or "") end
+		elseif st == "locked" then
+			line = J.LockLine(e.era)
+		else
+			local text, have, need = progressText(e, v)
+			line = text
+			if have then amount = { have = have, need = need } end
+		end
 		return {
-			name = inf.name, description = inf.description, icon = inf.icon, points = inf.points, done = done, tag = tagOf(e), locked = locked,
-			completed = done and completedText(e, view), amount = amountOf(e, view), note = locked and ("|cffff5555Opens at progression stage " .. e.era .. "|r") or nil,
-			selected = state.selected == e.id,
-			click = function () if IsModifiedClick("CHATLINK") then link(e.id) else select_(e.id) end end,
+			name = inf.name, description = inf.description, icon = inf.icon, points = inf.points, state = st, line = line, amount = amount,
+			tag = v == "E" and e.faction and FACTION_TEXT[e.faction] or nil, selected = state.selected == e.id,
+			click = function () if IsModifiedClick("CHATLINK") then link(e.id) else state.from = nil select_(e.id) end end,
+			tip = function (tip)
+				tip:AddLine(inf.name)
+				tip:AddLine(inf.description, 1, 1, 1, true)
+				J.AddAccountLines(tip, e)
+			end,
 		}
 	end
 
-	local function cellItem(e, view, indent)
-		return { kind = "cell", id = e.id, spec = spec(e, view), height = 64, gap = 2, indent = indent }
+	local function cardItem(e, v, indent)
+		return { kind = "cell", id = e.id, spec = cardSpec(e, v), height = 62, gap = 4, indent = indent }
 	end
 
-	-- A series: the step the view is on (the first not done, else the last), a pip per step, and the points so far.
-	local function seriesItem(root, steps, view)
+	-- A series: the step the view is on (the first not done, else the last), a pip per step, "n of m" before its line.
+	local function seriesItem(root, steps, v)
 		local current, pips, sum, done = nil, {}, 0, 0
 		for _, e in ipairs(steps) do
-			local d = J.DoneIn(e, view)
+			local d = J.DoneIn(e, v)
 			table.insert(pips, d)
 			if d then sum, done = sum + A.Info(e.id).points, done + 1 end
 			if not d and not current then current = e end
 		end
+		local all = current == nil
 		current = current or steps[#steps]
-		local s = spec(current, view)
-		s.pips, s.points = pips, sum > 0 and sum or s.points
-		s.tag = done .. " of " .. #steps
+		local s = cardSpec(current, v)
+		s.pips = pips
+		s.points = sum > 0 and sum or s.points
+		s.line = done .. " of " .. #steps .. (s.line and s.line ~= "" and (" · " .. s.line) or "")
+		if not all and s.state ~= "locked" then s.state = "open" end
 		s.series = { open = state.openSeries[root] }
 		s.selected = false
 		for _, e in ipairs(steps) do if state.selected == e.id and not state.openSeries[root] then s.selected = true end end
 		s.click = function ()
 			if IsModifiedClick("CHATLINK") then link(current.id) return end
 			state.openSeries[root] = not state.openSeries[root] or nil
+			state.from = nil
 			select_(current.id)
 		end
-		return { kind = "cell", id = current.id, root = root, spec = s, height = 78, gap = 2 }
+		return { kind = "cell", id = current.id, root = root, spec = s, height = 74, gap = 4 }
 	end
 
-	-- The plates of a category: series in one place, everything else on its own.
-	local function cellItems(entries, shown, view, items)
-		local steps, seen = {}, {}
+	-- A series' runs in the view: its steps in the view; on the account view, a series whose steps branch by faction (2143 to 2536 or 2537) is one run per faction, the shared steps in each, so "n of m" never counts both factions' versions of a step.
+	local function runsOf(s, member, v)
+		local steps, factions = {}, {}
+		for _, step in ipairs(s.list) do
+			if member[step.id] and select(2, J.CountIn(step, v)) > 0 then
+				table.insert(steps, step)
+				if step.faction then factions[step.faction] = true end
+			end
+		end
+		if v ~= "E" or not next(factions) then return { { key = s.root, steps = steps } } end
+		local own = J.OwnFaction()
+		local runs = {}
+		for _, f in ipairs({ own, own == "A" and "H" or "A" }) do
+			if factions[f] then
+				local run = { key = s.root .. f, steps = {}, faction = f }
+				for _, step in ipairs(steps) do if not step.faction or step.faction == f then table.insert(run.steps, step) end end
+				table.insert(runs, run)
+			end
+		end
+		return runs
+	end
+
+	local function cardItems(entries, shown, v, items)
+		local member = {}
+		for _, e in ipairs(entries) do member[e.id] = true end
+		local seen = {}
 		for _, e in ipairs(entries) do
 			local s = A.series[e.id]
-			if s then steps[s.root] = {} end
-		end
-		for root, out in pairs(steps) do
-			local member = {}
-			for _, e in ipairs(entries) do member[e.id] = true end
-			for _, e in ipairs(A.series[root].list) do if member[e.id] then table.insert(out, e) end end
-		end
-		for _, e in ipairs(entries) do
-			local s = A.series[e.id]
-			if not s or #steps[s.root] < 2 then
-				if shown[e.id] then table.insert(items, cellItem(e, view)) end
+			local runs = s and runsOf(s, member, v)
+			if not s or (#runs == 1 and #runs[1].steps < 2) then
+				if shown[e.id] then table.insert(items, cardItem(e, v)) end
 			elseif not seen[s.root] then
 				seen[s.root] = true
-				local any = false
-				for _, step in ipairs(steps[s.root]) do any = any or shown[step.id] end
-				if any then
-					table.insert(items, seriesItem(s.root, steps[s.root], view))
-					if state.openSeries[s.root] then for _, step in ipairs(steps[s.root]) do table.insert(items, cellItem(step, view, 18)) end end
+				for _, run in ipairs(runs) do
+					local any = false
+					for _, step in ipairs(run.steps) do any = any or shown[step.id] end
+					if any and #run.steps >= 2 then
+						local item = seriesItem(run.key, run.steps, v)
+						if run.faction then item.spec.tag = FACTION_TEXT[run.faction] end
+						table.insert(items, item)
+						if state.openSeries[run.key] then
+							for _, step in ipairs(run.steps) do if shown[step.id] then table.insert(items, cardItem(step, v, 18)) end end
+						end
+					elseif any then
+						for _, step in ipairs(run.steps) do if shown[step.id] then table.insert(items, cardItem(step, v)) end end
+					end
 				end
 			end
 		end
@@ -241,41 +405,41 @@ local function build(panel)
 	-----------------------------------------
 	-- the detail panel
 
-	local function whereOf(h)
-		local parts = {}
-		if h.where ~= "" then table.insert(parts, h.where) end
-		if h.conditions ~= "" then table.insert(parts, h.conditions) end
-		return table.concat(parts, ". ")
-	end
+	local function maskDone(mask, v) return bit.band(mask or 0, VIEW_BIT[v]) ~= 0 end
 
-	-- A criterion's row; how: with where to do it and what a click does.
-	local function criterionBlock(text, done, sub, h, how)
-		local b = { kind = "row", text = text, done = done, sub = sub }
-		if not how or not h then return b end
-		local where = whereOf(h)
-		if where ~= "" then b.sub = (sub and (sub .. "\n") or "") .. where end
-		if h.kind == "I" then b.item = h.id end
-		if h.pin then
-			b.tip = "Click to flag it on your map."
-			b.click = function () pin(h.criterion) end
-		elseif h.kind == "A" and A.byId[h.id] then
-			b.tip = "Click to open this achievement."
-			b.click = function () open(h.id) end
-		elseif h.kind == "Q" and Journal.OpenQuest then
-			b.tip = "Click to open this quest."
-			b.click = function () Journal.OpenQuest(h.id) end
+	local function progressBlocks(e, v, blocks)
+		table.insert(blocks, { kind = "title", text = "PROGRESS" })
+		local _, need, kind, _, _, together = A.AmountIn(e, v)
+		local function line(side, label)
+			local first = side == "C" and firstIn(e, "C") or whoText(e.by and e.by[side])
+			if first then return { kind = "row", text = (label and (label .. "  ") or "") .. first, done = true } end
+			local text, have = progressText(e, side)
+			local row = { kind = "row", text = (label and (label .. "  ") or "") .. (text or "Not started"), done = false }
+			local _, _, _, _, _, union = A.AmountIn(e, side)
+			if have and union and union > have then row.tip = "Your characters together: " .. amountText(math.min(union, need), need, kind) .. ". Only one character's own progress can complete it." end
+			return row
 		end
-		return b
+		if v == "E" then
+			for _, side in ipairs({ "H", "A" }) do
+				if not e.faction or e.faction == side then table.insert(blocks, line(side, FACTION_TEXT[side])) end
+			end
+		elseif select(2, J.CountIn(e, v)) == 0 then
+			table.insert(blocks, { kind = "text", text = "Not in this view.", color = { 0.6, 0.6, 0.6 } })
+		else
+			table.insert(blocks, line(v))
+		end
+		if need and together and together >= need and not J.DoneIn(e, v) then
+			table.insert(blocks, { kind = "text", text = "Your characters have " .. amountText(need, need, kind) .. " together. It completes when one of them gets there.", color = { 1, 0.82, 0 } })
+		end
 	end
 
-	-- One row per server criterion, by name, for "any of these count" lists and for achievements the client has no criteria of.
-	local function serverRows(e, view, blocks)
+	-- One row per server criterion, by name.
+	local function serverRows(e, v, blocks)
 		local how, criteria = state.howTo[e.id], state.criteria[e.id] or {}
 		local rows = {}
 		for _, h in ipairs(how.ordered) do
 			local c = criteria[h.criterion]
-			local done = c and bit.band(c.mask, VIEW_BIT[view]) ~= 0 or false
-			table.insert(rows, criterionBlock(h.name ~= "" and h.name or "Criterion", done, nil, h, true))
+			table.insert(rows, { kind = "row", text = h.name ~= "" and h.name or "Criterion", done = c and maskDone(c.mask, v) or false, item = h.kind == "I" and h.id or nil })
 		end
 		table.sort(rows, function (a, b)
 			if a.done ~= b.done then return a.done end
@@ -284,13 +448,12 @@ local function build(panel)
 		for _, r in ipairs(rows) do table.insert(blocks, r) end
 	end
 
-	local function eligibleRows(e, view, blocks)
+	local function eligibleRows(e, v, blocks)
 		local found = state.eligible[e.id]
 		if not found then table.insert(blocks, { kind = "text", text = "Loading...", color = { 0.6, 0.6, 0.6 } }) return end
-		local bit_ = VIEW_BIT[view]
 		for pass = 1, 2 do
 			for _, x in ipairs(found) do
-				local done = bit.band(x.mask, bit_) ~= 0
+				local done = maskDone(x.mask, v)
 				if done == (pass == 1) then
 					local quest = x.kind == "Q" and Journal.OpenQuest
 					table.insert(blocks, { kind = "row", text = x.name, done = done, sub = x.faction == "H" and "Horde" or x.faction == "A" and "Alliance" or nil,
@@ -301,121 +464,123 @@ local function build(panel)
 		if found.total > #found then table.insert(blocks, { kind = "text", text = (found.total - #found) .. " more.", color = { 0.6, 0.6, 0.6 } }) end
 	end
 
-	local function criteriaBlocks(e, view, blocks)
-		local how, criteria = state.howTo[e.id], state.criteria[e.id]
-		local have, need, kind, of = A.AmountIn(e, view)
-		local own = A.Criteria(e.id)
-		local anyOf = have and of > need -- "Equip 10 unique tabards": more things count than it asks for
-		table.insert(blocks, { kind = "title", text = "Criteria" })
-		if have then
-			-- The one bar of the stock window.
-			local label = #own == 1 and own[1].description or anyOf and ("Any " .. need .. " of " .. of) or nil
-			if label and label ~= "" then table.insert(blocks, { kind = "text", text = label }) end
-			table.insert(blocks, { kind = "bar", have = have, need = need, text = A.AmountText(have, kind) .. " / " .. A.AmountText(need, kind) })
-		end
-		local lines = not anyOf and not (have and #own <= 1) and #own > 0
-		if lines then
-			for _, c in ipairs(own) do
-				local server = criteria and c.id and criteria[c.id]
-				local done = view == "C" and c.completed or server and bit.band(server.mask, VIEW_BIT[view]) ~= 0 or false
-				local sub
-				if not done and (c.required or 0) > 1 then
-					sub = view == "C" and (c.quantityString or (c.quantity .. " / " .. c.required)) or server and (J.Number(server[view]) .. " / " .. J.Number(c.required)) or nil
-				end
-				table.insert(blocks, criterionBlock(c.description ~= "" and c.description or "Criterion", done, sub, how and c.id and how[c.id], state.all))
+	-- The client's criteria with each one's state in the view.
+	local function ownRows(e, v, blocks)
+		local criteria = state.criteria[e.id]
+		for _, c in ipairs(A.Criteria(e.id)) do
+			local server = criteria and c.id and criteria[c.id]
+			local done = v == "C" and c.completed or server and maskDone(server.mask, v) or false
+			local sub
+			if not done and (c.required or 0) > 1 then
+				sub = v == "C" and (c.quantityString or (c.quantity .. " / " .. c.required)) or server and (J.Number(server[v]) .. " / " .. J.Number(c.required)) or nil
 			end
-		elseif not have and not anyOf then
-			if not how then
-				table.insert(blocks, { kind = "text", text = "Loading...", color = { 0.6, 0.6, 0.6 } })
-			elseif #how.ordered == 0 then
-				table.insert(blocks, { kind = "text", text = "Earned by a script, a module, or a GM: no criteria to track.", color = { 0.7, 0.7, 0.7 } })
-			elseif #own == 0 then
-				serverRows(e, view, blocks)
-			end
+			table.insert(blocks, { kind = "row", text = c.description ~= "" and c.description or "Criterion", done = done, sub = sub })
 		end
-		if not how or #how.ordered == 0 then return end
+	end
 
-		-- What the stock window leaves out: every thing that counts, or how and where to do each one.
+	local function criteriaBlocks(e, v, blocks)
+		local how = state.howTo[e.id]
+		local have, need, kind, of = A.AmountIn(e, v)
+		local own = A.Criteria(e.id)
 		local list_ = listKind(how)
-		if list_ == "mounts" or list_ == "pets" then
-			table.insert(blocks, { kind = "button", text = "Open " .. (list_ == "mounts" and "Mounts" or "Pets"), click = function () J.OpenSection(list_, true) end })
+		table.insert(blocks, { kind = "title", text = "CRITERIA" })
+		if not have then
+			if #own > 0 then ownRows(e, v, blocks)
+			elseif not how then table.insert(blocks, { kind = "text", text = "Loading...", color = { 0.6, 0.6, 0.6 } })
+			elseif #how.ordered == 0 then table.insert(blocks, { kind = "text", text = "Earned by a script, a module, or a GM: no criteria to track.", color = { 0.7, 0.7, 0.7 } })
+			else serverRows(e, v, blocks) end
 			return
 		end
-		local helps = false
-		for _, h in ipairs(how.ordered) do helps = helps or whereOf(h) ~= "" or h.pin or h.kind == "A" or h.kind == "Q" or h.kind == "I" end
-		if not list_ and (not (anyOf or helps) or #own == 0 and not have) then return end
-		local label = list_ == "quests" and "Show every quest that counts" or list_ == "recipes" and "Show every recipe that counts" or anyOf and ("Show all " .. of .. " that count") or "Show how and where"
-		table.insert(blocks, { kind = "button", text = state.all and "Show less" or label, click = function ()
-			state.all = not state.all
-			if state.all and list_ and not state.eligible[e.id] then
+		local anyOf = of > need
+		local label = #own == 1 and own[1].description ~= "" and own[1].description or anyOf and ("Any " .. need .. " of " .. of) or "Criteria completed"
+		table.insert(blocks, { kind = "text", text = label })
+		local expandable = list_ ~= nil or #own > 1 or anyOf or (how and #how.ordered > 1)
+		table.insert(blocks, { kind = "bar", have = have, need = need, text = amountText(have, need, kind), toggle = expandable and { open = state.open, click = function ()
+			state.open = not state.open
+			if state.open and (list_ == "quests" or list_ == "recipes") and not state.eligible[e.id] then
 				loadEligible(e.id, function (found)
 					state.eligible[e.id] = found
 					if state.selected == e.id and panel:IsVisible() then drawDetail(true) end
 				end)
 			end
 			drawDetail(true)
-		end })
-		if not state.all then return end
-		if list_ then eligibleRows(e, view, blocks)
-		elseif anyOf or not lines then serverRows(e, view, blocks) end
+		end } or nil })
+		if not (expandable and state.open) then return end
+		if list_ == "mounts" or list_ == "pets" then
+			table.insert(blocks, { kind = "button", text = "Open " .. (list_ == "mounts" and "Mounts" or "Pets"), click = function () J.OpenSection(list_, true) end })
+		elseif list_ then
+			eligibleRows(e, v, blocks)
+		elseif #own > 1 and not anyOf then
+			ownRows(e, v, blocks)
+		elseif how then
+			serverRows(e, v, blocks)
+		else
+			table.insert(blocks, { kind = "text", text = "Loading...", color = { 0.6, 0.6, 0.6 } })
+		end
+	end
+
+	local function whereBlocks(e, v, blocks)
+		local how, criteria = state.howTo[e.id], state.criteria[e.id] or {}
+		if not how then return end
+		local rows, mapped = {}, nil
+		for _, h in ipairs(how.ordered) do
+			local where = h.where ~= "" and h.where or nil
+			local c = criteria[h.criterion]
+			if where and not (c and maskDone(c.mask, v)) and #rows < 4 then
+				table.insert(rows, { kind = "row", check = false, text = h.name ~= "" and h.name or where, sub = h.name ~= "" and (where .. (h.conditions ~= "" and (". " .. h.conditions) or "")) or nil,
+					tip = h.pin and "Click to flag it on your map." or nil, click = h.pin and function () pin(h.criterion) end or nil })
+				if h.pin and not mapped then mapped = h.criterion end
+			end
+		end
+		if #rows == 0 then return end
+		table.insert(blocks, { kind = "title", text = "WHERE" })
+		for _, r in ipairs(rows) do table.insert(blocks, r) end
+		if mapped then table.insert(blocks, { kind = "button", text = "Map", click = function () pin(mapped) end }) end
+	end
+
+	local function backName(section)
+		local top = J.TopTabOf(section)
+		for _, t in ipairs(J.TOP_TABS) do if t.key == top then return t.name end end
+		return "the last page"
 	end
 
 	drawDetail = function (keepScroll)
 		local e = state.selected and A.byId and A.byId[state.selected]
 		if not e then
+			detail:SetFooter(nil)
 			detail:Show({ { kind = "text", text = "Pick an achievement to see what it asks for.", color = { 0.6, 0.6, 0.6 } } })
 			return
 		end
-		local view = bar.view()
+		local v = view()
 		local inf = A.Info(e.id)
-		local done = J.DoneIn(e, view)
-		local blocks = { { kind = "head", name = inf.name, icon = inf.icon, done = done }, { kind = "text", text = inf.description, font = GameFontHighlight } }
-		if done then
-			table.insert(blocks, { kind = "text", text = completedText(e, view), color = { 0.4, 1, 0.4 } })
-		else
-			table.insert(blocks, { kind = "text", text = "Not completed", color = { 0.7, 0.7, 0.7 } })
-		end
-		if view == "E" and e.by and e.by.A and e.by.H then
-			table.insert(blocks, { kind = "text", text = "Alliance: " .. (e.by.A.name or "yes") .. ". Horde: " .. (e.by.H.name or "yes") .. ".", color = { 0.7, 0.7, 0.7 } })
-		end
-		if J.StageLocked(e.era) then table.insert(blocks, { kind = "text", text = J.LockLine(e.era), color = J.LOCK_LINE_COLOR }) end
-		local facts = {}
-		if inf.points > 0 then table.insert(facts, inf.points .. " points") end
-		if e.faction then table.insert(facts, (e.faction == "H" and "Horde" or "Alliance") .. " only") end
-		if A.Has(e.flags, A.FLAG_REALM_FIRST) then table.insert(facts, "Realm First") end
-		if #facts > 0 then table.insert(blocks, { kind = "text", text = table.concat(facts, ", "), color = { 0.8, 0.8, 0.8 } }) end
+		local blocks = { { kind = "head", name = inf.name, icon = inf.icon, done = J.DoneIn(e, v) } }
+		if inf.points > 0 then table.insert(blocks, { kind = "text", text = inf.points .. " points", color = { 1, 0.82, 0 } }) end
+		table.insert(blocks, { kind = "text", text = inf.description, font = GameFontHighlight })
 		if inf.reward ~= "" then table.insert(blocks, { kind = "text", text = inf.reward, color = { 1, 0.82, 0 } }) end
-
-		-- This character behind the account. A challenge run and a Realm First belong to the character that did them.
-		local amount = A.amounts[e.id]
-		if view ~= "C" and not J.OtherFaction(e) and e.id < 60000 and not A.Has(e.flags, A.FLAG_REALM_FIRST) then
-			if e.first and not e.doneHere then
-				table.insert(blocks, { kind = "text", text = "Out of sync: your account has this, this character does not.", color = { 1, 0.6, 0.2 } })
-			elseif amount and not e.doneHere and amount.E > amount.C then
-				table.insert(blocks, { kind = "text", text = "Out of sync: your account is at " .. A.AmountText(amount.E, amount.kind) .. ", this character at " .. A.AmountText(amount.C, amount.kind) .. ".", color = { 1, 0.6, 0.2 } })
-			end
-			if amount and not e.first and amount.E >= amount.need then
-				table.insert(blocks, { kind = "text", text = "Together your characters have enough. It completes when one of them reaches it.", color = { 1, 0.82, 0 } })
-			end
-		end
-
-		criteriaBlocks(e, view, blocks)
-
+		if J.StageLocked(e.era) and not J.DoneIn(e, v) then table.insert(blocks, { kind = "text", text = J.LockLine(e.era), color = J.LOCK_LINE_COLOR }) end
+		progressBlocks(e, v, blocks)
+		criteriaBlocks(e, v, blocks)
 		local s = A.series[e.id]
 		if s then
-			table.insert(blocks, { kind = "title", text = "Series" })
+			table.insert(blocks, { kind = "title", text = "SERIES" })
 			for _, step in ipairs(s.list) do
-				if select(2, J.CountIn(step, view)) > 0 then
-					table.insert(blocks, { kind = "row", text = (step == e and "|cffffd200" or "") .. A.Info(step.id).name .. (step == e and "|r" or ""), done = J.DoneIn(step, view), sub = step.faction and (step.faction == "H" and "Horde" or "Alliance") or nil,
-						click = step ~= e and function () select_(step.id) end or nil })
+				if select(2, J.CountIn(step, v)) > 0 then
+					table.insert(blocks, { kind = "row", text = (step == e and "|cffffd200" or "") .. A.Info(step.id).name .. (step == e and "|r" or ""), done = J.DoneIn(step, v),
+						sub = v == "E" and step.faction and (step.faction == "H" and "Horde" or "Alliance") or nil, click = step ~= e and function () select_(step.id) end or nil })
 				end
 			end
 		end
-		table.insert(blocks, { kind = "title", text = "Origin" })
-		table.insert(blocks, { kind = "text", text = originOf(e), color = { 0.7, 0.7, 0.7 } })
+		whereBlocks(e, v, blocks)
+		if state.from then
+			local from = state.from
+			table.insert(blocks, { kind = "button", text = "Back to " .. backName(from), click = function ()
+				state.from = nil
+				J.OpenSection(from)
+			end })
+		end
+		detail:SetFooter(tostring(e.id), idTip(e.id))
 		detail:Show(blocks, keepScroll)
 
-		-- Both are asked once; how-to again after a zone change.
 		local id = e.id
 		if not state.howTo[id] and state.asking ~= id then
 			state.asking = id
@@ -432,33 +597,7 @@ local function build(panel)
 	end
 
 	-----------------------------------------
-	-- the summary page: the latest earned, then a bar per category
 
-	local function summaryItems(view, top)
-		local items = {}
-		local dated = {}
-		for _, e in ipairs(A.entries) do
-			if not A.Has(e.flags, A.FLAG_STATISTIC) and J.DoneIn(e, view) then
-				local _, order = A.DateIn(e, view)
-				table.insert(dated, { e = e, order = order })
-			end
-		end
-		table.sort(dated, function (a, b)
-			if a.order ~= b.order then return a.order > b.order end
-			return a.e.id > b.e.id
-		end)
-		table.insert(items, { kind = "header", height = 26, text = "Recent Achievements", gap = 4 })
-		for i = 1, math.min(4, #dated) do table.insert(items, cellItem(dated[i].e, view)) end
-		if #dated == 0 then table.insert(items, { kind = "note", height = 40, text = "Nothing earned yet." }) end
-		table.insert(items, { kind = "header", height = 26, text = "Progress Overview", gap = 4 })
-		local done, total = A.Count(A.Counted(), view)
-		local bars = { { text = "Achievements Earned", done = done, total = total, tip = "Counted for " .. A.VIEW_TEXT[view] .. ". Feats of Strength are not part of it." } }
-		for _, c in ipairs(top) do table.insert(bars, { text = c.name, done = c.done, total = c.total, click = function () choose(c.id) end }) end
-		for _, item in ipairs(A.BarItems(bars, true)) do table.insert(items, item) end
-		return items
-	end
-
-	-- Feats of Strength go into their subsections, as categories of their own.
 	local function splitFeats(byId)
 		local feats = byId[FEATS]
 		if not feats then return end
@@ -473,109 +612,112 @@ local function build(panel)
 		feats.list = {}
 	end
 
-	-----------------------------------------
-
-	local function report(view)
-		local done, total = A.Count(A.Counted(), view)
-		Journal.SetTabProgress(KEY, done, total, "Achievements earned by " .. A.VIEW_TEXT[view] .. ", without Feats of Strength.")
+	local function drawSummary(v)
+		local done, total = A.Count(A.Counted(), v)
+		local sum = 0
+		for _, e in ipairs(A.Counted()) do if J.DoneIn(e, v) then sum = sum + A.Info(e.id).points end end
+		pointsText:SetText(J.Number(sum))
+		earnedText:SetText(J.Number(done) .. " / " .. J.Number(total))
+		earnedBar:SetMinMaxValues(0, math.max(1, total))
+		earnedBar:SetValue(done)
+		Journal.SetTabProgress(KEY, done, total, "Achievements earned, each once however many characters have it. Feats of Strength are not counted.")
 		A.ReportTop()
-		local sum, mine = 0, 0
+
+		local dated = {}
 		for _, e in ipairs(A.entries) do
-			if J.DoneIn(e, view) then sum = sum + A.Info(e.id).points end
-			if e.doneHere then mine = mine + A.Info(e.id).points end
+			if not A.Has(e.flags, A.FLAG_STATISTIC) and J.DoneIn(e, v) then
+				local _, order = A.DateIn(e, v)
+				table.insert(dated, { e = e, order = order or 0 })
+			end
 		end
-		points:SetText(J.Number(sum))
-		state.ownPoints = mine
+		table.sort(dated, function (a, b)
+			if a.order ~= b.order then return a.order > b.order end
+			return a.e.id > b.e.id
+		end)
+		for i, b in ipairs(tiles) do
+			local d = dated[i]
+			J.SetShown(b, d ~= nil)
+			if d then
+				local inf = A.Info(d.e.id)
+				b.id = d.e.id
+				b.icon:SetTexture(inf.icon)
+				b.name:SetText(inf.name)
+				b.who:SetText(firstIn(d.e, v) or "")
+			end
+		end
+		J.SetShown(recentNone, #dated == 0)
 	end
 
 	render = function (keepScroll)
 		if not page.Ready() then return end
 		if not A.entries then page.Say("Loading achievements...") return end
 		page.Show()
-		bar.Update()
-		local view = bar.view()
+		local v = view()
 		local shown = {}
-		for _, e in ipairs(J.FilterEntries(A.entries, KEY, cats, view)) do shown[e.id] = true end
-		local top, byId = A.Tree(false, function (e) return select(2, J.CountIn(e, view)) > 0 end)
+		for _, e in ipairs(J.FilterEntries(A.entries, KEY, CATS, v)) do shown[e.id] = true end
+		local top, byId = A.Tree(false, function (e) return select(2, J.CountIn(e, v)) > 0 end)
 		splitFeats(byId)
 		local function count(c)
-			c.done, c.total = A.Count(A.Everything(c), view)
+			c.done, c.total = A.Count(A.Everything(c), v)
 			for _, child in ipairs(c.children) do count(child) end
 		end
 		for _, c in ipairs(top) do count(c) end
 		local selected = db.category
-		if selected ~= SUMMARY and not byId[selected or 0] then selected = SUMMARY end
+		if not byId[selected or 0] then selected = top[1] and top[1].id end
 		db.category = selected
 
-		local text = (search:GetText() or ""):lower()
 		local items = {}
-		if text ~= "" then
-			local hits = 0
-			for _, c in ipairs(top) do
-				for _, e in ipairs(A.Everything(c)) do
-					local inf = A.Info(e.id)
-					if shown[e.id] and (inf.name:lower():find(text, 1, true) or inf.description:lower():find(text, 1, true)) then
-						hits = hits + 1
-						if hits <= SEARCH_LIMIT then table.insert(items, cellItem(e, view)) end
-					end
-				end
-			end
-			if hits > SEARCH_LIMIT then table.insert(items, { kind = "note", height = 40, text = (hits - SEARCH_LIMIT) .. " more. Type more of the name to narrow it down." }) end
-		elseif selected == SUMMARY then
-			items = summaryItems(view, top)
-		else
-			local c = byId[selected]
+		local c = selected and byId[selected]
+		if c then
 			if c.parts then
 				for _, part in ipairs(c.parts) do
 					local entries, found = {}, {}
 					for _, e in ipairs(c.list) do if e.section == part[1] then table.insert(entries, e) end end
-					cellItems(entries, shown, view, found)
+					cardItems(entries, shown, v, found)
 					if #found > 0 then table.insert(items, { kind = "header", height = 26, text = part[2], gap = 4 }) end
 					for _, item in ipairs(found) do table.insert(items, item) end
 				end
 			else
-				cellItems(c.list, shown, view, items)
+				cardItems(c.list, shown, v, items)
 			end
-			-- A category with only sub-categories of its own opens on their bars.
+			-- A category with only sub-categories opens on their bars.
 			if #c.list == 0 then
 				local bars = {}
-				for _, child in ipairs(c.children) do
-					table.insert(bars, { text = child.name, done = child.done, total = child.total, tip = child.tip, click = function () choose(child.id) end })
-				end
+				for _, child in ipairs(c.children) do table.insert(bars, { text = child.name, done = child.done, total = child.total, tip = child.tip, click = function () choose(child.id) end }) end
 				items = A.BarItems(bars, true)
 			end
+			headerName:SetText(c.name)
+			headerCount:SetText(J.Number(c.done) .. " / " .. J.Number(c.total))
 		end
-		if #items == 0 then table.insert(items, { kind = "note", height = 40, text = text ~= "" and "Nothing matches." or "Nothing here with this filter." }) end
-
-		local tree = { { id = SUMMARY, name = "Summary" } }
-		for _, c in ipairs(top) do table.insert(tree, c) end
-		rail:Set(tree, text == "" and selected or nil)
+		if #items == 0 then table.insert(items, { kind = "note", height = 40, text = "Nothing here with this filter." }) end
+		rail:Set(top, selected)
 		list:Set(items, keepScroll)
-		report(view)
+		drawSummary(v)
+		sync:Refresh()
 		if not keepScroll then drawDetail() end
 	end
 
 	choose = function (id)
 		db.category = id
-		state.selected, state.all = nil, false
-		if search:GetText() ~= "" then search:SetText("") search:ClearFocus() end
+		state.selected, state.open, state.from = nil, false, nil
 		render()
 	end
 
-	-- Shows one achievement, whatever the view, category, search, or filter was.
-	open = function (id)
+	-- Shows one achievement, whatever the category or filter was; from: the section that asked, for its Back button.
+	open = function (id, from)
 		local e = A.byId and A.byId[id]
 		if not e then return end
-		if select(2, J.CountIn(e, bar.view())) == 0 then J.SetCompletionView(KEY, "E") end
-		if #J.FilterEntries({ e }, KEY, cats, bar.view()) == 0 then J.ShowAll(KEY, cats) end
+		if select(2, J.CountIn(e, view())) == 0 then J.SetMasterView("E", KEY) end
+		if #J.FilterEntries({ e }, KEY, CATS, view()) == 0 then J.ShowAll(KEY, CATS) end
 		db.category = A.Info(id).category or "other"
 		if db.category == FEATS then db.category = sectionOf(e) end
-		state.selected, state.all = id, false
-		if A.series[id] then state.openSeries[A.series[id].root] = true end
-		if search:GetText() ~= "" then search:SetText("") search:ClearFocus() end
-		render()
+		if state.selected ~= id then state.open = false end
+		state.selected, state.from = id, from
 		local series = A.series[id]
-		list:ScrollTo(function (item) return item.id == id or series and item.root == series.root end) -- a series from its first plate
+		local run = series and (series.root .. (e.faction or J.OwnFaction())) -- the faction run on the account view
+		if series then state.openSeries[series.root], state.openSeries[run] = true, true end
+		render()
+		list:ScrollTo(function (item) if series then return item.root == series.root or item.root == run end return item.id == id end) -- a series from its card, its steps under it
 	end
 
 	local function load()
@@ -588,11 +730,9 @@ local function build(panel)
 			end
 			state.criteria, state.howTo, state.eligible = {}, {}, {}
 			if not panel:IsVisible() then return end
-			local id = wanted
-			wanted = nil
-			if id then
-				open(id)
-			else
+			local id, from = wanted, wantedFrom
+			wanted, wantedFrom = nil, nil
+			if id then open(id, from) else
 				render(true)
 				drawDetail(true)
 			end
@@ -614,6 +754,7 @@ local function build(panel)
 			J.Debounce("tofu-achievements-update", 1.0, function () if panel:IsVisible() then drawDetail(true) end end)
 		end
 	end)
+	J.On("MASTER_VIEW", function () if panel:IsVisible() then render(true) drawDetail(true) end end)
 	J.On("READY", function () if panel:IsVisible() then load() end end)
 	J.On("CACHE_RESET", function ()
 		state.howTo, state.criteria, state.eligible = {}, {}, {}
@@ -628,14 +769,16 @@ local panel = Journal.TofuTab(KEY, {
 	onShow = function (p) if p.Load then p.Load() end end,
 })
 
--- Journal.OpenAchievement(id): the journal on that achievement (other tabs link here). Kept until the list is loaded.
+-- Journal.OpenAchievement(id): the journal on that achievement (every other tab links here). Kept until the list is loaded. Opened from another top tab, the detail panel gets a Back button to it.
 function Journal.OpenAchievement(id)
 	if not panel then return false end
-	wanted = id
+	local section = J.view and J.view.section
+	local from = section and J.TopTabOf(section) ~= "achievements" and J.frame and J.frame:IsShown() and section or nil
+	wanted, wantedFrom = id, from
 	Journal.OpenTab(KEY)
 	if A.entries and panel.Open and wanted then
-		wanted = nil
-		panel.Open(id)
+		wanted, wantedFrom = nil, nil
+		panel.Open(id, from)
 	end
 	return true
 end

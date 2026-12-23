@@ -2,15 +2,16 @@
  * mod-forever-journal, Tofu Worldview fork: progress toward achievements by character, faction, and account (JournalTofuProgress.h, claude/cj/achievements.md).
  *
  *   ACHP:<req>                -> ACHPR:<req>:<rows>, ACHPD rows, ACHPE   every achievement that asks for more than one of something
- *       row  <id>,<kind>,<need>,<of>,<own>,<Alliance>,<Horde>,<account>
+ *       row  <id>,<kind>,<need>,<of>,<own>,<best Alliance>,<its guid>,<best Horde>,<its guid>,<best account>,<its guid>,<Alliance>,<Horde>,<account>
  *            kind  N a number, G copper; need: how many it asks for; of: how many criteria it has (more than need: any of them count, as the 74 tabards of Ten Tabards)
+ *            best: the furthest single character of that view and its guid (0 when none has any); the last three: the view's characters together
  *   ACHC:<req>:<achievement>  -> ACHCR:<req>:<achievement>:<rows>, ACHCD rows, ACHCE   each criterion of one achievement
  *       row  <criterion>,<done>,<own>,<Alliance>,<Horde>,<account>
  *   ACHL:<req>:<achievement>  -> ACHLR:<req>:<achievement>:<rows>:<total>, ACHLD rows, ACHLE   what counts toward a criterion that only gives a number: the quests of a zone, the recipes of a profession
  *       row  <kind Q quest, S spell>,<id>,<done>,<faction A, H, or ->,<name>
  *   done is a mask: 1 the viewer, 2 the account's Alliance characters, 4 its Horde characters, 8 the account
  *
- * The account's progress is the union of what its characters have: mounts, pets, recipes, and quests count once however many characters have them. Counters (kills, honor, gold) add up, and records and levels take the best (JournalTofuCounters.h). An achievement can therefore reach its number on the account before any single character has earned it.
+ * Only one character's own progress can complete an achievement, so the bars show the furthest single character of the view (best). "Together" is the union of what the view's characters have: mounts, pets, recipes, quests, and the criteria of a list (Call to Arms!) count once however many characters have them; a counter (kills, honor, gold) is not a set, so together is the best character's too. Together can reach the number before any single character has; the addon says so and does not count it as earned.
  *
  * Released under the MIT License.
  */
@@ -33,6 +34,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <unordered_map>
 #include <vector>
 
 namespace
@@ -42,6 +44,7 @@ namespace
     constexpr std::size_t MAX_ELIGIBLE = 400;
 
     using Values = std::array<uint64, Counters::SIDES>;
+    using PerCharacter = std::unordered_map<uint32, uint64>; // by character guid
 
     // By Counters::Side.
     constexpr std::array<Account::View, Counters::SIDES> VIEWS = { Account::View::CHARACTER, Account::View::ALLIANCE, Account::View::HORDE, Account::View::ACCOUNT };
@@ -89,6 +92,9 @@ namespace
         std::map<uint32, Values> known;              // unique spells known, by skill line
         std::map<uint32, Values> zones;              // unique quests done, by zone
         Values quests = {};                          // unique quests done
+        std::map<uint32, PerCharacter> knownBy;      // spells known by each character, by skill line
+        std::map<uint32, PerCharacter> zonesBy;      // quests done by each character, by zone
+        PerCharacter questsBy;                       // quests done by each character
     };
 
     void AddTo(Values& values, Account::Snapshot const& snap, Account::Kind kind, uint32 id)
@@ -96,6 +102,61 @@ namespace
         for (uint8 side = 0; side < Counters::SIDES; ++side)
             if (snap.Has(kind, id, VIEWS[side]))
                 ++values[side];
+    }
+
+    void AddTo(PerCharacter& each, Account::Snapshot const& snap, Account::Kind kind, uint32 id)
+    {
+        if (std::vector<Account::Done> const* who = snap.Who(kind, id))
+            for (Account::Done const& d : *who)
+                ++each[d.guid];
+    }
+
+    // Each character's own progress on one criterion.
+    PerCharacter EachOf(Data const& data, AchievementCriteriaEntry const* c)
+    {
+        if (uint32 skill = SkillLineOf(c))
+        {
+            auto itr = data.knownBy.find(skill);
+            return itr != data.knownBy.end() ? itr->second : PerCharacter{};
+        }
+        if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUEST_COUNT)
+            return data.questsBy;
+        if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUESTS_IN_ZONE)
+        {
+            auto itr = data.zonesBy.find(c->complete_quests_in_zone.zoneID);
+            return itr != data.zonesBy.end() ? itr->second : PerCharacter{};
+        }
+        PerCharacter out;
+        if (auto itr = data.counters.byCharacter.find(c->ID); itr != data.counters.byCharacter.end())
+            for (auto const& [guid, counter] : itr->second)
+                out[guid] = counter;
+        return out;
+    }
+
+    // The furthest character of each side and its guid.
+    struct Best
+    {
+        Values value = {};
+        std::array<uint32, Counters::SIDES> guid = {};
+    };
+
+    Best BestOf(Account::Snapshot const& snap, PerCharacter const& each)
+    {
+        Best best;
+        for (Account::Character const& ch : snap.characters)
+        {
+            auto itr = each.find(ch.guid);
+            uint64 const v = itr != each.end() ? itr->second : 0;
+            if (!v)
+                continue;
+            for (uint8 side = 0; side < Counters::SIDES; ++side)
+                if (snap.InView(ch.guid, VIEWS[side]) && v > best.value[side])
+                {
+                    best.value[side] = v;
+                    best.guid[side] = ch.guid;
+                }
+        }
+        return best;
     }
 
     Values ValuesOf(Data const& data, AchievementCriteriaEntry const* c)
@@ -112,10 +173,8 @@ namespace
             auto itr = data.zones.find(c->complete_quests_in_zone.zoneID);
             return itr != data.zones.end() ? itr->second : Values{};
         }
-        Values out;
-        for (uint8 side = 0; side < Counters::SIDES; ++side)
-            out[side] = data.counters.Value(c, Counters::Side(side));
-        return out;
+        // A counter is no set: together is the best character's (a sum of two characters' kills completes nothing).
+        return BestOf(data.snap, EachOf(data, c)).value;
     }
 
     // Reads what the achievements (one, or every listed one for 0) need, then calls back on the viewer's session.
@@ -162,13 +221,20 @@ namespace
             data->snap = snap;
             for (auto const& [skill, spells] : data->spells)
                 for (uint32 spell : spells)
+                {
                     AddTo(data->known[skill], snap, Account::KIND_SPELL, spell);
+                    AddTo(data->knownBy[skill], snap, Account::KIND_SPELL, spell);
+                }
             for (auto const& [id, who] : snap.done[Account::KIND_QUEST])
             {
                 AddTo(data->quests, snap, Account::KIND_QUEST, id);
+                AddTo(data->questsBy, snap, Account::KIND_QUEST, id);
                 Quest const* quest = sObjectMgr->GetQuestTemplate(id);
                 if (CountsForZone(quest))
+                {
                     AddTo(data->zones[uint32(quest->GetZoneOrSort())], snap, Account::KIND_QUEST, id);
+                    AddTo(data->zonesBy[uint32(quest->GetZoneOrSort())], snap, Account::KIND_QUEST, id);
+                }
             }
             Counters::Load(viewer, [data, callback](Player* current, Counters::Table const& counters)
             {
@@ -179,28 +245,37 @@ namespace
     }
 
     // An achievement's progress as one number per side; false when it asks for only one thing.
-    bool ProgressOf(Data const& data, AchievementEntry const* ach, uint32& need, uint32& of, Values& values)
+    bool ProgressOf(Data const& data, AchievementEntry const* ach, uint32& need, uint32& of, Values& values, PerCharacter& each)
     {
         AchievementCriteriaEntryList const* criteria = CriteriaOf(ach);
         if (!criteria || criteria->empty())
             return false;
         of = uint32(criteria->size());
         values = {};
+        each.clear();
         if (criteria->size() == 1)
         {
             need = Need(criteria->front());
             values = ValuesOf(data, criteria->front());
+            each = EachOf(data, criteria->front());
         }
         else if (ach->flags & ACHIEVEMENT_FLAG_SUMM)
         {
             // The criteria add up to the number each of them names (AchievementMgr::IsCompletedAchievement).
             need = Need(criteria->front());
+            bool sets = true; // only known spells and done quests can be put together across characters
             for (AchievementCriteriaEntry const* c : *criteria)
             {
                 Values const v = ValuesOf(data, c);
                 for (uint8 side = 0; side < Counters::SIDES; ++side)
                     values[side] += v[side];
+                for (auto const& [guid, value] : EachOf(data, c))
+                    each[guid] += value;
+                sets = sets && (SkillLineOf(c) || c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUEST_COUNT || c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUESTS_IN_ZONE);
             }
+            // Counters of different characters on different criteria complete nothing together: together is the best character's sum.
+            if (!sets)
+                values = BestOf(data.snap, each).value;
         }
         else
         {
@@ -210,6 +285,9 @@ namespace
                 Values const v = ValuesOf(data, c);
                 for (uint8 side = 0; side < Counters::SIDES; ++side)
                     values[side] += v[side] >= Need(c) ? 1 : 0;
+                for (auto const& [guid, value] : EachOf(data, c))
+                    if (value >= Need(c))
+                        ++each[guid];
             }
         }
         return need > 1;
@@ -254,8 +332,13 @@ namespace Journal::Progress
                 AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
                 uint32 need = 0, of = 0;
                 Values v;
-                if (Listed(ach) && ProgressOf(data, ach, need, of, v))
-                    rows.push_back(Acore::StringFormat("{},{},{},{},{},{},{},{}", id, IsMoney(ach) ? 'G' : 'N', need, of, v[0], v[1], v[2], v[3]));
+                PerCharacter each;
+                if (!Listed(ach) || !ProgressOf(data, ach, need, of, v, each))
+                    continue;
+                Best const b = BestOf(data.snap, each);
+                rows.push_back(Acore::StringFormat("{},{},{},{},{},{},{},{},{},{},{},{},{},{}", id, IsMoney(ach) ? 'G' : 'N', need, of,
+                    b.value[Counters::SIDE_OWN], b.value[Counters::SIDE_ALLIANCE], b.guid[Counters::SIDE_ALLIANCE], b.value[Counters::SIDE_HORDE], b.guid[Counters::SIDE_HORDE],
+                    b.value[Counters::SIDE_ALL], b.guid[Counters::SIDE_ALL], v[Counters::SIDE_ALLIANCE], v[Counters::SIDE_HORDE], v[Counters::SIDE_ALL]));
             }
             Send(viewer, "ACHPR:" + req + ":" + std::to_string(rows.size()));
             SendRows(viewer, "ACHPD:" + req, rows);
@@ -273,14 +356,31 @@ namespace Journal::Progress
         Load(player, achievement, [req, achievement](Player* viewer, Data const& data)
         {
             std::vector<std::string> rows;
-            if (AchievementCriteriaEntryList const* criteria = CriteriaOf(sAchievementStore.LookupEntry(achievement)))
+            AchievementEntry const* ach = sAchievementStore.LookupEntry(achievement);
+            // A SUMM achievement's criteria add up to one number: each is done for a side once that side's best character has the whole number.
+            uint32 summ = 0;
+            if (ach->flags & ACHIEVEMENT_FLAG_SUMM)
+            {
+                uint32 need = 0, of = 0;
+                Values v;
+                PerCharacter each;
+                if (ProgressOf(data, ach, need, of, v, each))
+                {
+                    Best const b = BestOf(data.snap, each);
+                    for (uint8 side = 0; side < Counters::SIDES; ++side)
+                        if (b.value[side] >= need)
+                            summ |= 1u << side;
+                }
+            }
+            if (AchievementCriteriaEntryList const* criteria = CriteriaOf(ach))
                 for (AchievementCriteriaEntry const* c : *criteria)
                 {
                     Values const v = ValuesOf(data, c);
-                    uint32 mask = 0;
-                    for (uint8 side = 0; side < Counters::SIDES; ++side)
-                        if (v[side] >= Need(c))
-                            mask |= 1u << side;
+                    uint32 mask = summ;
+                    if (!(ach->flags & ACHIEVEMENT_FLAG_SUMM))
+                        for (uint8 side = 0; side < Counters::SIDES; ++side)
+                            if (v[side] >= Need(c))
+                                mask |= 1u << side;
                     rows.push_back(Acore::StringFormat("{},{},{},{},{},{}", c->ID, mask, v[0], v[1], v[2], v[3]));
                 }
             Send(viewer, "ACHCR:" + req + ":" + std::to_string(achievement) + ":" + std::to_string(rows.size()));

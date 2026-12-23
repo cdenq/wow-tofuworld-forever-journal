@@ -252,7 +252,7 @@ local function build(panel)
 		end
 		rail:Set(tree, selected)
 		list:Set(items, keepScroll)
-		Journal.SetTabProgress(KEY, tree[1].done, tree[1].total, "Challenges completed by " .. A.VIEW_TEXT[view] .. (view == "C" and "." or ", each class with its own set."))
+		Journal.SetTabProgress(KEY, tree[1].done, tree[1].total, "Challenges completed" .. (view == "C" and "." or ", each class with its own set."))
 	end
 
 	panel.Load = function ()

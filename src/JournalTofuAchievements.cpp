@@ -11,7 +11,7 @@
  *            section the subsection of a Feat of Strength (SectionOf), - for every other achievement
  *   ACHP, ACHC, ACHL: progress and what counts toward an achievement (JournalTofuProgress.cpp)
  *   ACHA:<req>                  -> ACHAR:<req>:<rows>, ACHAD rows, ACHAE   what the account's characters have (Journal::Account)
- *       row  <id>,<Alliance guid>,<Alliance date>,<Horde guid>,<Horde date>   the first character of each faction to earn it; 0,0 when none did
+ *       row  <id>,<Alliance guid>,<Alliance date>,<Horde guid>,<Horde date>,<viewer has it 0/1>   the first character of each faction to earn it (0,0 when none did), and whether the viewer has it however many earned it before
  *   ACHF:<req>                  -> ACHFR:<req>:<rows>, ACHFD rows, ACHFE   the faction achievements' texts, for a client that doesn't give the other faction's
  *       row  <id>,<category>,<points>,<name>
  *   ACHW:<req>:<achievement>    -> ACHWR:<req>:<achievement>:<rows>, ACHWD rows, ACHWE   how to do each criterion
@@ -857,6 +857,7 @@ namespace
                     std::vector<Account::Done> const list = snap.Who(Account::KIND_ACHIEVEMENT, id, view);
                     row += list.empty() ? std::string(",0,0") : "," + std::to_string(list.front().guid) + "," + std::to_string(list.front().date);
                 }
+                row += snap.ViewerHas(Account::KIND_ACHIEVEMENT, id) ? ",1" : ",0";
                 rows.push_back(row);
             }
             Send(viewer, "ACHAR:" + req + ":" + std::to_string(rows.size()));

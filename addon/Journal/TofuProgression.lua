@@ -90,7 +90,7 @@ local function build(panel)
 		end
 		rail:Set(tree, selected)
 		list:Set(items, keepScroll)
-		Journal.SetTabProgress(KEY, tree[1].done, tree[1].total, "Progression tiers reached by " .. A.VIEW_TEXT[view] .. (view == "C" and "." or ", the furthest character of each class."))
+		Journal.SetTabProgress(KEY, tree[1].done, tree[1].total, "Progression tiers reached" .. (view == "C" and "." or ", the furthest character of each class."))
 	end
 
 	panel.Load = function ()

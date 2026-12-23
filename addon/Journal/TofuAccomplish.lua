@@ -7,12 +7,12 @@
 --   A.DateIn(entry, view)            "MM/DD/YY" and a sortable number, for the view's first earner
 --   A.AmountIn(entry, view)          have, need, kind, of: progress toward an achievement that asks for more than one of something
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
---   A.CreateTopBar(body, key, fn)    the view buttons (account, this character's faction, character); returns the bar; bar.view()
+--   A.CreateTopBar(body, key, fn)    the row above a page (search, Filter); registers the four views with core's master view; bar.view() the view shown; fn() when the master view changes
 --   A.CreateRail(parent, fn)         the category list at the left: rail:Set(tree, selected)
 --   A.CreateList(parent, kinds)      a scrolling list that only draws what is visible: list:Set(items), items { kind, height, ... }
 --   A.CreatePlate, A.CreateMini      an achievement plate and the summary page's small one: plate:Fill(spec)
---   A.CreateCell                     the Achievements list's compact plate, with a progress bar or a completed line
---   A.CreateDetail(parent)           the panel at the right: detail:Show(blocks)
+--   A.CreateCell                     the Achievements list's card, border only, with a progress bar or an earned line
+--   A.CreateDetail(parent, top)      the panel at the right: detail:Show(blocks), detail:SetFooter(text, tip)
 --
 -- The art is the client's own (Interface\AchievementFrame), with the sizes and colors of Blizzard_AchievementUI.
 
@@ -113,19 +113,21 @@ function A.Earners(allianceGuid, allianceDate, hordeGuid, hordeDate)
 end
 
 local function fillAccount(rows)
-	local who = {}
-	for _, r in ipairs(rows or {}) do who[tonumber(r[1]) or 0] = A.Earners(r[2], r[3], r[4], r[5]) end
+	local who, mine = {}, {}
+	for _, r in ipairs(rows or {}) do
+		local id = tonumber(r[1]) or 0
+		who[id] = A.Earners(r[2], r[3], r[4], r[5])
+		mine[id] = tonumber(r[6]) == 1 -- the viewer has it, even when another character of its faction was first
+	end
 	for _, e in ipairs(A.entries) do
 		J.Account.Fill(e, who[e.id])
 		-- The client knows this character's own at once, the server's answer may be a moment old.
-		if A.Info(e.id).completed then
+		if mine[e.id] or A.Info(e.id).completed then
 			e.doneHere = true
-			if not e.first then
-				local me = { date = 0, name = UnitName("player") }
-				e.first = me
-				local side = A.MyFaction()
-				if side then e.by[side] = e.by[side] or me end
-			end
+			local me = { date = 0, name = UnitName("player") }
+			e.first = e.first or me
+			local side = A.MyFaction()
+			if side then e.by[side] = e.by[side] or me end
 		end
 	end
 end
@@ -153,14 +155,17 @@ local function loadTexts(done)
 	done()
 end
 
--- Progress by view: { [achievement id] = { kind, need, of, C, A, H, E } }. The account's is the union of its characters' (src/JournalTofuProgress.cpp).
+-- Progress by view (src/JournalTofuProgress.cpp): { [achievement id] = { kind, need, of, best = { C, A, H, E }, who = { A, H, E } (guid of that best character), together = { C, A, H, E } } }. Best is the furthest single character, the only one that can complete it; together the union of what the view's characters have (mounts, quests, a list's criteria), a counter's best for a counter.
 A.amounts = {}
 local function loadAmounts(done)
 	J.Request("ACHP", nil, function (result)
 		if result then
 			local out = {}
 			for _, r in ipairs(result.rows) do
-				out[tonumber(r[1]) or 0] = { kind = tostring(r[2] or "N"), need = tonumber(r[3]) or 1, of = tonumber(r[4]) or 1, C = tonumber(r[5]) or 0, A = tonumber(r[6]) or 0, H = tonumber(r[7]) or 0, E = tonumber(r[8]) or 0 }
+				local n = function (i) return tonumber(r[i]) or 0 end
+				out[n(1)] = { kind = tostring(r[2] or "N"), need = math.max(1, n(3)), of = math.max(1, n(4)),
+					best = { C = n(5), A = n(6), H = n(8), E = n(10) }, who = { A = n(7), H = n(9), E = n(11) },
+					together = { C = n(5), A = n(12), H = n(13), E = n(14) } }
 			end
 			A.amounts = out
 		end
@@ -168,10 +173,12 @@ local function loadAmounts(done)
 	end)
 end
 
+-- have, need, kind, of, who, together: the furthest character's progress in the view (have capped at need), its guid (0 for the viewer's own), and the view's characters together.
 function A.AmountIn(e, view)
 	local a = A.amounts[e.id]
 	if not a then return nil end
-	return math.min(a[view] or 0, a.need), a.need, a.kind, a.of
+	local who = view ~= "C" and a.who[view] or 0
+	return math.min(a.best[view] or 0, a.need), a.need, a.kind, a.of, who, a.together[view] or 0
 end
 
 function A.AmountText(value, kind)
@@ -281,49 +288,28 @@ function A.ReportTop()
 		if J.serverReady then A.Load(function (ok) if ok then A.ReportTop() end end) end
 		return
 	end
-	local done, total = A.Count(A.Counted(), "E")
+	local done, total = A.Count(A.Counted(), J.ViewFor("achievements"))
 	Journal.SetTopProgress("achievements", total > 0 and (math.floor(done * 100 / total) .. "%") or nil, total > 0 and done >= total)
 end
 
 -----------------------------------------
 -- the row above the panes
 
--- Account: every achievement of both factions, done when any character has done it. Faction: this character's faction only, over the account's characters of it. Character: what this character can do.
-A.VIEW_TEXT = { C = "this character", A = "your account's Alliance characters", H = "your account's Horde characters", E = "your account" }
+-- Every sub-tab of Accomplishments shows the four views of core's master view ("Viewing:" in the title bar; claude/cj/core.md, Master view).
+A.VIEWS = { E = true, H = true, A = true, C = true }
+-- Registered at load, so the title bar's menu knows them before a sub-tab is first built. Statistics registers none: it shows a column per view.
+for _, key in ipairs({ "achievements", "titles", "challenges", "progression" }) do J.RegisterViews(key, A.VIEWS) end
 
-function A.Views()
-	local out = { { "E", "Account", "Everything both factions can do, done when any of your characters has done it." } }
-	local side = A.MyFaction()
-	if side then table.insert(out, { side, side == "H" and "Horde" or "Alliance", "What " .. (side == "H" and "Horde" or "Alliance") .. " characters can do, done when any of your " .. (side == "H" and "Horde" or "Alliance") .. " characters has done it." }) end
-	table.insert(out, { "C", "Character", "What this character can do and has done itself." })
-	return out
-end
-
+-- The row above a sub-tab's page: room for its search and Filter. bar.view() is the view the sub-tab shows; onChange() runs when the master view changes while the sub-tab is shown.
 function A.CreateTopBar(body, key, onChange)
+	J.RegisterViews(key, A.VIEWS)
 	local bar = CreateFrame("Frame", nil, body)
 	bar:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
 	bar:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, 0)
 	bar:SetHeight(A.TOP)
-	bar.tabs = {}
-	function bar.view()
-		local view = J.CompletionView(key, "E")
-		if view == "A" or view == "H" then return A.MyFaction() or "E" end
-		return view
-	end
-	function bar.Update() for v, t in pairs(bar.tabs) do t:SetSelected(v == bar.view()) end end
-	local prev
-	for _, v in ipairs(A.Views()) do
-		local t = J.CreateTab(bar, v[2], function ()
-			J.SetCompletionView(key, v[1])
-			bar.Update()
-			onChange()
-		end)
-		if prev then t:SetPoint("LEFT", prev, "RIGHT", 4, 0) else t:SetPoint("TOPLEFT", bar, "TOPLEFT", 4, -3) end
-		J.SetTooltip(t, v[3])
-		bar.tabs[v[1]] = t
-		prev = t
-	end
-	bar.Update()
+	function bar.view() return J.ViewFor(key) end
+	function bar.Update() end
+	J.On("MASTER_VIEW", function () if body:IsVisible() then onChange() end end)
 	return bar
 end
 
@@ -372,9 +358,12 @@ end
 
 local RAIL_ROW = 24
 
-function A.CreateRail(parent, onSelect)
+-- opts.top: where it starts (A.TOP by default); opts.bars: a progress bar under each category instead of its count.
+function A.CreateRail(parent, onSelect, opts)
+	opts = opts or {}
+	local ROW = opts.bars and RAIL_ROW + 6 or RAIL_ROW
 	local rail = J.CreateInset(parent)
-	rail:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -A.TOP)
+	rail:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(opts.top or A.TOP))
 	rail:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
 	rail:SetWidth(A.RAIL_WIDTH)
 	local paper = rail:CreateTexture(nil, "BORDER")
@@ -390,7 +379,18 @@ function A.CreateRail(parent, onSelect)
 
 	local rows = J.CreatePool(function ()
 		local b = CreateFrame("Button", nil, area.content)
-		b:SetHeight(RAIL_ROW)
+		b:SetHeight(ROW)
+		if opts.bars then
+			b.progress = CreateFrame("StatusBar", nil, b)
+			b.progress:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+			b.progress:SetStatusBarColor(0.1, 0.6, 0.1)
+			b.progress:SetHeight(4)
+			b.progress:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 4)
+			b.progress:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 4)
+			local track = b.progress:CreateTexture(nil, "BACKGROUND")
+			track:SetAllPoints(b.progress)
+			track:SetTexture(0, 0, 0, 0.6)
+		end
 		b.bg = b:CreateTexture(nil, "BACKGROUND")
 		b.bg:SetTexture(ART .. "UI-Achievement-Category-Background")
 		b.bg:SetTexCoord(0, 0.6640625, 0, 1)
@@ -446,16 +446,21 @@ function A.CreateRail(parent, onSelect)
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", area.content, "TOPLEFT", depth * 14, -y)
 			b:SetPoint("RIGHT", area.content, "RIGHT", 0, 0)
-			y = y + RAIL_ROW
+			y = y + ROW
 			local shade = depth > 0 and 0.6 or 1
 			b.bg:SetVertexColor(shade, shade, shade)
 			b.label:SetFontObject(depth > 0 and GameFontHighlight or GameFontNormal)
 			if c.color then b.label:SetTextColor(c.color.r, c.color.g, c.color.b) end
 			b.label:ClearAllPoints()
-			b.label:SetPoint("LEFT", b, "LEFT", c.icon and 29 or 14, -1)
+			b.label:SetPoint("LEFT", b, "LEFT", c.icon and 29 or 14, opts.bars and 3 or -1)
 			b.label:SetPoint("RIGHT", b.count, "LEFT", -3, 0)
 			b.label:SetText(c.name)
-			b.count:SetText(c.total and c.total > 0 and ("|cffb0b0b0" .. c.done .. "/" .. c.total .. "|r") or "")
+			b.count:SetText(not opts.bars and c.total and c.total > 0 and ("|cffb0b0b0" .. c.done .. "/" .. c.total .. "|r") or "")
+			if b.progress then
+				b.progress:SetMinMaxValues(0, math.max(1, c.total or 0))
+				b.progress:SetValue(c.done or 0)
+				J.SetShown(b.progress, (c.total or 0) > 0)
+			end
 			if c.icon then
 				b.icon:SetTexture(c.icon)
 				local t = c.coords or { 0.07, 0.93, 0.07, 0.93 }
@@ -871,89 +876,130 @@ function A.CreateMini(parent)
 	return p
 end
 
--- The Achievements list's plate, compact beside the detail panel: 64 high, 78 with a series' pips.
--- spec: as a plate, plus amount = { have, need, text }, completed (the green line's text), pips = { done, ... }, series = { open }.
+-- The Achievements list's card (claude/cj/achievements.md, Decisions): border only, green when earned in the view, gold when only one faction has it (account view), plain when not, gray with a padlock when past the stage. 62 high, 74 with a series' pips.
+-- spec: name, description, icon, points, state ("done", "half", "open", "locked"), line (the text under the description: "Zhaal 11/02/26", "Brannoc 37 / 100", or the lock line), amount = { have, need } for a bar, pips = { done, ... }, series = { open }, tag, selected, click, tip(tooltip).
+local CELL_COLORS = { done = { 0.25, 0.8, 0.25 }, half = { 1, 0.75, 0.1 }, open = { 0.45, 0.45, 0.45 }, locked = { 0.3, 0.3, 0.3 } }
 function A.CreateCell(parent)
 	local p = CreateFrame("Button", nil, parent)
-	dress(p, 36, 46)
-	p.bar:SetHeight(20)
-	p.iconFrame:SetPoint("TOPLEFT", p, "TOPLEFT", 6, -12)
-	p.shieldFrame:SetPoint("TOPRIGHT", p, "TOPRIGHT", -6, -11)
-	p.points:SetFontObject(GameFontHighlight)
-	p.name:SetPoint("LEFT", p.bar, "LEFT", 48, 0)
-	p.name:SetPoint("RIGHT", p.tag, "LEFT", -4, 0)
+	p:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, edgeSize = 12, tileSize = 16, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+	p.iconFrame = CreateFrame("Frame", nil, p)
+	p.iconFrame:SetSize(40, 40)
+	p.iconFrame:SetPoint("LEFT", p, "LEFT", 6, 0)
+	p.icon = p.iconFrame:CreateTexture(nil, "ARTWORK")
+	p.icon:SetSize(30, 30)
+	p.icon:SetPoint("CENTER", p.iconFrame, "CENTER", 0, 1)
+	p.frame = texture(p.iconFrame, "OVERLAY", "UI-Achievement-IconFrame", 0, 0.5625, 0, 0.5625)
+	p.frame:SetSize(43, 43)
+	p.frame:SetPoint("CENTER", p.iconFrame, "CENTER", -1, 2)
+	p.shieldFrame = CreateFrame("Frame", nil, p)
+	p.shieldFrame:SetSize(40, 40)
+	p.shieldFrame:SetPoint("RIGHT", p, "RIGHT", -6, 0)
+	p.shield = p.shieldFrame:CreateTexture(nil, "BACKGROUND")
+	p.shield:SetAllPoints(p.shieldFrame)
+	p.points = p.shieldFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	p.points:SetPoint("CENTER", p.shieldFrame, "CENTER", -1, 2)
+	p.name = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	p.name:SetPoint("TOPLEFT", p, "TOPLEFT", 52, -7)
+	p.name:SetPoint("RIGHT", p.shieldFrame, "LEFT", -4, 0)
 	p.name:SetHeight(14)
 	p.name:SetJustifyH("LEFT")
-	p.tag:SetPoint("RIGHT", p.bar, "RIGHT", -50, 0)
-	p.description:SetPoint("TOPLEFT", p, "TOPLEFT", 54, -28)
-	p.description:SetPoint("RIGHT", p, "RIGHT", -56, 0)
+	p.description = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	p.description:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -1)
+	p.description:SetPoint("RIGHT", p.shieldFrame, "LEFT", -4, 0)
 	p.description:SetHeight(12)
 	p.description:SetJustifyH("LEFT")
-	p.date:Hide()
-
-	p.progress = CreateFrame("StatusBar", nil, p)
-	p.progress:SetStatusBarTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar")
-	p.progress:SetHeight(12)
-	p.progress:SetPoint("TOPLEFT", p, "TOPLEFT", 54, -44)
-	p.progress:SetPoint("RIGHT", p, "RIGHT", -60, 0)
-	local bg = p.progress:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints(p.progress)
-	bg:SetTexture(0, 0, 0, 0.6)
-	p.progress.text = p.progress:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	p.progress.text:SetPoint("CENTER", p.progress, "CENTER", 0, 0)
-
 	p.check = p:CreateTexture(nil, "OVERLAY")
 	p.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
-	p.check:SetSize(16, 16)
-	p.check:SetPoint("TOPLEFT", p, "TOPLEFT", 53, -42)
+	p.check:SetSize(14, 14)
 	p.line = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	p.line:SetHeight(12)
 	p.line:SetJustifyH("LEFT")
-
-	p.plus = texture(p, "OVERLAY", "UI-Achievement-PlusMinus")
-	p.plus:SetSize(14, 14)
-	p.plus:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -20, 6)
+	p.progress = CreateFrame("StatusBar", nil, p)
+	p.progress:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+	p.progress:SetHeight(6)
+	local track = p.progress:CreateTexture(nil, "BACKGROUND")
+	track:SetAllPoints(p.progress)
+	track:SetTexture(0, 0, 0, 0.6)
 	p.pips = J.CreatePool(function ()
 		local dot = p:CreateTexture(nil, "OVERLAY")
-		dot:SetSize(12, 6)
+		dot:SetSize(12, 5)
 		return dot
 	end)
+	p.plus = texture(p, "OVERLAY", "UI-Achievement-PlusMinus")
+	p.plus:SetSize(12, 12)
+
+	p:SetScript("OnEnter", function (self)
+		self:SetBackdropBorderColor(1, 0.82, 0)
+		local spec = self.spec
+		if not spec or not spec.tip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		spec.tip(GameTooltip)
+		GameTooltip:Show()
+	end)
+	p:SetScript("OnLeave", function (self)
+		GameTooltip:Hide()
+		self:Color()
+	end)
+	p:SetScript("OnClick", function (self) if self.spec and self.spec.click then self.spec.click() end end)
+
+	function p:Color()
+		local spec = self.spec or {}
+		local c = spec.selected and { 0.4, 0.6, 1 } or CELL_COLORS[spec.state or "open"]
+		self:SetBackdropBorderColor(c[1], c[2], c[3])
+	end
 
 	function p:Fill(spec)
-		self:FillCommon(spec)
-		local height = self:GetHeight()
-		self.paper:SetTexCoord(0, 1, math.max(0, 1 - height / 256), 1)
-		local amount = not spec.done and spec.amount or nil
-		setShown(self.progress, amount ~= nil)
-		if amount then
-			self.progress:SetMinMaxValues(0, math.max(1, amount.need))
-			self.progress:SetValue(amount.have)
-			self.progress.text:SetText(amount.text)
-			if amount.have >= amount.need then self.progress:SetStatusBarColor(1, 0.7, 0) else self.progress:SetStatusBarColor(0, 0.6, 0) end
-		end
-		setShown(self.check, spec.done)
-		local line = spec.done and spec.completed or not amount and spec.note or ""
-		self.line:SetText(line or "")
+		self.spec = spec
+		local earned = spec.state == "done" or spec.state == "half"
+		local locked = spec.state == "locked"
+		self:Color()
+		self.name:SetText(spec.name or "")
+		if spec.tag and spec.tag ~= "" then self.name:SetText((spec.name or "") .. "  " .. spec.tag) end
+		self.description:SetText(spec.description or "")
+		self.icon:SetTexture(spec.icon or QUESTION)
+		self.icon:SetDesaturated(not earned)
+		local v = earned and 1 or 0.6
+		self.icon:SetVertexColor(v, v, v)
+		local points = tonumber(spec.points) or 0
+		self.shield:SetTexture(ART .. (points > 0 and "UI-Achievement-Shields" or "UI-Achievement-Shields-NoPoints"))
+		if earned then self.shield:SetTexCoord(0, 0.5, 0, 1) else self.shield:SetTexCoord(0.5, 1, 0, 1) end -- AchievementShield_Saturate and _Desaturate
+		self.points:SetText(points > 0 and points or "")
+		if earned then self.name:SetTextColor(1, 0.82, 0) elseif locked then self.name:SetTextColor(0.5, 0.5, 0.5) else self.name:SetTextColor(0.9, 0.9, 0.9) end
+		self.description:SetTextColor(locked and 0.5 or 0.8, locked and 0.5 or 0.8, locked and 0.5 or 0.8)
+		J.SetLocked(self.iconFrame, locked, { size = 14, point = { "BOTTOMRIGHT", self.iconFrame, "BOTTOMRIGHT", -2, 3 } })
+
+		local amount = not earned and not locked and spec.amount or nil
+		J.SetShown(self.check, earned)
+		local y = -36
+		self.check:ClearAllPoints()
+		self.check:SetPoint("TOPLEFT", self, "TOPLEFT", 50, y + 1)
 		self.line:ClearAllPoints()
-		self.line:SetPoint("TOPLEFT", self, "TOPLEFT", spec.done and 71 or 54, -44)
-		self.line:SetPoint("RIGHT", self, "RIGHT", -58, 0)
-		if spec.done then
-			self.line:SetTextColor(0.05, 0.35, 0.05)
-			self.line:SetShadowOffset(0, 0)
-		else
-			self.line:SetTextColor(0.7, 0.7, 0.7)
-			self.line:SetShadowOffset(1, -1)
+		self.line:SetPoint("TOPLEFT", self, "TOPLEFT", earned and 66 or 52, y)
+		self.line:SetPoint("RIGHT", self.shieldFrame, "LEFT", -4, 0)
+		self.line:SetText(spec.line or "")
+		local c = spec.state == "done" and { 0.3, 1, 0.3 } or spec.state == "half" and { 1, 0.75, 0.1 } or locked and J.LOCK_LINE_COLOR or { 0.65, 0.65, 0.65 }
+		self.line:SetTextColor(c[1], c[2], c[3])
+		J.SetShown(self.progress, amount ~= nil)
+		if amount then
+			self.progress:ClearAllPoints()
+			self.progress:SetPoint("TOPLEFT", self, "TOPLEFT", 52, y - 14)
+			self.progress:SetPoint("RIGHT", self.shieldFrame, "LEFT", -8, 0)
+			self.progress:SetMinMaxValues(0, math.max(1, amount.need))
+			self.progress:SetValue(math.min(amount.have, amount.need))
+			self.progress:SetStatusBarColor(0.1, 0.6, 0.1)
 		end
 		self.pips:Reset()
 		for i, done in ipairs(spec.pips or {}) do
 			local dot = self.pips:Get()
 			dot:ClearAllPoints()
-			dot:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 54 + (i - 1) * 15, 9)
-			if done then dot:SetTexture(1, 0.75, 0.1, 1) else dot:SetTexture(0, 0, 0, 0.55) end
+			dot:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 52 + (i - 1) * 15, 7)
+			if done then dot:SetTexture(1, 0.75, 0.1, 1) else dot:SetTexture(0.3, 0.3, 0.3, 0.8) end
 		end
-		setShown(self.plus, spec.series ~= nil)
+		J.SetShown(self.plus, spec.series ~= nil)
 		if spec.series then
-			local left = spec.done and 0 or 0.5
+			self.plus:ClearAllPoints()
+			self.plus:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -52, 5)
+			local left = earned and 0 or 0.5
 			if spec.series.open then self.plus:SetTexCoord(left, left + 0.5, 0.5, 1) else self.plus:SetTexCoord(left, left + 0.5, 0, 0.5) end
 		end
 	end
@@ -970,18 +1016,27 @@ A.DETAIL_WIDTH = 258
 --   { kind = "head", name, icon, done }                       icon and title
 --   { kind = "text", text, color = { r, g, b }, font }        a paragraph
 --   { kind = "title", text }                                  a small heading over a rule
---   { kind = "bar", have, need, text }                        a status bar
+--   { kind = "bar", have, need, text, toggle = { open, click } }   a status bar; toggle: a caret after it that opens or closes a list
 --   { kind = "row", text, sub, done, check, tip, click, item } a line with a check mark; sub: a gray second line; check = false: no mark
 --   { kind = "button", text, click }
-function A.CreateDetail(body)
+function A.CreateDetail(body, top)
 	local pane = J.CreateInset(body)
-	pane:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -A.TOP)
+	pane:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -(top or A.TOP))
 	pane:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
 	pane:SetWidth(A.DETAIL_WIDTH)
 	local area = J.CreateScrollArea(pane)
 	area:SetPoint("TOPLEFT", pane, "TOPLEFT", 9, -9)
-	area:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -28, 8)
+	area:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -28, 24)
 	local content = area.content
+	-- The achievement ID, gray, at the bottom right: its range tells where it comes from.
+	local footer = CreateFrame("Frame", nil, pane)
+	footer:SetSize(80, 14)
+	footer:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -10, 7)
+	footer:EnableMouse(true)
+	footer.text = footer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	footer.text:SetPoint("RIGHT", footer, "RIGHT", 0, 0)
+	footer.text:SetJustifyH("RIGHT")
+	J.SetTooltip(footer, function (tip) if footer.tip then tip:AddLine(footer.tip) end end)
 	local WIDTH = A.DETAIL_WIDTH - 46
 
 	local icon = content:CreateTexture(nil, "ARTWORK")
@@ -1044,9 +1099,22 @@ function A.CreateDetail(body)
 		return b
 	end)
 
+	local toggles = J.CreatePool(function ()
+		local b = CreateFrame("Button", nil, content)
+		b:SetSize(16, 16)
+		b.arrow = b:CreateTexture(nil, "ARTWORK")
+		b.arrow:SetAllPoints(b)
+		b:SetScript("OnClick", function (self) if self.block.toggle.click then self.block.toggle.click() end end)
+		J.SetTooltip(b, function (tip, self) tip:AddLine(self.block.toggle.open and "Hide what counts" or "Show everything that counts") end)
+		return b
+	end)
 	local detail = { pane = pane }
+	function detail:SetFooter(text, tip)
+		footer.text:SetText(text or "")
+		footer.tip = tip
+	end
 	function detail:Show(blocks, keepScroll)
-		for _, pool in ipairs({ texts, rules, bars, buttons, rows }) do pool:Reset() end
+		for _, pool in ipairs({ texts, rules, bars, buttons, rows, toggles }) do pool:Reset() end
 		icon:Hide()
 		frame:Hide()
 		local y = 0
@@ -1095,7 +1163,14 @@ function A.CreateDetail(body)
 			elseif b.kind == "bar" then
 				local f = bars:Get()
 				place(f)
-				f:SetWidth(WIDTH)
+				f:SetWidth(b.toggle and WIDTH - 20 or WIDTH)
+				if b.toggle then
+					local arrow = toggles:Get()
+					arrow.block = b
+					arrow:ClearAllPoints()
+					arrow:SetPoint("LEFT", f, "RIGHT", 3, 0)
+					arrow.arrow:SetTexture(b.toggle.open and "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up" or "Interface\\ChatFrame\\ChatFrameExpandArrow") -- the shared achievement box's caret
+				end
 				f:SetMinMaxValues(0, math.max(1, b.need))
 				f:SetValue(b.have)
 				if b.have >= b.need then f:SetStatusBarColor(1, 0.7, 0) else f:SetStatusBarColor(0, 0.6, 0) end

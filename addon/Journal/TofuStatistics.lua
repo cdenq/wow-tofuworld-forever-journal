@@ -1,4 +1,4 @@
--- Tofu Worldview fork: the Statistics sub-tab of Accomplishments (claude/cj/achievements.md): the stock statistics page with three values a row: this character, the account's characters of its faction, and the whole account. Shared parts: TofuAccomplish.lua. Server prefix STAT (src/JournalTofuStatistics.cpp).
+-- Tofu Worldview fork: the Statistics sub-tab of Accomplishments (claude/cj/achievements.md): the stock statistics page with a column per view: Character, Alliance, Horde, and Account. Shared parts: TofuAccomplish.lua. Server prefix STAT (src/JournalTofuStatistics.cpp).
 --
 -- This character's value is the client's own (GetStatistic), as the stock window shows it. The others come from the server: counters add up over the characters, records take the best one.
 
@@ -7,7 +7,8 @@ local A = J.Accomplish
 
 local KEY = "statistics"
 local ART = "Interface\\AchievementFrame\\UI-Achievement-Stat-Buttons"
-local COLUMN = 110
+local COLUMN = 96
+local LEFT_OUT = { [318] = true } -- Total deaths from opposite faction: wrong in this core (claude/cj/pvp.md, P18)
 
 local function loadStatistics(done)
 	J.Request("STAT", nil, function (result)
@@ -26,7 +27,7 @@ local function build(panel)
 	local page = A.CreatePage(panel)
 	local body = page.body
 	local COLUMNS = {}
-	for _, v in ipairs(A.Views()) do table.insert(COLUMNS, 1, { v[1], v[2] }) end -- character, its faction, account
+	for i = #J.VIEW_ORDER, 1, -1 do local v = J.VIEW_ORDER[i] table.insert(COLUMNS, { v, J.VIEW_NAMES[v] }) end -- Character, Alliance, Horde, Account: a column per view, so the master view has nothing to pick here
 	local values, failed
 	local render
 
@@ -133,7 +134,7 @@ local function build(panel)
 		if not page.Ready() then return end
 		if not A.entries then page.Say("Loading statistics...") return end
 		page.Show()
-		local top, byId = A.Tree(true, function () return true end)
+		local top, byId = A.Tree(true, function (e) return not LEFT_OUT[e.id] end)
 		local selected = byId[db.category or 0] and db.category or top[1] and top[1].id
 		db.category = selected
 		local text = (search:GetText() or ""):lower()

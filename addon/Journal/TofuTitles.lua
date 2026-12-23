@@ -135,7 +135,7 @@ local function build(panel)
 		tree[1].tip = "Without unobtainable titles and titles nothing gives."
 		rail:Set(tree, selected)
 		list:Set(items, keepScroll)
-		Journal.SetTabProgress(KEY, done, total, "Obtainable titles held by " .. A.VIEW_TEXT[view] .. ".")
+		Journal.SetTabProgress(KEY, done, total, "Obtainable titles held.")
 	end
 
 	load = function ()
