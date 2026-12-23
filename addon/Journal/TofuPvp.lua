@@ -14,6 +14,7 @@ P.CLASS_FILE = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT
 P.RACE_FACTION = { [1] = "A", [3] = "A", [4] = "A", [7] = "A", [11] = "A", [2] = "H", [5] = "H", [6] = "H", [8] = "H", [10] = "H" }
 -- Race icon file names (Interface\Icons\Achievement_Character_<name>_<Male|Female>, from recall).
 P.RACE_ICON = { [1] = "Human", [2] = "Orc", [3] = "Dwarf", [4] = "Nightelf", [5] = "Undead", [6] = "Tauren", [7] = "Gnome", [8] = "Troll", [10] = "Bloodelf", [11] = "Draenei" }
+P.RACE_NAME = { [1] = "Human", [2] = "Orc", [3] = "Dwarf", [4] = "Night Elf", [5] = "Undead", [6] = "Tauren", [7] = "Gnome", [8] = "Troll", [10] = "Blood Elf", [11] = "Draenei" }
 P.COLOR = { A = "6aa8ff", H = "ff5a4a" }
 P.NAME = { A = "Alliance", H = "Horde" }
 
@@ -56,6 +57,12 @@ function P.RaceIcon(race, gender, size)
 	if not name then return "" end
 	size = size or 16
 	return string.format("|TInterface\\Icons\\Achievement_Character_%s_%s:%d:%d|t", name, gender == 1 and "Female" or "Male", size, size)
+end
+
+-- A class's name as the client shows it.
+function P.ClassName(class)
+	local file = P.CLASS_FILE[class]
+	return file and (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or file) or nil
 end
 
 function P.Date(t)
@@ -617,6 +624,8 @@ end
 -----------------------------------------
 -- a page: a scrolling area laid out top to bottom
 
+P.ICONS_WIDTH = 38
+
 function P.Page(panel)
 	local pg = { y = 0, width = 600 }
 	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -776,6 +785,19 @@ function P.Page(panel)
 			J.SetTooltip(b, tip or "Click to open it.")
 		end
 		if not at then self.y = self.y - b:GetHeight() - 3 end
+		return b
+	end
+
+	-- A character's race and class icons at x, top, with a hover that names both ("Draenei Rogue"): the first column of every table of characters, left of the name (Chris, 2026-12-23). ICONS_WIDTH is the least width it needs. Nothing is drawn for a race and class the server didn't send.
+	function pg:CharacterIcons(c, x, top)
+		local icons = P.RaceIcon(c.race, c.gender, 16) .. " " .. P.ClassIcon(c.class, 16)
+		if icons == " " then return end
+		local race, class = P.RACE_NAME[c.race], P.ClassName(c.class)
+		local b = self:Link(icons, nil, nil, function (tip)
+			tip:AddLine((race and class and race .. " " or race or "") .. (class and P.ClassColored(class, c.class) or ""), 1, 1, 1)
+		end, { x, top, P.ICONS_WIDTH })
+		b:SetWidth(P.ICONS_WIDTH)
+		b:SetHeight(18)
 		return b
 	end
 

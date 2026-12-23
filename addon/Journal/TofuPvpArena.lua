@@ -49,8 +49,8 @@ local TEXT_X = 60          -- where a team box's text starts, right of the banne
 local BANNER_HEIGHT = 94   -- the least height of a team box, for its banner
 local ORGANIZER_WIDTH = 170
 
--- The members' columns: head, share of the width.
-local MEMBER_COLUMNS = { { "Name", 0.2 }, { "Class", 0.14 }, { "Status", 0.11 }, { "Week Played", 0.13 }, { "Season Played", 0.14 }, { "Season Won", 0.13 }, { "Personal Rating", 0.15 } }
+-- The members' columns: head, share of the width; the first holds the race and class icons.
+local MEMBER_COLUMNS = { { "", 0.06 }, { "Name", 0.22 }, { "Status", 0.12 }, { "Week Played", 0.14 }, { "Season Played", 0.14 }, { "Season Won", 0.13 }, { "Personal Rating", 0.15 } }
 
 local function bracketName(size) return size .. "v" .. size end
 
@@ -90,7 +90,7 @@ local function loadRecord(done)
 				table.insert(out.teams, t)
 				out.byTeam[id] = t
 			elseif kind == "M" and out.byTeam[id] then
-				table.insert(out.byTeam[id].members, { guid = n(r[3]), class = n(r[4]), rating = n(r[5]), seasonGames = n(r[6]), seasonWins = n(r[7]), weekGames = n(r[8]), online = n(r[9]) == 1, name = name(r[10]) })
+				table.insert(out.byTeam[id].members, { guid = n(r[3]), class = n(r[4]), rating = n(r[5]), seasonGames = n(r[6]), seasonWins = n(r[7]), weekGames = n(r[8]), online = n(r[9]) == 1, name = name(r[10]), race = n(r[11]), gender = n(r[12]) })
 			elseif kind == "E" and out.byTeam[id] then
 				out.byTeam[id].banner = { background = n(r[3]), emblem = n(r[4]), emblemColor = n(r[5]), border = n(r[6]), borderColor = n(r[7]) }
 			elseif kind == "K" then
@@ -382,10 +382,12 @@ local function build(panel)
 			return a.name < b.name
 		end)
 		for _, m in ipairs(t.members) do
-			local file = P.CLASS_FILE[m.class]
 			local c = record.byGuid[m.guid]
-			row({ P.ClassColored(m.name, m.class) .. (c and c.me and " (you)" or ""), file and (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or file) or "-", m.online and "|cff40ff40Online|r" or "|cff9d9d9dOffline|r",
+			local top = pg.y
+			pg:CharacterIcons(m, TEXT_X, top + 2)
+			row({ "", P.ClassColored(m.name, m.class) .. (c and c.me and " (you)" or ""), m.online and "|cff40ff40Online|r" or "|cff9d9d9dOffline|r",
 				tostring(m.weekGames), tostring(m.seasonGames), tostring(m.seasonWins), J.Number(m.rating) }, GameFontHighlightSmall)
+			pg.y = math.min(pg.y, top - 18)
 		end
 	end
 

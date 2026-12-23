@@ -314,13 +314,14 @@ local function build(panel)
 			local rowTop = pg.y
 			pg:Row({
 				{ tostring(i), c[1], cw[1] },
-				{ P.RaceIcon(ch.race, ch.gender, 16) .. " " .. P.ClassIcon(ch.class, 16), c[2], cw[2] },
 				{ P.ClassColored(ch.name, ch.class) .. (ch.me and "  (you)" or ""), c[3], cw[3] },
 				{ J.Number(ch.kills), c[5], cw[5] },
 				{ J.Number(ch.honor), c[6], cw[6] },
 				{ ch.own > 0 and string.format("%d %s", ch.own, rankName(ch.own, ch.team)) or "-", c[7], cw[7] },
 				{ share, c[8], cw[8] },
 			}, GameFontHighlightSmall)
+			pg:CharacterIcons(ch, c[2], rowTop + 2)
+			pg.y = math.min(pg.y, rowTop - 19)
 			if CREST[ch.team] then pg:Texture(CREST[ch.team], c[4] + 8, rowTop + 2, 18, 18, CREST_COORDS) end
 		end
 		pg:Box(start)

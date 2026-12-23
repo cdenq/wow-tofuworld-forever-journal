@@ -123,7 +123,7 @@ local function build(panel)
 			green:SetDrawLayer("BACKGROUND")
 		end
 		put("rank", t.rank or "-")
-		cell(P.RaceIcon(t.race, t.gender, 16) .. " " .. P.ClassIcon(t.class, 16), at.icons, top - 2, wide.icons, GameFontHighlightSmall)
+		pg:CharacterIcons(t, at.icons, top - 2)
 		pg:Link(P.ClassColored(t.name, t.class), nil, nil, rowTip(t), { at.name, y, wide.name })
 		pg:Texture(CREST[t.faction], at.faction + math.floor((wide.faction - 18) / 2), top - 1, 18, 18, CREST_COORDS)
 		put("level", tostring(t.level), nil, nil, nil, true)

@@ -6,7 +6,7 @@
  *       C,<guid>,<faction A|H>,<class>,<viewer 0/1>,<name>   a character of the account, shelved ones included, the asking one first
  *       T,<team>,<size 2|3|5>,<rating>,<week games>,<week wins>,<season games>,<season wins>,<rank>,<name>     an arena team at least one of them is on, once
  *       E,<team>,<background>,<emblem>,<emblem color>,<border>,<border color>                                  its banner, colors as ARGB numbers
- *       M,<team>,<guid>,<class>,<personal rating>,<season games>,<season wins>,<week games>,<online 0/1>,<name>     a member of it, anyone's
+ *       M,<team>,<guid>,<class>,<personal rating>,<season games>,<season wins>,<week games>,<online 0/1>,<name>,<race>,<gender>     a member of it, anyone's
  *       K,<guid>,<size>,<team rating>,<personal rating>      the highest ratings a character reached with any team of that size (the game's statistics; another character's as of its last save)
  *       B,<guid>,<size>,<best rank>,<reached>                the best rank a team of that size had right after a rated game of the character
  *       G,<guid>,<map>,<size>,<games>,<wins>,<first game>,<faction repeats>,<their wins>,<account repeats>,<their wins>     a character's rated games there with a team of that size
@@ -350,7 +350,10 @@ namespace
             std::vector<std::string>& rows = teams[id];
             rows.push_back(Row('T', { id, team->GetType(), s.Rating, s.WeekGames, s.WeekWins, s.SeasonGames, s.SeasonWins, s.Rank }, Escape(team->GetName(), 30)));
             for (ArenaTeamMember const& m : team->GetMembers())
-                rows.push_back(Row('M', { id, m.Guid.GetCounter(), m.Class, m.PersonalRating, m.SeasonGames, m.SeasonWins, m.WeekGames, ObjectAccessor::FindConnectedPlayer(m.Guid) ? 1u : 0u }, Escape(m.Name, 24)));
+            {
+                CharacterCacheEntry const* known = sCharacterCache->GetCharacterCacheByGuid(m.Guid);
+                rows.push_back(Row('M', { id, m.Guid.GetCounter(), m.Class, m.PersonalRating, m.SeasonGames, m.SeasonWins, m.WeekGames, ObjectAccessor::FindConnectedPlayer(m.Guid) ? 1u : 0u }, Escape(m.Name, 24)) + "," + std::to_string(known ? known->Race : 0) + "," + std::to_string(known ? known->Sex : 0));
+            }
         }
         return teams;
     }
