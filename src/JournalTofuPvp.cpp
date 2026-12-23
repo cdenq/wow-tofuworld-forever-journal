@@ -30,13 +30,13 @@
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
  *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, World Bounties, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
- *   PVPG: the PvP statistics the pages show and the honor gained from duels, by character and faction (JournalTofuPvpFigures.cpp).
+ *   PVPG: the PvP statistics the pages show, the Journal's own counts, and the honor gained from duels, by character and faction (JournalTofuPvpFigures.cpp).
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
  * World Bounties' kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds and of the elite guild (PvpProgress::IsBountyTarget). A kill counts when one side is a real player and the other such a bot, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
  * The Gurubashi Arena chest: game event 16 starts every 180 minutes; Short John Mithril's SmartAI walks his path and summons the Arena Treasure Chest (gameobject 179697) at waypoint 19. The chests in the world are counted as they are added and removed.
- * The capture state of the world PvP zones other than Wintergrasp lives inside each zone's script (OPvPCapturePoint, protected) with no public accessor, so only whether the zone runs is sent; the addon shows the zone's own world state lines while the player is in it.
+ * Who holds a world PvP zone: each zone's script keeps it to itself (OPvPCapturePoint, protected), but fills in the world states a player entering the zone is sent (OutdoorPvP::FillInitialWorldStates, public), and those are read here. Venture Bay sends none; its holder is which of its two defense game events runs (65 Alliance, 66 Horde), none until its first capture after a server start.
  *
  * Honor Rank (V6, faction split and Journal::PvpRank since build 1): a team's rank is the sum of lifetime honorable kills over the account's characters of that team (Journal::Account's roster; online characters from memory, the rest from `characters`), against Journal::PvpRank's thresholds. Honor is honor held: the core keeps no total of honor earned. Sync grants the character its own team's rank titles up to that team's rank (Journal::PvpRank::Grant: titles, rank achievements, hidden rank quests, lifetime rank); it never removes anything. Auto-sync (character setting mod-forever-journal-pvp, index 1 holds 1 when turned off; on by default) syncs at login and after each honorable kill (the team's sum is loaded again when it is over 60 s old, so kills by the account's other online characters count within a minute).
  *
@@ -818,8 +818,10 @@ namespace
 
         void OnPlayerPVPKill(Player* killer, Player* killed) override
         {
-            if (Journal::GetConfig().enabled)
-                RecordPvpKill(killer, killed);
+            if (!Journal::GetConfig().enabled)
+                return;
+            RecordPvpKill(killer, killed);
+            Journal::PvpFigures::RecordKill(killer, killed);
         }
 
         // A pet's or totem's kill of a player counts for its owner.
@@ -828,8 +830,10 @@ namespace
             if (!killer || !Journal::GetConfig().enabled)
                 return;
             Player* owner = killer->GetCharmerOrOwnerPlayerOrPlayerItself();
-            if (owner && owner != killed)
-                RecordPvpKill(owner, killed);
+            if (!owner || owner == killed)
+                return;
+            RecordPvpKill(owner, killed);
+            Journal::PvpFigures::RecordKill(owner, killed);
         }
 
         void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
@@ -881,4 +885,5 @@ void AddJournalTofuPvp()
     Journal::PvpProgress::AddScripts();
     Journal::PvpArena::AddScripts();
     Journal::PvpFigures::AddScripts();
+    Journal::PvpFigures::AddWintergraspScripts();
 }

@@ -57,6 +57,7 @@ namespace Journal::Account
         KIND_ARENA_WINS   = 14, // rated arena wins, same ids; date: first win
         KIND_ARENA_RANK   = 15, // best (lowest) arena team rank, by team size; date: first ranked game
         KIND_DUEL_HONOR   = 16, // honor gained from duels won, id 0; date: first such duel
+        KIND_PVP_FIGURE   = 17, // a PvP count the game keeps no statistic of, by Journal::PvpFigures::Figure (JournalTofuPvpFigures.h); date: first
         KIND_COUNT
     };
 
@@ -172,7 +173,7 @@ namespace Journal::Account
     char ViewLetter(View view);
     View ViewFromLetter(char letter, View fallback);
 
-    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D), and back; KIND_COUNT for an unknown letter.
+    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V), and back; KIND_COUNT for an unknown letter.
     char KindLetter(Kind kind);
     Kind KindFromLetter(char letter);
 }

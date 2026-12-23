@@ -1,0 +1,149 @@
+/*
+ * mod-forever-journal, Tofu Worldview fork: what the core keeps no per-character record of in Wintergrasp (Chris, 2026-12-23). Shown on Battlegrounds' Wintergrasp card (P.WintergraspCard, addon/Journal/TofuPvp.lua) from PVPG's J rows.
+ *
+ * Workshops captured (PvpFigures::WORKSHOPS): the core has no hook and no public accessor for a workshop's capture, but it publishes each workshop's holder as a world state (Battlefield::FillInitialWorldStates). During a battle those are read every second, after the maps and the battlefield have updated. When one of the four workshops that can change hands turns to a faction, each of its fighters in the battle within the capture radius of that workshop's banner who could contest it (Player::IsOutdoorPvPActive, the core's own rule) has captured it. The first read of a battle only learns who starts with what.
+ * Towers destroyed (PvpFigures::TOWERS): the player who brought down a tower of the other side, siege engines included (AllGameObjectScript::OnGameObjectDestroyed names the player behind the last hit): the fortress towers for attackers, the three southern ones for defenders.
+ *
+ * Released under the MIT License.
+ */
+
+#include "JournalTofuPvpFigures.h"
+
+#include "AllGameObjectScript.h"
+#include "BattlefieldMgr.h"
+#include "BattlefieldWG.h"
+#include "GameObject.h"
+#include "Journal.h"
+#include "JournalAccount.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "WorldScript.h"
+#include <array>
+#include <atomic>
+
+namespace
+{
+    using namespace Journal;
+
+    constexpr uint32 READ_INTERVAL = 1000;   // milliseconds; the core moves a capture bar once a second
+
+    // The banner of each workshop that can change hands, in the order of WorkshopsData.
+    constexpr uint32 BANNERS[WG_CAPTURE_WORKSHOP_COUNT] = { GO_WINTERGRASP_FACTORY_BANNER_NE, GO_WINTERGRASP_FACTORY_BANNER_NW, GO_WINTERGRASP_FACTORY_BANNER_SE, GO_WINTERGRASP_FACTORY_BANNER_SW };
+    std::array<std::atomic<uint64>, WG_CAPTURE_WORKSHOP_COUNT> sBanners{};   // the banners in the world, by BANNERS index: raw GUIDs, 0 without one
+
+    using Holders = std::array<TeamId, WG_CAPTURE_WORKSHOP_COUNT>;
+
+    Battlefield* Battle()
+    {
+        Battlefield* wg = sBattlefieldMgr->GetBattlefieldByBattleId(BATTLEFIELD_BATTLEID_WG);
+        return wg && wg->IsEnabled() && wg->IsWarTime() ? wg : nullptr;
+    }
+
+    Holders ReadHolders(Battlefield* wg)
+    {
+        Holders out;
+        out.fill(TEAM_NEUTRAL);
+        WorldPackets::WorldState::InitWorldStates states;
+        wg->FillInitialWorldStates(states);
+        for (auto const& state : states.Worldstates)
+            for (std::size_t i = 0; i < out.size(); ++i)
+                if (uint32(state.VariableID) == WorkshopsData[i].worldstate)
+                    out[i] = state.Value >= BATTLEFIELD_WG_OBJECTSTATE_ALLIANCE_INTACT ? TEAM_ALLIANCE : state.Value >= BATTLEFIELD_WG_OBJECTSTATE_HORDE_INTACT ? TEAM_HORDE : TEAM_NEUTRAL;
+        return out;
+    }
+
+    void CreditWorkshop(Battlefield* wg, std::size_t workshop, TeamId team)
+    {
+        for (ObjectGuid const& guid : wg->GetPlayersInWarSet(team))
+            if (Player* player = ObjectAccessor::FindPlayer(guid))
+                if (player->IsOutdoorPvPActive())
+                    if (GameObject* banner = ObjectAccessor::GetGameObject(*player, ObjectGuid(sBanners[workshop].load())))
+                        if (banner->GetGoType() == GAMEOBJECT_TYPE_CAPTURE_POINT && banner->IsWithinDistInMap(player, float(banner->GetGOInfo()->capturePoint.radius)))
+                            Account::Record(player, Account::KIND_PVP_FIGURE, PvpFigures::WORKSHOPS);
+    }
+
+    class JournalTofuPvpWintergraspWorld : public WorldScript
+    {
+    public:
+        JournalTofuPvpWintergraspWorld() : WorldScript("JournalTofuPvpWintergraspWorld", { WORLDHOOK_ON_UPDATE }) { }
+
+        // World thread, once the maps and the battlefield have updated, so no map thread is running.
+        void OnUpdate(uint32 diff) override
+        {
+            _elapsed += diff;
+            if (_elapsed < READ_INTERVAL)
+                return;
+            _elapsed = 0;
+            Battlefield* wg = Journal::GetConfig().enabled ? Battle() : nullptr;
+            if (!wg)
+            {
+                _known = false;
+                return;
+            }
+            Holders const now = ReadHolders(wg);
+            if (_known)
+                for (std::size_t i = 0; i < now.size(); ++i)
+                    if (now[i] != _holders[i] && now[i] != TEAM_NEUTRAL)
+                        CreditWorkshop(wg, i, now[i]);
+            _holders = now;
+            _known = true;
+        }
+
+    private:
+        uint32 _elapsed = 0;
+        bool _known = false;   // _holders were read in this battle
+        Holders _holders{};
+    };
+
+    class JournalTofuPvpWintergraspGameObject : public AllGameObjectScript
+    {
+    public:
+        JournalTofuPvpWintergraspGameObject() : AllGameObjectScript("JournalTofuPvpWintergraspGameObject") { }
+
+        void OnGameObjectAddWorld(GameObject* go) override
+        {
+            if (go)
+                for (std::size_t i = 0; i < std::size(BANNERS); ++i)
+                    if (go->GetEntry() == BANNERS[i])
+                        sBanners[i] = go->GetGUID().GetRawValue();
+        }
+
+        // Map threads. player: whoever is behind the last hit, null when it was nobody's.
+        void OnGameObjectDestroyed(GameObject* go, Player* player) override
+        {
+            if (!go || !Journal::GetConfig().enabled)
+                return;
+            bool fortress = false;
+            switch (go->GetEntry())
+            {
+                case GO_WINTERGRASP_FORTRESS_TOWER_1:
+                case GO_WINTERGRASP_FORTRESS_TOWER_2:
+                case GO_WINTERGRASP_FORTRESS_TOWER_3:
+                case GO_WINTERGRASP_FORTRESS_TOWER_4:
+                    fortress = true;
+                    break;
+                case GO_WINTERGRASP_SHADOWSIGHT_TOWER:
+                case GO_WINTERGRASP_WINTER_S_EDGE_TOWER:
+                case GO_WINTERGRASP_FLAMEWATCH_TOWER:
+                    break;
+                default:
+                    return;
+            }
+            Battlefield* wg = Battle();
+            if (!wg)
+                return;
+            TeamId const winners = fortress ? wg->GetAttackerTeam() : wg->GetDefenderTeam();
+            if (player && player->GetTeamId() == winners)
+                Account::Record(player, Account::KIND_PVP_FIGURE, PvpFigures::TOWERS);
+        }
+    };
+}
+
+namespace Journal::PvpFigures
+{
+    void AddWintergraspScripts()
+    {
+        new JournalTofuPvpWintergraspWorld();
+        new JournalTofuPvpWintergraspGameObject();
+    }
+}

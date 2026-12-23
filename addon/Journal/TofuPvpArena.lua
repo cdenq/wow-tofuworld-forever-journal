@@ -2,7 +2,7 @@
 --
 -- Views (the master view), all four. PVPT brings the whole account's record once, and the page picks from it: Character shows this character's own teams, peaks, and results; Horde, Alliance, and Account show, for each team size, the highest rated team any of the view's characters is on, with those characters' names, and their results added up (a match two of them played on the same side counts once, by the server's repeats). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each achievement once per faction. Every arena achievement is neutral.
 -- From the top: the Sync row (core's J.CreateSyncBar); all the arena achievements; this character's arena points with Nearest Arena Organizer; a box per team size with its own queue buttons, the members, that size's figures and achievements; and the results by arena.
--- A box's figures cover all the view's characters, not only the team's: all rated games (the Journal's own record) and killing blows and deaths (the game's statistics, which count skirmishes and games from before that record too, as their hover says). A size without a team also shows the best ratings those characters reached.
+-- A box's figures cover all the view's characters, not only the team's: all rated games (the Journal's own record) and killing blows and deaths (the game's statistics, which count skirmishes and games from before that record too, as their hover says), and honorable kills and killing blows on players (P.OwnArenaKills and P.OwnArenaBlows, the Journal's own). A size without a team also shows the best ratings those characters reached.
 -- The queue buttons belong to the character played: they are gray on a team it isn't on (Chris: the skirmishes too). Without a team a skirmish still works. The server joins the queue, so no arena battlemaster is needed; entering a ready game stays with the game's own pop-up and minimap icon.
 
 local J = Journal
@@ -257,8 +257,8 @@ local function build(panel)
 		local reasons = { R = off or (not t and "A rated game needs a " .. name .. " team.") or group, S = off, G = off or group }
 		local tips = {
 			R = "A rated " .. name .. " game with " .. (t and t.name or "your team") .. ".",
-			S = "A " .. name .. " practice game alone: you are put in a team with others in the queue. It changes no rating and counts only in Killing Blows and Deaths.",
-			G = "A " .. name .. " practice game with your party. It changes no rating and counts only in Killing Blows and Deaths.",
+			S = "A " .. name .. " practice game alone: you are put in a team with others in the queue. It changes no rating and counts only in kills and deaths.",
+			G = "A " .. name .. " practice game with your party. It changes no rating and counts only in kills and deaths.",
 		}
 		local x = pg.width - QUEUE_WIDTH
 		for _, def in ipairs(QUEUE_BUTTONS) do
@@ -335,7 +335,7 @@ local function build(panel)
 		end
 	end
 
-	-- A box's two lines of figures from y down: before (this team's records or, without a team, the peak ratings) with all rated games, then killing blows and deaths. explain(tip) says what before is. Returns the y under them.
+	-- A box's two lines of figures from y down: before (this team's records or, without a team, the peak ratings) with all rated games, then honorable kills, killing blows, and deaths. explain(tip) says what before is. Returns the y under them.
 	local function figureLines(size, v, y, before, explain)
 		local w, name, sum = pg.width - TEXT_X, bracketName(size), totalsOf(size, v)
 		local function line(text, tip)
@@ -349,17 +349,19 @@ local function build(panel)
 			tip:AddLine("With any team, counted since the Journal began to. Skirmishes don't count.", 0.7, 0.7, 0.7, true)
 		end)
 		local function figure(id, view) return figures and J.Number(P.Figure(figures, id, view)) or "-" end
-		line("Killing Blows " .. figure(BLOWS[size], v) .. " · Deaths " .. figure(DEATHS[size], v), function (tip)
-			tip:AddLine("Killing Blows and Deaths, " .. name)
+		local function combat(view)
+			return "Honorable Kills " .. figure(P.OwnArenaKills(size), view) .. " · Killing Blows " .. figure(BLOWS[size], view) .. " (" .. figure(P.OwnArenaBlows(size), view) .. " on players) · Deaths " .. figure(DEATHS[size], view)
+		end
+		line(combat(v), function (tip)
+			tip:AddLine("Kills and Deaths, " .. name)
 			if not figures then
 				tip:AddLine("The game's statistics aren't loaded.", 1, 1, 1, true)
 				return
 			end
 			tip:AddLine("Every " .. name .. " arena game counts: rated games, skirmishes, and games from before the Journal kept a record. Killing blows on pets count too.", 1, 1, 1, true)
+			tip:AddLine("Honorable kills (yours and your team mates' near you) and killing blows on players are the Journal's: the game keeps no such count, so they start on the day they were added.", 1, 1, 1, true)
 			if v ~= "E" then return end
-			for _, f in ipairs({ "H", "A" }) do
-				tip:AddLine(P.FactionText(f) .. "  Killing Blows " .. figure(BLOWS[size], f) .. " · Deaths " .. figure(DEATHS[size], f), 1, 1, 1)
-			end
+			for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. combat(f), 1, 1, 1) end
 		end)
 		return y
 	end

@@ -9,7 +9,7 @@
  *                                 W,<guid>,<date> (earliest first, dates of 0 last), then ACCTWE.
  *                                 <kind> is a letter: A achievement, Q quest, T title, S spell,
  *                                 K kill, L love, G gear seen, U used, H held, N lore, B book, P ganker, O world PvP objective,
- *                                 M arena games, W arena wins, R arena rank, D duel honor.
+ *                                 M arena games, W arena wins, R arena rank, D duel honor, V PvP figure.
  *
  * Released under the MIT License.
  */
@@ -46,7 +46,7 @@ namespace Journal::Account
         constexpr uint8 STATE_MAX = 18;
         constexpr uint32 KNOWN_TITLE_WORDS = 6;          // characters.knownTitles: KNOWN_TITLES_SIZE * 2 uint32 words
 
-        constexpr std::array<char, KIND_COUNT> LETTERS = { 'A', 'Q', 'T', 'S', 'K', 'L', 'G', 'U', 'H', 'N', 'B', 'P', 'O', 'M', 'W', 'R', 'D' };
+        constexpr std::array<char, KIND_COUNT> LETTERS = { 'A', 'Q', 'T', 'S', 'K', 'L', 'G', 'U', 'H', 'N', 'B', 'P', 'O', 'M', 'W', 'R', 'D', 'V' };
 
         std::string IdList(std::vector<uint32> const& ids)
         {

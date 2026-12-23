@@ -205,7 +205,15 @@ function P.SetXpPaused(paused, done)
 	end)
 end
 
--- The tab's figures (PVPG): stats[<statistic id>] = { C, H, A } and duelHonor = { C, H, A }, for this character and for each faction's characters added up. done(figures) or done(nil).
+-- The counts the Journal keeps because the game has none, by their key in P.Figure (Figure in JournalTofuPvpFigures.h); the battleground ones by battleground type, the arena ones by team size.
+P.OWN = { FACTION_DEATHS = "J1", HONOR_EARNED = "J2", WORKSHOPS = "J3", TOWERS = "J4", WORLD_BLOWS = "J5" }
+function P.OwnBattlegroundBlows(battleground) return "J" .. (100 + battleground) end
+function P.OwnArenaBlows(size) return "J" .. (200 + size) end
+function P.OwnArenaKills(size) return "J" .. (300 + size) end
+-- The last line of their hovers.
+P.OWN_SINCE = "The game keeps no such count, so the Journal does, from the day it was added."
+
+-- The tab's figures (PVPG): stats[<statistic id, or a key of P.OWN>] = { C, H, A } and duelHonor = { C, H, A }, for this character and for each faction's characters added up. done(figures) or done(nil).
 function P.LoadFigures(done)
 	J.Request("PVPG", nil, function (result)
 		if not result then done(nil) return end
@@ -213,6 +221,8 @@ function P.LoadFigures(done)
 		for _, r in ipairs(result.rows) do
 			if r[1] == "S" then
 				out.stats[n(r[2])] = { C = n(r[3]), H = n(r[4]), A = n(r[5]) }
+			elseif r[1] == "J" then
+				out.stats["J" .. n(r[2])] = { C = n(r[3]), H = n(r[4]), A = n(r[5]) }
 			elseif r[1] == "D" then
 				out.duelHonor = { C = n(r[2]), H = n(r[3]), A = n(r[4]) }
 			end
@@ -221,7 +231,7 @@ function P.LoadFigures(done)
 	end)
 end
 
--- A figure in a view (E both factions added, H, A, or C): id a statistic's, or "duelHonor". 0 when the server sent none.
+-- A figure in a view (E both factions added, H, A, or C): id a statistic's, a key of P.OWN, or "duelHonor". 0 when the server sent none.
 function P.Figure(figures, id, view)
 	local f = figures and (id == "duelHonor" and figures.duelHonor or figures.stats[id])
 	if not f then return 0 end
@@ -918,10 +928,10 @@ end
 -----------------------------------------
 -- queues and statistics
 
--- Wintergrasp's card, for the Battlegrounds page (Chris, 2026-12-23: it is no world objective). Draws at x from pg.y down, w wide, and moves pg.y: its marks, who holds it, the battle timer, the Vault of Archavon, and its achievements (box WG). data: P.LoadPvp's answer; marks: P.LoadMarks's; ach: P.LoadAchievements's; redraw: draws the page again when the box opens or closes. Returns whether every achievement is earned. The page then makes the card frame (pg:Card) and puts pg:Map(card, P.WINTERGRASP_MAP, w + 12, height + 6, complete) behind it.
+-- Wintergrasp's card, for the Battlegrounds page (Chris, 2026-12-23: it is no world objective). Draws at x from pg.y down, w wide, and moves pg.y: its marks, who holds it, the battle timer, the Vault of Archavon, the workshops captured and towers destroyed (the Journal's own counts), and its achievements (box WG). data: P.LoadPvp's answer; marks: P.LoadMarks's; ach: P.LoadAchievements's; redraw: draws the page again when the box opens or closes; figures, view: P.LoadFigures's answer (nil while it loads) and the view they are shown for. Returns whether every achievement is earned. The page then makes the card frame (pg:Card) and puts pg:Map(card, P.WINTERGRASP_MAP, w + 12, height + 6, complete) behind it.
 P.WINTERGRASP_MAP = { map = "LakeWintergrasp", x = 501, y = 334, w = 900 }
 
-function P.WintergraspCard(pg, x, w, data, marks, ach, redraw)
+function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view)
 	local wg = data.wg or {}
 	local h = pg:Cell("Wintergrasp", x, pg.y, w, GameFontNormalLarge, 1, 0.82, 0)
 	pg.y = pg.y - h - 4
@@ -956,7 +966,20 @@ function P.WintergraspCard(pg, x, w, data, marks, ach, redraw)
 	end
 	if wg.locked then pg:Line(P.LockText(wg.era), GameFontHighlightSmall, x, nil, nil, nil, w) end
 	pg:Line("Holding Wintergrasp opens the Vault of Archavon and the fortress vendors.", GameFontHighlightSmall, x, 0.92, 0.88, 0.78, w)
-	pg.y = pg.y - 2
+	local function captures(v)
+		local function figure(id) return figures and J.Number(P.Figure(figures, id, v)) or "-" end
+		return "Workshops Captured " .. figure(P.OWN.WORKSHOPS) .. " · Towers Destroyed " .. figure(P.OWN.TOWERS)
+	end
+	-- the color is in the text: the links are pooled and pg:Link never resets a color set on one
+	pg:Link("|cffccbf99" .. captures(view) .. "|r", nil, nil, function (tip)
+		tip:AddLine("Workshops Captured and Towers Destroyed")
+		tip:AddLine("A workshop counts for every character standing at it when it turns to their side during a battle. A tower counts for whoever lands the last hit, siege engines included.", 1, 1, 1, true)
+		if view == "E" then
+			for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. captures(f), 1, 1, 1) end
+		end
+		tip:AddLine(P.OWN_SINCE, 0.7, 0.7, 0.7, true)
+	end, { x, pg.y, w })
+	pg.y = pg.y - 18
 	local box = pg:AchBox("pvpbg-WG", "Achievements", ach.entries("WG"), ach.view, x, redraw, w)
 	local done, total = box:GetCounts()
 	return total > 0 and done >= total

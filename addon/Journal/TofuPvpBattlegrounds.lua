@@ -85,17 +85,18 @@ local function groupSize()
 	return (GetNumPartyMembers and GetNumPartyMembers() or 0) + 1
 end
 
--- Results by Battleground: each battleground's statistics after its win rate (label, the game's statistic, hover text). Its played and won statistics come with its B row. Isle of Conquest has no death count in the game.
+-- Results by Battleground: each battleground's statistics after its win rate (label, the game's statistic, hover text). Its played and won statistics come with its B row. Isle of Conquest has no death count in the game. "On Players" follows Killing Blows and counts only the players among them.
 local KILLS = "Honorable kills made in %s."
-local BLOWS = "Killing blows in %s. The game counts every kill here, NPCs too, not only players."
+local BLOWS = "Killing blows in %s. The game counts every kill here, NPCs too, not only players; On Players counts those alone."
 local DEATHS = "Deaths in %s."
+local PLAYER_BLOWS = "Players killed by your own hand in %s, bots included. " .. P.OWN_SINCE
 local FIGURES = {
-	[2] = { { "Honorable Kills", 1115, KILLS }, { "Killing Blows", 1497, BLOWS }, { "Deaths", 56, DEATHS }, { "Flags Captured", 395, "Flags captured in %s." }, { "Flags Returned", 586, "Flags returned in %s." } },
-	[3] = { { "Honorable Kills", 1114, KILLS }, { "Killing Blows", 1496, BLOWS }, { "Deaths", 59, DEATHS } },
-	[1] = { { "Honorable Kills", 1113, KILLS }, { "Killing Blows", 1495, BLOWS }, { "Deaths", 57, DEATHS }, { "Towers Captured", 394, "Towers captured in %s." }, { "Towers Defended", 393, "Towers defended in %s." } },
-	[7] = { { "Honorable Kills", 1112, KILLS }, { "Killing Blows", 1498, BLOWS }, { "Deaths", 1106, DEATHS }, { "Flags Captured", 585, "Flags captured in %s." } },
-	[9] = { { "Honorable Kills", 1486, KILLS }, { "Killing Blows", 1499, BLOWS }, { "Deaths", 1500, DEATHS } },
-	[30] = { { "Honorable Kills", 4779, KILLS }, { "Killing Blows", 4777, BLOWS } },
+	[2] = { { "Honorable Kills", 1115, KILLS }, { "Killing Blows", 1497, BLOWS }, { "On Players", P.OwnBattlegroundBlows(2), PLAYER_BLOWS }, { "Deaths", 56, DEATHS }, { "Flags Captured", 395, "Flags captured in %s." }, { "Flags Returned", 586, "Flags returned in %s." } },
+	[3] = { { "Honorable Kills", 1114, KILLS }, { "Killing Blows", 1496, BLOWS }, { "On Players", P.OwnBattlegroundBlows(3), PLAYER_BLOWS }, { "Deaths", 59, DEATHS } },
+	[1] = { { "Honorable Kills", 1113, KILLS }, { "Killing Blows", 1495, BLOWS }, { "On Players", P.OwnBattlegroundBlows(1), PLAYER_BLOWS }, { "Deaths", 57, DEATHS }, { "Towers Captured", 394, "Towers captured in %s." }, { "Towers Defended", 393, "Towers defended in %s." } },
+	[7] = { { "Honorable Kills", 1112, KILLS }, { "Killing Blows", 1498, BLOWS }, { "On Players", P.OwnBattlegroundBlows(7), PLAYER_BLOWS }, { "Deaths", 1106, DEATHS }, { "Flags Captured", 585, "Flags captured in %s." } },
+	[9] = { { "Honorable Kills", 1486, KILLS }, { "Killing Blows", 1499, BLOWS }, { "On Players", P.OwnBattlegroundBlows(9), PLAYER_BLOWS }, { "Deaths", 1500, DEATHS } },
+	[30] = { { "Honorable Kills", 4779, KILLS }, { "Killing Blows", 4777, BLOWS }, { "On Players", P.OwnBattlegroundBlows(30), PLAYER_BLOWS } },
 }
 -- The figures of all battlegrounds: played, won, honorable kills, killing blows.
 local ALL_PLAYED, ALL_WON, ALL_KILLS, ALL_BLOWS = 839, 840, 382, 1491
@@ -451,7 +452,7 @@ local function build(panel)
 						low, complete = randomCard(list.random, x, cw, top)
 					elseif c.kind == "wg" then
 						pg.y = top
-						complete = P.WintergraspCard(pg, x, cw, data, marks, boxes, render)
+						complete = P.WintergraspCard(pg, x, cw, data, marks, boxes, render, figures, J.ViewFor("pvpbg"))
 						low = pg.y
 					else
 						low, complete = bgCard(byType[c.type], list.byType[c.type], c.cta, x, cw, top)
