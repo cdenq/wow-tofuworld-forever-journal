@@ -7,9 +7,9 @@
  *       X,<box>,<achievement>,<done by the team 0/1>,<first date>,<first by>        an achievement the team can earn
  *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
- *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty
- *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, or bounty)
- *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, or bounty), then answers each one's, 1 on
+ *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, general
+ *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, bounty, or general)
+ *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>:<general>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, bounty, or general), then answers each one's, 1 on
  *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
  *       M,<item>,<this character's count>,<the team's account total>
  *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: the Bounty List
@@ -20,11 +20,11 @@
  * Achievement boxes (built at the first request): the game's PvP achievement categories (from recall, each checked to be a child of Player vs. Player, 95, with a log error when not):
  * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
  * split into the general box and one box per team size by the highest team or personal rating criterion's team type. Named boxes (achievements matched by their English name
- * anywhere in the achievement data, a missing name logged): Call to Arms (none named yet), Gurubashi Arena, and Faction Leaders. World Combat: every other achievement filed
+ * anywhere in the achievement data, a missing name logged): Call to Arms (none named yet), Gurubashi Arena, Faction Leaders, and Dueling. World Combat: every other achievement filed
  * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
- * Tabs and their boxes: bg = the six battlegrounds and Call to Arms; arena = the four arena boxes; world = Wintergrasp, Gurubashi Arena, and World Combat, plus the world PvP
- * objectives; bounty = Faction Leaders.
+ * Tabs and their boxes: bg = the six battlegrounds and Call to Arms; arena = the four arena boxes; world = Wintergrasp and Gurubashi Arena, plus the world PvP objectives;
+ * general = Dueling, World Combat, and Faction Leaders. World PvP also shows and syncs World Combat, and the Bounty List Faction Leaders (InTab), but only general counts them.
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
  * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
@@ -89,8 +89,8 @@ namespace
     using namespace Journal;
     using Journal::Account::Snapshot;
 
-    enum Tab : uint8 { TAB_RANK = 0, TAB_BG, TAB_ARENA, TAB_WORLD, TAB_BOUNTY, TAB_COUNT };
-    char const* const TAB_KEYS[TAB_COUNT] = { "rank", "bg", "arena", "world", "bounty" };
+    enum Tab : uint8 { TAB_RANK = 0, TAB_BG, TAB_ARENA, TAB_WORLD, TAB_BOUNTY, TAB_GENERAL, TAB_COUNT };   // Auto-sync settings are stored by this number (AutoSyncIndex): add at the end
+    char const* const TAB_KEYS[TAB_COUNT] = { "rank", "bg", "arena", "world", "bounty", "general" };
 
     struct Box
     {
@@ -120,7 +120,8 @@ namespace
     {
         { "CTA", TAB_BG, {} },
         { "GURU", TAB_WORLD, { "Gurubashi Arena Master", "Gurubashi Arena Grand Master" } },
-        { "LEADERS", TAB_BOUNTY, { "For The Horde!", "For The Alliance!" } },
+        { "LEADERS", TAB_GENERAL, { "For The Horde!", "For The Alliance!" } },
+        { "DUEL", TAB_GENERAL, { "Duel-icious", "Tilted!" } },
     };
 
     // Faction leaders, by the team they lead (Alliance, then Horde); entries match the Bounty tab's list.
@@ -297,7 +298,7 @@ namespace
         sBoxes.push_back(Box{ "ARENA3", TAB_ARENA, {} });
         sBoxes.push_back(Box{ "ARENA5", TAB_ARENA, {} });
         std::size_t const combat = sBoxes.size();
-        sBoxes.push_back(Box{ "COMBAT", TAB_WORLD, {} });
+        sBoxes.push_back(Box{ "COMBAT", TAB_GENERAL, {} });
 
         // RANK: the 28 rank Feats of Strength (one per rank title and faction; their criterion is ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK with the rank as its asset), rank 1 to 14, Horde before Alliance. Honor Rank shows them; they stay out of the completion count and of every achievement Sync, because they come only with the faction's rank (PvpRank::Grant).
         {
@@ -361,11 +362,17 @@ namespace
         std::call_once(sBuildOnce, BuildNow);
     }
 
+    // Whether a sub-tab shows and syncs a box: its own, and two of General's boxes on the pages that also show them (World PvP World Combat, the Bounty List Faction Leaders). Completion counts a box on its own tab only.
+    bool InTab(Box const& b, int tab)
+    {
+        return b.tab == tab || (tab == TAB_WORLD && b.key == "COMBAT") || (tab == TAB_BOUNTY && b.key == "LEADERS");
+    }
+
     std::vector<uint32> AllBoxIds(int tab = -1)
     {
         std::vector<uint32> out;
         for (Box const& b : sBoxes)
-            if (tab < 0 || b.tab == tab)
+            if (tab < 0 || InTab(b, tab))
                 out.insert(out.end(), b.ids.begin(), b.ids.end());
         return out;
     }
@@ -644,6 +651,16 @@ namespace
         return 0;
     }
 
+    constexpr uint32 TILTED = 2772;          // a mounted duel at the Argent Tournament; its criterion names no place
+    constexpr uint32 ZONE_ICECROWN = 210;
+
+    // The progression stage an achievement of a box opens at (Sync's limit and the lock shown).
+    uint8 StageOf(Box const& box, uint32 id)
+    {
+        uint8 const stage = std::max(BoxStage(box), Era::Achievement(id));
+        return id == TILTED ? std::max(stage, Era::Zone(571, ZONE_ICECROWN)) : stage;
+    }
+
     Tab TabFromArg(std::string_view arg)
     {
         for (uint8 t = TAB_BG; t < TAB_COUNT; ++t)
@@ -717,7 +734,6 @@ namespace Journal::PvpProgress
             std::vector<std::string> rows;
             for (Box const& b : sBoxes)
             {
-                uint8 const boxStage = BoxStage(b);
                 for (uint32 id : b.ids)
                 {
                     AchievementEntry const* a = sAchievementStore.LookupEntry(id);
@@ -726,7 +742,7 @@ namespace Journal::PvpProgress
                     // last, the stage it opens at, by the same rule as Sync (PullTab)
                     Account::Done const* d = DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team);
                     rows.push_back("X," + b.key + "," + std::to_string(id) + "," + (d ? "1" : "0") + "," + std::to_string(d ? d->date : 0) + "," + Escape(d ? NameOf(snap, d->guid) : std::string("-"), 16)
-                        + "," + std::to_string(std::max(boxStage, Era::Achievement(id))));
+                        + "," + std::to_string(StageOf(b, id)));
                 }
             }
             std::unordered_map<uint32, ObjectiveDone> objectives = ObjectivesDone(Guids(snap, team));
@@ -840,15 +856,14 @@ namespace Journal::PvpProgress
         TeamId team = viewer->GetTeamId(true);
         for (Box const& b : sBoxes)
         {
-            if (b.tab != tab)
+            if (!InTab(b, tab))
                 continue;
-            uint8 const boxStage = BoxStage(b);
             for (uint32 id : b.ids)
             {
                 AchievementEntry const* a = sAchievementStore.LookupEntry(id);
                 if (!a || !ForTeam(a, team) || viewer->HasAchieved(id) || !DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
                     continue;
-                if (Era::Locked(viewer, std::max(boxStage, Era::Achievement(id))))
+                if (Era::Locked(viewer, StageOf(b, id)))
                 {
                     ++out.heldBack;
                     continue;

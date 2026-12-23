@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the PvP top tab's shared code (PvP silo; build 1, 2026-12-20). Server prefix PVP (src/JournalTofuPvp.cpp and JournalTofuPvpProgress.cpp).
 --
--- The PvP top tab has five sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), World PvP (TofuPvpWorld.lua, pvpworld), and Bounty List (TofuPvpBounty.lua, pvpbounty). This file holds what they share, as Journal.Pvp (J.Pvp):
+-- The PvP top tab has six sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), World PvP (TofuPvpWorld.lua, pvpworld), Bounty List (TofuPvpBounty.lua, pvpbounty), and General (TofuPvpGeneral.lua, pvpgeneral). This file holds what they share, as Journal.Pvp (J.Pvp):
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). The sub-tabs register Horde and Alliance only, so Account and Character show the player's own faction. Horde and Alliance never mix.
 --   Sync: a sub-tab sets panel.syncSpec and calls P.OnShow(key, panel) and P.OnHide(key); core's Sync tab and Auto-sync in the title bar (J.SetTitleSync) run that sub-tab's Sync and Auto-sync (PVPU), both grayed out while the other faction is shown.
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
@@ -395,14 +395,16 @@ local TABS = {
 	{ tab = "arena", key = "pvparena" },
 	{ tab = "world", key = "pvpworld" },
 	{ tab = "bounty", key = "pvpbounty" },
+	{ tab = "general", key = "pvpgeneral" },
 }
 
 local TIPS = {
 	rank = "Counts the %s honor ranks your account has reached, of 14.",
 	bg = "Counts the battleground and Call to Arms achievements your %s characters have earned.",
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
-	world = "Counts the Wintergrasp, Gurubashi Arena, and World Combat achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
+	world = "Counts the Wintergrasp and Gurubashi Arena achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
 	bounty = "Counts the enemy gankers and enemy faction leaders your %s characters have killed at least once.",
+	general = "Counts the dueling and world combat achievements your %s characters have earned, For The Horde! and For The Alliance! included.",
 }
 
 P.completion = nil
@@ -412,7 +414,7 @@ local function percent(c)
 	return 100 * c.done / c.total
 end
 
--- Shows the loaded completion. Sub-tabs: the done/total count of the view's faction (the player's own on the account view), and, for core's label (Journal.SetTabProgress's fifth field, cross-tab request in claude/cj/index.md), { shown = "(2/14, 14%)", other = "(14%)" }, on the account view "(2/14, 14% | 7/14, 50%)" and "(14% | 50%)", Horde first, each part in its faction's color. Title: each faction's equal-weight average of its five sub-tab percentages, one decimal, in the faction's color: both on the account view, one on a faction view (Chris, 2026-12-21).
+-- Shows the loaded completion. Sub-tabs: the done/total count of the view's faction (the player's own on the account view), and, for core's label (Journal.SetTabProgress's fifth field, cross-tab request in claude/cj/index.md), { shown = "(2/14, 14%)", other = "(14%)" }, on the account view "(2/14, 14% | 7/14, 50%)" and "(14% | 50%)", Horde first, each part in its faction's color. Title: each faction's equal-weight average of its sub-tab percentages, one decimal, in the faction's color: both on the account view, one on a faction view (Chris, 2026-12-21).
 local function colored(f, text)
 	return "|cff" .. P.COLOR[f] .. text .. "|r"
 end
@@ -493,6 +495,7 @@ local CAPTION = {
 	pvparena = "Sync now copies your %s characters' arena achievements to this character.",
 	pvpworld = "Sync now copies your %s characters' Wintergrasp, Gurubashi Arena, and World Combat achievements to this character.",
 	pvpbounty = "Sync now copies your %s characters' faction leader achievements to this character.",
+	pvpgeneral = "Sync now copies your %s characters' dueling and world combat achievements to this character.",
 }
 
 -- The server's name of each sub-tab (PVPC rows, PVPY, PVPU), by section key.
@@ -517,7 +520,7 @@ function P.LoadAutoSync(tab, on)
 	J.Request("PVPU", fields, function (result)
 		if not result then return end
 		P.auto = {}
-		for i, t in ipairs(TABS) do P.auto[t.tab] = n(result.meta[i]) == 1 end
+		for i, t in ipairs(TABS) do if result.meta[i] then P.auto[t.tab] = n(result.meta[i]) == 1 end end
 		refreshBars()
 	end)
 end
@@ -568,11 +571,11 @@ function P.OnHide(key)
 	if currentKey == key then currentKey = nil end
 end
 
--- Honor Rank shows the account, Horde, or Alliance; Battlegrounds all four views (its achievement boxes follow them; the Character view counts the player's own faction, P.BoxView); the other sub-tabs Horde or Alliance only, the account view falling back to the player's own faction (Chris, 2026-12-21).
+-- Honor Rank shows the account, Horde, or Alliance; Battlegrounds and General all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView); the other sub-tabs Horde or Alliance only, the account view falling back to the player's own faction (Chris, 2026-12-21).
 for _, t in ipairs(TABS) do
 	local views = { A = true, H = true }
 	if t.tab == "rank" then views.E = true end
-	if t.tab == "bg" then views.E, views.C = true, true end
+	if t.tab == "bg" or t.tab == "general" then views.E, views.C = true, true end
 	J.RegisterViews(t.key, views)
 end
 
