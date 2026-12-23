@@ -19,14 +19,14 @@
  *   PVPW:<req>:<view E|A|H> -> PVPWR:<req>:<rows>:<view>, PVPWD rows, PVPWE: battleground games of the view's characters other than the asking one (the addon adds its own from GetStatistic)
  *       R,<type>,<played>,<won>                                                                            from the played and won statistics' criteria in character_achievement_progress; an online character's figures are those of its last save
  *
- *   PVPK:<req>:<team A|H> -> PVPKR:<req>:<rows>:<team A|H>, PVPKD rows, PVPKE: Honor Rank for one team (the player's own when left out)
+ *   PVPK:<req>:<view E|A|H> -> PVPKR:<req>:<rows>:<view>, PVPKD rows, PVPKE: Honor Rank for the account or one team (the player's own when left out)
  *       K,<ranks on 1>,<team rank>,<team kills>,<team honor>,<own kills>,<own honor>,<honor cap>,<today kills>,<today honor>,<yesterday kills>,<yesterday honor>,<held rank>,<auto-sync 0/1>,<unlocks 0/1>
- *       R,<rank>,<kills needed>,<title id>,<title>,<rank achievement>                                      a rank, 1 to 14, for the team
+ *       R,<rank>,<kills needed>,<title id>,<title>,<rank achievement>,<other team's title>,<other team's rank achievement>  a rank, 1 to 14, for the ranked team
  *       U,<rank>,<text>                                                                                    what a rank unlocks at Buffian (TofuBuffVendorRanks.h)
  *       I,<item>,<rank>                                                                                    an item Buffian sells and the rank it needs
- *       P,<guid>,<level>,<class>,<kills>,<honor>,<own rank>,<viewer 0/1>,<name>                            a character of the account on that team
+ *       P,<guid>,<level>,<class>,<kills>,<honor>,<own rank>,<viewer 0/1>,<name>,<team A|H>,<race>,<gender>  a character of the account in the view
  *
- *       The K row ends with the experience pause of the asking character: <paused 0/1>,<refused for a challenge character 0/1>,<cost in copper>
+ *       The K row ends with the experience pause of the asking character: <paused 0/1>,<refused for a challenge character 0/1>,<cost in copper>, then both factions: <Horde rank>,<Horde kills>,<Alliance rank>,<Alliance kills>,<ranked team A|H> (the view's; on E the player's own)
  *   PVPX:<req>:<pause 0/1> -> PVPXR:<req>:<result>:<paused 0/1>, PVPXE: pauses or resumes this character's experience, as the stock Experience Eliminators do (ToggleXP.Cost, PLAYER_FLAGS_NO_XP_GAIN); result 0 done, 1 refused for a challenge character, 2 not enough money
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
@@ -475,19 +475,7 @@ namespace
         Send(player, "PVPXE:" + req);
     }
 
-    // The faction whose rank the account view shows: the higher rank, then the more kills, then the player's own (Chris, 2026-12-21).
-    TeamId HighestTeam(Totals const& horde, Totals const& alliance, TeamId own)
-    {
-        uint8 const h = PvpRank::For(horde.kills);
-        uint8 const a = PvpRank::For(alliance.kills);
-        if (h != a)
-            return h > a ? TEAM_HORDE : TEAM_ALLIANCE;
-        if (horde.kills != alliance.kills)
-            return horde.kills > alliance.kills ? TEAM_HORDE : TEAM_ALLIANCE;
-        return own;
-    }
-
-    // PVPK:<req>:<view>: E the whole account, A or H one faction (left out: the player's own). The rank shown is a faction's (the higher of the two on E); the sums, today, and yesterday cover the view's characters.
+    // PVPK:<req>:<view>: E the whole account, A or H one faction (left out: the player's own). The rank and titles are that faction's (on E the player's own; the K and R rows carry the other faction's too); the sums, today, and yesterday cover the view's characters.
     void HandleRank(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         LoadRankAchievements();
@@ -505,7 +493,8 @@ namespace
             Totals const alliance = SumTeam(snap.characters, totals, TEAM_ALLIANCE);
             TeamId const own = viewer->GetTeamId(true);
             RememberAccountKills(viewer, own == TEAM_HORDE ? horde.kills : alliance.kills);
-            TeamId const rankTeam = view == 'H' ? TEAM_HORDE : view == 'A' ? TEAM_ALLIANCE : HighestTeam(horde, alliance, own);
+            TeamId const rankTeam = view == 'H' ? TEAM_HORDE : view == 'A' ? TEAM_ALLIANCE : own;
+            TeamId const otherTeam = rankTeam == TEAM_HORDE ? TEAM_ALLIANCE : TEAM_HORDE;
             Totals const& ranked = rankTeam == TEAM_HORDE ? horde : alliance;
 
             // the view's sums: one faction, or both on E
@@ -536,13 +525,18 @@ namespace
                 + "," + (viewer->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN) ? "1" : "0") + "," + (XpPauseRefused(viewer) ? "1" : "0") + "," + std::to_string(sWorld->getIntConfig(CONFIG_TOGGLE_XP_COST))
                 + "," + std::to_string(PvpRank::For(horde.kills)) + "," + std::to_string(horde.kills) + "," + std::to_string(PvpRank::For(alliance.kills)) + "," + std::to_string(alliance.kills)
                 + "," + (rankTeam == TEAM_HORDE ? "H" : "A"));
+            auto const rankAchievement = [](uint32 title)
+            {
+                auto const it = sRankAchievement.find(title);
+                return std::to_string(it != sRankAchievement.end() ? it->second : 0);
+            };
             for (uint8 r = 1; r <= PvpRank::RANKS; ++r)
             {
-                uint32 title = PvpRank::Title(r, rankTeam);
-                auto ach = sRankAchievement.find(title);
-                // last, the other faction's title for this rank (the account view lists both factions' characters)
+                uint32 const title = PvpRank::Title(r, rankTeam);
+                uint32 const otherTitle = PvpRank::Title(r, otherTeam);
+                // last, the other faction's title and rank achievement (the account view shows both factions)
                 rows.push_back("R," + std::to_string(r) + "," + std::to_string(PvpRank::Need(r)) + "," + std::to_string(title) + "," + Escape(TitleName(title, viewer->getGender()), 30)
-                    + "," + std::to_string(ach != sRankAchievement.end() ? ach->second : 0) + "," + Escape(TitleName(PvpRank::Title(r, rankTeam == TEAM_HORDE ? TEAM_ALLIANCE : TEAM_HORDE), viewer->getGender()), 30));
+                    + "," + rankAchievement(title) + "," + Escape(TitleName(otherTitle, viewer->getGender()), 30) + "," + rankAchievement(otherTitle));
             }
 #ifdef TOFU_PVP_HAS_BUFFIAN
             for (uint8 r = 1; r <= 14; ++r)
@@ -561,7 +555,8 @@ namespace
                     continue;
                 Totals const& t = totals[c.guid];
                 rows.push_back("P," + std::to_string(c.guid) + "," + std::to_string(c.level) + "," + std::to_string(c.cls) + "," + std::to_string(t.kills) + "," + std::to_string(t.honor)
-                    + "," + std::to_string(PvpRank::For(t.kills)) + "," + (c.guid == snap.viewer ? "1" : "0") + "," + Escape(c.name, 16) + "," + (team == TEAM_HORDE ? "H" : "A"));
+                    + "," + std::to_string(PvpRank::For(t.kills)) + "," + (c.guid == snap.viewer ? "1" : "0") + "," + Escape(c.name, 16) + "," + (team == TEAM_HORDE ? "H" : "A")
+                    + "," + std::to_string(c.race) + "," + std::to_string(c.gender));
             }
             Send(viewer, "PVPKR:" + req + ":" + std::to_string(rows.size()) + ":" + std::string(1, view));
             SendRows(viewer, "PVPKD:" + req, rows);

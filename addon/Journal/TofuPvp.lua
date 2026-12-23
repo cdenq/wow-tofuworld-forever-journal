@@ -152,20 +152,20 @@ function P.LoadRank(view, done)
 				out.held, out.auto, out.hasUnlocks = n(r[13]), n(r[14]) == 1, n(r[15]) == 1
 				-- this character's experience pause (nil from an older server, which has no PVPX)
 				if r[16] ~= nil then out.xp = { paused = n(r[16]) == 1, refused = n(r[17]) == 1, cost = n(r[18]) } end
-				-- both factions' ranks and kills, and the faction the rank is (an older server sends only the viewed faction's)
+				-- both factions' ranks and kills, and the faction the titles are (the view's; on the account view the player's own) (an older server sends only the viewed faction's)
 				if r[23] ~= nil then
 					out.factions = { H = { rank = n(r[19]), kills = n(r[20]) }, A = { rank = n(r[21]), kills = n(r[22]) } }
 					out.rankTeam = tostring(r[23])
 				end
 			elseif kind == "R" then
-				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")), achievement = n(r[6]), otherName = r[7] and J.Unescape(tostring(r[7])) or nil }
+				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")), achievement = n(r[6]), otherName = r[7] and J.Unescape(tostring(r[7])) or nil, otherAchievement = n(r[8]) }
 			elseif kind == "U" then
 				out.unlocks[n(r[2])] = J.Unescape(tostring(r[3] or "-"))
 			elseif kind == "I" then
 				out.items[n(r[2])] = n(r[3])
 			elseif kind == "P" then
 				local f = tostring(r[10] or team)
-				table.insert(out.characters, { guid = n(r[2]), level = n(r[3]), class = n(r[4]), kills = n(r[5]), honor = n(r[6]), own = n(r[7]), me = n(r[8]) == 1, name = J.Unescape(tostring(r[9] or "-")), team = (f == "H" or f == "A") and f or "A" })
+				table.insert(out.characters, { guid = n(r[2]), level = n(r[3]), class = n(r[4]), kills = n(r[5]), honor = n(r[6]), own = n(r[7]), me = n(r[8]) == 1, name = J.Unescape(tostring(r[9] or "-")), team = (f == "H" or f == "A") and f or "A", race = n(r[11]), gender = n(r[12]) })
 			end
 		end
 		if out.rank == nil then done(nil) return end
@@ -173,7 +173,6 @@ function P.LoadRank(view, done)
 			out.rankTeam = (team == "H" or team == "A") and team or P.Own()
 			out.factions = { [out.rankTeam] = { rank = out.rank, kills = out.kills } }
 		end
-		out.rankKills = out.factions[out.rankTeam] and out.factions[out.rankTeam].kills or out.kills
 		P.rankCache.items = out.items
 		if out.rankTeam == P.Own() then P.rankCache.ranks = out.ranks end
 		done(out)

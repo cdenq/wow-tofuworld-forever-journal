@@ -1,16 +1,19 @@
 -- Tofu Worldview fork: the PvP top tab's Honor Rank sub-tab (key pvp; PvP silo V6, faction split in build 1, views in the Honor Rank rework). Shared code: TofuPvp.lua. Server: PVPK, PVPS, and PVPX (src/JournalTofuPvp.cpp).
 --
--- Views (the master view, P.RankView): Account, Horde, or Alliance; no Character view. The rank is always a faction's: the summed lifetime honorable kills of the account's characters of that faction, against the Journal's rank thresholds (Journal::PvpRank); the account view shows the higher of the two, tagged "(Highest earned: <faction>)".
--- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view); the rank (icon, "Rank N: <title>", the bar "n / m kills") at the left and the Pause XP or Resume XP button at the right; four boxes (the view's total, this character, today, and yesterday); the rank ladder; and Contributions, the view's characters.
+-- Views (the master view, P.RankView): Account, Horde, or Alliance; no Character view. The rank is always a faction's: the summed lifetime honorable kills of the account's characters of that faction, against the Journal's rank thresholds (Journal::PvpRank); the account view shows both side by side, Horde first.
+-- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view) with the Pause XP or Resume XP button at its right; the rank of the view's faction, or both (icon, "Rank N: <title>", the bar "<faction>: n / m kills"); four boxes (the view's total, this character, today, and yesterday); the Rank Ladder (both factions' icons and titles on the account view); and Contributions, the view's characters.
 -- Sync (the row at the top of the page) gives this character its own faction's rank titles and rank achievements in every view but the other faction's; its Auto-sync is on by default.
 
 local J = Journal
 local P = J.Pvp
 
--- The width of the Pause XP / Resume XP button at the right of the rank.
+-- The width of the Pause XP / Resume XP button at the right of the achievements.
 local XP_WIDTH = 100
 -- The width of the ladder's and Contributions' buttons, flush with the right edge like the experience button.
 local MORE_WIDTH = 110
+
+-- The rank bars' colors.
+local BAR = { H = { 0.6, 0.12, 0.08 }, A = { 0.12, 0.3, 0.62 } }
 
 -- The faction crests in the Contributions list (the game's PvP flag icons; the crest fills the top left of the texture).
 local CREST = { H = "Interface\\TargetingFrame\\UI-PVP-Horde", A = "Interface\\TargetingFrame\\UI-PVP-Alliance" }
@@ -39,6 +42,13 @@ local function build(panel)
 		local t = rk and rk.ranks[r]
 		local name = t and ((team and team ~= rk.rankTeam) and t.otherName or t.name)
 		return name and name ~= "" and name ~= "-" and name or ("Rank " .. r)
+	end
+
+	-- The icon of a rank's achievement for a faction, or nil.
+	local function rankIcon(r, team)
+		local t = rk and rk.ranks[r]
+		local info = t and P.AchievementInfo(team == rk.rankTeam and t.achievement or t.otherAchievement)
+		return info and info.icon
 	end
 
 	local render
@@ -108,13 +118,13 @@ local function build(panel)
 		end)
 	end
 
-	-- This character's experience pause: one button at the right of the rank, its hover saying what it does (Chris, 2026-12-21).
+	-- This character's experience pause: one button at the right of the achievements, its hover saying what it does (Chris, 2026-12-21).
 	local function drawXp(top)
 		local xp = rk.xp
 		local tip = xp.refused and "This feature is not enabled for Challenge Mode characters. See your [Accomplishments > Challenges] tab."
 			or xp.paused and "Resume experience gain for this character."
 			or "Stop experience gain for this character to, for instance, stay at level 19 for the twinking bracket."
-		pg:Button(xp.paused and "Resume XP" or "Pause XP", pg.width - XP_WIDTH, top - 2, XP_WIDTH, function ()
+		pg:Button(xp.paused and "Resume XP" or "Pause XP", pg.width - XP_WIDTH, top, XP_WIDTH, function ()
 			local pause = not xp.paused
 			local cost = xp.cost > 0 and (" This costs " .. J.Money(xp.cost) .. ".") or ""
 			local ask = pause and "Pause experience? This character stays at level " .. (UnitLevel("player") or "?") .. " until you resume it." or "Resume experience? This character will level again."
@@ -122,9 +132,30 @@ local function build(panel)
 		end, tip, not xp.refused)
 	end
 
-	-- " (Highest earned: <faction>)" on the account view.
-	local function highest()
-		return rk.view == "E" and (" (Highest earned: " .. P.FactionText(rk.rankTeam) .. ")") or ""
+	-- One faction's rank in a card at x, w wide: the icon, "Rank N: <title>", and the bar toward the next rank, all centered between the card's top and bottom edges (Chris, 2026-12-23).
+	local function drawRank(team, start, x, w)
+		local f = rk.factions[team] or { rank = 0, kills = 0 }
+		-- the card reaches from start + 6 to start - 62
+		local middle = start - 28
+		pg:Texture("Interface\\Buttons\\UI-EmptySlot-Disabled", x, middle + 37, 76, 76)
+		local icon = rankIcon(f.rank, team)
+		if icon then pg:Texture(icon, x + 15, middle + 23, 46, 46) end
+		local left = x + 72
+		local textW = w - 76
+		local h, title = pg:Cell(f.rank > 0 and string.format("Rank %d: %s", f.rank, rankName(f.rank, team)) or "No rank yet", left, middle, textW, GameFontNormalLarge, 1, 0.82, 0)
+		-- title, 6 px, and the bar's 14 px
+		local top = middle + math.floor((h + 20) / 2)
+		title:ClearAllPoints()
+		title:SetPoint("TOPLEFT", pg.content, "TOPLEFT", left, top)
+		local nextRank = rk.ranks[f.rank + 1]
+		local base = f.rank > 0 and rk.ranks[f.rank] and rk.ranks[f.rank].need or 0
+		local text = P.NAME[team] .. ": " .. J.Number(f.kills) .. (nextRank and (" / " .. J.Number(nextRank.need)) or "") .. " kills"
+		local color = BAR[team]
+		local s = pg:Bar(nextRank and f.kills - base or 1, nextRank and nextRank.need - base or 1, text, left, color[1], color[2], color[3], textW, top - h - 6)
+		s:EnableMouse(true)
+		local name = P.NAME[team]
+		local nextText = nextRank and string.format(" %s more for Rank %d.", J.Number(math.max(0, nextRank.need - f.kills)), f.rank + 1) or ""
+		J.SetTooltip(s, "Your " .. name .. " rank: the kills of all your " .. name .. " characters, added up. Every kill counts, bots included." .. nextText)
 	end
 
 	-- Boxes side by side from the top start: each { x, width }; the page's Box card moved and narrowed to each.
@@ -143,42 +174,34 @@ local function build(panel)
 		local view = rk.view
 		local w = pg.width
 
-		-- the rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view
+		-- the factions shown: the view's, or both on the account view, Horde first
+		local teams = view == "E" and { "H", "A" } or { view }
+		local gap = 12
+
+		-- the rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view; the experience button at their right
 		local start = pg.y
 		if ach then
-			pg:AchBox("pvp-RANK", "Achievements", ach.entries("RANK"), view, 0, render)
-			if pg.y ~= start then pg:Box(start) end
+			pg:AchBox("pvp-RANK", "Achievements", ach.entries("RANK"), view, 0, render, rk.xp and (w - XP_WIDTH - 10) or w)
 		end
+		if rk.xp then
+			drawXp(start)
+			pg.y = math.min(pg.y, start - 22)
+		end
+		if pg.y ~= start then pg:Box(start) end
 
-		-- the rank at the left: icon, "Rank N: <title>", and the bar toward the next rank; the experience button at the right
+		-- the rank of each faction shown
 		start = pg.y
-		if rk.xp then drawXp(start) end
-		local right = rk.xp and (XP_WIDTH + 16) or 0
-		local t = rk.ranks[rk.rank]
-		local info = t and P.AchievementInfo(t.achievement)
-		pg:Texture("Interface\\Buttons\\UI-EmptySlot-Disabled", 0, pg.y + 12, 76, 76)
-		if info and info.icon then pg:Texture(info.icon, 6, pg.y + 6, 52, 52) end
-		local textW = w - 72 - right
-		pg:Cell((rk.rank > 0 and string.format("Rank %d: %s", rk.rank, rankName(rk.rank)) or "No rank yet") .. highest(), 72, pg.y - 2, textW, GameFontNormalLarge, 1, 0.82, 0)
-		local nextRank = rk.ranks[rk.rank + 1]
-		local kills = rk.rankKills
-		local s
-		if nextRank then
-			local base = rk.rank > 0 and rk.ranks[rk.rank].need or 0
-			s = pg:Bar(kills - base, nextRank.need - base, J.Number(kills) .. " / " .. J.Number(nextRank.need) .. " kills", 72, 0.6, 0.12, 0.08, math.min(360, textW), pg.y - 28)
-		else
-			s = pg:Bar(1, 1, J.Number(kills) .. " kills", 72, 0.6, 0.12, 0.08, math.min(360, textW), pg.y - 28)
+		local rankW = math.floor((w - (#teams - 1) * gap) / #teams)
+		pg.y = start - 62
+		for i, team in ipairs(teams) do
+			local x = (i - 1) * (rankW + gap)
+			drawRank(team, start, x, rankW)
+			pg:Card(start, x, rankW)
 		end
-		s:EnableMouse(true)
-		local name = P.NAME[rk.rankTeam]
-		local nextText = nextRank and string.format(" %s more for Rank %d.", J.Number(math.max(0, nextRank.need - kills)), rk.rank + 1) or ""
-		J.SetTooltip(s, "Your " .. name .. " rank: the kills of all your " .. name .. " characters, added up. Every kill counts, bots included." .. nextText)
-		pg.y = pg.y - 62
-		pg:Box(start)
+		pg.y = pg.y - 14
 
 		-- four boxes: the view's total, this character, today, and yesterday (the view's characters)
 		start = pg.y
-		local gap = 12
 		local col = math.floor((w - 3 * gap) / 4)
 		local spans = {}
 		local tall = 0
@@ -202,35 +225,58 @@ local function build(panel)
 		pg.y = pg.y - tall - 4
 		boxes(start, spans)
 
-		-- the ladder: two ranks either side of this one, or all 14
+		-- the ladder: from two ranks below the lowest rank shown to two above the highest, or all 14
 		start = pg.y
-		pg:Cell("Rank ladder" .. highest(), 0, pg.y, w - MORE_WIDTH - 10, GameFontNormalLarge, 1, 0.82, 0)
+		pg:Cell("Rank Ladder", 0, pg.y, w - MORE_WIDTH - 10, GameFontNormalLarge, 1, 0.82, 0)
 		pg:Button(ladderAll and "Collapse" or "Expand", w - MORE_WIDTH, pg.y + 2, MORE_WIDTH, function () ladderAll = not ladderAll render() end,
-			ladderAll and "Show only the ranks around this one." or "Show all 14 ranks.")
+			ladderAll and "Show only the ranks around the current one." or "Show all 14 ranks.")
 		pg.y = pg.y - 24
-		local cols = { 0, 46, 74, 250, 340 }
-		local headers = { { "Rank", cols[1], 44 }, { "", cols[2], 24 }, { "Title", cols[3], cols[4] - cols[3] - 4 }, { "Kills", cols[4], 86 } }
-		if rk.hasUnlocks then table.insert(headers, { "Unlocks", cols[5], w - cols[5] }) end
+		local both = #teams > 1
+		-- each faction's icon and title from TITLE_X on, then Kills and Unlocks
+		local TITLE_X, ICON_W, TITLE_W = 46, 24, both and 150 or 176
+		local killsX = TITLE_X + #teams * (ICON_W + TITLE_W) + 4
+		local unlocksX = killsX + (both and 66 or 90)
+		local headers = { { "Rank", 0, 44 } }
+		local lowest, highest = 14, 0
+		for i, team in ipairs(teams) do
+			table.insert(headers, { both and P.FactionText(team) or "Title", TITLE_X + (i - 1) * (ICON_W + TITLE_W) + ICON_W, TITLE_W - 4 })
+			local r = rk.factions[team] and rk.factions[team].rank or 0
+			lowest, highest = math.min(lowest, r), math.max(highest, r)
+		end
+		table.insert(headers, { "Kills", killsX, unlocksX - killsX - 4 })
+		if rk.hasUnlocks then table.insert(headers, { "Unlocks", unlocksX, w - unlocksX }) end
 		pg:Row(headers, GameFontNormalSmall, 0.7, 0.7, 0.7)
 		local lo, hi = 1, 14
 		if not ladderAll then
-			lo = math.max(1, rk.rank - 2)
-			hi = math.min(14, math.max(rk.rank, 1) + 2)
+			lo = math.max(1, lowest - 2)
+			hi = math.min(14, math.max(highest, 1) + 2)
+		end
+		-- gold the current rank, white a reached one, gray the rest
+		local function shade(r, current)
+			if r == current then return 1, 0.82, 0 elseif r < current then return 0.95, 0.95, 0.95 end
+			return 0.5, 0.5, 0.5
 		end
 		for r = lo, hi do
 			local rr = rk.ranks[r]
 			if rr then
-				local cr, cg, cb = 0.5, 0.5, 0.5
-				if r == rk.rank then cr, cg, cb = 1, 0.82, 0 elseif r < rk.rank then cr, cg, cb = 0.95, 0.95, 0.95 end
 				local top = pg.y
-				local cells = { { tostring(r), cols[1], 44 }, { "", cols[2], 24 }, { rankName(r), cols[3], cols[4] - cols[3] - 4 }, { J.Number(rr.need), cols[4], 86 } }
-				if rk.hasUnlocks then table.insert(cells, { rk.unlocks[r] or "Nothing", cols[5], w - cols[5] }) end
-				pg:Row(cells, GameFontHighlightSmall, cr, cg, cb)
-				local ri = P.AchievementInfo(rr.achievement)
-				if ri and ri.icon then
-					local tx = pg:Texture(ri.icon, cols[2], top + 2, 16, 16)
-					if r > rk.rank then tx:SetVertexColor(0.35, 0.35, 0.35) end
+				-- the shared columns: gold only on a page of one faction
+				local cr, cg, cb = shade(r, both and highest + 0.5 or highest)
+				local cells = { { tostring(r), 0, 44, cr, cg, cb } }
+				for i, team in ipairs(teams) do
+					local current = rk.factions[team] and rk.factions[team].rank or 0
+					local x = TITLE_X + (i - 1) * (ICON_W + TITLE_W)
+					local tr, tg, tb = shade(r, current)
+					table.insert(cells, { rankName(r, team), x + ICON_W, TITLE_W - 4, tr, tg, tb })
+					local icon = rankIcon(r, team)
+					if icon then
+						local dim = r > current and 0.35 or 1
+						pg:Texture(icon, x, top + 2, 16, 16, nil, dim, dim, dim)
+					end
 				end
+				table.insert(cells, { J.Number(rr.need), killsX, unlocksX - killsX - 4, cr, cg, cb })
+				if rk.hasUnlocks then table.insert(cells, { rk.unlocks[r] or "Nothing", unlocksX, w - unlocksX, cr, cg, cb }) end
+				pg:Row(cells, GameFontHighlightSmall)
 			end
 		end
 		pg:Box(start)
@@ -252,34 +298,30 @@ local function build(panel)
 		pg.y = pg.y - 24
 		-- the columns' shares of the full width; c the left edges, cw the widths
 		local c, cw, x = {}, {}, 0
-		for i, share in ipairs({ 0.04, 0.2, 0.13, 0.07, 0.08, 0.1, 0.12, 0.2, 0.06 }) do
+		for i, share in ipairs({ 0.04, 0.07, 0.23, 0.09, 0.12, 0.13, 0.25, 0.07 }) do
 			c[i], cw[i] = math.floor(x * w), math.floor(share * w) - 4
 			x = x + share
 		end
 		local top = pg.y
-		pg:Row({ { "#", c[1], cw[1] }, { "Character", c[2], cw[2] }, { "Class", c[3], cw[3] }, { "Level", c[4], cw[4] }, { "Faction", c[5], cw[5] }, { "Kills", c[6], cw[6] }, { "Honor", c[7], cw[7] }, { "%", c[9], cw[9] } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
-		pg:Link("|cffb3b3b3Personal Rank|r", nil, nil, "Kill-to-rank equivalency.", { c[8], top, cw[8] })
+		pg:Row({ { "#", c[1], cw[1] }, { "Character", c[3], cw[3] }, { "Faction", c[4], cw[4] }, { "Kills", c[5], cw[5] }, { "Honor", c[6], cw[6] }, { "%", c[8], cw[8] } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
+		pg:Link("|cffb3b3b3Personal Rank|r", nil, nil, "Kill-to-rank equivalency.", { c[7], top, cw[7] })
 		if #list == 0 then
 			pg:Line(view == "E" and "No characters on this account." or ("No " .. P.NAME[view] .. " characters on this account."), GameFontHighlightSmall, 0, 0.6, 0.6, 0.6)
 		end
 		for i, ch in ipairs(list) do
 			if not accountAll and i > 3 then break end
 			local share = rk.kills > 0 and string.format("%d%%", math.floor(100 * ch.kills / rk.kills + 0.5)) or "-"
-			local file = P.CLASS_FILE[ch.class]
-			local class = file and (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or file) or "-"
 			local rowTop = pg.y
 			pg:Row({
 				{ tostring(i), c[1], cw[1] },
-				{ P.ClassColored(ch.name, ch.class) .. (ch.me and "  (you)" or ""), c[2], cw[2] },
-				{ P.ClassColored(class, ch.class), c[3], cw[3] },
-				{ tostring(ch.level), c[4], cw[4] },
-				{ "", c[5], cw[5] },
-				{ J.Number(ch.kills), c[6], cw[6] },
-				{ J.Number(ch.honor), c[7], cw[7] },
-				{ ch.own > 0 and string.format("%d %s", ch.own, rankName(ch.own, ch.team)) or "-", c[8], cw[8] },
-				{ share, c[9], cw[9] },
+				{ P.RaceIcon(ch.race, ch.gender, 16) .. " " .. P.ClassIcon(ch.class, 16), c[2], cw[2] },
+				{ P.ClassColored(ch.name, ch.class) .. (ch.me and "  (you)" or ""), c[3], cw[3] },
+				{ J.Number(ch.kills), c[5], cw[5] },
+				{ J.Number(ch.honor), c[6], cw[6] },
+				{ ch.own > 0 and string.format("%d %s", ch.own, rankName(ch.own, ch.team)) or "-", c[7], cw[7] },
+				{ share, c[8], cw[8] },
 			}, GameFontHighlightSmall)
-			if CREST[ch.team] then pg:Texture(CREST[ch.team], c[5] + 8, rowTop + 2, 18, 18, CREST_COORDS) end
+			if CREST[ch.team] then pg:Texture(CREST[ch.team], c[4] + 8, rowTop + 2, 18, 18, CREST_COORDS) end
 		end
 		pg:Box(start)
 	end
