@@ -52,7 +52,7 @@ local dragon, contentTop = J.DressWindow(frame, {
 frame:SetTitleText("Journal")
 J.dragon = dragon
 
--- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The master view's button sits at its left (below); a tab may parent controls of its own to J.titleLeft, right of that button, showing them in its onShow and hiding them in its onHide. Stock and "Open with" sit at the right end (TofuRedirect.lua).
+-- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The master view's button and the Filter button sit in it (below); a tab puts nothing of its own there. Stock and "Open with" sit at the right end (TofuRedirect.lua).
 local titleLeft = CreateFrame("Frame", nil, frame.chrome or frame)
 titleLeft:SetSize(dragon and 330 or 280, 22)
 titleLeft:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 8 or 14, dragon and -1 or -8)
@@ -140,6 +140,183 @@ J.On("VIEW", updateViewButton)
 J.On("MASTER_VIEW", updateViewButton)
 J.On("LOGIN", updateViewButton)
 frame:HookScript("OnShow", updateViewButton)
+
+-- Tofu (Shell, K16): the Filter button, right of the view button, in the same spot on every sub-tab (Chris, 2026-12-23). Each sub-tab gives it its own categories (J.RegisterFilter, Widgets.lua); on one with none it is grayed. It reads "Filter (on)" while a choice differs from the page's default.
+--   J.UpdateFilterButton()      after a category's when() changes (a page's own sections); it also runs at every sub-tab change and FILTER_CHANGED
+
+-- Pages that still draw a Filter button of their own, so this one stays hidden on them. J.RegisterFilter ends that; delete the key when its page has moved.
+local OWN_FILTER = { quests = true, achievements = true, titles = true }
+
+local MENU_PAD, MENU_ROW, MENU_HEAD, MENU_TOP, MENU_GAP, MENU_COLUMN = 12, 20, 20, 32, 6, 440
+
+local filterButton = J.CreateDropdown(titleLeft, 90)
+filterButton:SetPoint("LEFT", viewButton, "RIGHT", 6, 0)
+filterButton:SetText("Filter")
+if filterButton.SetMotionScriptsWhileDisabled then filterButton:SetMotionScriptsWhileDisabled(true) end
+J.filterButton = filterButton
+
+-- The menu: Show all and Reset to default side by side, then the categories as checks under their gold section titles, in a second column when one gets too tall. It stays open while the player ticks; a click outside it closes it.
+local filterMenu = CreateFrame("Frame", "JournalFilterMenu", frame)
+filterMenu:SetFrameStrata("DIALOG")
+filterMenu:SetFrameLevel(20)
+filterMenu:SetPoint("TOPLEFT", filterButton, "BOTTOMLEFT", 0, -2)
+filterMenu:SetClampedToScreen(true)
+filterMenu:EnableMouse(true)
+filterMenu:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+filterMenu:SetBackdropColor(0.04, 0.03, 0.02, 1)
+filterMenu:SetBackdropBorderColor(0.69, 0.55, 0.31, 1)
+filterMenu:Hide()
+J.filterMenu = filterMenu
+
+local filterCatcher = CreateFrame("Button", nil, UIParent)
+filterCatcher:SetFrameStrata("DIALOG")
+filterCatcher:SetFrameLevel(1)
+filterCatcher:SetAllPoints(UIParent)
+filterCatcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+filterCatcher:SetScript("OnClick", function () filterMenu:Hide() end)
+filterCatcher:Hide()
+
+local showAllButton = J.CreateButton(filterMenu, "Show all", 100, 20)
+showAllButton:SetScript("OnClick", function () J.ShowAll(filterMenu.key) end)
+local resetButton = J.CreateButton(filterMenu, "Reset to default", 100, 20)
+resetButton:SetScript("OnClick", function () J.ResetFilters(filterMenu.key) end)
+
+local menuHeads = J.CreatePool(function () return filterMenu:CreateFontString(nil, "OVERLAY", "GameFontNormal") end)
+local menuChecks = J.CreatePool(function ()
+	local cb = J.CreateCheck(filterMenu, "")
+	cb:SetSize(20, 20)
+	cb:SetScript("OnClick", function (self)
+		if IsShiftKeyDown() then
+			J.ShowOnly(filterMenu.key, self.cat.key)
+			self:SetChecked(J.FilterShown(filterMenu.key, self.cat.key)) -- already the only one: nothing changed, so nothing draws the check again
+		else
+			J.SetFilterShown(filterMenu.key, self.cat.key, self:GetChecked() and true or false)
+		end
+	end)
+	cb:SetScript("OnEnter", function (self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(self.cat.text)
+		if self.cat.tip then GameTooltip:AddLine(self.cat.tip, 1, 1, 1, true) end
+		GameTooltip:AddLine("Shift-click: only this one" .. (self.cat.section and (" under " .. self.cat.section) or "") .. ".", 0.6, 0.6, 0.6, true)
+		GameTooltip:Show()
+	end)
+	cb:SetScript("OnLeave", function () GameTooltip:Hide() end)
+	return cb
+end)
+
+-- The categories that apply now, grouped: { { title, cats }, ... } in the order given.
+local function filterSections(key)
+	local out, byTitle = {}, {}
+	for _, c in ipairs(J.FilterOf(key) or {}) do
+		if not c.when or c.when() then
+			local title = c.section or ""
+			if not byTitle[title] then
+				byTitle[title] = { title = title, cats = {} }
+				table.insert(out, byTitle[title])
+			end
+			table.insert(byTitle[title].cats, c)
+		end
+	end
+	return out
+end
+
+local shownChecks = {}
+
+local function layoutFilterMenu()
+	menuHeads:Reset()
+	menuChecks:Reset()
+	shownChecks = {}
+	local x, y, columnWidth, height = MENU_PAD, -MENU_TOP - MENU_PAD, 120, 0
+	for _, s in ipairs(filterSections(filterMenu.key)) do
+		local tall = (s.title ~= "" and MENU_HEAD or 0) + #s.cats * MENU_ROW + MENU_GAP
+		if -y + tall > MENU_COLUMN and -y > MENU_TOP + MENU_PAD then
+			x, y, columnWidth = x + columnWidth + MENU_PAD, -MENU_TOP - MENU_PAD, 120
+		end
+		if s.title ~= "" then
+			local fs = menuHeads:Get()
+			fs:ClearAllPoints()
+			fs:SetPoint("TOPLEFT", filterMenu, "TOPLEFT", x, y - 3)
+			fs:SetText(s.title)
+			columnWidth = math.max(columnWidth, math.ceil(fs:GetStringWidth() or 0))
+			y = y - MENU_HEAD
+		end
+		for _, c in ipairs(s.cats) do
+			local cb = menuChecks:Get()
+			cb.cat = c
+			cb.label:SetText(c.text)
+			cb:ClearAllPoints()
+			cb:SetPoint("TOPLEFT", filterMenu, "TOPLEFT", x, y)
+			local w = math.ceil(cb.label:GetStringWidth() or 0)
+			cb:SetHitRectInsets(0, -w - 4, 0, 0)
+			cb:SetChecked(J.FilterShown(filterMenu.key, c.key))
+			table.insert(shownChecks, cb)
+			columnWidth = math.max(columnWidth, w + 26)
+			y = y - MENU_ROW
+		end
+		y = y - MENU_GAP
+		height = math.max(height, -y)
+	end
+	local width = math.max(x + columnWidth + MENU_PAD, 240)
+	filterMenu:SetSize(width, height + MENU_PAD - MENU_GAP)
+	local half = math.floor((width - 2 * MENU_PAD - 6) / 2)
+	showAllButton:SetWidth(half)
+	showAllButton:SetPoint("TOPLEFT", filterMenu, "TOPLEFT", MENU_PAD, -MENU_PAD)
+	resetButton:SetWidth(half)
+	resetButton:SetPoint("TOPRIGHT", filterMenu, "TOPRIGHT", -MENU_PAD, -MENU_PAD)
+end
+
+filterMenu:SetScript("OnHide", function (self)
+	self:Hide() -- also when the window closed over it, so it isn't open the next time
+	filterCatcher:Hide()
+end)
+
+filterButton:SetScript("OnClick", function ()
+	if filterMenu:IsShown() then filterMenu:Hide() return end
+	local key = J.view and J.view.section
+	if not J.FilterOf(key) then return end
+	CloseDropDownMenus()
+	filterMenu.key = key
+	layoutFilterMenu()
+	filterCatcher:Show()
+	filterMenu:Show()
+end)
+
+local function updateFilterButton()
+	local key = J.view and J.view.section
+	local cats = J.FilterOf(key)
+	if filterMenu:IsShown() and filterMenu.key ~= key then filterMenu:Hide() end
+	J.SetShown(filterButton, cats ~= nil or not OWN_FILTER[key])
+	J.SetEnabled(filterButton, cats ~= nil)
+	filterButton:SetText(cats and #J.FiltersChanged(key) > 0 and "Filter |cff40ff40(on)|r" or "Filter")
+end
+J.UpdateFilterButton = updateFilterButton
+
+filterButton:SetScript("OnEnter", function (self)
+	local key = J.view and J.view.section
+	GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+	GameTooltip:AddLine("Filter")
+	if not J.FilterOf(key) then
+		GameTooltip:AddLine("This page has no filter.", 1, 1, 1, true)
+	else
+		GameTooltip:AddLine("Picks which entries this page lists. Kept for this character.", 1, 1, 1, true)
+		local hidden, added = {}, {}
+		for _, c in ipairs(J.FiltersChanged(key)) do table.insert(c.default == false and added or hidden, c.text) end
+		if #hidden > 0 then GameTooltip:AddLine("Hidden now: " .. table.concat(hidden, ", "), 1, 0.82, 0, true) end
+		if #added > 0 then GameTooltip:AddLine("Shown too: " .. table.concat(added, ", "), 0.25, 1, 0.25, true) end
+	end
+	GameTooltip:Show()
+end)
+filterButton:SetScript("OnLeave", function () GameTooltip:Hide() end)
+
+J.On("FILTER_CHANGED", function (scope)
+	if filterMenu:IsShown() and filterMenu.key == scope then
+		for _, cb in ipairs(shownChecks) do cb:SetChecked(J.FilterShown(scope, cb.cat.key)) end
+	end
+	updateFilterButton()
+end)
+J.On("VIEW", updateFilterButton)
+J.On("LOGIN", updateFilterButton)
+frame:HookScript("OnShow", updateFilterButton)
 
 -----------------------------------------
 -- Tofu (Shell): J.RefreshTitleSync() refreshes the Sync row on screen (J.CreateSyncBar, Widgets.lua), after anything its spec reads changes; it also runs at every sub-tab change and MASTER_VIEW.

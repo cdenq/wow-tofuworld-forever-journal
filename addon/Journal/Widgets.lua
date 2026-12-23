@@ -300,7 +300,7 @@ function J.CreateCheck(parent, label)
 end
 
 -----------------------------------------
--- Progression gating (Tofu Worldview fork): one look, in every tab, for anything past the character's progression stage. Locked things always show (padlock, gray text, a lock line); a tab hides them only while the player unticks "Locked by progression" in its Filter menu, shown by default.
+-- Progression gating (Tofu Worldview fork): one look, in every tab, for anything past the character's progression stage. Locked things always show (padlock, gray text, a lock line); a tab hides them only while the player unticks the locked category in its Filter menu, ticked by default.
 --
 --   J.TIER_NAMES[stage]              raid tier of each progression stage 0 to 18 (mod-individual-progression's ProgressionState)
 --   J.StageLocked(stage)             true when stage is past the character's (only with a server that sends progression)
@@ -339,13 +339,30 @@ end
 --                                    { account = done, total = all, here = done here, hereTotal = this character's faction and class only }
 --   J.TotalsText(counts)             "Account 40/120 - This character 12/90"
 --
--- Filters: a tab's Filter menu has "Show all" and one check per category, all shown by default; an entry is hidden when any category it belongs to is unticked. Categories are { key, text, test = function (entry, view) } tables; J.FILTERS holds the standard ones (keys doneHere, doneAccount, notDone, otherFaction, otherClass, locked) and a tab adds its own (repeatable done before, missed, and so on).
---   J.FilterCategories(extra, omit)          J.FILTERS plus the extra categories, without the keys in omit (a set)
---   J.FilterShown(scope, key)        whether that category shows (per character, JournalCharDB.filters[scope][key])
---   J.SetFilterShown(scope, key, on) sets it and fires FILTER_CHANGED (scope, key, on)
---   J.ShowAll(scope, cats)           every category shown
---   J.FilterMenuItems(scope, cats, fn)   EasyMenu entries: "Show all", then a check per category; fn() after a change
---   J.FilterEntries(list, scope, cats, view)   the entries no unticked category holds; with a view, only the entries in it, done as that view counts them
+-- An entry may also carry raceMask (bit 2^(race-1); nil or 0 for every race). Its faction follows from the mask when it has none of its own.
+--
+-- Restriction marks: the faction crest and the race and class icons of what an entry is limited to, whoever looks (J.OtherTag names only what this character lacks).
+--   J.EntryFaction(entry)            "A", "H", or nil: its faction, else its races'
+--   J.InView(entry, view)            whether the view lists it: "C" what this character can do, "A" and "H" what that faction can, "E" everything
+--   J.Restrictions(entry)            { { kind = "faction" | "race" | "class", id, text = "Orc or Troll only" }, ... }; a race limit always brings its faction, and every race of a faction is the faction alone
+--   J.RestrictionColor(entry)        r, g, b for its title: the faction's color, else the class's when one class is the only limit, else nil
+--   J.CreateMarks(parent, size)      a row of those icons, each with its hover; marks:SetEntry(entry) returns the width it takes (0: nothing, hidden); the page places it. A click on an icon is a click on parent.
+--   J.RaceIcon(race, gender, size), J.ClassIcon(class, size)   as text (|T...|t); J.RACE_NAME, J.ClassName(class), J.FACTION_CREST[letter] with J.FACTION_CREST_COORDS
+--
+-- Filters: the Filter button in the title bar (Frame.lua) is in the same spot on every sub-tab, and each sub-tab gives it its own categories (Chris, 2026-12-23). An entry is hidden when any category it belongs to is unticked. The view decides whose entries are listed, so no category is about faction, race, or class. A category:
+--   { key, text, test = function (entry, view), section = "Progress", default = false, any = true, when = function (), tip = text }
+--   section: the gold title it stands under. default = false: it starts unticked. when: false leaves it out of the menu and of the test. tip: more for its hover.
+--   any: for what an entry can be several of (sources). An entry in at least one of the section's categories shows while one of those is ticked; an entry in none of them always shows.
+-- scope is the sub-tab's key; choices are kept per character (JournalCharDB.filters[scope][key]).
+--   J.RegisterFilter(key, cats)      gives sub-tab key its Filter menu, once, when its file loads or its page is built. Without it the button is grayed there
+--   J.FilterOf(key)                  those categories, or nil
+--   J.FilterCategories(extra, omit)  J.FILTERS (doneHere, doneAccount, notDone, locked) plus the extra categories, without the keys in omit (a set)
+--   J.FilterEntries(list, scope, cats, view)   the entries that pass; with a view, only the entries in it, done as that view counts them. cats: the registered ones when nil, else J.FILTERS
+--   J.FilterTest(scope, cats)        function (entry, view) -> whether it passes, for a page that walks its own list; make a new one for each draw
+--   J.FilterShown(scope, key), J.SetFilterShown(scope, key, on)   one category; setting fires FILTER_CHANGED (scope, key, on)
+--   J.ShowAll(scope, cats), J.ResetFilters(scope, cats), J.ShowOnly(scope, key, cats)   every category ticked; each back to its default; only this one of its section. Each fires FILTER_CHANGED (scope) once
+--   J.FiltersChanged(scope, cats)    the categories that are not at their default
+--   J.FilterMenuItems(scope, cats, fn)   the same choices as EasyMenu entries, for the pages that still draw a button of their own (Achievements, Titles)
 
 J.LOCK_TEXTURE = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK"
 J.LOCK_COORDS = { 0, 0.71875, 0, 0.875 }
@@ -411,20 +428,44 @@ function J.SetLocked(host, locked, opts)
 	host.tofuLocked = locked and true or false
 end
 
+local filterDefaults = {} -- [scope][key] = false for the categories that start unticked
+local registeredFilters = {}
+
+function J.RegisterFilter(key, cats)
+	registeredFilters[key] = cats
+	filterDefaults[key] = {}
+	for _, c in ipairs(cats) do if c.default == false then filterDefaults[key][c.key] = false end end
+	if J.UpdateFilterButton then J.UpdateFilterButton() end
+end
+
+function J.FilterOf(key)
+	return registeredFilters[key]
+end
+
+local function filterDefault(scope, key)
+	return not (filterDefaults[scope] and filterDefaults[scope][key] == false)
+end
+
 function J.FilterShown(scope, key)
 	local f = JournalCharDB and JournalCharDB.filters and JournalCharDB.filters[scope]
 	if f and f[key] ~= nil then return f[key] end
 	-- the old setting of the locked filter
 	if key == "locked" and JournalCharDB and JournalCharDB.hideLocked and JournalCharDB.hideLocked[scope] then return false end
-	return true
+	return filterDefault(scope, key)
+end
+
+-- Saves one choice without telling anyone; only a choice that isn't the default is kept.
+local function saveFilter(scope, key, on)
+	JournalCharDB.filters = JournalCharDB.filters or {}
+	JournalCharDB.filters[scope] = JournalCharDB.filters[scope] or {}
+	on = on and true or false
+	if on == filterDefault(scope, key) then JournalCharDB.filters[scope][key] = nil else JournalCharDB.filters[scope][key] = on end
+	if key == "locked" and JournalCharDB.hideLocked then JournalCharDB.hideLocked[scope] = nil end
 end
 
 function J.SetFilterShown(scope, key, on)
 	if not JournalCharDB then return end
-	JournalCharDB.filters = JournalCharDB.filters or {}
-	JournalCharDB.filters[scope] = JournalCharDB.filters[scope] or {}
-	if on then JournalCharDB.filters[scope][key] = nil else JournalCharDB.filters[scope][key] = false end
-	if key == "locked" and JournalCharDB.hideLocked then JournalCharDB.hideLocked[scope] = nil end
+	saveFilter(scope, key, on)
 	J.Fire("FILTER_CHANGED", scope, key, on and true or false)
 	if key == "locked" then J.Fire("HIDE_LOCKED", scope, not on) end
 end
@@ -481,6 +522,49 @@ local function playerFaction()
 	return nil
 end
 
+J.CLASS_FILE = CLASS_TOKENS
+-- Race icon file names (Interface\\Icons\\Achievement_Character_<name>_<Male|Female>); those of female dwarves, gnomes, and undead are from recall, the others are in the client's SpellIcon.dbc.
+J.RACE_ICON = { [1] = "Human", [2] = "Orc", [3] = "Dwarf", [4] = "Nightelf", [5] = "Undead", [6] = "Tauren", [7] = "Gnome", [8] = "Troll", [10] = "Bloodelf", [11] = "Draenei" }
+J.RACE_NAME = { [1] = "Human", [2] = "Orc", [3] = "Dwarf", [4] = "Night Elf", [5] = "Undead", [6] = "Tauren", [7] = "Gnome", [8] = "Troll", [10] = "Blood Elf", [11] = "Draenei" }
+J.RACE_FACTION = { [1] = "A", [3] = "A", [4] = "A", [7] = "A", [11] = "A", [2] = "H", [5] = "H", [6] = "H", [8] = "H", [10] = "H" }
+local RACE_TOKENS = { Human = 1, Orc = 2, Dwarf = 3, NightElf = 4, Scourge = 5, Tauren = 6, Gnome = 7, Troll = 8, BloodElf = 10, Draenei = 11 }
+local RACE_MASK = { A = 1101, H = 690 }
+local ALL_CLASSES = 1535
+-- The game's PvP flag icons; the crest fills the top left of the texture.
+J.FACTION_CREST = { H = "Interface\\TargetingFrame\\UI-PVP-Horde", A = "Interface\\TargetingFrame\\UI-PVP-Alliance" }
+J.FACTION_CREST_COORDS = { 0, 0.62, 0, 0.62 }
+J.FACTION_COLOR = { A = "6aa8ff", H = "ff5a4a" }
+J.FACTION_NAME = { A = "Alliance", H = "Horde" }
+
+local function playerRaceId()
+	local _, token = UnitRace("player")
+	return RACE_TOKENS[token or ""] or 0
+end
+
+function J.ClassIcon(class, size)
+	local file = CLASS_TOKENS[class]
+	local c = file and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[file]
+	if not c then return "" end
+	size = size or 16
+	return string.format("|TInterface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes:%d:%d:0:0:256:256:%d:%d:%d:%d|t", size, size, c[1] * 256, c[2] * 256, c[3] * 256, c[4] * 256)
+end
+
+local function raceIconPath(race, gender)
+	return "Interface\\Icons\\Achievement_Character_" .. J.RACE_ICON[race] .. (gender == 1 and "_Female" or "_Male")
+end
+
+function J.RaceIcon(race, gender, size)
+	if not J.RACE_ICON[race] then return "" end
+	size = size or 16
+	return string.format("|T%s:%d:%d|t", raceIconPath(race, gender), size, size)
+end
+
+-- A class's name as the client shows it.
+function J.ClassName(class)
+	local file = CLASS_TOKENS[class]
+	return file and (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or file) or nil
+end
+
 local function className(mask)
 	local names = {}
 	for id = 1, 11 do
@@ -492,8 +576,30 @@ local function className(mask)
 	return table.concat(names, " or ")
 end
 
+local function raceMask(entry)
+	return tonumber(entry and entry.raceMask) or 0
+end
+
+function J.EntryFaction(entry)
+	if not entry then return nil end
+	if entry.faction then return entry.faction end
+	local mask = raceMask(entry)
+	if mask == 0 then return nil end
+	local a, h = bit.band(mask, RACE_MASK.A) ~= 0, bit.band(mask, RACE_MASK.H) ~= 0
+	if a and not h then return "A" end
+	if h and not a then return "H" end
+	return nil
+end
+
+function J.OtherRace(entry)
+	local mask = raceMask(entry)
+	if mask == 0 then return false end
+	local id = playerRaceId()
+	return id ~= 0 and bit.band(mask, 2 ^ (id - 1)) == 0
+end
+
 function J.OtherFaction(entry)
-	local f = entry and entry.faction
+	local f = J.EntryFaction(entry)
 	local mine = playerFaction()
 	return f ~= nil and mine ~= nil and f ~= mine
 end
@@ -506,10 +612,113 @@ end
 
 function J.OtherTag(entry)
 	local parts = {}
-	if J.OtherFaction(entry) then table.insert(parts, entry.faction == "H" and "Horde" or "Alliance") end
+	if J.OtherFaction(entry) then table.insert(parts, J.FACTION_NAME[J.EntryFaction(entry)]) end
 	if J.OtherClass(entry) then table.insert(parts, className(tonumber(entry.classMask) or 0)) end
 	if #parts == 0 then return nil end
 	return table.concat(parts, ", ")
+end
+
+local function joinOr(names)
+	if #names < 3 then return table.concat(names, " or ") end
+	return table.concat(names, ", ", 1, #names - 1) .. ", or " .. names[#names]
+end
+
+function J.Restrictions(entry)
+	local out = {}
+	local f, mask = J.EntryFaction(entry), raceMask(entry)
+	if f then table.insert(out, { kind = "faction", id = f, text = J.FACTION_NAME[f] .. " only" }) end
+	local wide = f and RACE_MASK[f] or RACE_MASK.A + RACE_MASK.H
+	if mask ~= 0 and bit.band(mask, wide) ~= wide then
+		local ids, names = {}, {}
+		for id = 1, 11 do
+			if J.RACE_NAME[id] and bit.band(mask, 2 ^ (id - 1)) ~= 0 then
+				table.insert(ids, id)
+				table.insert(names, J.RACE_NAME[id])
+			end
+		end
+		for _, id in ipairs(ids) do table.insert(out, { kind = "race", id = id, text = joinOr(names) .. " only" }) end
+	end
+	local classes = tonumber(entry and entry.classMask) or 0
+	if classes ~= 0 and bit.band(classes, ALL_CLASSES) ~= ALL_CLASSES then
+		local ids, names = {}, {}
+		for id = 1, 11 do
+			if CLASS_TOKENS[id] and bit.band(classes, 2 ^ (id - 1)) ~= 0 then
+				table.insert(ids, id)
+				table.insert(names, J.ClassName(id))
+			end
+		end
+		for _, id in ipairs(ids) do table.insert(out, { kind = "class", id = id, text = joinOr(names) .. " only" }) end
+	end
+	return out
+end
+
+function J.RestrictionColor(entry)
+	local f = J.EntryFaction(entry)
+	if f == "H" then return 1, 0.35, 0.29 end
+	if f == "A" then return 0.42, 0.66, 1 end
+	local only
+	for _, r in ipairs(J.Restrictions(entry)) do
+		if r.kind ~= "class" or only then return nil end
+		only = r.id
+	end
+	local c = only and RAID_CLASS_COLORS and RAID_CLASS_COLORS[CLASS_TOKENS[only]]
+	if c then return c.r, c.g, c.b end
+	return nil
+end
+
+function J.CreateMarks(parent, size)
+	size = size or 16
+	local marks = CreateFrame("Frame", nil, parent)
+	marks:SetSize(1, size)
+	marks:Hide()
+	local icons = {}
+	local function icon(i)
+		local b = icons[i]
+		if b then return b end
+		b = CreateFrame("Button", nil, marks)
+		b:SetSize(size, size)
+		b:SetPoint("LEFT", marks, "LEFT", (i - 1) * (size + 2), 0)
+		b.tex = b:CreateTexture(nil, "ARTWORK")
+		b.tex:SetAllPoints(b)
+		b:SetScript("OnEnter", function (self)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(self.text, 1, 1, 1)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
+		b:SetScript("OnClick", function (_, button)
+			local click = parent:GetScript("OnClick")
+			if click then click(parent, button) end
+		end)
+		icons[i] = b
+		return b
+	end
+	function marks:SetEntry(entry)
+		local list = J.Restrictions(entry)
+		for i, r in ipairs(list) do
+			local b = icon(i)
+			b.text = r.text
+			if r.kind == "faction" then
+				local c = J.FACTION_CREST_COORDS
+				b.tex:SetTexture(J.FACTION_CREST[r.id])
+				b.tex:SetTexCoord(c[1], c[2], c[3], c[4])
+			elseif r.kind == "race" then
+				b.tex:SetTexture(raceIconPath(r.id))
+				b.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+			else
+				local c = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[CLASS_TOKENS[r.id]] or { 0, 1, 0, 1 }
+				b.tex:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
+				b.tex:SetTexCoord(c[1], c[2], c[3], c[4])
+			end
+			b:Show()
+		end
+		for i = #list + 1, #icons do icons[i]:Hide() end
+		local width = #list * (size + 2)
+		self:SetWidth(math.max(1, width))
+		if #list > 0 then self:Show() else self:Hide() end
+		return width
+	end
+	return marks
 end
 
 local function doneOnAccount(entry)
@@ -561,11 +770,12 @@ function J.CountIn(entry, view)
 	if not entry then return 0, 0 end
 	if view == "C" or entry.scope == "character" then
 		local side = playerFaction()
-		if J.OtherFaction(entry) or J.OtherClass(entry) or ((view == "A" or view == "H") and side ~= view) then return 0, 0 end
+		if J.OtherFaction(entry) or J.OtherRace(entry) or J.OtherClass(entry) or ((view == "A" or view == "H") and side ~= view) then return 0, 0 end
 		return entry.doneHere and 1 or 0, 1
 	end
 	if view == "A" or view == "H" then
-		if entry.faction and entry.faction ~= view then return 0, 0 end
+		local f = J.EntryFaction(entry)
+		if f and f ~= view then return 0, 0 end
 		return entry.by and entry.by[view] and 1 or 0, 1
 	end
 	if entry.scope == "faction" then
@@ -574,6 +784,10 @@ function J.CountIn(entry, view)
 		return doneA + doneH, totalA + totalH
 	end
 	return doneOnAccount(entry) and 1 or 0, 1
+end
+
+function J.InView(entry, view)
+	return select(2, J.CountIn(entry, view)) > 0
 end
 
 function J.DoneIn(entry, view)
@@ -645,7 +859,7 @@ function J.CountDone(list, view)
 	for _, e in ipairs(list or {}) do
 		c.total = c.total + 1
 		if doneOnAccount(e) then c.account = c.account + 1 end
-		if not J.OtherFaction(e) and not J.OtherClass(e) then
+		if not J.OtherFaction(e) and not J.OtherRace(e) and not J.OtherClass(e) then
 			c.hereTotal = c.hereTotal + 1
 			if e.doneHere then c.here = c.here + 1 end
 		end
@@ -667,8 +881,6 @@ J.FILTERS = {
 	{ key = "doneHere", text = "Done by this character", test = function (e) return e.doneHere and true or false end },
 	{ key = "doneAccount", text = "Done on another character", test = function (e, view) return not e.doneHere and (view and J.DoneIn(e, view) or not view and e.first ~= nil) end },
 	{ key = "notDone", text = "Not done", test = function (e, view) return not doneFor(e, view) end },
-	{ key = "otherFaction", text = "Other faction", test = function (e) return J.OtherFaction(e) end },
-	{ key = "otherClass", text = "Other class", test = function (e) return J.OtherClass(e) end },
 	{ key = "locked", text = "Locked by progression", test = function (e, view) return J.StageLocked(e.era) and not doneFor(e, view) end },
 }
 
@@ -679,14 +891,59 @@ function J.FilterCategories(extra, omit)
 	return out
 end
 
-function J.ShowAll(scope, cats)
-	for _, c in ipairs(cats or J.FILTERS) do
-		if not J.FilterShown(scope, c.key) then J.SetFilterShown(scope, c.key, true) end
+local function catsOf(scope, cats)
+	return cats or registeredFilters[scope] or J.FILTERS
+end
+
+local function applies(c)
+	return not c.when or c.when() and true or false
+end
+
+-- Several choices at once, and one FILTER_CHANGED for all of them. pick(category): on, off, or nil to leave it.
+local function setMany(scope, cats, pick)
+	if not JournalCharDB then return end
+	local changed, locked = false, nil
+	for _, c in ipairs(cats) do
+		local on = pick(c)
+		if on ~= nil and on ~= J.FilterShown(scope, c.key) then
+			saveFilter(scope, c.key, on)
+			changed = true
+			if c.key == "locked" then locked = not on end
+		end
 	end
+	if not changed then return end
+	J.Fire("FILTER_CHANGED", scope)
+	if locked ~= nil then J.Fire("HIDE_LOCKED", scope, locked) end
+end
+
+function J.ShowAll(scope, cats)
+	setMany(scope, catsOf(scope, cats), function () return true end)
+end
+
+function J.ResetFilters(scope, cats)
+	setMany(scope, catsOf(scope, cats), function (c) return c.default ~= false end)
+end
+
+function J.ShowOnly(scope, key, cats)
+	cats = catsOf(scope, cats)
+	local section
+	for _, c in ipairs(cats) do if c.key == key then section = c.section or "" end end
+	setMany(scope, cats, function (c)
+		if (c.section or "") ~= section or not applies(c) then return nil end
+		return c.key == key
+	end)
+end
+
+function J.FiltersChanged(scope, cats)
+	local out = {}
+	for _, c in ipairs(catsOf(scope, cats)) do
+		if applies(c) and J.FilterShown(scope, c.key) ~= (c.default ~= false) then table.insert(out, c) end
+	end
+	return out
 end
 
 function J.FilterMenuItems(scope, cats, onChange)
-	cats = cats or J.FILTERS
+	cats = catsOf(scope, cats)
 	local items = { { text = "Show all", notCheckable = true, func = function ()
 		J.ShowAll(scope, cats)
 		if onChange then onChange() end
@@ -701,16 +958,47 @@ function J.FilterMenuItems(scope, cats, onChange)
 	return items
 end
 
+function J.FilterTest(scope, cats)
+	local hidden, groups, bySection = {}, {}, {}
+	for _, c in ipairs(catsOf(scope, cats)) do
+		if applies(c) then
+			local on = J.FilterShown(scope, c.key)
+			if c.any then
+				local name = c.section or ""
+				if not bySection[name] then
+					bySection[name] = { cats = {}, off = false }
+					table.insert(groups, bySection[name])
+				end
+				table.insert(bySection[name].cats, { test = c.test, on = on })
+				if not on then bySection[name].off = true end
+			elseif not on then
+				table.insert(hidden, c)
+			end
+		end
+	end
+	return function (e, view)
+		for _, c in ipairs(hidden) do if c.test(e, view) then return false end end
+		for _, g in ipairs(groups) do
+			if g.off then
+				local member, shown = false, false
+				for _, c in ipairs(g.cats) do
+					if c.test(e, view) then
+						member = true
+						if c.on then shown = true break end
+					end
+				end
+				if member and not shown then return false end
+			end
+		end
+		return true
+	end
+end
+
 function J.FilterEntries(list, scope, cats, view)
-	cats = cats or J.FILTERS
-	local hidden = {}
-	for _, c in ipairs(cats) do if not J.FilterShown(scope, c.key) then table.insert(hidden, c) end end
-	if #hidden == 0 and not view then return list end
+	local passes = J.FilterTest(scope, cats)
 	local out = {}
 	for _, e in ipairs(list) do
-		local keep = not view or select(2, J.CountIn(e, view)) > 0
-		for _, c in ipairs(hidden) do if keep and c.test(e, view) then keep = false break end end
-		if keep then table.insert(out, e) end
+		if (not view or J.InView(e, view)) and passes(e, view) then table.insert(out, e) end
 	end
 	return out
 end

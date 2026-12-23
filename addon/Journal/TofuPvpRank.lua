@@ -16,8 +16,7 @@ local MORE_WIDTH = 110
 local BAR = { H = { 0.6, 0.12, 0.08 }, A = { 0.12, 0.3, 0.62 } }
 
 -- The faction crests in the Contributions list (the game's PvP flag icons; the crest fills the top left of the texture).
-local CREST = { H = "Interface\\TargetingFrame\\UI-PVP-Horde", A = "Interface\\TargetingFrame\\UI-PVP-Alliance" }
-local CREST_COORDS = { 0, 0.62, 0, 0.62 }
+local CREST, CREST_COORDS = J.FACTION_CREST, J.FACTION_CREST_COORDS
 
 StaticPopupDialogs["JOURNAL_XP_PAUSE"] = {
 	text = "%s",

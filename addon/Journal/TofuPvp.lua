@@ -10,13 +10,10 @@ local J = Journal
 local P = {}
 J.Pvp = P
 
-P.CLASS_FILE = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", nil, "DRUID" }
-P.RACE_FACTION = { [1] = "A", [3] = "A", [4] = "A", [7] = "A", [11] = "A", [2] = "H", [5] = "H", [6] = "H", [8] = "H", [10] = "H" }
--- Race icon file names (Interface\Icons\Achievement_Character_<name>_<Male|Female>, from recall).
-P.RACE_ICON = { [1] = "Human", [2] = "Orc", [3] = "Dwarf", [4] = "Nightelf", [5] = "Undead", [6] = "Tauren", [7] = "Gnome", [8] = "Troll", [10] = "Bloodelf", [11] = "Draenei" }
-P.RACE_NAME = { [1] = "Human", [2] = "Orc", [3] = "Dwarf", [4] = "Night Elf", [5] = "Undead", [6] = "Tauren", [7] = "Gnome", [8] = "Troll", [10] = "Blood Elf", [11] = "Draenei" }
-P.COLOR = { A = "6aa8ff", H = "ff5a4a" }
-P.NAME = { A = "Alliance", H = "Horde" }
+-- The race, class, and faction names and icons are core's (Widgets.lua).
+P.CLASS_FILE, P.RACE_FACTION, P.RACE_ICON, P.RACE_NAME = J.CLASS_FILE, J.RACE_FACTION, J.RACE_ICON, J.RACE_NAME
+P.COLOR, P.NAME = J.FACTION_COLOR, J.FACTION_NAME
+P.ClassIcon, P.RaceIcon, P.ClassName = J.ClassIcon, J.RaceIcon, J.ClassName
 
 function P.n(v) return tonumber(v) or 0 end
 local n = P.n
@@ -42,27 +39,6 @@ function P.ClassColored(name, class)
 	local file = P.CLASS_FILE[class]
 	local c = file and RAID_CLASS_COLORS and RAID_CLASS_COLORS[file]
 	return c and string.format("|cff%02x%02x%02x%s|r", math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255), name) or name
-end
-
-function P.ClassIcon(class, size)
-	local file = P.CLASS_FILE[class]
-	local c = file and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[file]
-	if not c then return "" end
-	size = size or 16
-	return string.format("|TInterface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes:%d:%d:0:0:256:256:%d:%d:%d:%d|t", size, size, c[1] * 256, c[2] * 256, c[3] * 256, c[4] * 256)
-end
-
-function P.RaceIcon(race, gender, size)
-	local name = P.RACE_ICON[race]
-	if not name then return "" end
-	size = size or 16
-	return string.format("|TInterface\\Icons\\Achievement_Character_%s_%s:%d:%d|t", name, gender == 1 and "Female" or "Male", size, size)
-end
-
--- A class's name as the client shows it.
-function P.ClassName(class)
-	local file = P.CLASS_FILE[class]
-	return file and (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or file) or nil
 end
 
 function P.Date(t)

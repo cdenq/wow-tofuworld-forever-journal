@@ -16,6 +16,7 @@ GameTooltip = frame()
 local faction, class = "Alliance", "WARRIOR"
 function UnitFactionGroup() return faction end
 function UnitClass() return class, class end
+function UnitRace() return "Human", "Human" end
 JournalCharDB = {}
 JournalDB = {}
 
@@ -58,6 +59,7 @@ local rows = {
 	{ "faction, Horde only", entry({ scope = "faction", faction = "H" }, { 4, 20 }), "0/0", "1/1", "0/0", "1/1" },
 	{ "account, Horde only", entry({ faction = "H" }, { 3, 20 }), "0/0", "1/1", "0/0", "1/1" },
 	{ "account, Mage only", entry({ classMask = 128 }, { 2, 20 }), "0/0", "1/1", "1/1", "0/1" },
+	{ "account, Orc only", entry({ raceMask = 2 }, { 2, 20 }), "0/0", "1/1", "0/0", "0/1" },
 	{ "character, viewer", entry({ scope = "character" }, { 1, 10 }), "1/1", "1/1", "1/1", "0/0" },
 	{ "character, alt", entry({ scope = "character" }, { 2, 10 }), "0/1", "0/1", "0/1", "0/0" },
 }
@@ -91,7 +93,7 @@ J.Account.Who("A", 6, function (list) check("Who, this character", #list == 1 an
 -- filters
 check("no view: the whole list", #J.FilterEntries(all, "t"), #all)
 check("character view", #J.FilterEntries(all, "t", nil, "C"), 8)
-check("Horde view", #J.FilterEntries(all, "t", nil, "H"), 9)
+check("Horde view", #J.FilterEntries(all, "t", nil, "H"), 10)
 J.SetFilterShown("t", "notDone", false)
 check("Horde view, done only", #J.FilterEntries(all, "t", nil, "H"), 4)
 J.SetFilterShown("t", "notDone", true)
