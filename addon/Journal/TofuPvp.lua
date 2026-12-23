@@ -268,18 +268,6 @@ function P.LoadBoxes(team, done)
 	end)
 end
 
--- Battleground games of a view's characters other than this one (PVPW, view E, A, or H): done(wins) with wins[type] = { played, won }, or done(nil).
-function P.LoadWins(view, done)
-	J.Request("PVPW", { view }, function (result)
-		if not result then done(nil) return end
-		local out = { view = view }
-		for _, r in ipairs(result.rows) do
-			if r[1] == "R" then out[n(r[2])] = { played = n(r[3]), won = n(r[4]) } end
-		end
-		done(out)
-	end)
-end
-
 -- The view of a sub-tab's achievement boxes: its master view (J.ViewFor), E, A, or H; the Character view shows the player's own faction (Chris, 2026-12-21: it counts the faction's achievements, with a notice when this character lacks some).
 function P.BoxView(key)
 	local v = J.ViewFor and J.ViewFor(key) or P.View()
@@ -956,14 +944,6 @@ end
 
 -----------------------------------------
 -- queues and statistics
-
--- The value of one of the game's statistics as a number (0 when it has none yet); nil when the client can't tell.
-function P.Statistic(id)
-	if not id or id == 0 or not GetStatistic then return nil end
-	local ok, value = pcall(GetStatistic, id)
-	if not ok or value == nil then return nil end
-	return tonumber((tostring(value):gsub("[^%d]", ""))) or 0
-end
 
 -- Wintergrasp's card, for the Battlegrounds page (Chris, 2026-12-23: it is no world objective). Draws at x from pg.y down, w wide, and moves pg.y: its marks, who holds it, the battle timer, the Vault of Archavon, and its achievements (box WG). data: P.LoadPvp's answer; marks: P.LoadMarks's; ach: P.LoadAchievements's; redraw: draws the page again when the box opens or closes. Returns whether every achievement is earned. The page then makes the card frame (pg:Card) and puts pg:Map(card, P.WINTERGRASP_MAP, w + 12, height + 6, complete) behind it.
 P.WINTERGRASP_MAP = { map = "LakeWintergrasp", x = 501, y = 334, w = 900 }

@@ -23,7 +23,7 @@
  * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
  * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena and Venture Bay, plus the world PvP objectives;
- * combat = Dueling, World Combat, and Faction Leaders. World Objectives still shows and syncs Wintergrasp without counting it (InTab). World Bounties has no achievements and no Sync.
+ * combat = Dueling, World Combat, and Faction Leaders. World Bounties has no achievements and no Sync.
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
  * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
@@ -353,17 +353,11 @@ namespace
         std::call_once(sBuildOnce, BuildNow);
     }
 
-    // Whether a sub-tab shows and syncs a box: its own, and World Objectives also Wintergrasp (the case goes when that page drops the box). Completion counts a box on its own tab only.
-    bool InTab(Box const& b, int tab)
-    {
-        return b.tab == tab || (tab == TAB_WORLD && b.key == "WG");
-    }
-
     std::vector<uint32> AllBoxIds(int tab = -1)
     {
         std::vector<uint32> out;
         for (Box const& b : sBoxes)
-            if (tab < 0 || InTab(b, tab))
+            if (tab < 0 || b.tab == tab)
                 out.insert(out.end(), b.ids.begin(), b.ids.end());
         return out;
     }
@@ -822,7 +816,7 @@ namespace Journal::PvpProgress
         TeamId team = viewer->GetTeamId(true);
         for (Box const& b : sBoxes)
         {
-            if (!InTab(b, tab))
+            if (b.tab != tab)
                 continue;
             for (uint32 id : b.ids)
             {

@@ -1,8 +1,8 @@
--- Tofu Worldview fork: the PvP top tab's World Objectives sub-tab (key pvpworld; layout from Chris's draft, 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (Gurubashi Arena, world PvP zones, Wintergrasp, currencies), PVPA (objectives, and the achievement boxes GURU, GH, and WG), PVPM (tokens), PVPY world (Sync). Docs: claude/cj/pvp.md, World Objectives.
+-- Tofu Worldview fork: the PvP top tab's World Objectives sub-tab (key pvpworld; layout from Chris's draft, 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (Gurubashi Arena, world PvP zones, currencies), PVPA (objectives, and the achievement boxes GURU and GH), PVPM (tokens), PVPY world (Sync). Docs: claude/cj/pvp.md, World Objectives.
 --
 -- Views (the master view): Account, Horde, and Alliance; Character shows the player's own faction. The account view gives each objective a column per faction and counts it once for each.
 -- Two columns of cards, one per zone, each over that zone's world map: its tokens, who holds it, what holding it gives, its objectives with the first date and who, and its achievements. An objective is done once one of a faction's characters stood at the capture point when it turned (core patch 0010) or turned Silithyst in.
--- Wintergrasp's card is last and leaves once Battlegrounds has one (Chris, 2026-12-21).
+-- Wintergrasp is on Battlegrounds (P.WintergraspCard; Chris, 2026-12-23).
 
 local J = Journal
 local P = J.Pvp
@@ -19,11 +19,10 @@ local GIVES = {
 	EP = "Each tower held adds to a damage buff and gives a reward of its own.",
 	SI = "Turning in Silithyst at your faction's camp gives honor, reputation, and a damage buff.",
 	GH = "Holding Venture Bay gives a buff in the zone. Its quests pay Venture Coins.",
-	WG = "Holding Wintergrasp opens the Vault of Archavon and the fortress vendors.",
 }
 
 -- The achievement box of each card that has one (server box keys), and what the objective count is called where it isn't "Captured".
-local BOX = { GURU = "GURU", GH = "GH", WG = "WG" }
+local BOX = { GURU = "GURU", GH = "GH" }
 local BOX_LABEL = { GH = "Venture Bay Achievements" }
 local COUNTED = { SI = "Turned In" }
 
@@ -40,21 +39,11 @@ local MAPS = {
 	EP = { map = "EasternPlaguelands", x = 422, y = 263, w = 800, overlays = { { "STRATHOLME", 256, 243, 164, 0 }, { "PLAGUEWOOD", 384, 288, 139, 61 }, { "TERRORDALE", 256, 256, 49, 76 }, { "QUELLITHIENLODGE", 256, 256, 392, 14 }, { "NORTHPASSTOWER", 256, 256, 427, 87 }, { "ZULMASHAR", 256, 256, 584, 8 }, { "NORTHDALE", 256, 256, 590, 106 }, { "BLACKWOODLAKE", 256, 256, 412, 177 }, { "EASTWALLTOWER", 256, 256, 562, 219 }, { "THENOXIOUSGLADE", 256, 256, 692, 144 }, { "TheInfectisScar", 256, 256, 379, 323 }, { "LIGHTSHOPECHAPEL", 256, 256, 656, 277 }, { "TYRSHAND", 256, 197, 687, 449 }, { "LAKEMERELDAR", 256, 205, 474, 412 }, { "CORINSCROSSING", 256, 256, 471, 345 }, { "PestilentScar", 256, 288, 590, 269 }, { "DARROWSHIRE", 256, 179, 279, 467 }, { "THEFUNGALVALE", 256, 256, 241, 239 }, { "CROWNGUARDTOWER", 256, 256, 261, 379 }, { "THEUNDERCROFT", 256, 191, 142, 455 }, { "THEMARRISSTEAD", 256, 256, 126, 338 }, { "THONDRORILRIVER", 256, 384, 0, 209 }, { "ScarletEnclave", 284, 450, 718, 218 } } },
 	SI = { map = "Silithus", x = 501, y = 334, w = 800, overlays = { { "THECRYSTALVALE", 320, 289, 104, 24 }, { "HIVEASHI", 512, 320, 265, 12 }, { "SOUTHWINDVILLAGE", 384, 384, 500, 65 }, { "TWILIGHTBASECAMP", 320, 256, 344, 197 }, { "HIVEZORA", 384, 512, 97, 144 }, { "HIVEREGAL", 512, 384, 245, 285 }, { "THESCARABWALL", 288, 256, 116, 413 } } },
 	GH = { map = "GrizzlyHills", x = 146, y = 579, w = 560, overlays = { { "ConquestHold", 332, 294, 17, 307 }, { "DrakTheronKeep", 382, 285, 0, 46 }, { "DunArgol", 455, 400, 547, 257 }, { "GraniteSprings", 356, 224, 7, 207 }, { "GrizzleMaw", 294, 227, 358, 187 }, { "RageFangShrine", 475, 362, 312, 294 }, { "ThorModan", 329, 246, 509, 0 }, { "VentureBay", 274, 207, 18, 461 }, { "Voldrune", 283, 247, 176, 421 }, { "AmberpineLodge", 278, 290, 217, 244 }, { "BlueSkyLoggingGrounds", 249, 235, 232, 129 }, { "CampOneqwah", 324, 265, 548, 137 }, { "UrsocsDen", 328, 260, 331, 32 } } },
-	WG = { map = "LakeWintergrasp", x = 501, y = 334, w = 900, overlays = {} },
 }
-local MAP_WIDTH, MAP_HEIGHT, TILE = 1002, 668, 256
-local MAP_SHADE = 0.38   -- brightness: dark enough for the text on it
 
 local GAP = 18
 local BAR_HEIGHT = 18
 local DONE, HALF, OPEN = "40ff40", "ffd200", "b8b0a0"
-
--- The smallest texture file side that holds this many pixels (WorldMapFrame.lua: 16 doubled until it fits).
-local function fileSide(pixels)
-	local side = 16
-	while side < pixels do side = side * 2 end
-	return side
-end
 
 local function build(panel)
 	local pg = P.Page(panel)
@@ -64,67 +53,6 @@ local function build(panel)
 	-- E, H, or A
 	local function view() return P.BoxView("pvpworld") end
 	local function factions() return view() == "E" and { "H", "A" } or { view() } end
-
-	-----------------------------------------
-	-- the map behind a card
-
-	local maps = J.CreatePool(function ()
-		local f = CreateFrame("Frame", nil, pg.area.content)
-		f.pieces = J.CreatePool(function () return f:CreateTexture(nil, "BACKGROUND") end)
-		f.glow = f:CreateTexture(nil, "OVERLAY")
-		f.glow:SetAllPoints(f)
-		f.glow:SetTexture(0.1, 0.6, 0.1, 0.25)
-		return f
-	end)
-
-	-- Draws the part of the zone's map that fits the card. Frames can't clip in 3.3.5a, so every piece is cut with its texture coordinates.
-	local function mapBehind(card, key, w, h, complete)
-		local m = MAPS[key]
-		if not m then return end
-		local f = maps:Get()
-		-- between the card (scroll child + 1) and the text (+ 4)
-		f:SetFrameLevel(pg.area.content:GetFrameLevel() + 2)
-		f:ClearAllPoints()
-		f:SetPoint("TOPLEFT", card, "TOPLEFT", 4, -4)
-		f:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -4, 4)
-		w, h = w - 8, h - 8
-		local cw = m.w
-		local ch = cw * h / w
-		if ch > MAP_HEIGHT then cw, ch = cw * MAP_HEIGHT / ch, MAP_HEIGHT end
-		local cx = math.max(0, math.min(MAP_WIDTH - cw, m.x - cw / 2))
-		local cy = math.max(0, math.min(MAP_HEIGHT - ch, m.y - ch / 2))
-		local scale = w / cw
-		f.pieces:Reset()
-		-- a piece at px, py of the map showing pw x ph pixels of a file fw x fh
-		local function piece(layer, path, px, py, pw, ph, fw, fh)
-			local x1, y1 = math.max(px, cx), math.max(py, cy)
-			local x2, y2 = math.min(px + pw, cx + cw), math.min(py + ph, cy + ch)
-			if x2 <= x1 or y2 <= y1 then return end
-			local t = f.pieces:Get()
-			t:SetDrawLayer(layer)
-			t:ClearAllPoints()
-			t:SetPoint("TOPLEFT", f, "TOPLEFT", (x1 - cx) * scale, -(y1 - cy) * scale)
-			t:SetSize((x2 - x1) * scale, (y2 - y1) * scale)
-			t:SetTexture(path)
-			t:SetTexCoord((x1 - px) / fw, (x2 - px) / fw, (y1 - py) / fh, (y2 - py) / fh)
-			t:SetVertexColor(MAP_SHADE, MAP_SHADE, MAP_SHADE)
-		end
-		local folder = "Interface\\WorldMap\\" .. m.map .. "\\"
-		for i = 0, 11 do
-			local px, py = (i % 4) * TILE, math.floor(i / 4) * TILE
-			piece("BACKGROUND", folder .. m.map .. (i + 1), px, py, math.min(TILE, MAP_WIDTH - px), math.min(TILE, MAP_HEIGHT - py), TILE, TILE)
-		end
-		for _, o in ipairs(m.overlays) do
-			local wide, tall = math.ceil(o[2] / TILE), math.ceil(o[3] / TILE)
-			for row = 0, tall - 1 do
-				for col = 0, wide - 1 do
-					local pw, ph = math.min(TILE, o[2] - col * TILE), math.min(TILE, o[3] - row * TILE)
-					piece("BORDER", folder .. o[1] .. (row * wide + col + 1), o[4] + col * TILE, o[5] + row * TILE, pw, ph, fileSide(pw), fileSide(ph))
-				end
-			end
-		end
-		J.SetShown(f.glow, complete)
-	end
 
 	-----------------------------------------
 	-- the pieces of a card
@@ -170,7 +98,7 @@ local function build(panel)
 
 	-- A token's text: the shared chip on a faction view; on the account view both factions' totals, Horde first.
 	local function tokenText(c)
-		local short = c.name:gsub("^Wintergrasp ", ""):gsub("^Halaa ", "")
+		local short = c.name:gsub("^Halaa ", "")
 		if view() ~= "E" then return P.MarkText(c.item, c.name, marks[view()] and marks[view()][c.item], short) end
 		local icon = GetItemIcon and GetItemIcon(c.item)
 		local parts = {}
@@ -290,19 +218,6 @@ local function build(panel)
 		end
 	end
 
-	local function wintergraspState(x, w)
-		local wg = data.wg
-		pg:Line("Held by " .. P.FactionText(wg.defender) .. (wg.war and (". The battle is on: " .. J.Duration(wg.seconds) .. " left.") or (". Next battle in " .. J.Duration(wg.seconds) .. ".")), GameFontHighlight, x, nil, nil, nil, w)
-		-- the character's own faction, whatever the view: it is who can enter
-		local text = "|cffff5555Vault of Archavon: closed to your faction until it takes Wintergrasp.|r"
-		if wg.war then
-			text = "|cffff8040Vault of Archavon: closed while the battle is on.|r"
-		elseif wg.defender == P.Own() then
-			text = "|cff40ff40Vault of Archavon: open to your faction.|r"
-		end
-		pg:Line(text, GameFontHighlightSmall, x, nil, nil, nil, w)
-	end
-
 	-- The zone's own world state lines, which the client has only inside the zone.
 	local function zoneState(name, x, w)
 		if not GetRealZoneText or GetRealZoneText() ~= name or not GetNumWorldStateUI then
@@ -343,15 +258,13 @@ local function build(panel)
 	end
 
 	local function draw()
-		maps:Reset()
 		counts:Reset()
 		local cards = {}
-		local g, wg = data.gurubashi, data.wg
+		local g = data.gurubashi
 		if g then table.insert(cards, { key = "GURU", name = "Gurubashi Arena", loaded = g.valid, locked = g.locked, era = g.era, state = gurubashiState }) end
 		for _, z in ipairs(data.zones) do
 			table.insert(cards, { key = z.key, name = z.name, loaded = z.loaded, locked = z.locked, era = z.era, state = function (x, w) zoneState(z.name, x, w) end })
 		end
-		if wg then table.insert(cards, { key = "WG", name = "Wintergrasp", loaded = wg.loaded, locked = wg.locked, era = wg.era, state = wintergraspState }) end
 
 		local cw = math.floor((pg.width - GAP) / 2)
 		for i = 1, #cards, 2 do
@@ -370,7 +283,7 @@ local function build(panel)
 			pg.y = bottom
 			for _, r in ipairs(row) do
 				local card = pg:Card(top, r.x, cw)
-				mapBehind(card, r.key, cw + 12, top - bottom + 6, r.complete)
+				if MAPS[r.key] then pg:Map(card, MAPS[r.key], cw + 12, top - bottom + 6, r.complete) end
 			end
 			pg.y = bottom - 20
 		end
@@ -405,7 +318,7 @@ local function build(panel)
 			tip = "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
 		},
 		tip = function ()
-			return "Gives this character the Gurubashi Arena, Venture Bay, and Wintergrasp achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them). Captures and tokens stay with each character. Nothing is taken away."
+			return "Gives this character the Gurubashi Arena and Venture Bay achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them). Captures and tokens stay with each character. Nothing is taken away."
 		end,
 		run = sync.run,
 	})
