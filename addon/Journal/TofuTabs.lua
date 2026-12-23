@@ -13,7 +13,7 @@
 
 local J = Journal
 
--- The window's two levels (Shell S1): seven top tabs along the bottom, and each top tab's sub-tabs in a row under the window title. Every section (built-in, Tofu, or another addon's) keeps its own key and registers as before; this map alone places it. subs lists the sub-tabs in the order they show; a sub-tab that is not registered (its file disabled or not written yet) is skipped, and a top tab with none is hidden. A key with no row here goes to Info, after Info's own sub-tabs, with a log line. Titles and Statistics are views inside the Achievements tab until the Achievements silo registers them as tabs (its item A1).
+-- The window's two levels (Shell S1): seven top tabs along the bottom, and each top tab's sub-tabs in a row under the window title. Every section (built-in, Tofu, or another addon's) keeps its own key and registers as before; this map alone places it. subs lists the sub-tabs in the order they show; a sub-tab that is not registered (its file disabled or not written yet) is skipped, and a top tab with none is hidden. A key with no row here goes to Server (key info), after Server's own sub-tabs, with a log line. Titles and Statistics are views inside the Achievements tab until the Achievements silo registers them as tabs (its item A1).
 --
 -- This file loads before Frame.lua (Journal.toc), so the map is in place when Frame.lua adds the upstream tabs.
 J.TOP_TABS = {
@@ -23,7 +23,7 @@ J.TOP_TABS = {
 	{ key = "pvp", name = "PvP", subs = { "pvp", "pvpbg", "pvparena", "pvpworld", "pvpbounty" } },
 	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "appearance", "gear" } },
 	{ key = "professions", name = "Professions", subs = { "professions" } },
-	{ key = "info", name = "Info", subs = { "server", "directory" } },
+	{ key = "info", name = "Server", subs = { "services", "server", "directory" } },
 }
 J.TOP_TAB_DEFAULT = "info"
 
@@ -45,7 +45,8 @@ J.TOFU_TABS = {
 	pvpworld = { name = "World PvP", order = 83, prefixes = {}, file = "TofuPvpWorld.lua" },
 	pvpbounty = { name = "Bounty List", order = 84, prefixes = {}, file = "TofuPvpBounty.lua" },
 	lfd = { name = "Dungeon Finder", order = 85, prefixes = { "LFD" }, file = "TofuLfd.lua" },
-	server = { name = "Server", order = 90, prefixes = { "SRV" }, file = "TofuServer.lua" },
+	services = { name = "Character Services", order = 89, prefixes = { "SVC" }, file = "TofuServices.lua" },
+	server = { name = "What's New", order = 90, prefixes = { "SRV" }, file = "TofuServer.lua" },
 }
 
 -- Adds a reserved Tofu tab when spec.enabled is true. Returns its panel, or nil while it is hidden.
