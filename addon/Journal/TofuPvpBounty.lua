@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's World Bounties sub-tab (key pvpbounty; Chris, 2026-12-23; before, the Bounty List). Shared code: TofuPvp.lua. Server: PVPB, by P.LoadBounty.
 --
 -- The bots that hunt players, a card per guild: Gankers (map gankers), Assassins, and Elites, each with its killed count and a table of its members. A faction view lists that faction's enemies, the account view both factions' (every target is the enemy of one faction only, so its numbers never mix two). A target is done once killed. Killed rows have a green background; a hunting target's zone is orange.
--- Above the page: Hide Killed, and core's Filter menu (J.FilterMenuItems, choices kept per character). Hide Killed is the menu's Killed entry turned around, so the two always agree.
+-- Above the page: Hide Killed. The rest is in the Filter button of the title bar (J.RegisterFilter). Hide Killed is the menu's Killed entry turned around, so the two always agree.
 -- There is no Sync: kills stay with the character that made them, and this page has no achievements.
 
 local J = Journal
@@ -12,8 +12,7 @@ local TOP_HEIGHT = 28
 local ROW_HEIGHT = 20
 
 -- The faction crests (the game's PvP flag icons; the crest fills the top left of the texture), as on Honor Rank.
-local CREST = { H = "Interface\\TargetingFrame\\UI-PVP-Horde", A = "Interface\\TargetingFrame\\UI-PVP-Alliance" }
-local CREST_COORDS = { 0, 0.62, 0, 0.62 }
+local CREST, CREST_COORDS = J.FACTION_CREST, J.FACTION_CREST_COORDS
 
 local GROUPS = {
 	{ tier = "M", title = "Gankers", guild = "Clanker Gankers" },
@@ -21,16 +20,15 @@ local GROUPS = {
 	{ tier = "E", title = "Elites", guild = "Method" },
 }
 
-local FILTERS = {
-	{ key = "killed", text = "Killed", test = function (t) return t.kills > 0 end },
-	{ key = "notKilled", text = "Not killed yet", test = function (t) return t.kills == 0 end },
-	{ key = "online", text = "Online", test = function (t) return t.online end },
-	{ key = "offline", text = "Offline", test = function (t) return not t.online end },
-	{ key = "horde", text = "Horde", test = function (t) return t.faction == "H" end },
-	{ key = "alliance", text = "Alliance", test = function (t) return t.faction == "A" end },
-	{ key = "solo", text = "Solo", test = function (t) return not t.team end },
-	{ key = "team", text = "In a team", test = function (t) return t.team ~= nil end },
-}
+-- The Filter button's categories (title bar). Whose enemies are listed is the view's, so none is about faction.
+J.RegisterFilter(KEY, {
+	{ key = "killed", section = "Progress", text = "Killed", test = function (t) return t.kills > 0 end },
+	{ key = "notKilled", section = "Progress", text = "Not killed yet", test = function (t) return t.kills == 0 end },
+	{ key = "online", section = "Status", text = "Online", test = function (t) return t.online end },
+	{ key = "offline", section = "Status", text = "Offline", test = function (t) return not t.online end },
+	{ key = "solo", section = "Team", text = "Solo", test = function (t) return not t.team end },
+	{ key = "team", section = "Team", text = "In a team", test = function (t) return t.team ~= nil end },
+})
 
 -- The table's columns: heading, share of the width (together 1), and side. The race and class icons have no heading and sit against the name.
 local COLUMNS = {
@@ -74,14 +72,11 @@ local function build(panel)
 	local collapsed = {}
 	local render
 
-	local filter = J.CreateDropdown(panel, 110, function () return J.FilterMenuItems(KEY, FILTERS) end)
-	filter:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -5)
-	filter:SetText("Filter")
 	local hide = J.CreateCheck(panel, "Hide Killed")
 	hide:SetScript("OnClick", function (self) J.SetFilterShown(KEY, "killed", not self:GetChecked()) end)
 	J.SetTooltip(hide, "Leaves out the targets you have already killed. The killed counts stay the same.")
 	hide.label:ClearAllPoints()
-	hide.label:SetPoint("RIGHT", filter, "LEFT", -14, 0)
+	hide.label:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, -11)
 	hide:SetPoint("RIGHT", hide.label, "LEFT", -2, 0)
 
 	-- Every text of the page goes through cell or line: the page's texts are pooled, so each use sets its side and height again. one = cut to one line.
@@ -159,7 +154,7 @@ local function build(panel)
 		cell(string.format("Killed %d / %d", done, #all), w - 200, start - 8, 200, COUNT_FONT, full and 0.25 or 1, 1, full and 0.25 or 1, "RIGHT")
 		pg.y = start - 36
 		if open then
-			local rows = J.FilterEntries(all, KEY, FILTERS)
+			local rows = J.FilterEntries(all, KEY)
 			if #rows == 0 then
 				line(#all == 0 and "None yet." or "None match the filter.", 0.7, 0.7, 0.7)
 			else

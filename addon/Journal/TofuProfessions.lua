@@ -24,13 +24,21 @@ local OPEN_SPELL = {
 	[185] = 2550, [129] = 3273, [186] = 2656, [40] = 2842, [776] = 53428,
 }
 
-local SHOW_FILTERS = { { "all", "All recipes" }, { "known", "Known" }, { "missing", "Not known" } }
-local SOURCE_FILTERS = {
-	{ "any", "Any source" }, { "trainer", "Trainer" }, { "vendor", "Vendor" }, { "drop", "Drop" }, { "quest", "Quest" },
-	{ "discovery", "Discovery" }, { "auto", "Learned with the skill" },
-}
-
 local function has(flags, bit_) return bit.band(flags or 0, bit_) ~= 0 end
+
+-- The Filter button's categories (title bar). A recipe past the character's stage is never hidden for that, so there is no locked category (Chris).
+local KEY = "professions"
+local function fromSource(b) return function (r) return has(r.bits, b) end end
+J.RegisterFilter(KEY, {
+	{ key = "known", section = "Recipes", text = "Known", test = function (r) return has(r.flags, RECIPE_KNOWN) end },
+	{ key = "notKnown", section = "Recipes", text = "Not known", test = function (r) return not has(r.flags, RECIPE_KNOWN) end },
+	{ key = "trainer", section = "Source", any = true, text = "Trainer", test = fromSource(SRC_TRAINER) },
+	{ key = "vendor", section = "Source", any = true, text = "Vendor", test = fromSource(SRC_VENDOR) },
+	{ key = "drop", section = "Source", any = true, text = "Drop", test = fromSource(SRC_DROP) },
+	{ key = "quest", section = "Source", any = true, text = "Quest", test = fromSource(SRC_QUEST) },
+	{ key = "discovery", section = "Source", any = true, text = "Discovery", test = function (r) return has(r.flags, RECIPE_DISCOVERY) end },
+	{ key = "auto", section = "Source", any = true, text = "Learned with the skill", test = function (r) return has(r.flags, RECIPE_AUTO) end },
+})
 
 local function eraName(era)
 	if era >= 13 then return "Wrath of the Lich King" end
@@ -237,8 +245,7 @@ local function initDb()
 	JournalCharDB.tofuProfessions = JournalCharDB.tofuProfessions or {}
 	db = JournalCharDB.tofuProfessions
 	db.queue = db.queue or {}
-	db.show = db.show or "all"
-	db.source = db.source or "any"
+	db.show, db.source = nil, nil -- the choices of the page's old filter buttons
 	return db
 end
 
@@ -567,7 +574,7 @@ local function build(panel)
 	local listScroll
 
 	-----------------------------------------
-	-- top: search and filters
+	-- top: search
 
 	local searchBox = J.CreateEditBox(body, 160)
 	searchBox:SetPoint("TOPLEFT", body, "TOPLEFT", SKILL_WIDTH + 14, -4)
@@ -583,36 +590,6 @@ local function build(panel)
 	end)
 	searchBox:SetScript("OnEditFocusGained", function (self) self.hint:Hide() end)
 	searchBox:SetScript("OnEditFocusLost", function (self) setShown(self.hint, (self:GetText() or "") == "") end)
-
-	local function filterName(list, key)
-		for _, f in ipairs(list) do if f[1] == key then return f[2] end end
-		return list[1][2]
-	end
-
-	local showFilter, sourceFilter
-	showFilter = J.CreateDropdown(body, 110, function ()
-		local items = {}
-		for _, f in ipairs(SHOW_FILTERS) do
-			table.insert(items, { text = f[2], checked = db.show == f[1], func = function ()
-				db.show = f[1]; showFilter:SetText(f[2]); CloseDropDownMenus(); renderList()
-			end })
-		end
-		return items
-	end)
-	showFilter:SetPoint("LEFT", searchBox, "RIGHT", 10, 0)
-	showFilter:SetText(filterName(SHOW_FILTERS, db.show))
-
-	sourceFilter = J.CreateDropdown(body, 130, function ()
-		local items = {}
-		for _, f in ipairs(SOURCE_FILTERS) do
-			table.insert(items, { text = f[2], checked = db.source == f[1], func = function ()
-				db.source = f[1]; sourceFilter:SetText(f[2]); CloseDropDownMenus(); renderList()
-			end })
-		end
-		return items
-	end)
-	sourceFilter:SetPoint("LEFT", showFilter, "RIGHT", 6, 0)
-	sourceFilter:SetText(filterName(SOURCE_FILTERS, db.source))
 
 	local totals = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	totals:SetPoint("TOPRIGHT", body, "TOPRIGHT", -10, -9)
@@ -858,16 +835,6 @@ local function build(panel)
 	-- rendering
 
 	local function passes(r)
-		local known = has(r.flags, RECIPE_KNOWN)
-		if db.show == "known" and not known then return false end
-		if db.show == "missing" and known then return false end
-		local src = db.source
-		if src == "trainer" and not has(r.bits, SRC_TRAINER) then return false end
-		if src == "vendor" and not has(r.bits, SRC_VENDOR) then return false end
-		if src == "drop" and not has(r.bits, SRC_DROP) then return false end
-		if src == "quest" and not has(r.bits, SRC_QUEST) then return false end
-		if src == "discovery" and not has(r.flags, RECIPE_DISCOVERY) then return false end
-		if src == "auto" and not has(r.flags, RECIPE_AUTO) then return false end
 		if state.search ~= "" then
 			if recipeName(r):lower():find(state.search, 1, true) then return true end
 			if r.item > 0 then
@@ -914,8 +881,9 @@ local function build(panel)
 	renderList = function ()
 		state.rows = {}
 		local list = state.view == "recipes" and state.skill and P.recipes[state.skill]
+		local shown = J.FilterTest(KEY)
 		for _, r in ipairs(list or {}) do
-			if passes(r) then table.insert(state.rows, r) end
+			if shown(r) and passes(r) then table.insert(state.rows, r) end
 		end
 		local offset = FauxScrollFrame_GetOffset(listScroll)
 		for i = 1, LIST_ROWS do
@@ -1185,6 +1153,11 @@ local function build(panel)
 	panel.Render = render
 
 	J.On("READY", function () if panel:IsVisible() then render() end end)
+	J.On("FILTER_CHANGED", function (scope)
+		if scope ~= KEY or not panel:IsVisible() or not P.skills then return end
+		FauxScrollFrame_SetOffset(listScroll, 0)
+		renderList()
+	end)
 	J.On("TOFU_PROFESSIONS_QUEUE", function () if panel:IsVisible() then renderSkills(); renderDetail() end end)
 	J.On("TOFU_PROFESSIONS_DIRTY", function () if panel:IsVisible() then render() end end)
 	J.On("BAGS", function () if panel:IsVisible() and P.skills and not P.dirty then renderDetail() end end)

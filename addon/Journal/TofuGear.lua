@@ -39,14 +39,23 @@ local function playerClassMask()
 	return id and 2 ^ (id - 1) or 0
 end
 
-local function playerFactionId()
-	local faction = UnitFactionGroup and UnitFactionGroup("player")
-	return faction == "Alliance" and 1 or faction == "Horde" and 2 or 0
-end
-
 local function lockedEra(era)
 	return (era or 0) > 0 and J.Has(J.HELLO_PROGRESSION) and era > (J.state or 18)
 end
+
+-- The views decide whose sets are listed (claude/cj/core.md, Decisions). What is collected is still this character's in every view, so the count says so (C1 adds the account's).
+local KEY = "gear"
+J.RegisterViews(KEY, { E = true, H = true, A = true, C = true })
+
+local function complete(c) return c.slots > 0 and c.have >= c.slots end
+
+-- The Filter button's categories (title bar).
+J.RegisterFilter(KEY, {
+	{ key = "complete", section = "Progress", text = "Complete", test = complete },
+	{ key = "started", section = "Progress", text = "Started", test = function (c) return c.have > 0 and not complete(c) end },
+	{ key = "notStarted", section = "Progress", text = "Not started", test = function (c) return c.have == 0 end },
+	{ key = "locked", section = "Progression", text = "Locked by a later stage", when = function () return J.Has(J.HELLO_PROGRESSION) end, test = function (c) return lockedEra(c.era) and not complete(c) end },
+})
 
 local function text(v) return Unescape(tostring(v or "-")) end
 
@@ -148,7 +157,7 @@ local function parseCatalog(result)
 	for _, r in ipairs(result.rows) do
 		if r[1] == "C" then
 			local c = {
-				id = tonumber(r[2]) or 0, group = tostring(r[3]), sort = tonumber(r[4]) or 0, faction = tonumber(r[5]) or 0,
+				id = tonumber(r[2]) or 0, group = tostring(r[3]), sort = tonumber(r[4]) or 0, faction = ({ "A", "H" })[tonumber(r[5]) or 0],
 				classMask = tonumber(r[6]) or 0, era = tonumber(r[7]) or 0, slots = tonumber(r[8]) or 0, have = tonumber(r[9]) or 0,
 				variants = tonumber(r[10]) or 0, tier = text(r[11]), name = text(r[12]),
 			}
@@ -159,6 +168,7 @@ local function parseCatalog(result)
 	return out
 end
 
+-- A card is also a core entry (Widgets.lua, Account-wide display): faction "A", "H", or nil, classMask, and era.
 -- Calls done(catalog) with every card and what this character has, asked fresh (collected pieces change all the time).
 function J.LoadGearCatalog(done)
 	J.Request("GEAR", nil, function (result)
@@ -225,11 +235,9 @@ local function build(panel)
 	JournalCharDB.tofuGear = db
 	db.group = db.group or "R"
 	db.tiers = db.tiers or {}
-	db.classes = db.classes or "mine"
-	db.faction = db.faction or "mine"
-	db.show = db.show or "all"
+	db.classes, db.faction, db.show = nil, nil, nil -- the choices of the page's old Filter button
 
-	local classMask, factionId = playerClassMask(), playerFactionId()
+	local classMask = playerClassMask()
 	local state = { loading = false, tiers = {}, cards = {}, selected = nil, detail = nil, variant = 1, item = nil, details = {}, search = nil }
 
 	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -242,7 +250,7 @@ local function build(panel)
 	local renderAll, renderTiers, renderCards, renderDetail, selectCard, refresh
 
 	-----------------------------------------
-	-- top: groups, totals, search, filter
+	-- top: groups, totals, search
 
 	local groupTabs, prevTab = {}, nil
 	for _, g in ipairs(GROUPS) do
@@ -257,28 +265,11 @@ local function build(panel)
 	end
 
 	local searchBox = J.CreateEditBox(body, 140)
-	searchBox:SetPoint("TOPRIGHT", body, "TOPRIGHT", -130, -4)
+	searchBox:SetPoint("TOPRIGHT", body, "TOPRIGHT", -10, -4)
 	searchBox.hint = searchBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	searchBox.hint:SetPoint("LEFT", searchBox, "LEFT", 2, 0)
 	searchBox.hint:SetText("Search set name")
 	searchBox.hint:SetTextColor(0.6, 0.6, 0.6)
-
-	local filter = J.CreateDropdown(body, 110, function ()
-		local function pick(key, value, label)
-			return { text = label, checked = db[key] == value, keepShownOnClick = false,
-				func = function () db[key] = value; CloseDropDownMenus(); state.selected = nil; renderAll() end }
-		end
-		return {
-			{ text = "Class", isTitle = true, notCheckable = true },
-			pick("classes", "mine", "My class"), pick("classes", "all", "All classes"),
-			{ text = "Faction", isTitle = true, notCheckable = true },
-			pick("faction", "mine", "My faction"), pick("faction", "all", "Both factions"),
-			{ text = "Show", isTitle = true, notCheckable = true },
-			pick("show", "all", "All sets"), pick("show", "missing", "Not complete"), pick("show", "complete", "Complete"),
-		}
-	end)
-	filter:SetPoint("TOPRIGHT", body, "TOPRIGHT", -8, -3)
-	filter:SetText("Filter")
 
 	local totals = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	totals:SetPoint("RIGHT", searchBox, "LEFT", -14, 0)
@@ -381,7 +372,9 @@ local function build(panel)
 		b.lock:SetPoint("RIGHT", b.count, "LEFT", -2, 0)
 		b.desc = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		b.desc:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
-		b.desc:SetPoint("RIGHT", b, "RIGHT", -4, 0)
+		b.marks = J.CreateMarks(b, 14)
+		b.marks:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
+		b.desc:SetPoint("RIGHT", b.marks, "LEFT", -4, 0)
 		b.desc:SetJustifyH("LEFT")
 		b.desc:SetTextColor(0.7, 0.7, 0.7)
 		highlightRow(b)
@@ -525,14 +518,9 @@ local function build(panel)
 	-----------------------------------------
 	-- filtering
 
-	local function cardPasses(c)
-		if db.group ~= c.group then return false end
-		if db.classes == "mine" and c.classMask ~= 0 and band(c.classMask, classMask) == 0 then return false end
-		if db.faction == "mine" and c.faction ~= 0 and factionId ~= 0 and c.faction ~= factionId then return false end
-		local complete = c.slots > 0 and c.have >= c.slots
-		if db.show == "missing" and complete then return false end
-		if db.show == "complete" and not complete then return false end
-		return true
+	-- In the group and the view. The counts are over these, whatever the filter hides.
+	local function cardListed(c)
+		return c.group == db.group and J.InView(c, J.ViewFor(KEY))
 	end
 
 	local function sortCards(list)
@@ -546,20 +534,22 @@ local function build(panel)
 	local function buildTiers()
 		state.tiers = {}
 		if not catalog then return end
-		local byLabel = {}
+		local byLabel, all, passes = {}, {}, J.FilterTest(KEY)
 		for _, c in ipairs(catalog.cards) do
-			if cardPasses(c) then
+			if cardListed(c) then
 				local t = byLabel[c.tier]
 				if not t then
 					t = { label = c.tier, sort = c.sort, total = 0, complete = 0, era = c.era }
 					byLabel[c.tier] = t
-					table.insert(state.tiers, t)
+					table.insert(all, t)
 				end
 				t.total = t.total + 1
-				if c.slots > 0 and c.have >= c.slots then t.complete = t.complete + 1 end
+				if passes(c) then t.shown = true end
+				if complete(c) then t.complete = t.complete + 1 end
 				if c.era < t.era then t.era = c.era end
 			end
 		end
+		for _, t in ipairs(all) do if t.shown then table.insert(state.tiers, t) end end
 		table.sort(state.tiers, function (a, b)
 			if a.sort ~= b.sort then return a.sort < b.sort end
 			return a.label < b.label
@@ -595,8 +585,9 @@ local function build(panel)
 	renderCards = function ()
 		state.cards = {}
 		if catalog then
+			local passes = J.FilterTest(KEY)
 			for _, c in ipairs(catalog.cards) do
-				if cardPasses(c) and (state.search and c.name:lower():find(state.search, 1, true) or (not state.search and c.tier == db.tiers[db.group])) then
+				if cardListed(c) and passes(c) and (state.search and c.name:lower():find(state.search, 1, true) or (not state.search and c.tier == db.tiers[db.group])) then
 					table.insert(state.cards, c)
 				end
 			end
@@ -611,17 +602,17 @@ local function build(panel)
 				b:Hide()
 			else
 				b:Show()
-				local complete = c.slots > 0 and c.have >= c.slots
-				b.check:SetTexture(complete and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-NotReady")
-				b.check:SetAlpha(complete and 1 or (c.have > 0 and 0.8 or 0.35))
+				local full = complete(c)
+				b.check:SetTexture(full and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-NotReady")
+				b.check:SetAlpha(full and 1 or (c.have > 0 and 0.8 or 0.35))
 				b.name:SetText(c.name)
-				if complete then b.name:SetTextColor(0.4, 1, 0.4) else b.name:SetTextColor(1, 0.82, 0) end
+				if full then b.name:SetTextColor(0.4, 1, 0.4) else b.name:SetTextColor(1, 0.82, 0) end
 				b.count:SetText(c.have .. "/" .. c.slots)
 				setShown(b.lock, lockedEra(c.era))
 				local bits = {}
 				if state.search then table.insert(bits, c.tier) end
 				if c.variants > 1 then table.insert(bits, c.variants .. " versions") end
-				if c.faction == 1 then table.insert(bits, "|cff4080ffAlliance|r") elseif c.faction == 2 then table.insert(bits, "|cffff4040Horde|r") end
+				b.marks:SetEntry(c)
 				b.desc:SetText(table.concat(bits, "  "))
 				setShown(b.selectedBg, state.selected == c)
 			end
@@ -689,7 +680,7 @@ local function build(panel)
 
 		line(c.name, 1, 0.82, 0, "GameFontNormalLarge")
 		local info = { c.tier }
-		if c.faction == 1 then table.insert(info, "Alliance") elseif c.faction == 2 then table.insert(info, "Horde") end
+		for _, r in ipairs(J.Restrictions(c)) do if r.text ~= info[#info] then table.insert(info, r.text) end end
 		line(table.concat(info, "   "), 0.75, 0.75, 0.75)
 		if lockedEra(c.era) then line("Locked: your progression has not reached this yet.", 1, 0.4, 0.3) end
 
@@ -861,14 +852,14 @@ local function build(panel)
 
 	local function renderTotals()
 		if not catalog then totals:SetText("") return end
-		local total, complete = 0, 0
+		local total, done = 0, 0
 		for _, c in ipairs(catalog.cards) do
-			if cardPasses(c) then
+			if cardListed(c) then
 				total = total + 1
-				if c.slots > 0 and c.have >= c.slots then complete = complete + 1 end
+				if complete(c) then done = done + 1 end
 			end
 		end
-		totals:SetText(string.format("Complete %d/%d", complete, total))
+		totals:SetText(string.format("%s %d/%d", J.ViewFor(KEY) == "C" and "Complete" or "This character: complete", done, total))
 	end
 
 	renderAll = function ()
@@ -945,6 +936,17 @@ local function build(panel)
 	end
 
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
+	-- The view or the filter changed: a set it no longer lists is no longer picked.
+	local function relist()
+		if not panel:IsVisible() or not catalog then return end
+		local c = state.selected
+		if c and not (cardListed(c) and J.FilterTest(KEY)(c)) then state.selected, state.detail, state.item = nil, nil, nil end
+		FauxScrollFrame_SetOffset(tierScroll, 0)
+		FauxScrollFrame_SetOffset(cardScroll, 0)
+		renderAll()
+	end
+	J.On("MASTER_VIEW", relist)
+	J.On("FILTER_CHANGED", function (scope) if scope == KEY then relist() end end)
 	J.On("ITEM_INFO", function () if panel:IsVisible() and catalog then renderCards() renderDetail() end end)
 	J.On("CACHE_RESET", function ()
 		catalog = nil

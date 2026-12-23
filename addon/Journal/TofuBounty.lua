@@ -23,12 +23,7 @@ local SECTIONS = {
 	{ key = "C", name = "Critters" },
 }
 
-local FILTERS = {
-	R = { { "all", "All" }, { "todo", "Not killed" }, { "done", "Killed" } },
-	L = { { "all", "All" }, { "todo", "Not killed" }, { "done", "Killed" } },
-	W = { { "all", "All" }, { "todo", "Not killed" }, { "done", "Killed" } },
-	C = { { "all", "All" }, { "unloved", "Not loved" }, { "loved", "Loved" }, { "todo", "Not killed" }, { "done", "Killed" } },
-}
+local KEY = "bounty"
 
 local function has(flags, b) return bit.band(flags or 0, b) ~= 0 end
 local function killed(state) return has(state, STATE_KILLED) or has(state, STATE_KILLED_ACH) end
@@ -37,6 +32,19 @@ local function loved(state) return has(state, STATE_LOVED) or has(state, STATE_L
 local function lockedEra(era)
 	return (era or 0) > 0 and J.Has(J.HELLO_PROGRESSION) and era > (J.state or 18)
 end
+
+-- The Filter button's categories (title bar). The love ones only apply to Critters.
+local function onCritters()
+	local db = JournalCharDB and JournalCharDB.tofuBounty
+	return db ~= nil and db.section == "C"
+end
+J.RegisterFilter(KEY, {
+	{ key = "killed", section = "Progress", text = "Killed", test = function (e) return killed(e.state) end },
+	{ key = "notKilled", section = "Progress", text = "Not killed", test = function (e) return not killed(e.state) end },
+	{ key = "loved", section = "Love", text = "Loved", when = onCritters, test = function (e) return loved(e.state) end },
+	{ key = "notLoved", section = "Love", text = "Not loved", when = onCritters, test = function (e) return not loved(e.state) end },
+	{ key = "locked", section = "Progression", text = "Locked by a later stage", when = function () return J.Has(J.HELLO_PROGRESSION) end, test = function (e) return lockedEra(e.era) and not killed(e.state) end },
+})
 
 local function text(v) return Unescape(tostring(v or "-")) end
 
@@ -146,7 +154,7 @@ local function build(panel)
 	local db = JournalCharDB.tofuBounty or {}
 	JournalCharDB.tofuBounty = db
 	db.section = db.section or "R"
-	db.filters = db.filters or {}
+	db.filters = nil -- the choices of the page's old Filter button
 	db.collapsed = db.collapsed or {}
 	db.groups = db.groups or {}
 
@@ -163,7 +171,7 @@ local function build(panel)
 	body:SetAllPoints(panel)
 
 	-----------------------------------------
-	-- top: the sections, the totals, the search, the filter
+	-- top: the sections, the totals, the search
 
 	local renderAll, renderGroups, renderList, renderDetail, selectGroup, refresh
 	local sectionTabs = {}
@@ -175,6 +183,7 @@ local function build(panel)
 			state.selected = nil
 			state.where = nil
 			renderAll()
+			J.UpdateFilterButton()
 		end)
 		if prevTab then t:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) else t:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -2) end
 		sectionTabs[s.key] = t
@@ -182,21 +191,11 @@ local function build(panel)
 	end
 
 	local searchBox = J.CreateEditBox(body, 150)
-	searchBox:SetPoint("TOPRIGHT", body, "TOPRIGHT", -130, -4)
+	searchBox:SetPoint("TOPRIGHT", body, "TOPRIGHT", -10, -4)
 	searchBox.hint = searchBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	searchBox.hint:SetPoint("LEFT", searchBox, "LEFT", 2, 0)
 	searchBox.hint:SetText("Search name or ID")
 	searchBox.hint:SetTextColor(0.6, 0.6, 0.6)
-
-	local filter = J.CreateDropdown(body, 110, function ()
-		local items = {}
-		for _, f in ipairs(FILTERS[db.section]) do
-			table.insert(items, { text = f[2], checked = (db.filters[db.section] or "all") == f[1],
-				func = function () db.filters[db.section] = f[1]; CloseDropDownMenus(); renderList() end })
-		end
-		return items
-	end)
-	filter:SetPoint("TOPRIGHT", body, "TOPRIGHT", -8, -3)
 
 	local totals = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	totals:SetPoint("RIGHT", searchBox, "LEFT", -14, 0)
@@ -376,15 +375,6 @@ local function build(panel)
 	-----------------------------------------
 	-- rendering
 
-	local function filterPasses(e)
-		local f = db.filters[db.section] or "all"
-		if f == "todo" then return not killed(e.state) end
-		if f == "done" then return killed(e.state) end
-		if f == "unloved" then return not loved(e.state) end
-		if f == "loved" then return loved(e.state) end
-		return true
-	end
-
 	local function groupCount(g)
 		if g.section == "C" then return g.loved .. "/" .. g.total end
 		return g.killed .. "/" .. g.total
@@ -476,10 +466,7 @@ local function build(panel)
 
 	renderList = function ()
 		local list = sourceEntries()
-		state.entries = {}
-		for _, e in ipairs(list or {}) do
-			if filterPasses(e) then table.insert(state.entries, e) end
-		end
+		state.entries = J.FilterEntries(list or {}, KEY)
 		local offset = FauxScrollFrame_GetOffset(listScroll)
 		for i = 1, ENTRY_ROWS do
 			local b = entryRows[i]
@@ -739,6 +726,11 @@ local function build(panel)
 	end
 
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
+	J.On("FILTER_CHANGED", function (scope)
+		if scope ~= KEY or not panel:IsVisible() then return end
+		FauxScrollFrame_SetOffset(listScroll, 0)
+		renderList()
+	end)
 	J.On("CACHE_RESET", function ()
 		state.overview = nil
 		state.cache = {}

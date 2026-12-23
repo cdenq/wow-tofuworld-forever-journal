@@ -23,7 +23,7 @@ J.KINDS = {
 -- Catalog row flags (EntryFlags in JournalCollections.cpp).
 J.ENTRY = { ALLIANCE = 0x01, HORDE = 0x02, FLYING = 0x04, CLASS = 0x08, UNOBTAINABLE = 0x10, SCALING = 0x20 }
 
--- Source bits (SourceBits), with the names the filter menu shows.
+-- Source bits (SourceBits), with the names the Filter menu shows.
 J.SOURCE = {
 	{ bit = 0x001, name = "Vendor" },
 	{ bit = 0x002, name = "Drop" },
@@ -51,15 +51,21 @@ local band = bit.band
 local catalogs = {}
 local inflight = {}
 
+-- An entry is also a core entry (Widgets.lua, Account-wide display): faction, classMask (0 unless the row is limited to classes), and era.
 local function buildCatalog(rows)
-	local list, byId = {}, {}
+	local list, byId, sourceBits = {}, {}, {}
 	for _, r in ipairs(rows) do
 		local e = { id = r[1], creature = r[2], item = r[3], quality = r[4] or 1, flags = r[5] or 0, classMask = r[6] or 0,
 			sources = r[7] or 0, reqState = r[8] or 0 }
+		local a, h = band(e.flags, J.ENTRY.ALLIANCE) ~= 0, band(e.flags, J.ENTRY.HORDE) ~= 0
+		e.faction = a and not h and "A" or h and not a and "H" or nil
+		if band(e.flags, J.ENTRY.CLASS) == 0 then e.classMask = 0 end
+		e.era = e.reqState
+		for _, src in ipairs(J.SOURCE) do if band(e.sources, src.bit) ~= 0 then sourceBits[src.bit] = true end end
 		table.insert(list, e)
 		byId[e.id] = e
 	end
-	return { list = list, byId = byId }
+	return { list = list, byId = byId, sourceBits = sourceBits }
 end
 
 -- Calls done(catalog) with { list = { entry, ... }, byId = { [id] = entry } }, or nil.
@@ -487,23 +493,45 @@ J.On("BAGS", function ()
 end)
 
 -----------------------------------------
--- filters, kept per character and kind
+-- views, filters, and the order, by kind
 
--- unobtainable: also list what nothing on the realm gives yet (whatever the character has always shows).
--- sort: nil (by name), "newest" or "oldest" (by when first had).
-local DEFAULT_FILTERS = { collected = true, missing = true, usable = false, hideLocked = false, unobtainable = false, sources = {} }
-
-function J.Filters(kind)
-	JournalCharDB.collectionFilters = JournalCharDB.collectionFilters or {}
-	local f = JournalCharDB.collectionFilters[kind]
-	if not f then
-		f = {}
-		for k, v in pairs(DEFAULT_FILTERS) do f[k] = type(v) == "table" and {} or v end
-		JournalCharDB.collectionFilters[kind] = f
+-- The views decide whose entries are listed (claude/cj/core.md, Decisions). Whether one is collected is still this character's in every view, except on the trophy kinds, which are the account's (C1 adds the account's for the rest).
+local function flagged(e, flag) return band(e.flags, flag) ~= 0 end
+for kind, info in pairs(J.KINDS) do
+	J.RegisterViews(kind, { E = true, H = true, A = true, C = true })
+	local function mine(e) return J.Owned(kind, e) and true or false end
+	local cats = {
+		{ key = "collected", section = "Progress", text = info.have or "Collected", test = mine },
+		{ key = "missing", section = "Progress", text = info.missing or "Not collected", test = function (e) return not mine(e) end },
+		{ key = "locked", section = "Availability", text = "Locked by a later stage", when = function () return J.Has(J.HELLO_PROGRESSION) end, test = function (e) return J.EntryLocked(e) and not mine(e) end },
+		-- Whatever the character has always shows.
+		{ key = "unobtainable", section = "Availability", text = "Unobtainable", default = false, tip = "The ones nothing on this realm gives yet.", test = function (e) return flagged(e, J.ENTRY.UNOBTAINABLE) and not mine(e) end },
+	}
+	if kind == "mounts" then
+		-- A mount that runs on the ground and flies where you can fly is both.
+		table.insert(cats, { key = "flying", section = "Mount type", any = true, text = "Flying", test = function (e) return flagged(e, J.ENTRY.FLYING) or flagged(e, J.ENTRY.SCALING) end })
+		table.insert(cats, { key = "ground", section = "Mount type", any = true, text = "Ground", test = function (e) return not flagged(e, J.ENTRY.FLYING) or flagged(e, J.ENTRY.SCALING) end })
 	end
-	f.sources = f.sources or {}
-	return f
+	for _, src in ipairs(J.SOURCE) do
+		table.insert(cats, { key = "source" .. src.bit, section = "Source", any = true, text = src.name,
+			when = function () return catalogs[kind] ~= nil and catalogs[kind].sourceBits[src.bit] == true end,
+			test = function (e) return band(e.sources, src.bit) ~= 0 end })
+	end
+	J.RegisterFilter(kind, cats)
 end
+
+-- The order: nil (by name), "newest" or "oldest" (by when first had). Kept per character.
+function J.CollectionSort(kind)
+	return JournalCharDB.collectionSort and JournalCharDB.collectionSort[kind]
+end
+
+function J.SetCollectionSort(kind, sort)
+	JournalCharDB.collectionSort = JournalCharDB.collectionSort or {}
+	JournalCharDB.collectionSort[kind] = sort
+	J.Fire("COLLECTION_SORT", kind)
+end
+
+J.On("LOGIN", function () JournalCharDB.collectionFilters = nil end) -- the choices of the pages' old Filter button
 
 local _, playerClass = UnitClass("player")
 local CLASS_BITS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8,
@@ -547,7 +575,7 @@ local function withOwned(kind, catalog)
 			local e = catalog.extras[spell]
 			if not e then
 				e = { id = spell, creature = type(c) == "table" and c.creature or 0, item = 0, quality = 1, flags = J.ENTRY.UNOBTAINABLE,
-					classMask = 0, sources = 0, reqState = 0, extra = true }
+					classMask = 0, sources = 0, reqState = 0, era = 0, extra = true }
 				catalog.extras[spell] = e
 			end
 			if not list then
@@ -560,12 +588,13 @@ local function withOwned(kind, catalog)
 	return list or catalog.list
 end
 
--- The catalog's entries the filters and the search text let through, collected ones first,
--- then by name (or by when they were first had, as the filter menu's Sort by asks). Entries the
+-- The catalog's entries the view, the filters, and the search text let through, collected ones first,
+-- then by name (or by when they were first had, as the page's Sort button asks). Entries the
 -- client can't name (spells it doesn't have) are left out.
 function J.FilteredEntries(kind, catalog, text)
-	local f = J.Filters(kind)
-	local anySource = next(f.sources) ~= nil
+	local view, passes = J.ViewFor(kind), J.FilterTest(kind)
+	local showUnobtainable = J.FilterShown(kind, "unobtainable")
+	local sort = J.CollectionSort(kind)
 	local out, total, have = {}, 0, 0
 	text = text and text ~= "" and text:lower() or nil
 	for _, e in ipairs(withOwned(kind, catalog)) do
@@ -573,24 +602,13 @@ function J.FilteredEntries(kind, catalog, text)
 		local mine = J.Owned(kind, e)
 		-- Nothing gives it and the character hasn't got it: left out of the list and the count
 		-- unless asked for, so a new player sees what they can go and get.
-		local hidden = not mine and not f.unobtainable and band(e.flags, J.ENTRY.UNOBTAINABLE) ~= 0
-		if (name or J.KINDS[kind].item) and not hidden then
+		local hidden = not mine and not showUnobtainable and band(e.flags, J.ENTRY.UNOBTAINABLE) ~= 0
+		-- What this character has shows in its own view even when its faction or class can't use it.
+		local listed = J.InView(e, view) or (view == "C" and mine)
+		if (name or J.KINDS[kind].item) and listed and not hidden then
 			total = total + 1
 			if mine then have = have + 1 end
-			local ok = (mine and f.collected) or (not mine and f.missing)
-			if ok and f.usable and not J.Usable(e) then ok = false end
-			if ok and f.hideLocked and J.EntryLocked(e) then ok = false end
-			if ok and kind == "mounts" and f.mountType then
-				-- A mount that runs on the ground and flies where you can fly is both.
-				local flying = band(e.flags, J.ENTRY.FLYING) ~= 0
-				local scaling = band(e.flags, J.ENTRY.SCALING) ~= 0
-				if not scaling and (f.mountType == "flying") ~= flying then ok = false end
-			end
-			if ok and anySource then
-				local hit = false
-				for b in pairs(f.sources) do if band(e.sources, b) ~= 0 then hit = true break end end
-				ok = hit
-			end
+			local ok = passes(e)
 			-- A pet's own name (mod-companion-auras) is searched too, and is what it's listed by.
 			local custom = kind == "pets" and J.CompanionCustomName and J.CompanionCustomName(e)
 			if ok and text and not (name or ""):lower():find(text, 1, true)
@@ -605,13 +623,13 @@ function J.FilteredEntries(kind, catalog, text)
 	-- Newest / Oldest: the collected ones by when they were first had, the rest by name after them.
 	-- One owned but not dated yet (the first seconds after login) counts as newest; the ones from
 	-- before the journal kept count (0) are the oldest, by name among themselves.
-	local at = (f.sort == "newest" or f.sort == "oldest") and stamps(kind).at
+	local at = (sort == "newest" or sort == "oldest") and stamps(kind).at
 	-- Tofu (C8): a trophy kind sorts by when each was put in its slot.
 	if at and J.KINDS[kind].trophy then
 		at = {}
 		for id, t in pairs(trophies) do at[id] = t.at end
 	end
-	local newest = f.sort == "newest"
+	local newest = sort == "newest"
 	table.sort(out, function (a, b)
 		if a.mine ~= b.mine then return a.mine end
 		if at and a.mine then

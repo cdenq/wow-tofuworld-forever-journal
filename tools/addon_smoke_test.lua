@@ -162,6 +162,7 @@ function CloseDropDownMenus() end
 function UnitName() return "Tester" end
 function GetRealmName() return "Evermore" end
 function UnitRace() return "Human", "Human" end
+function UnitLevel() return 22 end
 function UnitClass() return "Warrior", "WARRIOR" end
 function UnitSex() return 2 end
 function GetLocale() return "enUS" end
@@ -528,6 +529,7 @@ local function serve(msg)
 			P = { "10673,7385,8485,1,0,0,1,0", "10674,7384,8486,1,0,0,3,0" },
 			T = { "1973,0,1973,3,0,0,2,0", "13379,0,13379,3,0,0,2,0" },
 			A = { "5976,0,5976,1,0,0,1,0", "45,0,45,1,0,0,1,0" },
+			K = { "159,0,159,1,0,0,1,0", "33447,0,33447,1,0,0,2,13" },
 		}
 		list("C", req, args[3] .. ":" .. #rows[args[3]], rows[args[3]])
 	elseif cmd == "W" then
@@ -545,27 +547,59 @@ local function serve(msg)
 		-- 34 coins in the wallet, 5 in the bags; up for bid at 6,500g after 2 bids, 5h left.
 		reply("T:" .. req .. ":34:5:65000000:2:18000")
 	elseif cmd == "G" then
-		-- Westfall is where the tester stands; Hellfire Peninsula is past their era (3).
-		list("G", req, "5:40", {
-			"G,E,12,30,28,28,0,1,10,Elwynn Forest", "G,E,40,45,44,3,0,10,20,Westfall",
-			"G,O,3483,80,80,0,8,58,63,Hellfire Peninsula", "G,D,1581,6,6,1,0,17,22,The Deadmines",
-			"G,C,100081,12,12,2,0,10,60,Warrior",
-		})
+		-- Westfall is where the tester stands; Hellfire Peninsula is past their era (3). By zone (Z) the
+		-- dungeon's and the class's quests are in zones, and the Dungeon Finder's under Miscellaneous.
+		local rows = {
+			"G,E,12,30,28,28,0,1,10,Elwynn Forest,A", "G,E,40,45,44,3,0,10,20,Westfall,A",
+			"G,K,17,97,97,2,0,10,25,The Barrens,H", "G,K,331,92,92,0,0,18,30,Ashenvale,-",
+			"G,O,3483,80,80,0,8,58,63,Hellfire Peninsula,-",
+		}
+		if args[4] == "Z" then
+			table.insert(rows, "G,X,300000,26,26,1,0,15,70,Dungeon Finder,-")
+		else
+			table.insert(rows, "G,D,300000,26,26,1,0,15,70,Dungeon Finder,-")
+			table.insert(rows, "G,D,1581,6,6,1,0,16,22,The Deadmines,-")
+			table.insert(rows, "G,C,100081,12,12,2,0,10,60,Warrior,-")
+		end
+		list("G", req, #rows .. ":40", rows)
 	elseif cmd == "Z" then
+		if args[3] == "300000" then
+			list("Z", req, "300000:3:3", {
+				"Q,24881,8,15,5,132,100,100,-,0,Random Classic Dungeon (15-15): first of the day,-,-,0,0", "R,24881,-,-", "V,24881,-,0,0,0,15,1001,0,-,0",
+				"Q,24890,0,25,16,4,100,100,-,0,Random Classic Dungeon (16-25): another run,-,-,0,0", "R,24890,-,-", "V,24890,-,0,0,0,25,1002,0,-,0",
+				"Q,24887,7,64,61,4,100,100,-,0,Random Burning Crusade Dungeon (58-64): first of the day,-,-,0,8", "R,24887,-,-", "V,24887,-,0,0,0,64,1001,0,-,0",
+			})
+			return
+		elseif args[3] == "17" then
+			-- What the server sends for view E to an Alliance warrior.
+			list("Z", req, "17:7:7", {
+				"Q,6361,6,10,10,0,100,0,C,1,A Bundle of Hides,Jahan Hawkwing,-,0,0", "R,6361,-,-", "V,6361,H,32,0,0,0,0,1,-,0",
+				"Q,6365,6,10,10,0,100,0,C,1,Meats to Orgrimmar,Zargh,-,0,0", "R,6365,-,-", "V,6365,H,130,0,0,0,0,1,-,0",
+				"Q,844,3,12,10,0,100,0,C,1,Plainstrider Menace,Sergra Darkthorn,-,0,0", "R,844,-,-", "V,844,H,0,0,0,0,0,1,Grimtusk,2",
+				"Q,4021,6,20,11,8,100,0,C,1,Counterattack!,Regthar Deathgate,-,0,0", "R,4021,-,-", "V,4021,H,0,0,0,0,1,1,-,0",
+				"Q,865,0,18,13,0,100,0,C,1,Raptor Horns,Mebok Mizzyrix,-,0,0", "R,865,-,-", "V,865,-,0,0,4,0,0,0,-,0",
+				"Q,1718,2,30,30,64,100,0,C,1,The Islander,Torm Ragetotem,-,0,0", "R,1718,-,-", "V,1718,-,0,1,0,0,0,0,-,0",
+				"Q,1505,6,10,10,64,100,0,C,1,Veteran Uzzek,Sorek,-,0,0", "R,1505,-,-", "V,1505,H,0,1,0,0,0,1,-,0",
+				"Q,850,6,16,11,0,100,0,C,1,Kolkar Leaders,Regthar Deathgate,-,0,0", "R,850,-,-", "V,850,-,0,0,3,0,0,2,-,0",
+				"Q,5892,6,60,51,4,0,0,C,1,Irondeep Supplies,Stormpike Quartermaster,-,0,0", "R,5892,-,-", "V,5892,A,0,0,0,0,41,8,-,0",
+			})
+			return
+		end
 		list("Z", req, args[3] .. ":3", {
 			"Q,166,0,22,14,8,2650,1800,C,234,The Defias Brotherhood,Gryan Stoutmantle,-,0,0",
-			"R,166,-,5193*1/2874*1", "S,166,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
+			"R,166,-,5193*1/2874*1", "V,166,A,0,0,0,0,81,0,-,0", "S,166,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
 			"N,166,The Defias Brotherhood",
 			"Q,167,5,22,14,8,2650,1800,C,234,The Defias Brotherhood,Gryan Stoutmantle,-,1,0",
-			"R,167,-,-", "S,167,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
+			"R,167,-,-", "V,167,A,0,0,0,0,81,0,-,0", "S,167,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
 			"B,167,7777,8,C,Go to Westfall,Guard Thomas,Elwynn Forest,166",
-			"Q,7778,0,10,10,133,0,0,C,261,Daily Thing,Guard Thomas,Elwynn Forest,0,0", "R,7778,-,-",
+			"Q,7778,0,10,10,133,0,0,C,261,Daily Thing,Guard Thomas,Elwynn Forest,0,0", "R,7778,-,-", "V,7778,-,0,0,0,0,0,0,-,0",
 			"Q,9999,7,60,58,0,0,0,C,16820,Arrival in Outland,Thrallmar Scout,Hellfire Peninsula,0,8",
-			"R,9999,-,-",
+			"R,9999,-,-", "V,9999,-,0,0,0,0,0,0,-,0",
+			"Q,7779,8,12,10,0,0,0,C,261,Gone Thing,Guard Thomas,Elwynn Forest,0,0", "R,7779,-,-", "V,7779,A,1,0,2,0,0,0,-,0",
 		})
 	elseif cmd == "X" then
 		list("X", req, "1", {
-			"C,166,40", "Q,166,0,22,14,8,2650,1800,C,234,The Defias Brotherhood,Gryan Stoutmantle,-,0,0", "R,166,-,-",
+			"C,166,40", "Q,166,0,22,14,8,2650,1800,C,234,The Defias Brotherhood,Gryan Stoutmantle,-,0,0", "R,166,-,-", "V,166,A,0,0,0,0,81,0,-,0",
 		})
 	elseif cmd == "I" then
 		if args[3] == "167" then
@@ -707,6 +741,19 @@ local function serve(msg)
 	elseif cmd == "PVPY" then
 		reply("PVPYR:" .. req .. ":1:" .. (args[3] == "bg" and "1" or "0") .. ":2")
 		reply("PVPYE:" .. req)
+	-- Gear, Bounty, and Professions (field order as src/JournalTofuGear.cpp, JournalTofuBounty.cpp, and JournalTofuProfessions.cpp send it).
+	elseif cmd == "GEAR" then
+		list("GEAR", req, "5:1", { "C,1,R,1,0,1,0,8,8,1,Tier 1,Battlegear of Might", "C,2,R,1,2,64,0,8,3,1,Tier 1,The Earthfury", "C,3,R,1,1,2,0,8,0,1,Tier 1,Lawbringer Armor", "C,4,R,2,0,1,3,8,2,1,Tier 2,Battlegear of Wrath", "C,5,R,3,0,128,9,8,0,1,Tier 5,Tirisfal Regalia" })
+	elseif cmd == "GEARC" then
+		list("GEARC", req, args[3] .. ":1", { "V,0,66,4,-", "P,0,1,16866,1,0,2,1,-" })
+	elseif cmd == "BTY" then
+		list("BTY", req, "2:2:1:0:0:2:1:1:0:0", { "G,1,R,O,0,0,2,1,0,Westfall,Eastern Kingdoms", "G,2,C,O,0,0,2,1,1,Elwynn Forest,Eastern Kingdoms" })
+	elseif cmd == "BTYG" then
+		list("BTYG", req, args[3], args[3] == "1" and { "1,519,4,15,15,0,1,3,1766200000,0,1,1,0,Slark,-", "1,1424,4,15,15,9,0,0,0,0,1,1,0,Master Digger,-" } or { "2,721,0,1,1,0,5,1,1766200000,1766200000,9,9,0,Rabbit,-", "2,883,0,1,1,0,0,0,0,0,9,9,0,Deer,-" })
+	elseif cmd == "PROF" then
+		list("PROF", req, "1:3", { "S,171,120,150,3,1,Alchemy" })
+	elseif cmd == "PROFL" then
+		list("PROFL", req, args[3], { "R,2330,118,1,1,55,95,5,0,0,2447*1", "R,2337,858,1,55,85,125,0,0,34,118*1", "R,28590,22861,1,335,350,370,2,8,2,22786*3" })
 	else
 		print("  !! unknown command " .. cmd)
 	end
@@ -1026,7 +1073,7 @@ step("mounts tab: catalog, collected first, owned count", function ()
 	tick(1)
 	assert(J.view.section == "mounts", "/mounts didn't open the Mounts tab")
 	assert(counts.C == 1 and sent[#sent - 0]:match("^[COWT]"), "catalog not asked")
-	assert(textShown("Collected: |cffffffff1|r / 3"), "collected count wrong (the unknown spell must not count)")
+	assert(textShown("This character: |cffffffff1|r / 3"), "collected count wrong (the unknown spell must not count)")
 	assert(textShown("^Black Stallion$") and textShown("^Brown Horse$") and textShown("^Blue Wind Rider$"), "mount rows missing")
 	assert(textShown("Progression stage 8"), "era lock on the wind rider missing")
 	assert(textShown("Vendor: Katie Hunter"), "sources of the first (collected) mount not shown")
@@ -1141,29 +1188,19 @@ step("mounts: summon, filters, search", function ()
 	picked = nil
 	iconDrag.__scripts.OnDragStart(iconDrag)
 	assert(picked == "MOUNT:1", "dragging the detail icon didn't pick the mount up: " .. tostring(picked))
-	local f = J.Filters("mounts")
-	f.collected = false
-	J.Fire("COLLECTION_FILTER", "mounts")
-	tick(0.5)
+	J.SetFilterShown("mounts", "collected", false)
 	assert(not textShown("^Black Stallion$") and textShown("^Brown Horse$"), "collected filter")
-	f.collected = true
-	f.mountType = "flying"
-	J.Fire("COLLECTION_FILTER", "mounts")
-	tick(0.5)
+	J.SetFilterShown("mounts", "collected", true)
+	J.SetFilterShown("mounts", "ground", false)
 	assert(textShown("^Blue Wind Rider$") and not textShown("^Brown Horse$"), "flying filter")
-	f.mountType = nil
-	J.Fire("COLLECTION_FILTER", "mounts")
-	tick(0.5)
+	J.SetFilterShown("mounts", "ground", true)
 	-- What nothing gives is left out (and out of the count) until asked for.
-	assert(not textShown("^Twilight Witch's Sweeper$") and textShown("Collected: |cffffffff1|r / 3"),
+	assert(not textShown("^Twilight Witch's Sweeper$") and textShown("This character: |cffffffff1|r / 3"),
 		"an unobtainable mount listed by default")
-	f.unobtainable = true
-	J.Fire("COLLECTION_FILTER", "mounts")
-	tick(0.5)
-	assert(textShown("^Twilight Witch's Sweeper$") and textShown("Collected: |cffffffff1|r / 4"), "Show unobtainable")
-	f.unobtainable = false
-	J.Fire("COLLECTION_FILTER", "mounts")
-	tick(0.5)
+	J.SetFilterShown("mounts", "unobtainable", true)
+	assert(textShown("^Twilight Witch's Sweeper$") and textShown("This character: |cffffffff1|r / 4"), "Show unobtainable")
+	J.SetFilterShown("mounts", "unobtainable", false)
+	assert(next(JournalCharDB.filters.mounts) == nil, "a choice back at its default is still saved")
 end)
 
 step("goal tracker: set, where to go, kills, collected", function ()
@@ -1214,34 +1251,33 @@ step("mounts: sort by newest and oldest, open on a new one", function ()
 	assert((at.at[458] or 0) > 0, "a mount learned while playing isn't dated")
 	local catalog
 	J.LoadCatalog("mounts", function (c) catalog = c end)
-	local f = J.Filters("mounts")
 	local function first() return (J.FilteredEntries("mounts", catalog, ""))[1].id end
 	assert(first() == 470, "by name: Black Stallion first")
-	f.sort = "newest"
+	J.SetCollectionSort("mounts", "newest")
 	assert(first() == 458, "newest first: the Brown Horse should lead")
-	f.sort = "oldest"
+	J.SetCollectionSort("mounts", "oldest")
 	assert(first() == 470, "oldest first: the Black Stallion should lead")
 	local list = J.FilteredEntries("mounts", catalog, "")
 	assert(not list[#list].mine, "an uncollected one sorted above a collected one")
-	f.sort = nil
-	-- The sort is offered in the Filter menu.
-	local filter = buttonShown("Filter")
-	filter.__scripts.OnClick(filter)
+	J.SetCollectionSort("mounts", nil)
+	-- The order has a button of its own beside the search box.
+	local sort = buttonShown("Name")
+	sort.__scripts.OnClick(sort)
 	local offered = {}
 	for _, item in ipairs(lastMenu or {}) do offered[item.text] = item end
-	assert(offered["Sort by"] and offered["Newest first"] and offered["Oldest first"], "no Sort by in the Filter menu")
+	assert(offered["Sort by"] and offered["Newest first"] and offered["Oldest first"], "no Sort by button")
 	offered["Newest first"].func()
-	assert(f.sort == "newest", "picking Newest first didn't set the sort")
-	f.sort = nil
+	assert(J.CollectionSort("mounts") == "newest" and buttonShown("Newest"), "picking Newest first didn't set the sort")
+	J.SetCollectionSort("mounts", nil)
 	-- LearnedAlert's toast: the journal opens on it, scrolled to it, past a filter that hid it.
 	JournalFrame:Hide()
-	f.collected = false
+	J.SetFilterShown("mounts", "collected", false)
 	local scroll = find(function (x) return x.__kind == "ScrollFrame" and (x.__name or ""):find("CollectionScroll") end)
 	scroll.__offset = 3
 	assert(Journal.ShowCollection("MOUNT", 458), "ShowCollection refused")
 	tick(0.5)
 	assert(JournalFrame:IsShown() and J.view.section == "mounts", "the toast didn't open the Mounts tab")
-	assert(f.collected, "the collected filter still hides the new mount")
+	assert(J.FilterShown("mounts", "collected"), "the collected filter still hides the new mount")
 	assert(JournalCharDB.collectionSelected.mounts == 458, "the new mount isn't selected")
 	assert(textShown("^Brown Horse$") and FauxScrollFrame_GetOffset(scroll) == 0, "the list wasn't scrolled to it")
 	assert(not Journal.ShowCollection("nothing", 1), "an unknown kind was accepted")
@@ -1311,7 +1347,7 @@ step("pets and toys tabs", function ()
 	J.OpenSection("pets")
 	tick(1)
 	assert(textShown("^Bombay Cat$") and textShown("^Cornish Rex Cat$"), "pet rows missing")
-	assert(textShown("Collected: |cffffffff1|r / 2"), "pet count wrong")
+	assert(textShown("This character: |cffffffff1|r / 2"), "pet count wrong")
 	-- Auto-summon: the box shows once mod-pet-loot answers, and ticking it picks the pet.
 	local function autoBox()
 		return find(function (f) return f.__kind == "CheckButton" and rawget(f, "label") and f.label.__text == "Auto-summon" and f:IsVisible() end)
@@ -1355,7 +1391,7 @@ step("pets and toys tabs", function ()
 	J.Fire("COMPANIONS")
 	tick(1)
 	assert(textShown("^Gurky$"), "an owned pet the catalog lacks isn't listed")
-	assert(textShown("Collected: |cffffffff2|r / 3"), "pet count wrong with an owned pet the catalog lacks")
+	assert(textShown("This character: |cffffffff2|r / 3"), "pet count wrong with an owned pet the catalog lacks")
 	local gurky = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.id == 27241 and f:IsVisible() end)
 	local before = counts.W or 0
 	gurky.__scripts.OnClick(gurky)
@@ -1451,10 +1487,10 @@ step("quests tab: headings, where you are, chains, era, search, filters", functi
 	tick(1)
 	assert(J.view.section == "quests", "/quests didn't open the Quests tab")
 	assert(counts.G == 1, "headings not asked")
-	assert(sent[#sent]:match("^Z:%d+:40$"), "the heading you're in (Westfall) not opened: " .. sent[#sent])
-	assert(textShown("^Eastern Kingdoms$") and textShown("^Outland$") and textShown("^Classes$"), "group rows missing")
+	assert(sent[#sent]:match("^Z:%d+:40:E:Z$"), "the heading you're in (Westfall) not opened: " .. sent[#sent])
+	assert(textShown("^Eastern Kingdoms$") and textShown("^Outland$") and textShown("^Miscellaneous$") and not textShown("^Classes$"), "group rows missing")
 	assert(textShown("^Westfall"), "zone row missing")
-	assert(textShown("Quests done: |cffffffff34|r / 170"), "overall count wrong")
+	assert(textShown("Quests done: |cffffffff34|r / 367"), "overall count wrong")
 	-- Tofu: a chain is one group under a header, closed until clicked; its breadcrumb (from
 	-- another zone) counts in it and shows first; a repeatable done before is tagged.
 	assert(textShown("^The Defias Brotherhood") and textShown("0/3 done"), "chain group header missing")
@@ -1480,7 +1516,7 @@ step("quests tab: headings, where you are, chains, era, search, filters", functi
 		and f.entry.heading.id == 12 and f:IsVisible() end)
 	elwynn.__scripts.OnClick(elwynn)
 	tick(0.5)
-	assert(sent[#sent]:match("^Z:%d+:12$"), "clicking Elwynn didn't ask for its quests")
+	assert(sent[#sent]:match("^Z:%d+:12:E:Z$"), "clicking Elwynn didn't ask for its quests")
 	assert(JournalCharDB.questTab.heading == 12, "selection not remembered")
 	-- collapse a group
 	local ek = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.group
@@ -1499,8 +1535,83 @@ step("quests tab: headings, where you are, chains, era, search, filters", functi
 	box:SetText("defias")
 	box.__scripts.OnTextChanged(box)
 	tick(1)
-	assert(sent[#sent]:match("^X:%d+:defias$"), "quest search not asked: " .. sent[#sent])
+	assert(sent[#sent]:match("^X:%d+:defias:E:Z$"), "quest search not asked: " .. sent[#sent])
 	assert(textShown("^Search: defias$") and textShown("%(Westfall%)"), "search result without its heading")
+	J.OpenSection("dungeons", true)
+	tick(0.5)
+end)
+
+step("quests tab: views, Organize, restrictions, tags, and marks", function ()
+	local function rowOf(id)
+		return find(function (f) return f.__kind == "Button" and type(rawget(f, "quest")) == "table" and f.quest.id == id and f:IsVisible() end)
+	end
+	local function pick(id)
+		local b = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.heading and f.entry.heading.id == id and f:IsVisible() end)
+		assert(b, "heading " .. id .. " not in the list")
+		b.__scripts.OnClick(b)
+		tick(0.5)
+	end
+	local function tips(row)
+		local out = {}
+		for _, m in ipairs(row.marks) do if m:IsShown() then table.insert(out, m.tip) end end
+		return table.concat(out, "|")
+	end
+	local function tags(row)
+		local out = {}
+		for _, t in ipairs(row.tags) do if t:IsShown() then table.insert(out, t.text:GetText()) end end
+		return table.concat(out, "|")
+	end
+	SlashCmdList.JOURNALQUESTS()
+	tick(6)
+	pick(40)
+	assert(textShown("^Westfall %(10%-20, Alliance%)$"), "the title has no levels and territory")
+	pick(17)
+	assert(sent[#sent]:match("^Z:%d+:17:E:Z$"), "the Barrens not asked for the account: " .. sent[#sent])
+	assert(textShown("^The Barrens %(10%-25, Horde%)$"), "the Barrens' title")
+	assert(tips(rowOf(6361)) == "Horde only|Tauren only", "race icons: " .. tips(rowOf(6361)))
+	assert(tips(rowOf(6365)) == "Horde only|Orc or Troll only|Orc or Troll only", "two races: " .. tips(rowOf(6365)))
+	assert(rowOf(6365).status:GetText() == "Needs an Orc or Troll", "who a quest needs: " .. rowOf(6365).status:GetText())
+	assert(rowOf(844).status:GetText() == "Done", "done by another character")
+	assert(rowOf(4021).status:GetText() == "Needs a Horde character" and tags(rowOf(4021)) == "Group", "group quest of the other faction")
+	assert(rowOf(865).status:GetText() == "Leaves at stage 4" and rowOf(865).icon:GetTexture():match("QuestTimedAvailable"), "a quest that leaves isn't marked")
+	assert(rowOf(1718).icon:GetTexture():match("ActiveQuestIcon"), "ready to turn in")
+	assert(tips(rowOf(1718)) == "Warrior only", "class icon: " .. tips(rowOf(1718)))
+	assert(tips(rowOf(1505)) == "Horde only|Warrior only", "faction and class icons")
+	assert(rowOf(850).status:GetText() == "Missed here", "missed by this character only")
+	assert(rowOf(5892).status:GetText() == "Not offered today" and tags(rowOf(5892)) == "PvP|Repeatable", "rotation or PvP tag: " .. tags(rowOf(5892)))
+	local open = rowOf(844)
+	open.__scripts.OnClick(open)
+	tick(0.5)
+	assert(textShown("Done by:|r Grimtusk and 1 more") and textShown("For:|r Horde only"), "the card doesn't say who it is for and who did it")
+	-- the Dungeon Finder's
+	pick(300000)
+	assert(rowOf(24881).status:GetText() == "Missed" and rowOf(24881).icon:GetTexture():match("NotReady"), "an outgrown range isn't missed")
+	assert(tags(rowOf(24890)) == "Dungeon Finder|Repeatable", "Dungeon Finder tags: " .. tags(rowOf(24890)))
+	assert(textShown("^Finish another random dungeon on the same day$"), "how to get a Dungeon Finder quest")
+	-- the character's own view asks again, and the other tabs' choice is the same
+	J.SetMasterView("C", "quests")
+	tick(0.5)
+	assert(sent[#sent]:match("^Z:%d+:300000:C:Z$"), "the character's view not asked: " .. sent[#sent])
+	J.SetMasterView("H", "quests")
+	tick(0.5)
+	assert(sent[#sent]:match(":H:Z$"), "the Horde's view not asked")
+	J.SetMasterView("E", "quests")
+	tick(0.5)
+	-- by source
+	JournalCharDB.questTab.order = "S"
+	J.Fire("SECTION_SERVER")
+	tick(0.5)
+	assert(textShown("^World$") and textShown("^Dungeons$") and textShown("^Classes$") and textShown("^The Deadmines"), "by source: groups missing")
+	assert(sent[#sent]:match("^Z:%d+:300000:E:S$"), "by source not asked: " .. sent[#sent])
+	local world = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.group and f.entry.group.key == "World" and f:IsVisible() end)
+	assert(textShown("^Kalimdor$"), "the world has no continents")
+	world.__scripts.OnClick(world)
+	assert(not textShown("^Kalimdor$") and textShown("^Dungeons$"), "a closed world still lists its continents")
+	world.__scripts.OnClick(world)
+	JournalCharDB.questTab.order = "Z"
+	JournalCharDB.questTab.heading = 40
+	J.Fire("SECTION_SERVER")
+	tick(0.5)
 	J.OpenSection("dungeons", true)
 	tick(0.5)
 end)
@@ -1527,7 +1638,7 @@ step("quests: Journal.OpenQuest, chain starts", function ()
 	local results = {}
 	assert(Journal.OpenQuest(424242, function (ok) table.insert(results, ok) end) == true, "OpenQuest didn't ask the realm")
 	tick(0.5)
-	assert(sent[#sent]:match("^I:%d+:424242$"), "quest lookup not asked: " .. sent[#sent])
+	assert(sent[#sent]:match("^I:%d+:424242:E:Z$"), "quest lookup not asked: " .. sent[#sent])
 	assert(results[1] == false, "an unlisted quest didn't answer false")
 	assert(J.view.section == "dungeons", "an unlisted quest opened the Quests tab")
 	-- picked on Elwynn, with a filter that hides the quest: it still opens on it
@@ -2154,13 +2265,12 @@ step("account-wide display", function ()
 	local cats = J.FilterCategories({ { key = "missed", text = "No longer available", test = function (e) return e.missed end } })
 	table.insert(all, missed)
 	assert(#J.FilterEntries(all, scope, cats) == 8, "Show all by default")
-	J.SetFilterShown(scope, "otherFaction", false)
 	J.SetFilterShown(scope, "missed", false)
 	J.SetFilterShown(scope, "doneHere", false)
-	assert(#J.FilterEntries(all, scope, cats) == 5, "filters didn't hide")
+	assert(#J.FilterEntries(all, scope, cats) == 6, "filters didn't hide")
 	assert(not J.HideLocked(scope), "locked hidden")
 	J.SetHideLocked(scope, true)
-	assert(not J.FilterShown(scope, "locked") and #J.FilterEntries(all, scope, cats) == 4, "Hide locked not the locked category")
+	assert(not J.FilterShown(scope, "locked") and #J.FilterEntries(all, scope, cats) == 5, "Hide locked not the locked category")
 	local items = J.FilterMenuItems(scope, cats)
 	assert(items[1].text == "Show all" and #items == #cats + 1, "menu items")
 	items[1].func()
@@ -2169,6 +2279,172 @@ step("account-wide display", function ()
 	assert(J.HideLocked("old") and not J.FilterShown("old", "locked"), "old Hide locked setting lost")
 	J.SetHideLocked("old", false)
 	assert(not J.HideLocked("old") and JournalCharDB.hideLocked.old == nil, "old setting not cleared")
+end)
+
+step("the Filter button: one spot, each page's own menu, views, and restriction marks", function ()
+	local fb = J.filterButton
+	local function check(text)
+		return find(function (f) return f.__kind == "CheckButton" and f.__parent == J.filterMenu and f.label and f.label.__text == text and f:IsVisible() end)
+	end
+	local function click(cb) cb:SetChecked(not cb:GetChecked()) cb.__scripts.OnClick(cb) end
+	-- A page with none is grayed, one that still draws its own has only that one.
+	J.OpenSection("dungeons", true)
+	tick(0.5)
+	assert(fb:IsVisible() and not fb:IsEnabled(), "Filter not grayed on a page without one")
+	fb.__scripts.OnClick(fb)
+	assert(not J.filterMenu:IsShown(), "a grayed Filter opened")
+	J.OpenSection("quests", true)
+	tick(0.5)
+	assert(not fb:IsVisible() and buttonShown("Filter"), "two Filter buttons on Quests, or none")
+	for _, key in ipairs({ "mounts", "pets", "toys", "consumables", "appearance", "gear", "professions", "bounty", "pvpbounty" }) do
+		J.OpenSection(key, true)
+		tick(0.5)
+		assert(fb:IsVisible() and fb:IsEnabled() and fb:GetText() == "Filter", "no Filter on " .. key)
+		assert(#findAll(function (f) return f.__kind == "Button" and f:IsVisible() and f.__text == "Filter" end) == 1, "a second Filter on " .. key)
+		fb.__scripts.OnClick(fb)
+		assert(J.filterMenu:IsShown() and #findAll(function (f) return f.__kind == "CheckButton" and f.__parent == J.filterMenu and f:IsVisible() end) >= 3, "the menu of " .. key)
+		for _, word in ipairs({ "Horde", "Alliance", "My class", "Other faction" }) do assert(not check(word), key .. " filters by " .. word) end
+		J.OpenSection("dungeons", true)
+		assert(not J.filterMenu:IsShown(), "the menu stayed open on another page")
+	end
+	-- Ticks, the label, Show all, Reset to default, Shift-click.
+	J.OpenSection("mounts", true)
+	tick(0.5)
+	fb.__scripts.OnClick(fb)
+	assert(not check("Unobtainable"):GetChecked() and check("Collected"):GetChecked() and check("Flying"), "the mounts menu's defaults")
+	assert(check("Vendor") and not check("Guild Vendor"), "sources no mount has are offered, or one it has is not")
+	click(check("Collected"))
+	assert(fb:GetText():find("on") and not textShown("^Black Stallion$"), "Collected didn't untick")
+	buttonShown("Show all").__scripts.OnClick()
+	assert(check("Unobtainable"):GetChecked() and check("Collected"):GetChecked() and fb:GetText():find("on"), "Show all")
+	buttonShown("Reset to default").__scripts.OnClick()
+	assert(not check("Unobtainable"):GetChecked() and fb:GetText() == "Filter" and next(JournalCharDB.filters.mounts) == nil, "Reset to default")
+	modified.SHIFT = true
+	click(check("Flying"))
+	assert(check("Flying"):GetChecked() and not check("Ground"):GetChecked() and check("Collected"):GetChecked(), "Shift-click: only this one of its section")
+	click(check("Flying"))
+	assert(check("Flying"):GetChecked(), "Shift-click on the only one unticked it")
+	modified.SHIFT = nil
+	buttonShown("Reset to default").__scripts.OnClick()
+	J.frame:Hide()
+	J.filterMenu.__scripts.OnHide(J.filterMenu) -- the client runs it when the window hides
+	J.frame:Show()
+	assert(not J.filterMenu:IsShown(), "the menu came back with the window")
+	-- Gear: the views list, the count is over the view whatever the filter hides, and the marks name faction and class.
+	J.OpenSection("gear", true)
+	tick(0.5)
+	assert(textShown("^Lawbringer Armor$") and textShown("^The Earthfury$") and textShown("^This character: complete 1/5$"), "Gear on Account")
+	J.SetMasterView("A")
+	assert(textShown("^Lawbringer Armor$") and not textShown("^The Earthfury$") and textShown("complete 1/4$"), "Gear on Alliance")
+	J.SetMasterView("C")
+	assert(textShown("^Battlegear of Might$") and not textShown("^Lawbringer Armor$") and textShown("^Complete 1/2$"), "Gear on Character")
+	J.SetFilterShown("gear", "complete", false)
+	assert(not textShown("^Battlegear of Might$") and textShown("^Complete 1/2$") and textShown("^Tier 2$") and not textShown("^Tier 1$"), "Gear's Complete")
+	J.SetMasterView("E")
+	J.SetFilterShown("gear", "locked", false)
+	assert(not textShown("^Tier 5$"), "Gear's Locked")
+	J.ResetFilters("gear")
+	-- Bounty: Loved and Not loved only on Critters.
+	J.OpenSection("bounty", true)
+	tick(0.5)
+	fb.__scripts.OnClick(fb)
+	assert(check("Killed") and not check("Loved"), "love filters outside Critters")
+	J.filterMenu:Hide()
+	local function group(name) local fs = textShown("^" .. name .. "$") fs.__parent.__scripts.OnClick(fs.__parent) tick(0.5) end
+	group("Westfall")
+	assert(textShown("^Slark$") and textShown("^Master Digger$"), "Bounty's list")
+	J.SetFilterShown("bounty", "killed", false)
+	assert(not textShown("^Slark$") and textShown("^Master Digger$"), "Bounty's Killed")
+	J.ResetFilters("bounty")
+	J.SetFilterShown("bounty", "locked", false)
+	assert(textShown("^Slark$") and not textShown("^Master Digger$"), "Bounty's Locked")
+	J.ResetFilters("bounty")
+	J.SetFilterShown("bounty", "loved", false) -- unticked for Critters: no effect here
+	assert(fb:GetText() == "Filter" and textShown("^Slark$"), "a love filter acts on Rares")
+	local critters = buttonShown("Critters")
+	critters.__scripts.OnClick(critters)
+	assert(fb:GetText():find("on"), "the label didn't follow the section")
+	group("Elwynn Forest")
+	assert(not textShown("^Rabbit$") and textShown("^Deer$"), "Bounty's Loved")
+	J.ResetFilters("bounty")
+	-- Professions: a recipe from several sources shows while one is ticked; a locked one has no filter.
+	local spellInfo = GetSpellInfo
+	GetSpellInfo = function (id) local names = { [2330] = "Minor Healing", [2337] = "Lesser Healing", [28590] = "Fel Mana" } if names[id] then return names[id], "", "Interface\\Icons\\X" end return spellInfo(id) end
+	J.OpenSection("professions", true)
+	tick(0.5)
+	assert(textShown("^Minor Healing$") and textShown("^Lesser Healing$") and textShown("^Fel Mana$"), "Professions' list")
+	J.SetFilterShown("professions", "vendor", false)
+	assert(textShown("^Lesser Healing$") and textShown("^Fel Mana$"), "a recipe hid while one of its sources is ticked")
+	J.SetFilterShown("professions", "drop", false)
+	assert(textShown("^Lesser Healing$") and not textShown("^Fel Mana$"), "Professions' Drop")
+	J.ResetFilters("professions")
+	J.SetFilterShown("professions", "known", false)
+	assert(not textShown("^Minor Healing$") and textShown("^Fel Mana$"), "Professions' Known")
+	J.ResetFilters("professions")
+	fb.__scripts.OnClick(fb)
+	assert(not check("Locked by a later stage"), "Professions offers to hide locked recipes")
+	J.filterMenu:Hide()
+	GetSpellInfo = spellInfo
+	J.OpenSection("mounts", true)
+	tick(0.5)
+	-- The view decides whose entries are listed.
+	local cat
+	J.LoadCatalog("mounts", function (c) cat = c end)
+	local counts = {}
+	for _, v in ipairs({ "E", "H", "A", "C" }) do
+		J.SetMasterView(v)
+		counts[v] = 0
+		for _, e in ipairs(J.FilteredEntries("mounts", cat, "")) do
+			assert(v == "E" or v == "H" and e.faction ~= "A" or v ~= "H" and e.faction ~= "H" or e.mine, "view " .. v .. " lists the other faction's")
+			counts[v] = counts[v] + 1
+		end
+	end
+	assert(textShown("^Collected: "), "the Character view's count")
+	assert(counts.E >= counts.A and counts.E >= counts.H and counts.A >= counts.C, "views")
+	J.SetMasterView("E")
+	-- A section an entry can be several of (any), a category that starts off, and one that doesn't apply.
+	local on = true
+	local cats = {
+		{ key = "v", section = "Source", any = true, text = "V", test = function (e) return e.v end },
+		{ key = "d", section = "Source", any = true, text = "D", test = function (e) return e.d end },
+		{ key = "gone", text = "Gone", default = false, test = function (e) return e.gone end },
+		{ key = "odd", text = "Odd", when = function () return on end, test = function (e) return e.odd end },
+	}
+	J.RegisterFilter("smokefilter", cats)
+	local list = { { v = true }, { d = true }, { v = true, d = true }, {}, { gone = true }, { odd = true } }
+	local function n() return #J.FilterEntries(list, "smokefilter") end
+	assert(n() == 5, "a category that starts off shows")
+	J.SetFilterShown("smokefilter", "v", false)
+	assert(n() == 4, "only the entry with nothing but V should go")
+	J.SetFilterShown("smokefilter", "d", false)
+	assert(n() == 2, "an entry of no source, or the odd one, went with the sources")
+	J.SetFilterShown("smokefilter", "odd", false)
+	assert(n() == 1 and #J.FiltersChanged("smokefilter") == 3, "odd shown")
+	on = false
+	assert(n() == 2 and #J.FiltersChanged("smokefilter") == 2, "a category that doesn't apply still hides")
+	local fires = 0
+	J.On("FILTER_CHANGED", function (scope) if scope == "smokefilter" then fires = fires + 1 end end)
+	J.ShowAll("smokefilter")
+	assert(n() == 6 and fires == 1, "Show all: one event for all")
+	-- Restrictions: the player is a Human Warrior.
+	local function marks(e) local t = {} for _, r in ipairs(J.Restrictions(e)) do table.insert(t, r.text) end return table.concat(t, "|") end
+	assert(marks({}) == "" and marks({ faction = "H" }) == "Horde only", "faction mark")
+	assert(marks({ raceMask = 690 }) == "Horde only" and marks({ raceMask = 1791 }) == "", "whole-faction race masks")
+	assert(marks({ raceMask = 2 }) == "Horde only|Orc only" and marks({ raceMask = 2 + 128 }) == "Horde only|Orc or Troll only|Orc or Troll only", "race marks: " .. marks({ raceMask = 130 }))
+	assert(marks({ classMask = 1 }) == "Warrior only" and marks({ classMask = 1535 }) == "", "class marks")
+	assert(J.CountIn({ raceMask = 4 }, "C") == 0 and not J.InView({ raceMask = 4 }, "C") and J.InView({ raceMask = 4 }, "A") and not J.InView({ raceMask = 4 }, "H") and J.InView({ raceMask = 1 }, "C"), "race mask in the views")
+	assert(J.RestrictionColor({ faction = "H", classMask = 1 }) == 1 and J.RestrictionColor({ classMask = 1 }) == 0.78 and J.RestrictionColor({ classMask = 129 }) == nil, "title colors")
+	local host = CreateFrame("Button", nil, UIParent)
+	local clicked
+	host:SetScript("OnClick", function () clicked = true end)
+	local m = J.CreateMarks(host, 16)
+	assert(m:SetEntry({ raceMask = 2, classMask = 1 }) == 54 and m:IsShown(), "marks width")
+	local icon = find(function (f) return f.__parent == m and f.__kind == "Button" end)
+	icon.__scripts.OnEnter(icon)
+	assert(tipLines[1] == "Horde only", "mark hover")
+	icon.__scripts.OnClick(icon)
+	assert(clicked, "a click on a mark isn't a click on its row")
+	assert(m:SetEntry({}) == 0 and not m:IsShown(), "marks not cleared")
 end)
 
 step("slash commands", function ()

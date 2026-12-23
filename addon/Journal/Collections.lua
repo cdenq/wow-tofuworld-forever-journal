@@ -274,7 +274,7 @@ local function buildTab(kind, panel)
 	local body = CreateFrame("Frame", nil, panel)
 	body:SetAllPoints(panel)
 
-	-- left: search, filters, count, list
+	-- left: search, order, count, list (the Filter button is in the title bar)
 
 	local left = CreateFrame("Frame", nil, body)
 	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
@@ -288,53 +288,20 @@ local function buildTab(kind, panel)
 	search.hint:SetText("Search " .. info.name:lower())
 	search.hint:SetTextColor(0.6, 0.6, 0.6)
 
-	local filter = J.CreateDropdown(left, 90, function ()
-		local f = J.Filters(kind)
-		local function toggle(key) return function () f[key] = not f[key]; J.Fire("COLLECTION_FILTER", kind) end end
-		local items = {
-			{ text = info.have or "Collected", checked = f.collected, keepShownOnClick = true, func = toggle("collected") },
-			{ text = info.missing or "Not collected", checked = f.missing, keepShownOnClick = true, func = toggle("missing") },
-			{ text = "Only usable by me", checked = f.usable, keepShownOnClick = true, func = toggle("usable") },
-		}
-		if J.Has(J.HELLO_PROGRESSION) then
-			table.insert(items, { text = "Hide locked by progression", checked = f.hideLocked, keepShownOnClick = true,
-				func = toggle("hideLocked") })
-		end
-		table.insert(items, { text = "Show unobtainable", checked = f.unobtainable, keepShownOnClick = true,
-			tooltipTitle = "Show unobtainable", tooltipText = "Also list the ones nothing on this realm gives yet.",
-			func = toggle("unobtainable") })
-		if kind == "mounts" then
-			table.insert(items, { text = "Mount type", isTitle = true, notCheckable = true })
-			for _, t in ipairs({ { nil, "All" }, { "flying", "Flying" }, { "ground", "Ground" } }) do
-				table.insert(items, { text = t[2], checked = f.mountType == t[1], func = function ()
-					f.mountType = t[1]
-					J.Fire("COLLECTION_FILTER", kind)
-				end })
-			end
-		end
-		table.insert(items, { text = "Sort by", isTitle = true, notCheckable = true })
-		for _, s in ipairs({ { nil, "Name" }, { "newest", "Newest first" }, { "oldest", "Oldest first" } }) do
-			table.insert(items, { text = s[2], checked = f.sort == s[1],
-				tooltipTitle = s[1] and s[2] or nil,
-				tooltipText = s[1] and ("By when you first had it. The journal starts counting the first time it sees "
+	local SORTS = { { nil, "Name", "Name" }, { "newest", "Newest first", "Newest" }, { "oldest", "Oldest first", "Oldest" } }
+	local sortButton = J.CreateDropdown(left, 90, function ()
+		local items = { { text = "Sort by", isTitle = true, notCheckable = true } }
+		for _, o in ipairs(SORTS) do
+			table.insert(items, { text = o[2], checked = J.CollectionSort(kind) == o[1],
+				tooltipTitle = o[1] and o[2] or nil,
+				tooltipText = o[1] and ("By when you first had it. The journal starts counting the first time it sees "
 					.. "your collection: what you had before then is the oldest, in name order.") or nil,
-				func = function ()
-					f.sort = s[1]
-					J.Fire("COLLECTION_FILTER", kind)
-				end })
-		end
-		table.insert(items, { text = "Sources (none ticked: all)", isTitle = true, notCheckable = true })
-		for _, src in ipairs(J.SOURCE) do
-			table.insert(items, { text = src.name, checked = f.sources[src.bit] and true or false, keepShownOnClick = true,
-				func = function ()
-					f.sources[src.bit] = not f.sources[src.bit] or nil
-					J.Fire("COLLECTION_FILTER", kind)
-				end })
+				func = function () J.SetCollectionSort(kind, o[1]) end })
 		end
 		return items
 	end)
-	filter:SetPoint("LEFT", search, "RIGHT", 6, 0)
-	filter:SetText("Filter")
+	sortButton:SetPoint("LEFT", search, "RIGHT", 6, 0)
+	J.SetTooltip(sortButton, "Sort by", "ANCHOR_BOTTOMRIGHT")
 
 	local count = left:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	count:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -30)
@@ -439,7 +406,7 @@ local function buildTab(kind, panel)
 		b:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
 		if CO then
 			-- DragonUI's row: plate, gold selected plate over the icon, its hover, a favourite star on
-			-- the icon's corner and a faint faction crest.
+			-- the icon's corner.
 			local function plate(layer, coords, sublevel)
 				local t = b:CreateTexture(nil, layer, nil, sublevel)
 				t:SetTexture(CO.TEX.rows)
@@ -460,14 +427,6 @@ local function buildTab(kind, panel)
 			b.star:SetTexture(CO.TEX.favorite)
 			b.star:SetTexCoord(unpack(CO.FAV_COORD))
 			b.star:Hide()
-			if CO.TEX.faction and CO.FACTION_COORDS then
-				b.faction = b:CreateTexture(nil, "ARTWORK")
-				b.faction:SetSize(32, 36)
-				b.faction:SetPoint("RIGHT", b, "RIGHT", -6, 0)
-				b.faction:SetTexture(CO.TEX.faction)
-				b.faction:SetAlpha(0.55)
-				b.faction:Hide()
-			end
 		else
 			b.icon = b:CreateTexture(nil, "ARTWORK")
 			b.icon:SetSize(32, 32)
@@ -475,16 +434,18 @@ local function buildTab(kind, panel)
 		end
 		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		b.name:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", CO and 10 or 8, CO and -4 or -2)
-		b.name:SetPoint("RIGHT", b, "RIGHT", -22, 0)
+		-- What it is limited to, left of the padlock.
+		b.marks = J.CreateMarks(b, 16)
+		b.marks:SetPoint("RIGHT", b, "RIGHT", CO and -32 or -20, 0)
+		b.name:SetPoint("RIGHT", b.marks, "LEFT", -2, 0)
 		b.name:SetJustifyH("LEFT")
 		b.sub = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
-		b.sub:SetPoint("RIGHT", b, "RIGHT", -22, 0)
+		b.sub:SetPoint("RIGHT", b.marks, "LEFT", -2, 0)
 		b.sub:SetJustifyH("LEFT")
 		b.lock = b:CreateTexture(nil, "OVERLAY")
 		b.lock:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
 		b.lock:SetSize(16, 16)
-		-- Over the crest's middle with DragonUI.
 		b.lock:SetPoint("RIGHT", b, "RIGHT", CO and -14 or -2, 0)
 		if not CO then
 			b.selectedBg = b:CreateTexture(nil, "BACKGROUND")
@@ -561,13 +522,7 @@ local function buildTab(kind, panel)
 				setShown(b.lock, locked)
 				setShown(b.selectedBg, state.selected == e)
 				if b.star then setShown(b.star, isFavorite(e)) end
-				if b.faction then
-					-- DragonUI's crest sheet: 0 is the Horde's, 1 the Alliance's.
-					local side = band(e.flags, J.ENTRY.HORDE) ~= 0 and 0 or band(e.flags, J.ENTRY.ALLIANCE) ~= 0 and 1 or nil
-					local coords = side and CO.FACTION_COORDS[side]
-					if coords then b.faction:SetTexCoord(unpack(coords)) end
-					setShown(b.faction, coords ~= nil)
-				end
+				b.marks:SetEntry(e)
 				b:Show()
 			else
 				b:Hide()
@@ -1215,7 +1170,7 @@ local function buildTab(kind, panel)
 		body:Show()
 		local have, total
 		state.entries, have, total = J.FilteredEntries(kind, state.catalog, search:GetText())
-		if favKind and not J.Filters(kind).sort then
+		if favKind and not J.CollectionSort(kind) then
 			-- Favourites first, the rest in the order they came: DragonUI's window sorts the same way.
 			-- Not when sorting by Newest / Oldest, which is asked for to see that order.
 			local favs, rest = {}, {}
@@ -1223,7 +1178,10 @@ local function buildTab(kind, panel)
 			for _, e in ipairs(rest) do table.insert(favs, e) end
 			state.entries = favs
 		end
-		count:SetText(string.format("%s: |cffffffff%%d|r / %%d", info.have or "Collected"):format(have, total))
+		for _, o in ipairs(SORTS) do if o[1] == J.CollectionSort(kind) then sortButton:SetText(o[3]) end end
+		-- The trophy kinds count for the account; the rest is this character's in every view, and says so.
+		local label = (info.trophy or J.ViewFor(kind) == "C") and (info.have or "Collected") or "This character"
+		count:SetText(string.format("%s: |cffffffff%d|r / %d", label, have, total))
 		if not state.selected and JournalCharDB.collectionSelected then
 			state.selected = entryById(JournalCharDB.collectionSelected[kind] or -1)
 		end
@@ -1294,7 +1252,14 @@ local function buildTab(kind, panel)
 	search:SetScript("OnEditFocusLost", function (self) setShown(self.hint, (self:GetText() or "") == "") end)
 
 	local function shown() return panel:IsVisible() end
-	J.On("COLLECTION_FILTER", function (k) if k == kind and shown() then FauxScrollFrame_SetOffset(scroll, 0) render() end end)
+	local function relist()
+		if not shown() then return end
+		FauxScrollFrame_SetOffset(scroll, 0)
+		render()
+	end
+	J.On("COLLECTION_SORT", function (k) if k == kind then relist() end end)
+	J.On("FILTER_CHANGED", function (scope) if scope == kind then relist() end end)
+	J.On("MASTER_VIEW", relist)
 	J.On("COLLECTION_OWNED", function (k) if k == kind and shown() then render() end end)
 	J.On("ITEM_INFO", function () if shown() then render() end end)
 	J.On("SECTION_SERVER", function () if shown() then load() end end)
@@ -1319,19 +1284,18 @@ local function buildTab(kind, panel)
 		-- Cleared without the search's debounce, which would scroll the list back to the top.
 		lastText = ""
 		if (search:GetText() or "") ~= "" then search:SetText("") end
-		-- Filters that would hide it let it through: a goal is one not collected yet (and usable by
-		-- this character), a new mount one that is (which may be the other faction's, shared by the
-		-- account). Owned read from the client's list now: the toast can beat the COMPANIONS refresh.
-		local f = J.Filters(kind)
+		-- A view or a filter that would hide it gives way. Owned read from the client's list now: the toast can beat the COMPANIONS refresh.
+		local e, view = state.selected, J.ViewFor(kind)
 		local mine
 		if info.item then mine = J.Owned(kind, { id = id }) else mine = J.CompanionNow(kind, { id = id }) ~= nil end
-		if mine then
-			f.collected, f.usable = true, false
-		else
-			f.missing = true
+		if e and not J.InView(e, view) and not (mine and view == "C") then J.SetMasterView("E") end
+		J.SetFilterShown(kind, mine and "collected" or "missing", true)
+		if e and not mine and band(e.flags, J.ENTRY.UNOBTAINABLE) ~= 0 then J.SetFilterShown(kind, "unobtainable", true) end
+		for _, c in ipairs(J.FilterOf(kind)) do
+			if (c.any or c.key == "locked") and not J.FilterShown(kind, c.key) then J.SetFilterShown(kind, c.key, true) end
 		end
-		f.hideLocked, f.mountType = false, nil
-		wipe(f.sources)
+		-- The redraws those caused may have picked another one.
+		state.selected, state.reveal = e, true
 		if shown() then render() end
 	end)
 
