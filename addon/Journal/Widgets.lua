@@ -186,7 +186,7 @@ local OPTIONS_BOX_BACKDROP = {
 	insets = { left = 5, right = 5, top = 5, bottom = 5 },
 }
 
--- A recessed pane: retail's InsetFrameTemplate with DragonUI, the stock options box without. With DragonUI it is the gold trim only, with no fill, so the window shows through: its marble fill made every page look grayed out (Chris, 2026-12-22).
+-- A recessed pane: retail's InsetFrameTemplate's gold trim with DragonUI, the stock tooltip border without. Either way it is the outline only, with no fill, so the window shows through: a filled pane (DragonUI's marble, or the stock 0.1 gray) made every page look grayed out (Chris, 2026-12-22).
 function J.CreateInset(parent)
 	local pane = CreateFrame("Frame", nil, parent)
 	local D = J.Dragon()
@@ -195,7 +195,7 @@ function J.CreateInset(parent)
 		J.LevelInset(pane, pane:GetFrameLevel())
 	else
 		pane:SetBackdrop(OPTIONS_BOX_BACKDROP)
-		pane:SetBackdropColor(0.1, 0.1, 0.1, 1)
+		pane:SetBackdropColor(0, 0, 0, 0)
 		pane:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
 	end
 	return pane
