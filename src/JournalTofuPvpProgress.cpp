@@ -7,9 +7,9 @@
  *       X,<box>,<achievement>,<done by the team 0/1>,<first date>,<first by>        an achievement the team can earn
  *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
- *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, general
- *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, bounty, or general)
- *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>:<general>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, bounty, or general), then answers each one's, 1 on
+ *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, combat
+ *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, bounty, or combat)
+ *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>:<combat>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, bounty, or combat), then answers each one's, 1 on
  *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
  *       M,<item>,<this character's count>,<the team's account total>
  *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: the Bounty List
@@ -24,7 +24,7 @@
  * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
  * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, and Call to Arms; arena = the four arena boxes; world = Wintergrasp, Gurubashi Arena, and Venture Bay, plus the world PvP objectives;
- * general = Dueling, World Combat, and Faction Leaders. World PvP also shows and syncs World Combat, and the Bounty List Faction Leaders (InTab), but only general counts them.
+ * combat = Dueling, World Combat, and Faction Leaders. Two older pages still show and sync a box that this one counts (InTab).
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
  * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
@@ -89,8 +89,8 @@ namespace
     using namespace Journal;
     using Journal::Account::Snapshot;
 
-    enum Tab : uint8 { TAB_RANK = 0, TAB_BG, TAB_ARENA, TAB_WORLD, TAB_BOUNTY, TAB_GENERAL, TAB_COUNT };   // Auto-sync settings are stored by this number (AutoSyncIndex): add at the end
-    char const* const TAB_KEYS[TAB_COUNT] = { "rank", "bg", "arena", "world", "bounty", "general" };
+    enum Tab : uint8 { TAB_RANK = 0, TAB_BG, TAB_ARENA, TAB_WORLD, TAB_BOUNTY, TAB_COMBAT, TAB_COUNT };   // Auto-sync settings are stored by this number (AutoSyncIndex): add at the end
+    char const* const TAB_KEYS[TAB_COUNT] = { "rank", "bg", "arena", "world", "bounty", "combat" };
 
     struct Box
     {
@@ -122,8 +122,8 @@ namespace
         { "ANYBG", TAB_BG, { "The Grim Reaper", "Damage Control", "Wrecking Ball", "The Justicar", "The Conqueror", "Battlemaster" } },
         { "GURU", TAB_WORLD, { "Gurubashi Arena Master", "Gurubashi Arena Grand Master" } },
         { "GH", TAB_WORLD, { "Grizzled Veteran" } },   // Venture Bay, Grizzly Hills: its PvP dailies; the key is the objective zone's
-        { "LEADERS", TAB_GENERAL, { "For The Horde!", "For The Alliance!" } },
-        { "DUEL", TAB_GENERAL, { "Duel-icious", "Tilted!" } },
+        { "LEADERS", TAB_COMBAT, { "For The Horde!", "For The Alliance!" } },
+        { "DUEL", TAB_COMBAT, { "Duel-icious", "Tilted!" } },
     };
 
     // Faction leaders, by the team they lead (Alliance, then Horde); entries match the Bounty tab's list.
@@ -299,7 +299,7 @@ namespace
         sBoxes.push_back(Box{ "ARENA3", TAB_ARENA, {} });
         sBoxes.push_back(Box{ "ARENA5", TAB_ARENA, {} });
         std::size_t const combat = sBoxes.size();
-        sBoxes.push_back(Box{ "COMBAT", TAB_GENERAL, {} });
+        sBoxes.push_back(Box{ "COMBAT", TAB_COMBAT, {} });
 
         // RANK: the 28 rank Feats of Strength (one per rank title and faction; their criterion is ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK with the rank as its asset), rank 1 to 14, Horde before Alliance. Honor Rank shows them; they stay out of the completion count and of every achievement Sync, because they come only with the faction's rank (PvpRank::Grant).
         {
@@ -363,7 +363,7 @@ namespace
         std::call_once(sBuildOnce, BuildNow);
     }
 
-    // Whether a sub-tab shows and syncs a box: its own, and two of General's boxes on the pages that also show them (World PvP World Combat, the Bounty List Faction Leaders). Completion counts a box on its own tab only.
+    // Whether a sub-tab shows and syncs a box: its own, and two boxes on older pages that still show them (World Objectives World Combat's, World Bounties the Faction Leaders; a case goes when its page drops the box). Completion counts a box on its own tab only.
     bool InTab(Box const& b, int tab)
     {
         return b.tab == tab || (tab == TAB_WORLD && b.key == "COMBAT") || (tab == TAB_BOUNTY && b.key == "LEADERS");

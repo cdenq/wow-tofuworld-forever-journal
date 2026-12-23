@@ -31,7 +31,7 @@
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
  *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, the Bounty List, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
- *   PVPG: every PvP statistic and the honor gained from duels, by character and faction (JournalTofuPvpGeneral.cpp).
+ *   PVPG: the PvP statistics the pages show and the honor gained from duels, by character and faction (JournalTofuPvpFigures.cpp).
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
@@ -78,7 +78,7 @@
 #include "JournalAccount.h"
 
 #include "JournalTofuPvpArena.h"
-#include "JournalTofuPvpGeneral.h"
+#include "JournalTofuPvpFigures.h"
 #include "JournalTofuPvpProgress.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuPvpWire.h"
@@ -662,7 +662,7 @@ namespace
         }
         if (command == "PVPG")
         {
-            PvpGeneral::HandleStatistics(player, req);
+            PvpFigures::Handle(player, req);
             return;
         }
         if (command == "PVPF")
@@ -873,5 +873,5 @@ void AddJournalTofuPvp()
     new JournalTofuPvpWorld();
     Journal::PvpProgress::AddScripts();
     Journal::PvpArena::AddScripts();
-    Journal::PvpGeneral::AddScripts();
+    Journal::PvpFigures::AddScripts();
 }

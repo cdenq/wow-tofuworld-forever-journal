@@ -1,22 +1,20 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the PvP tab's General sub-tab, server side. Addon side: addon/Journal/TofuPvpGeneral.lua. Its achievements are boxes DUEL, COMBAT, and LEADERS of PVPA (JournalTofuPvpProgress.cpp).
+ * mod-forever-journal, Tofu Worldview fork: the PvP tab's figures, server side: the game's own PvP statistics that its pages show, and the honor gained from duels. Addon side: P.LoadFigures and P.Figure (addon/Journal/TofuPvp.lua), used by World Combat (TofuPvpCombat.lua), Battlegrounds, and Arena.
  *
  *   PVPG:<req>  -> PVPGR:<req>:<rows>, PVPGD rows, PVPGE: each figure for the asking character and for each faction of its account (that character included in its own); the account view adds the two factions
- *       S,<statistic>,<character>,<Horde>,<Alliance>,<best 0/1>               a statistic of the game's Player vs. Player category or a subcategory; best 1: the highest of the characters (ratings), which the account view compares instead of adding
- *       M,<statistic>,<character>,<Horde>,<Alliance>,<account>                Battleground played the most (2396) and won the most (2397): a battleground's name, or - without a game
- *       D,<character>,<Horde>,<Alliance>                                      honor gained from duels won
+ *       S,<statistic>,<character>,<Horde>,<Alliance>        one of STATISTICS
+ *       D,<character>,<Horde>,<Alliance>                    honor gained from duels won
  *
- * Statistics are the game's own (counter achievements), read from their criteria's progress: the asking character's from memory, the others' from character_achievement_progress as of their last save. A statistic with several criteria is their sum, as the client shows it. The two "the most" statistics have no criteria; the client works them out from its own character, so they are worked out here from the criteria of Battlegrounds played (839) and won (840), one per battleground. Names and order come from the client.
+ * Statistics are the game's own (counter achievements), read from their criteria's progress: the asking character's from memory, the others' from character_achievement_progress as of their last save. A statistic with several criteria is their sum, as the client shows it.
  *
  * Honor from duels: the core pays the winner HonorPointsAfterDuel times Rate.Honor (Player::DuelComplete, Player::RewardHonor) and keeps no total, so it is recorded here from the day this was built, in core's shared record table (KIND_DUEL_HONOR, id 0). OnPlayerDuelEnd runs just before the honor is paid, so the amount is worked out as RewardHonor does. A duel whose loser fled pays nothing and is in neither duel statistic.
  *
  * Released under the MIT License.
  */
 
-#include "JournalTofuPvpGeneral.h"
+#include "JournalTofuPvpFigures.h"
 
 #include "AchievementMgr.h"
-#include "Battleground.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "Journal.h"
@@ -28,7 +26,6 @@
 #include "WorldSession.h"
 #include <algorithm>
 #include <array>
-#include <map>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -37,12 +34,19 @@ namespace
 {
     using namespace Journal;
 
-    constexpr uint32 CAT_STATISTICS = 1;
-    constexpr uint32 CAT_STATISTICS_PVP = 21;
-
-    // The statistics that name a battleground, and the ones whose criteria they are worked out from.
-    struct Most { uint32 statistic; uint32 source; };
-    constexpr Most MOSTS[] = { { 2396, 839 }, { 2397, 840 } };
+    // The statistics the PvP pages show (achievement IDs; which page shows which: claude/cj/pvp.md). Left out on purpose: 318 (the core counts every death in it), 383 and 1109 to 1111 (arena honorable kills, which the core never counts), and 1487 and 1488 (killing blows on any creature).
+    constexpr uint32 STATISTICS[] =
+    {
+        319, 320, 381, 1501,                                                    // duels won and lost, world honorable kills, deaths from other players
+        839, 840, 382, 1491,                                                    // all battlegrounds: played, won, honorable kills, killing blows
+        52, 105, 1115, 1497, 56, 395, 586,                                      // Warsong Gulch: played, won, honorable kills, killing blows, deaths, flags captured, flags returned
+        55, 51, 1114, 1496, 59,                                                 // Arathi Basin: played, won, honorable kills, killing blows, deaths
+        53, 49, 1113, 1495, 57, 394, 393,                                       // Alterac Valley: the same five, towers captured, towers defended
+        54, 50, 1112, 1498, 1106, 585,                                          // Eye of the Storm: the same five, flags captured
+        1549, 1550, 1486, 1499, 1500,                                           // Strand of the Ancients: the same five
+        4096, 4097, 4779, 4777,                                                 // Isle of Conquest: played, won, honorable kills, killing blows (the game counts no deaths there)
+        1492, 1493, 1494, 1057, 1107, 1108,                                     // arena, 2v2, 3v3, and 5v5: killing blows, then deaths
+    };
 
     // Whose figure: the asking character's, or a faction's.
     enum Column : uint8 { COL_CHARACTER = 0, COL_HORDE, COL_ALLIANCE, COL_COUNT };
@@ -51,51 +55,29 @@ namespace
     struct Statistic
     {
         uint32 id = 0;
-        bool best = false;
         std::vector<AchievementCriteriaEntry const*> criteria;
     };
 
-    bool UnderPvp(uint32 category)
-    {
-        for (uint8 depth = 0; depth < 8; ++depth)
-        {
-            if (category == CAT_STATISTICS_PVP)
-                return true;
-            AchievementCategoryEntry const* c = sAchievementCategoryStore.LookupEntry(category);
-            if (!c || c->parentCategory < 0)
-                return false;
-            category = uint32(c->parentCategory);
-        }
-        return false;
-    }
-
-    // Every statistic with criteria under Player vs. Player, once.
+    // STATISTICS with their criteria, once; one that the server's data lacks is logged and left out.
     std::vector<Statistic> const& Statistics()
     {
         static std::vector<Statistic> const statistics = []()
         {
-            AchievementCategoryEntry const* pvp = sAchievementCategoryStore.LookupEntry(CAT_STATISTICS_PVP);
-            if (!pvp || uint32(pvp->parentCategory) != CAT_STATISTICS)
-                LOG_ERROR("module", "mod-forever-journal: PvP tab: statistics category {} is not a child of Statistics ({}); General's figures may be missing", CAT_STATISTICS_PVP, CAT_STATISTICS);
             std::vector<Statistic> out;
-            for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
+            for (uint32 id : STATISTICS)
             {
                 AchievementEntry const* a = sAchievementStore.LookupEntry(id);
-                if (!a || !(a->flags & ACHIEVEMENT_FLAG_COUNTER) || !UnderPvp(a->categoryId))
-                    continue;
                 AchievementCriteriaEntryList const* list = sAchievementMgr->GetAchievementCriteriaByAchievement(id);
-                if (!list || list->empty())
+                if (!a || !(a->flags & ACHIEVEMENT_FLAG_COUNTER) || !list || list->empty())
+                {
+                    LOG_ERROR("module", "mod-forever-journal: PvP tab: {} is not a statistic with criteria; its figure shows 0", id);
                     continue;
+                }
                 Statistic s;
                 s.id = id;
                 s.criteria.assign(list->begin(), list->end());
-                s.best = std::all_of(s.criteria.begin(), s.criteria.end(), [](AchievementCriteriaEntry const* c)
-                {
-                    return c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_TEAM_RATING || c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_PERSONAL_RATING;
-                });
                 out.push_back(std::move(s));
             }
-            LOG_INFO("module", "mod-forever-journal: PvP tab: {} PvP statistics", out.size());
             return out;
         }();
         return statistics;
@@ -110,36 +92,18 @@ namespace
         return itr == progress.end() ? 0 : itr->second;
     }
 
-    std::string Row(char kind, uint32 id, Figures const& f)
+    std::string Row(Figures const& f)
     {
-        return std::string(1, kind) + "," + std::to_string(id) + "," + std::to_string(f[COL_CHARACTER]) + "," + std::to_string(f[COL_HORDE]) + "," + std::to_string(f[COL_ALLIANCE]);
-    }
-
-    // The battleground with the highest count of a column; - without a game. column COL_COUNT: both factions together.
-    std::string MostPlayed(std::vector<std::pair<uint32, Figures>> const& maps, uint8 column)
-    {
-        uint32 best = 0;
-        uint64 most = 0;
-        for (auto const& [map, f] : maps)
-        {
-            uint64 const value = column == COL_COUNT ? f[COL_HORDE] + f[COL_ALLIANCE] : f[column];
-            if (value > most)
-            {
-                most = value;
-                best = map;
-            }
-        }
-        return most ? Escape(Index::MapName(best), 40) : std::string("-");
+        return std::to_string(f[COL_CHARACTER]) + "," + std::to_string(f[COL_HORDE]) + "," + std::to_string(f[COL_ALLIANCE]);
     }
 
     // Every row of the answer. progress: by guid, the asking character's too.
     std::vector<std::string> Rows(Account::Snapshot const& snap, std::unordered_map<uint32, Progress> const& progress, std::unordered_map<uint32, uint64> const& honor)
     {
         // Adds a character's value to its own column and its faction's.
-        auto add = [&snap](Figures& f, Account::Character const& c, uint64 value, bool best)
+        auto add = [&snap](Figures& f, Account::Character const& c, uint64 value)
         {
-            uint8 const faction = c.team == TEAM_HORDE ? COL_HORDE : COL_ALLIANCE;
-            f[faction] = best ? std::max(f[faction], value) : f[faction] + value;
+            f[c.team == TEAM_HORDE ? COL_HORDE : COL_ALLIANCE] += value;
             if (c.guid == snap.viewer)
                 f[COL_CHARACTER] = value;
         };
@@ -155,33 +119,17 @@ namespace
                     continue;
                 uint64 value = 0;
                 for (AchievementCriteriaEntry const* criterion : s.criteria)
-                    value = s.best ? std::max(value, ValueOf(itr->second, criterion->ID)) : value + ValueOf(itr->second, criterion->ID);
-                add(f, c, value, s.best);
+                    value += ValueOf(itr->second, criterion->ID);
+                add(f, c, value);
             }
-            rows.push_back(Row('S', s.id, f) + (s.best ? ",1" : ",0"));
-        }
-
-        for (Most const& m : MOSTS)
-        {
-            std::vector<std::pair<uint32, Figures>> maps;
-            if (AchievementCriteriaEntryList const* list = sAchievementMgr->GetAchievementCriteriaByAchievement(m.source))
-                for (AchievementCriteriaEntry const* criterion : *list)
-                {
-                    uint32 const map = criterion->requiredType == ACHIEVEMENT_CRITERIA_TYPE_WIN_BG ? criterion->win_bg.bgMapID : criterion->complete_battleground.mapID;
-                    Figures f{};
-                    for (Account::Character const& c : snap.characters)
-                        if (auto itr = progress.find(c.guid); itr != progress.end())
-                            add(f, c, ValueOf(itr->second, criterion->ID), false);
-                    maps.emplace_back(map, f);
-                }
-            rows.push_back("M," + std::to_string(m.statistic) + "," + MostPlayed(maps, COL_CHARACTER) + "," + MostPlayed(maps, COL_HORDE) + "," + MostPlayed(maps, COL_ALLIANCE) + "," + MostPlayed(maps, COL_COUNT));
+            rows.push_back("S," + std::to_string(s.id) + "," + Row(f));
         }
 
         Figures duels{};
         for (Account::Character const& c : snap.characters)
             if (auto itr = honor.find(c.guid); itr != honor.end())
-                add(duels, c, itr->second, false);
-        rows.push_back("D," + std::to_string(duels[COL_CHARACTER]) + "," + std::to_string(duels[COL_HORDE]) + "," + std::to_string(duels[COL_ALLIANCE]));
+                add(duels, c, itr->second);
+        rows.push_back("D," + Row(duels));
         return rows;
     }
 
@@ -211,9 +159,9 @@ namespace
     };
 }
 
-namespace Journal::PvpGeneral
+namespace Journal::PvpFigures
 {
-    void HandleStatistics(Player* player, std::string const& req)
+    void Handle(Player* player, std::string const& req)
     {
         Account::Load(player, {}, [req](Player* viewer, Account::Snapshot const& snap)
         {

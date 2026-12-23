@@ -69,7 +69,7 @@ namespace Journal::PvpWire
         return Field(args, 0);
     }
 
-    // PVPU: the sub-tab whose Auto-sync to set (rank, bg, arena, world, bounty, or general) and 1 or 0; an empty tab reads the settings only. value is 0 (the null character) when missing or wrong.
+    // PVPU: the sub-tab whose Auto-sync to set (rank, bg, arena, world, bounty, or combat) and 1 or 0; an empty tab reads the settings only. value is 0 (the null character) when missing or wrong.
     struct AutoSet
     {
         std::string_view tab;

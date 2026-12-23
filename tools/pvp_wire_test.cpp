@@ -56,14 +56,14 @@ namespace
         else if (command == "PVPU")
         {
             PvpWire::AutoSet const set = PvpWire::ReadAutoSet(args);
-            Check(set.tab.empty() || ((set.tab == "rank" || set.tab == "bg" || set.tab == "arena" || set.tab == "world" || set.tab == "bounty" || set.tab == "general") && set.value), message + ": no sub-tab or setting read");
+            Check(set.tab.empty() || ((set.tab == "rank" || set.tab == "bg" || set.tab == "arena" || set.tab == "world" || set.tab == "bounty" || set.tab == "combat") && set.value), message + ": no sub-tab or setting read");
         }
         else if (command == "PVPX")
             Check(PvpWire::Pause(args) != 0, message + ": no pause read");
         else if (command == "PVPY")
         {
             std::string_view const tab = PvpWire::Tab(args);
-            Check(tab == "bg" || tab == "arena" || tab == "world" || tab == "bounty" || tab == "general", message + ": no sub-tab read");
+            Check(tab == "bg" || tab == "arena" || tab == "world" || tab == "bounty" || tab == "combat", message + ": no sub-tab read");
         }
         else if (command == "PVPQ")
         {

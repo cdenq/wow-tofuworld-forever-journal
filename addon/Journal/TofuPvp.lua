@@ -1,10 +1,10 @@
 -- Tofu Worldview fork: the PvP top tab's shared code (PvP silo; build 1, 2026-12-20). Server prefix PVP (src/JournalTofuPvp.cpp and JournalTofuPvpProgress.cpp).
 --
--- The PvP top tab has six sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), World PvP (TofuPvpWorld.lua, pvpworld), Bounty List (TofuPvpBounty.lua, pvpbounty), and General (TofuPvpGeneral.lua, pvpgeneral). This file holds what they share, as Journal.Pvp (J.Pvp):
+-- The PvP top tab has six sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), World Objectives (TofuPvpWorld.lua, pvpworld), World Bounties (TofuPvpBounty.lua, pvpbounty), and World Combat (TofuPvpCombat.lua, pvpcombat). This file holds what they share, as Journal.Pvp (J.Pvp):
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). The sub-tabs register Horde and Alliance only, so Account and Character show the player's own faction. Horde and Alliance never mix.
 --   Sync: a sub-tab sets panel.syncSpec and calls P.OnShow(key, panel) and P.OnHide(key); core's Sync tab and Auto-sync in the title bar (J.SetTitleSync) run that sub-tab's Sync and Auto-sync (PVPU), both grayed out while the other faction is shown.
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
---   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkText), and the Buffian tooltip lines.
+--   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, PVPG, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkText), and the Buffian tooltip lines.
 
 local J = Journal
 local P = {}
@@ -196,24 +196,28 @@ function P.SetXpPaused(paused, done)
 	end)
 end
 
--- This character's own arena record (PVPT): arenas = { { map, name }, ... }, results[map][size] = { games, wins, first }, bestRank[size] = { rank, date }. Rated games only, counted since the server began keeping them.
-function P.LoadArenaRecord(done)
-	J.Request("PVPT", nil, function (result)
+-- The tab's figures (PVPG): stats[<statistic id>] = { C, H, A } and duelHonor = { C, H, A }, for this character and for each faction's characters added up. done(figures) or done(nil).
+function P.LoadFigures(done)
+	J.Request("PVPG", nil, function (result)
 		if not result then done(nil) return end
-		local out = { arenas = {}, results = {}, bestRank = {} }
+		local out = { stats = {}, duelHonor = { C = 0, H = 0, A = 0 } }
 		for _, r in ipairs(result.rows) do
-			if r[1] == "D" then
-				table.insert(out.arenas, { map = n(r[2]), name = J.Unescape(tostring(r[3] or "-")) })
-			elseif r[1] == "G" then
-				local map = n(r[2])
-				out.results[map] = out.results[map] or {}
-				out.results[map][n(r[3])] = { games = n(r[4]), wins = n(r[5]), first = n(r[6]) }
-			elseif r[1] == "B" then
-				out.bestRank[n(r[2])] = { rank = n(r[3]), date = n(r[4]) }
+			if r[1] == "S" then
+				out.stats[n(r[2])] = { C = n(r[3]), H = n(r[4]), A = n(r[5]) }
+			elseif r[1] == "D" then
+				out.duelHonor = { C = n(r[2]), H = n(r[3]), A = n(r[4]) }
 			end
 		end
 		done(out)
 	end)
+end
+
+-- A figure in a view (E both factions added, H, A, or C): id a statistic's, or "duelHonor". 0 when the server sent none.
+function P.Figure(figures, id, view)
+	local f = figures and (id == "duelHonor" and figures.duelHonor or figures.stats[id])
+	if not f then return 0 end
+	if view == "E" then return f.H + f.A end
+	return f[view] or 0
 end
 
 -- Joins the arena queue (PVPQ): size 2, 3, or 5; mode S a skirmish alone, G a skirmish with the group, R a rated game. done(result): "ok" or the server's reason; done(nil) without an answer.
@@ -231,7 +235,7 @@ function P.FindOrganizer(done)
 	end)
 end
 
--- A sub-tab's achievement Sync (tab bg, arena, world, or bounty). done(granted, reputations raised, held back by the progression stage) or done(nil).
+-- A sub-tab's achievement Sync (tab bg, arena, world, bounty, or combat). done(granted, reputations raised, held back by the progression stage) or done(nil).
 function P.SyncTab(tab, done)
 	J.Request("PVPY", { tab }, function (result)
 		if not result then done(nil) return end
@@ -394,7 +398,7 @@ local TABS = {
 	{ tab = "arena", key = "pvparena" },
 	{ tab = "world", key = "pvpworld" },
 	{ tab = "bounty", key = "pvpbounty" },
-	{ tab = "general", key = "pvpgeneral" },
+	{ tab = "combat", key = "pvpcombat" },
 }
 
 local TIPS = {
@@ -403,7 +407,7 @@ local TIPS = {
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
 	world = "Counts the Wintergrasp, Gurubashi Arena, and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
 	bounty = "Counts the enemy gankers and enemy faction leaders your %s characters have killed at least once.",
-	general = "Counts the dueling and world combat achievements your %s characters have earned, For The Horde! and For The Alliance! included.",
+	combat = "Counts the dueling and world combat achievements your %s characters have earned, For The Horde! and For The Alliance! included.",
 }
 
 P.completion = nil
@@ -494,7 +498,7 @@ local CAPTION = {
 	pvparena = "Sync now copies your %s characters' arena achievements to this character.",
 	pvpworld = "Sync now copies your %s characters' Wintergrasp, Gurubashi Arena, Venture Bay, and World Combat achievements to this character.",
 	pvpbounty = "Sync now copies your %s characters' faction leader achievements to this character.",
-	pvpgeneral = "Sync now copies your %s characters' dueling and world combat achievements to this character.",
+	pvpcombat = "Sync now copies your %s characters' dueling and world combat achievements to this character.",
 }
 
 -- The server's name of each sub-tab (PVPC rows, PVPY, PVPU), by section key.
@@ -570,11 +574,11 @@ function P.OnHide(key)
 	if currentKey == key then currentKey = nil end
 end
 
--- Honor Rank shows the account, Horde, or Alliance; Battlegrounds and General all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView); the other sub-tabs Horde or Alliance only, the account view falling back to the player's own faction (Chris, 2026-12-21).
+-- Honor Rank shows the account, Horde, or Alliance; Battlegrounds, Arena, and World Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView); the other sub-tabs Horde or Alliance only, the account view falling back to the player's own faction (Chris, 2026-12-21).
 for _, t in ipairs(TABS) do
 	local views = { A = true, H = true }
 	if t.tab == "rank" then views.E = true end
-	if t.tab == "bg" or t.tab == "general" then views.E, views.C = true, true end
+	if t.tab == "bg" or t.tab == "arena" or t.tab == "combat" then views.E, views.C = true, true end
 	J.RegisterViews(t.key, views)
 end
 
