@@ -220,10 +220,26 @@ local function build(panel)
 		end
 	end
 
-	-- The zone's own world state lines, which the client has only inside the zone.
-	local function zoneState(name, x, w)
-		if not GetRealZoneText or GetRealZoneText() ~= name or not GetNumWorldStateUI then
-			pg:Line("Visit the zone to see who holds it.", GameFontHighlightSmall, x, 0.8, 0.8, 0.8, w)
+	-- Who holds a zone, from the server: what each card says of it.
+	local function holderText(key, h)
+		local held = h.team == "H" or h.team == "A"
+		local by = P.FactionText(h.team)
+		local function parts(what) return string.format("%s: %s %d, %s %d, of %d.", what, P.FactionText("H"), h.H, P.FactionText("A"), h.A, h.of) end
+		if key == "SI" then return parts("Silithyst turned in") end
+		if key == "GH" then return held and "Venture Bay is held by " .. by .. "." or "Nobody has taken Venture Bay since the server started." end
+		if key == "NA" then return held and string.format("Halaa is held by %s, %d of %d guards left.", by, h[h.team], h.of) or "Nobody holds Halaa." end
+		if key == "ZM" then return parts("Beacons") .. " " .. (held and "Twin Spire Graveyard is held by " .. by .. "." or "Nobody holds Twin Spire Graveyard.") end
+		return parts("Towers") .. (held and " Held by " .. by .. "." or "")
+	end
+
+	-- Who holds the zone: inside it the zone's own world state lines, which are live; elsewhere what the server said when the page opened.
+	local function zoneState(z, x, w)
+		if not GetRealZoneText or GetRealZoneText() ~= z.name or not GetNumWorldStateUI then
+			if z.holder then
+				pg:Line(holderText(z.key, z.holder), GameFontHighlight, x, nil, nil, nil, w)
+			else
+				pg:Line("Visit the zone to see who holds it.", GameFontHighlightSmall, x, 0.8, 0.8, 0.8, w)
+			end
 			return
 		end
 		local any = false
@@ -265,7 +281,7 @@ local function build(panel)
 		local g = data.gurubashi
 		if g then table.insert(cards, { key = "GURU", name = "Gurubashi Arena", loaded = g.valid, locked = g.locked, era = g.era, state = gurubashiState }) end
 		for _, z in ipairs(data.zones) do
-			table.insert(cards, { key = z.key, name = z.name, loaded = z.loaded, locked = z.locked, era = z.era, state = function (x, w) zoneState(z.name, x, w) end })
+			table.insert(cards, { key = z.key, name = z.name, loaded = z.loaded, locked = z.locked, era = z.era, state = function (x, w) zoneState(z, x, w) end })
 		end
 
 		local cw = math.floor((pg.width - GAP) / 2)

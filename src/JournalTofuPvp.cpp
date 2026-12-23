@@ -10,7 +10,7 @@
  *       M,<slot>,<class>,<personal rating>,<season games>,<season wins>,<week games>,<online 0/1>,<name>  a member of that team
  *       B,<type>,<map>,<min level>,<max level>,<played statistic>,<won statistic>,<locked 0/1>,<era>,<name>  a battleground
  *       A,<locked 0/1>,<era>                                                                               the arena brackets
- *       Z,<key>,<zone>,<loaded 0/1>,<locked 0/1>,<era>,<name>                                              a world PvP zone (OutdoorPvPMgr)
+ *       Z,<key>,<zone>,<loaded 0/1>,<locked 0/1>,<era>,<name>,<holder A|H|N>,<Horde's>,<Alliance's>,<of>      a world PvP zone (OutdoorPvPMgr) and who holds it (HolderOf)
  *       C,<item>,<count>,<group>,<name>                                                                    a PvP currency the character holds or can earn
  *       G,<valid 0/1>,<run on 0/1>,<seconds to the next run>,<chests up>,<locked 0/1>,<era>               the Gurubashi Arena chest (game event 16)
  *       V,<event>,<on 0/1>,<seconds to its end, or to its next start>,<name>                              a Call to Arms battleground weekend
@@ -67,11 +67,14 @@
 #include "OutdoorPvPMgr.h"
 #include "Player.h"
 #include "World.h"
+#include "WorldStateDefines.h"
+#include "WorldStatePackets.h"
 #include <algorithm>
 #include <atomic>
 #include <mutex>
 #include <unordered_map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "JournalAccount.h"
@@ -135,6 +138,76 @@ namespace
         { "SI", 1, AREA_SILITHUS },
         { "GH", 571, AREA_GRIZZLY_HILLS },
     };
+
+    constexpr uint16 VENTURE_BAY_ALLIANCE_EVENT = 65;
+    constexpr uint16 VENTURE_BAY_HORDE_EVENT = 66;
+
+    // Who holds a zone: the holder of what holding it gives, and each faction's part of the whole. of 0 when the zone has no parts.
+    //   HP, EP, TF: the holder of every tower, and the towers held (TF: while its towers are locked, the faction that locked them)
+    //   ZM: the holder of the graveyard, and the beacons held
+    //   NA: Halaa's holder, and its guards left
+    //   SI: no holder; the Silithyst each faction has turned in
+    //   GH: Venture Bay's holder
+    struct Holder { TeamId team = TEAM_NEUTRAL; int32 horde = 0; int32 alliance = 0; int32 of = 0; };
+
+    Holder HolderOf(std::string_view key, OutdoorPvP* pvp)
+    {
+        Holder h;
+        if (!pvp)
+            return h;
+        if (key == "GH")
+        {
+            h.team = sGameEventMgr->IsActiveEvent(VENTURE_BAY_ALLIANCE_EVENT) ? TEAM_ALLIANCE : sGameEventMgr->IsActiveEvent(VENTURE_BAY_HORDE_EVENT) ? TEAM_HORDE : TEAM_NEUTRAL;
+            return h;
+        }
+        WorldPackets::WorldState::InitWorldStates states;
+        pvp->FillInitialWorldStates(states);
+        auto value = [&states](int32 id)
+        {
+            for (auto const& state : states.Worldstates)
+                if (state.VariableID == id)
+                    return state.Value;
+            return 0;
+        };
+        auto holder = [&value](int32 alliance, int32 horde) { return value(alliance) ? TEAM_ALLIANCE : value(horde) ? TEAM_HORDE : TEAM_NEUTRAL; };
+        auto towers = [&](int32 alliance, int32 horde, int32 of)
+        {
+            h.alliance = value(alliance);
+            h.horde = value(horde);
+            h.of = of;
+            h.team = h.alliance == of ? TEAM_ALLIANCE : h.horde == of ? TEAM_HORDE : TEAM_NEUTRAL;
+        };
+        if (key == "HP")
+            towers(WORLD_STATE_OPVP_HP_UI_TOWER_COUNT_A, WORLD_STATE_OPVP_HP_UI_TOWER_COUNT_H, 3);
+        else if (key == "EP")
+            towers(WORLD_STATE_OPVP_EP_UI_TOWER_COUNT_A, WORLD_STATE_OPVP_EP_UI_TOWER_COUNT_H, 4);
+        else if (key == "TF")
+        {
+            towers(WORLD_STATE_OPVP_TF_UI_TOWER_COUNT_A, WORLD_STATE_OPVP_TF_UI_TOWER_COUNT_H, 5);
+            if (TeamId locked = holder(WORLD_STATE_OPVP_TF_UI_LOCKED_DISPLAY_ALLIANCE, WORLD_STATE_OPVP_TF_UI_LOCKED_DISPLAY_HORDE); locked != TEAM_NEUTRAL)
+                h.team = locked;
+        }
+        else if (key == "ZM")
+        {
+            h.alliance = value(WORLD_STATE_OPVP_ZM_MAP_TOWER_WEST_A) + value(WORLD_STATE_OPVP_ZM_MAP_TOWER_EAST_A);
+            h.horde = value(WORLD_STATE_OPVP_ZM_MAP_TOWER_WEST_H) + value(WORLD_STATE_OPVP_ZM_MAP_TOWER_EAST_H);
+            h.of = 2;
+            h.team = holder(WORLD_STATE_OPVP_ZM_MAP_GRAVEYARD_A, WORLD_STATE_OPVP_ZM_MAP_GRAVEYARD_H);
+        }
+        else if (key == "NA")
+        {
+            h.team = holder(WORLD_STATE_OPVP_NA_UI_ALLIANCE_GUARDS_SHOW, WORLD_STATE_OPVP_NA_UI_HORDE_GUARDS_SHOW);
+            (h.team == TEAM_HORDE ? h.horde : h.alliance) = h.team == TEAM_NEUTRAL ? 0 : value(WORLD_STATE_OPVP_NA_UI_GUARDS_LEFT);
+            h.of = value(WORLD_STATE_OPVP_NA_UI_GUARDS_MAX);
+        }
+        else if (key == "SI")
+        {
+            h.alliance = value(WORLD_STATE_OPVP_SI_GATHERED_A);
+            h.horde = value(WORLD_STATE_OPVP_SI_GATHERED_H);
+            h.of = value(WORLD_STATE_OPVP_SI_SILITHYST_MAX);
+        }
+        return h;
+    }
 
     struct Currency
     {
@@ -676,8 +749,12 @@ namespace
         rows.push_back("A," + LockFields(player, Era::Map(ARENA_MAP)));
 
         for (Zone const& z : ZONES)
-            rows.push_back(std::string("Z,") + z.key + "," + std::to_string(z.zone) + "," + (sOutdoorPvPMgr->GetOutdoorPvPToZoneId(z.zone) ? "1" : "0")
-                + "," + LockFields(player, Era::Zone(z.map, z.zone)) + "," + Escape(Index::AreaName(z.zone), 40));
+        {
+            OutdoorPvP* pvp = sOutdoorPvPMgr->GetOutdoorPvPToZoneId(z.zone);
+            Holder const h = HolderOf(z.key, pvp);
+            rows.push_back(std::string("Z,") + z.key + "," + std::to_string(z.zone) + "," + (pvp ? "1" : "0") + "," + LockFields(player, Era::Zone(z.map, z.zone)) + "," + Escape(Index::AreaName(z.zone), 40)
+                + "," + TeamLetter(h.team) + "," + std::to_string(h.horde) + "," + std::to_string(h.alliance) + "," + std::to_string(h.of));
+        }
 
         for (Currency const& c : sCurrencies)
         {

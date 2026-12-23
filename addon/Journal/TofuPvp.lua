@@ -125,7 +125,9 @@ function P.LoadPvp(done)
 			elseif kind == "A" then
 				out.arena = { locked = n(r[2]) == 1, era = n(r[3]) }
 			elseif kind == "Z" then
-				table.insert(out.zones, { key = tostring(r[2] or ""), zone = n(r[3]), loaded = n(r[4]) == 1, locked = n(r[5]) == 1, era = n(r[6]), name = J.Unescape(tostring(r[7] or "-")) })
+				table.insert(out.zones, { key = tostring(r[2] or ""), zone = n(r[3]), loaded = n(r[4]) == 1, locked = n(r[5]) == 1, era = n(r[6]), name = J.Unescape(tostring(r[7] or "-")),
+					-- who holds it, each faction's part, and the whole (nil from an older server; HolderOf in JournalTofuPvp.cpp says what the parts are)
+					holder = r[8] and { team = tostring(r[8]), H = n(r[9]), A = n(r[10]), of = n(r[11]) } or nil })
 			elseif kind == "G" then
 				out.gurubashi = { valid = n(r[2]) == 1, running = n(r[3]) == 1, seconds = n(r[4]), chests = n(r[5]), locked = n(r[6]) == 1, era = n(r[7]) }
 			elseif kind == "V" then
