@@ -1,7 +1,8 @@
--- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPW (the view's games and wins), PVPY bg (Sync).
+-- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPG (the figures of Results by Battleground, by P.LoadFigures), PVPY bg (Sync).
 --
 -- Two columns of cards. Row 1: this week's Call to Arms battleground (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one.
--- A battleground card: the game's picture behind it at one brightness, levels and the view's win rate, its mark, the game's description, Join and Group Join, its achievement box (core's, by P.BoxView), and its lore behind a link. The Call to Arms and Random cards add the game's win and loss rewards as icons and "First-win-of-the-day Bonus available." from their own client call.
+-- A battleground card: the game's picture behind it at one brightness, levels, its mark, the game's description, Join and Group Join, its achievement box (core's, by P.BoxView), and its lore behind a link. The Call to Arms and Random cards add the game's win and loss rewards as icons and "First-win-of-the-day Bonus available." from their own client call.
+-- Results by Battleground, the last section: one card per battleground with the view's win rate and statistics (P.Figure), and the figures of all battlegrounds at the right of the heading. No statistic is on the cards above. Another character's figures are as of its last save.
 -- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
 -- The descriptions are the stock window's, kept here (DESCRIPTIONS); the reward amounts are the game's times the server's Rate.Honor (the S row), as the server pays them.
 
@@ -84,9 +85,28 @@ local function groupSize()
 	return (GetNumPartyMembers and GetNumPartyMembers() or 0) + 1
 end
 
+-- Results by Battleground: each battleground's statistics after its win rate (label, the game's statistic, hover text). Its played and won statistics come with its B row. Isle of Conquest has no death count in the game.
+local KILLS = "Honorable kills made in %s."
+local BLOWS = "Killing blows in %s. The game counts every kill here, NPCs too, not only players."
+local DEATHS = "Deaths in %s."
+local FIGURES = {
+	[2] = { { "Honorable Kills", 1115, KILLS }, { "Killing Blows", 1497, BLOWS }, { "Deaths", 56, DEATHS }, { "Flags Captured", 395, "Flags captured in %s." }, { "Flags Returned", 586, "Flags returned in %s." } },
+	[3] = { { "Honorable Kills", 1114, KILLS }, { "Killing Blows", 1496, BLOWS }, { "Deaths", 59, DEATHS } },
+	[1] = { { "Honorable Kills", 1113, KILLS }, { "Killing Blows", 1495, BLOWS }, { "Deaths", 57, DEATHS }, { "Towers Captured", 394, "Towers captured in %s." }, { "Towers Defended", 393, "Towers defended in %s." } },
+	[7] = { { "Honorable Kills", 1112, KILLS }, { "Killing Blows", 1498, BLOWS }, { "Deaths", 1106, DEATHS }, { "Flags Captured", 585, "Flags captured in %s." } },
+	[9] = { { "Honorable Kills", 1486, KILLS }, { "Killing Blows", 1499, BLOWS }, { "Deaths", 1500, DEATHS } },
+	[30] = { { "Honorable Kills", 4779, KILLS }, { "Killing Blows", 4777, BLOWS } },
+}
+-- The figures of all battlegrounds: played, won, honorable kills, killing blows.
+local ALL_PLAYED, ALL_WON, ALL_KILLS, ALL_BLOWS = 839, 840, 382, 1491
+local BAND_HEIGHT, FIGURE_HEIGHT, VALUE_WIDTH = 44, 15, 46
+local NONE = "|cff9d9d9d-|r"
+
 local function build(panel)
 	local pg = P.Page(panel)
-	local data, boxes, marks, wins, loading = nil, nil, nil, nil, false
+	local data, boxes, marks, loading = nil, nil, nil, false
+	local figures, figuresLoading, figuresFailed = nil, false, false
+	local rightAligned = {}           -- the pooled texts a draw set to the right, set back before the next one
 	local render
 	local loreOpen = {}
 	local answered                    -- the last index whose list arrived
@@ -174,21 +194,6 @@ local function build(panel)
 		end
 	end
 
-	-- The win rate in the master view: this character's own statistics, plus the other characters of the view (PVPW).
-	local function winRate(bg)
-		local view = J.ViewFor and J.ViewFor("pvpbg") or P.View()
-		local played, won = P.Statistic(bg.played) or 0, P.Statistic(bg.won) or 0
-		local whose = "this character"
-		if view ~= "C" then
-			if view ~= "E" and view ~= P.Own() then played, won = 0, 0 end
-			local other = wins and wins[bg.type]
-			if other then played, won = played + other.played, won + other.won end
-			whose = view == "E" and "your account" or ("your " .. P.NAME[view] .. " characters")
-		end
-		if played <= 0 then return "No games yet", whose end
-		return string.format("Win rate %d%% (%d / %d)", math.floor(100 * won / played), won, played), whose
-	end
-
 	-- The win and loss rewards as the stock window draws them (icons and amounts), and the first win of the day.
 	local function rewards(x, cw, isRandom)
 		local fn = isRandom and GetRandomBGHonorCurrencyBonuses or GetHolidayBGHonorCurrencyBonuses
@@ -246,9 +251,7 @@ local function build(panel)
 		local tw, fs = pg:Cell("|cffffd200" .. title .. "|r", x, pg.y, cw - 36, GameFontNormalLarge)
 		if cta then ctaHelp(x + math.min(cw - 30, (fs:GetStringWidth() or 0) + 6), pg.y) end
 		pg.y = pg.y - tw - 4
-		local rate, whose = winRate(bg)
-		pg:Link(string.format("|cffd8d8d8Levels %d to %d · %s|r", bg.minLevel, bg.maxLevel, rate), x, nil,
-			"Games and wins of " .. whose .. " here (the game's statistics; another character's as of its last save).", { x, pg.y, cw })
+		pg:Cell(string.format("Levels %d to %d", bg.minLevel, bg.maxLevel), x, pg.y, cw, GameFontHighlightSmall, 0.85, 0.85, 0.85)
 		pg.y = pg.y - 18
 		if markLink(bg, x, cw) then pg.y = pg.y - 18 end
 		if lockLine then pg:Line(lockLine, GameFontHighlightSmall, x, nil, nil, nil, cw) end
@@ -290,6 +293,113 @@ local function build(panel)
 			f.art:SetTexCoord(0, ART_W * ratio / ART_RATIO, 0, ART_H)
 		end
 		f.art:SetVertexColor(ART_SHADE, ART_SHADE, ART_SHADE)
+	end
+
+	-- "56% (22 / 39)" of a won and a played statistic in a view, or a dash without a game.
+	local function rate(won, played, v)
+		local games, wins = P.Figure(figures, played, v), P.Figure(figures, won, v)
+		if games <= 0 then return NONE end
+		return string.format("%d%% (%d / %d)", math.floor(100 * wins / games), wins, games)
+	end
+
+	-- A statistic in a view: a dash while the view has no game there (played), 0 once it has.
+	local function figure(id, played, v)
+		local value = P.Figure(figures, id, v)
+		if value <= 0 and P.Figure(figures, played, v) <= 0 then return NONE end
+		return J.Number(value)
+	end
+
+	-- The hover of a figure: what it counts, and on the account view each faction's part (text(view) gives it).
+	local function figureTip(title, what, v, text)
+		return function (tip)
+			tip:AddLine(title)
+			tip:AddLine(what, 1, 1, 1, true)
+			if v ~= "E" then return end
+			for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. text(f), 1, 1, 1) end
+		end
+	end
+
+	-- Results by Battleground, under every queue card.
+	local function results(byType)
+		local start = pg.y
+		local v = J.ViewFor("pvpbg")
+		local top = pg.y
+		pg:Cell("Results by Battleground", 0, top, 260, GameFontNormalLarge, 1, 0.82, 0)
+		if not figures then
+			pg.y = top - 24
+			pg:Line(figuresFailed and "The results couldn't be loaded. Open this page again in a moment." or "Loading the results...", GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
+			pg:Box(start)
+			return
+		end
+
+		-- all battlegrounds, from the right edge of the heading's line leftward
+		local right = pg.width
+		local function total(label, what, text)
+			local l = pg:Link("|cffccbf99" .. label .. "|r  " .. text(v), nil, nil, figureTip(label, what, v, text), { 0, top - 3, 260 })
+			right = right - l:GetWidth()
+			l:ClearAllPoints()
+			l:SetPoint("TOPLEFT", pg.content, "TOPLEFT", right, top - 3)
+			right = right - 16
+		end
+		total("Killing Blows", BLOWS:format("all battlegrounds"), function (view) return figure(ALL_BLOWS, ALL_PLAYED, view) end)
+		total("Honorable Kills", KILLS:format("all battlegrounds"), function (view) return figure(ALL_KILLS, ALL_PLAYED, view) end)
+		total("All Battlegrounds", "Battlegrounds won of battlegrounds played.", function (view) return rate(ALL_WON, ALL_PLAYED, view) end)
+
+		-- a card per battleground in one row; a card reaches 6 past its text on both sides
+		local list, most = {}, 0
+		for _, t in ipairs(ORDER) do
+			if byType[t] then
+				table.insert(list, byType[t])
+				most = math.max(most, #FIGURES[t])
+			end
+		end
+		local gap = 18
+		local w = math.floor((pg.width - 12 - gap * (#list - 1)) / math.max(1, #list))
+		top = top - 32
+		local bandW = w + 6
+		-- a band from the middle of the picture's stock crop
+		local bandH = ART_H * ART_RATIO * BAND_HEIGHT / bandW
+		local coords = { 0, ART_W, (ART_H - bandH) / 2, (ART_H + bandH) / 2 }
+		local nameTop, nameH = top - BAND_HEIGHT - 2, 0
+		for i, bg in ipairs(list) do
+			local x = 6 + (i - 1) * (w + gap)
+			pg:Texture(ART[bg.type], x - 3, top + 3, bandW, BAND_HEIGHT, coords)
+			nameH = math.max(nameH, (pg:Cell(bg.name, x, nameTop, w, GameFontNormalSmall, 1, 0.82, 0)))
+		end
+		local rateTop = nameTop - nameH - 3
+		local bottom = rateTop - 18 - most * FIGURE_HEIGHT
+		for i, bg in ipairs(list) do
+			local x = 6 + (i - 1) * (w + gap)
+			local function winRate(view) return rate(bg.won, bg.played, view) end
+			pg:Link(winRate(v), nil, nil, figureTip(bg.name .. ", Win Rate", "Games won of games played in " .. bg.name .. ".", v, winRate), { x, rateTop, w })
+			for k, f in ipairs(FIGURES[bg.type]) do
+				local y = rateTop - 18 - (k - 1) * FIGURE_HEIGHT
+				local function value(view) return figure(f[2], bg.played, view) end
+				pg:Cell(f[1], x, y, w, GameFontHighlightSmall, 0.8, 0.75, 0.6)
+				local _, fs = pg:Cell(value(v), x + w - VALUE_WIDTH, y, VALUE_WIDTH, GameFontHighlightSmall)
+				fs:SetJustifyH("RIGHT")
+				table.insert(rightAligned, fs)
+				local l = pg:Link("", nil, nil, figureTip(bg.name .. ", " .. f[1], f[3]:format(bg.name), v, value), { x, y, w })
+				l:SetWidth(w)
+				l:SetHeight(FIGURE_HEIGHT)
+			end
+			pg.y = bottom
+			pg:Card(top, x, w)
+		end
+		pg.y = bottom - 8
+		pg:Box(start)
+	end
+
+	-- Asks for the figures (PVPG); the queue cards don't wait for them. The ones on screen stay until the new ones come.
+	local function loadFigures()
+		if figuresLoading then return end
+		figuresLoading = true
+		P.LoadFigures(function (f)
+			figuresLoading = false
+			figures = f or figures
+			figuresFailed = not figures
+			if panel:IsVisible() then render() end
+		end)
 	end
 
 	local function draw()
@@ -358,6 +468,7 @@ local function build(panel)
 			end
 			pg.y = bottom - 20
 		end
+		results(byType)
 	end
 
 	render = function ()
@@ -367,7 +478,7 @@ local function build(panel)
 			return
 		end
 		local view, boxView = P.View(), P.BoxView("pvpbg")
-		local winView = J.ViewFor and J.ViewFor("pvpbg") or view
+		if not figures and not figuresFailed then loadFigures() end
 		if not data or not boxes or not marks or marks.team ~= view or boxes.view ~= boxView then
 			pg:Status("Loading the battlegrounds...")
 			if loading then return end
@@ -385,14 +496,8 @@ local function build(panel)
 			end)
 			return
 		end
-		-- the other characters' games load on their own; the cards show this character's until they come
-		if winView ~= "C" and (not wins or wins.view ~= winView) and not (wins and wins.loading == winView) then
-			wins = { view = winView, loading = winView }
-			P.LoadWins(winView, function (x)
-				wins = x or { view = winView }
-				if panel:IsVisible() then render() end
-			end)
-		end
+		for _, fs in ipairs(rightAligned) do fs:SetJustifyH("LEFT") end
+		rightAligned = {}
 		pg:Begin()
 		local ok, err = pcall(draw)
 		if not ok then pg:Line("This page couldn't be drawn: " .. tostring(err), GameFontHighlightSmall, 0, 1, 0.3, 0.3) end
@@ -400,7 +505,8 @@ local function build(panel)
 	end
 
 	panel.Render = function ()
-		data, boxes, marks, wins = nil, nil, nil, nil
+		data, boxes, marks = nil, nil, nil
+		figures, figuresFailed = nil, false
 		refreshRewards()
 		render()
 	end
@@ -415,12 +521,15 @@ local function build(panel)
 	for _, ev in ipairs({ "PVPQUEUE_ANYWHERE_SHOW", "UPDATE_BATTLEFIELD_STATUS", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD" }) do events:RegisterEvent(ev) end
 	events:SetScript("OnEvent", function (_, event)
 		if event == "PVPQUEUE_ANYWHERE_SHOW" then onList() end
-		-- after a game the rewards and first wins change: ask for a list again
-		if event == "PLAYER_ENTERING_WORLD" and panel:IsVisible() then refreshRewards() end
+		-- after a game the rewards, first wins, and results change: ask for them again
+		if event == "PLAYER_ENTERING_WORLD" and panel:IsVisible() then
+			refreshRewards()
+			if J.serverReady then loadFigures() end
+		end
 		if panel:IsVisible() and data then J.Debounce("pvpbg", 0.3, render) end
 	end)
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
-	J.On("PVP_VIEW", function () if panel:IsVisible() then boxes, marks, wins = nil, nil, nil render() end end)
+	J.On("PVP_VIEW", function () if panel:IsVisible() then boxes, marks = nil, nil render() end end)
 end
 
 Journal.TofuTab("pvpbg", {
