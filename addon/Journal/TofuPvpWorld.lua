@@ -24,8 +24,8 @@ local GIVES = {
 
 -- The achievement box of each card that has one (server box keys), and what the objective count is called where it isn't "Captured".
 local BOX = { GURU = "GURU", GH = "GH", WG = "WG" }
-local BOX_LABEL = { GH = "Venture Bay achievements" }
-local COUNTED = { SI = "Turned in" }
+local BOX_LABEL = { GH = "Venture Bay Achievements" }
+local COUNTED = { SI = "Turned In" }
 
 -- Tokens only one faction earns; the other faction's view leaves them out.
 local TOKEN_FACTION = { [24579] = "A", [24581] = "H" }
