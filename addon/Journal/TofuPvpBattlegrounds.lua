@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPG (the figures of Results by Battleground, by P.LoadFigures), PVPY bg (Sync).
 --
--- Two columns of cards. Row 1: this week's Call to Arms battleground (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one.
+-- Two columns of cards. Row 1: this week's Call to Arms battleground (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard, over its zone map).
 -- A battleground card: the game's picture behind it at one brightness, levels, its mark, the game's description, Join and Group Join, its achievement box (core's, by P.BoxView), and its lore behind a link. The Call to Arms and Random cards add the game's win and loss rewards as icons and "First-win-of-the-day Bonus available." from their own client call.
 -- Results by Battleground, the last section: one card per battleground with the view's win rate and statistics (P.Figure), and the figures of all battlegrounds at the right of the heading. No statistic is on the cards above. Another character's figures are as of its last save.
 -- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
@@ -405,7 +405,7 @@ local function build(panel)
 	local function draw()
 		local w = pg.width
 		local list = clientList()
-		local all = { boxes.entries("CTA"), boxes.entries("ANYBG") }
+		local all = { boxes.entries("CTA"), boxes.entries("ANYBG"), boxes.entries("WG") }
 		for _, key in pairs(BOX) do table.insert(all, boxes.entries(key)) end
 		P.MissingNotice(pg, "pvpbg", all)
 
@@ -440,6 +440,7 @@ local function build(panel)
 		for _, t in ipairs(ORDER) do
 			if t ~= ctaType and byType[t] then table.insert(cards, { kind = "bg", type = t }) end
 		end
+		if data.wg then table.insert(cards, { kind = "wg" }) end
 
 		local cw = math.floor((w - GAP) / 2)
 		for i = 1, #cards, 2 do
@@ -452,19 +453,25 @@ local function build(panel)
 					local low, complete
 					if c.kind == "random" then
 						low, complete = randomCard(list.random, x, cw, top)
+					elseif c.kind == "wg" then
+						pg.y = top
+						complete = P.WintergraspCard(pg, x, cw, data, marks, boxes, render)
+						low = pg.y
 					else
 						low, complete = bgCard(byType[c.type], list.byType[c.type], c.cta, x, cw, top)
 					end
 					bottom = math.min(bottom, low)
-					table.insert(frames, { x = x, art = ART[c.kind == "random" and RANDOM or c.type], complete = complete, cta = c.cta })
+					table.insert(frames, { x = x, art = ART[c.kind == "random" and RANDOM or c.type or 0], complete = complete, cta = c.cta, wg = c.kind == "wg" })
 				end
 			end
 			pg.y = bottom
 			for _, fr in ipairs(frames) do
 				local tint
-				if fr.complete then tint = { 0.1, 0.6, 0.1, 0.25 } elseif fr.cta then tint = { 0.6, 0.5, 0.1, 0.15 } end
+				if fr.wg then tint = nil elseif fr.complete then tint = { 0.1, 0.6, 0.1, 0.25 } elseif fr.cta then tint = { 0.6, 0.5, 0.1, 0.15 } end
 				local f = pg:Card(top, fr.x, cw, { tint = tint, art = fr.art })
 				fitArt(f, fr.art, cw + 6, top - bottom)
+				-- Wintergrasp's picture is its zone map, which also shows the green of a finished card
+				if fr.wg then pg:Map(f, P.WINTERGRASP_MAP, cw + 12, top - bottom + 6, fr.complete) end
 			end
 			pg.y = bottom - 20
 		end
@@ -510,11 +517,10 @@ local function build(panel)
 		refreshRewards()
 		render()
 	end
-	panel.syncSpec = P.TabSyncSpec("bg", "battleground achievement and reputation",
-		"Gives this character the battleground and Call to Arms achievements your other characters of this faction have earned (titles and rewards come with them), and raises each battleground reputation to your best character's standing. Nothing is taken away.",
+	panel.syncSpec = P.TabSyncSpec("bg", "battleground achievement and reputation", "",
 		function () panel.Render() end)
 	panel.syncSpec.tip = function ()
-		return "Gives this character the battleground and Call to Arms achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them), and raises each battleground reputation to your best " .. P.NAME[P.Own()] .. " character's standing: " .. (P.Own() == "H" and "Warsong Outriders, The Defilers, and Frostwolf Clan" or "Silverwing Sentinels, The League of Arathor, and Stormpike Guard") .. ". Nothing is taken away."
+		return "Gives this character the battleground, Call to Arms, and Wintergrasp achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them), and raises each battleground reputation to your best " .. P.NAME[P.Own()] .. " character's standing: " .. (P.Own() == "H" and "Warsong Outriders, The Defilers, and Frostwolf Clan" or "Silverwing Sentinels, The League of Arathor, and Stormpike Guard") .. ". Nothing is taken away."
 	end
 
 	local events = CreateFrame("Frame")
