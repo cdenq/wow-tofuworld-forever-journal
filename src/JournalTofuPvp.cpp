@@ -30,12 +30,12 @@
  *   PVPX:<req>:<pause 0/1> -> PVPXR:<req>:<result>:<paused 0/1>, PVPXE: pauses or resumes this character's experience, as the stock Experience Eliminators do (ToggleXP.Cost, PLAYER_FLAGS_NO_XP_GAIN); result 0 done, 1 refused for a challenge character, 2 not enough money
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
- *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, the Bounty List, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
+ *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, World Bounties, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
  *   PVPG: the PvP statistics the pages show and the honor gained from duels, by character and faction (JournalTofuPvpFigures.cpp).
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
- * The Hunter List's kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds. A kill counts when one side is a real player and the other a map ganker or assassin, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
+ * World Bounties' kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds and of the elite guild (PvpProgress::IsBountyTarget). A kill counts when one side is a real player and the other such a bot, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
  * The Gurubashi Arena chest: game event 16 starts every 180 minutes; Short John Mithril's SmartAI walks his path and summons the Arena Treasure Chest (gameobject 179697) at waypoint 19. The chests in the world are counted as they are added and removed.
  * The capture state of the world PvP zones other than Wintergrasp lives inside each zone's script (OPvPCapturePoint, protected) with no public accessor, so only whether the zone runs is sent; the addon shows the zone's own world state lines while the player is in it.
  *
@@ -275,31 +275,17 @@ namespace
         return true;
     }
 
-    // A map ganker or an assassin (random bots of the two ganker guilds); autonomous alts with the gank role are left out.
-    bool RandomGanker(Player* player)
-    {
-#ifdef TOFU_PVP_HAS_GANKERS
-        if (!player)
-            return false;
-        TofuAutonomousAlt::GankTier tier = TofuAutonomousAlt::GetGankTier(player);
-        return tier == TofuAutonomousAlt::GankTier::MAP || tier == TofuAutonomousAlt::GankTier::ASSASSIN;
-#else
-        (void)player;
-        return false;
-#endif
-    }
-
-    // Map threads: one row per character and ganker.
+    // Map threads: one row per character and target.
     void RecordPvpKill(Player* killer, Player* victim)
     {
         if (!killer || !victim || killer == victim)
             return;
         uint32 now = uint32(GameTime::GetGameTime().count());
-        if (RealPlayer(killer) && RandomGanker(victim))
+        if (RealPlayer(killer) && PvpProgress::IsBountyTarget(victim))
             CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_pvp_kills` (`guid`, `ganker`, `kills`, `deaths`, `first_kill`, `last_time`) VALUES ({}, {}, 1, 0, {}, {}) "
                 "ON DUPLICATE KEY UPDATE `kills` = `kills` + 1, `first_kill` = IF(`first_kill` = 0, VALUES(`first_kill`), `first_kill`), `last_time` = VALUES(`last_time`)",
                 killer->GetGUID().GetCounter(), victim->GetGUID().GetCounter(), now, now);
-        else if (RealPlayer(victim) && RandomGanker(killer))
+        else if (RealPlayer(victim) && PvpProgress::IsBountyTarget(killer))
             CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_pvp_kills` (`guid`, `ganker`, `kills`, `deaths`, `first_kill`, `last_time`) VALUES ({}, {}, 0, 1, 0, {}) "
                 "ON DUPLICATE KEY UPDATE `deaths` = `deaths` + 1, `last_time` = VALUES(`last_time`)",
                 victim->GetGUID().GetCounter(), killer->GetGUID().GetCounter(), now);

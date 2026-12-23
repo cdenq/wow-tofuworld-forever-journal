@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the PvP top tab's completion, achievement boxes, Syncs, faction mark totals, and Bounty List (PvP silo, build 1, 2026-12-20).
+ * mod-forever-journal, Tofu Worldview fork: the PvP top tab's completion, achievement boxes, Syncs, faction mark totals, and World Bounties (PvP silo, build 1, 2026-12-20).
  *
  * Wire (one registration PVP, in JournalTofuPvp.cpp; <team> is A or H, missing = the player's own):
  *
@@ -12,10 +12,9 @@
  *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>:<combat>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, bounty, or combat), then answers each one's, 1 on
  *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
  *       M,<item>,<this character's count>,<the team's account total>
- *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: the Bounty List
- *       N,<tier M|A>,<guild name>                                                     a ganker guild
- *       H,<tier>,<guid>,<level>,<class>,<race>,<gender>,<online>,<hunting>,<kills>,<deaths>,<first kill>,<item level>,<zone>,<first by>,<name>   an enemy ganker; kills, deaths, and the first kill are the team's
- *       L,<entry>,<killed 0/1>,<first kill>,<first by>,<city>,<name>                  an enemy faction leader
+ *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: World Bounties
+ *       N,<tier M|A|E>,<guild name>                                                   a target guild: map gankers, assassins, elites
+ *       H,<tier>,<guid>,<level>,<class>,<race>,<gender>,<online>,<hunting>,<kills>,<deaths>,<first kill>,<item level>,<zone>,<first by>,<name>,<guild rank>,<team>   an enemy target; kills, deaths, and the first kill are the team's; team: the name of the group it always hunts with, - alone (no bot has one yet)
  *
  * Achievement boxes (built at the first request): the game's PvP achievement categories (from recall, each checked to be a child of Player vs. Player, 95, with a log error when not):
  * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
@@ -24,14 +23,13 @@
  * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
  * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena and Venture Bay, plus the world PvP objectives;
- * combat = Dueling, World Combat, and Faction Leaders. World Bounties still shows and syncs the Faction Leaders, and World Objectives Wintergrasp, without counting them (InTab).
+ * combat = Dueling, World Combat, and Faction Leaders. World Objectives still shows and syncs Wintergrasp without counting it (InTab). World Bounties has no achievements and no Sync.
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
  * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
  * Stored per character in mod_forever_journal_tofu_pvp_objectives (captures, first and last time); random and addclass bots are never recorded.
  * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
- * character of the team; bounty = enemy gankers killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills) plus enemy faction leaders killed
- * (the Bounty tab's kill table, or all four when a character of the team has its Faction Leaders achievement), of all enemy gankers plus the 4 enemy leaders.
+ * character of the team; bounty = enemy targets (map gankers, assassins, and elites) killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills), of all of them.
  * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Player::CompletedAchievement (titles, points,
  * and mailed item rewards come with it), except those past the player's own progression stage: an achievement's stage is the later of Era::Achievement's and its box's (BoxStage),
  * because arena and some battleground and Wintergrasp criteria name no map. Auto-sync (one switch per sub-tab and character, on by default; Chris, 2026-12-21): at login, the same
@@ -48,6 +46,7 @@
 #include "AreaDefines.h"
 #include "AreaTriggerScript.h"
 #include "Chat.h"
+#include "Config.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "GameObjectData.h"
@@ -82,6 +81,11 @@
 #include "RandomPlayerbotMgr.h"
 #include "TofuAutonomousAlt.h"
 #define TOFU_PVPP_HAS_GANKERS 1
+#endif
+
+#if defined(TOFU_PVPP_HAS_GANKERS) && __has_include("TofuPopulation.h")
+#include "TofuPopulation.h"
+#define TOFU_PVPP_HAS_ELITES 1
 #endif
 
 namespace
@@ -124,20 +128,6 @@ namespace
         { "GH", TAB_WORLD, { "Grizzled Veteran" } },   // Venture Bay, Grizzly Hills: its PvP dailies; the key is the objective zone's
         { "LEADERS", TAB_COMBAT, { "For The Horde!", "For The Alliance!" } },
         { "DUEL", TAB_COMBAT, { "Duel-icious", "Tilted!" } },
-    };
-
-    // Faction leaders, by the team they lead (Alliance, then Horde); entries match the Bounty tab's list.
-    struct Leader { uint32 entry; TeamId team; char const* city; };
-    Leader const LEADERS[] =
-    {
-        { 29611, TEAM_ALLIANCE, "Stormwind City" },
-        { 2784, TEAM_ALLIANCE, "Ironforge" },
-        { 7999, TEAM_ALLIANCE, "Darnassus" },
-        { 17468, TEAM_ALLIANCE, "The Exodar" },
-        { 4949, TEAM_HORDE, "Orgrimmar" },
-        { 3057, TEAM_HORDE, "Thunder Bluff" },
-        { 10181, TEAM_HORDE, "Undercity" },
-        { 16802, TEAM_HORDE, "Silvermoon City" },
     };
 
     // World PvP objectives: capture points by their gameobject entry (from the core's OutdoorPvP scripts), and Silithyst by its turn-in area trigger, per team.
@@ -363,10 +353,10 @@ namespace
         std::call_once(sBuildOnce, BuildNow);
     }
 
-    // Whether a sub-tab shows and syncs a box: its own, and two boxes on pages that still show them (World Objectives Wintergrasp, World Bounties the Faction Leaders; a case goes when its page drops the box). Completion counts a box on its own tab only.
+    // Whether a sub-tab shows and syncs a box: its own, and World Objectives also Wintergrasp (the case goes when that page drops the box). Completion counts a box on its own tab only.
     bool InTab(Box const& b, int tab)
     {
-        return b.tab == tab || (tab == TAB_WORLD && b.key == "WG") || (tab == TAB_BOUNTY && b.key == "LEADERS");
+        return b.tab == tab || (tab == TAB_WORLD && b.key == "WG");
     }
 
     std::vector<uint32> AllBoxIds(int tab = -1)
@@ -414,7 +404,7 @@ namespace
         return team == TEAM_HORDE ? 'H' : 'A';
     }
 
-    // ---- gankers (the playerbots fork's two ganker guilds) ----
+    // ---- bounty targets (the playerbots fork's two ganker guilds and its elite guild) ----
 
     struct Ganker
     {
@@ -425,7 +415,17 @@ namespace
         uint8 cls = 0;
         uint8 race = 0;
         uint8 gender = 0;
+        std::string rank;   // its guild rank's name
     };
+
+#ifdef TOFU_PVPP_HAS_ELITES
+    // The guild of the fixed random-bot population's elites. Read once, as mod-playerbots does.
+    std::string const& EliteGuildName()
+    {
+        static std::string const name = sConfigMgr->GetOption<std::string>("Playerbots.TofuPopulation.EliteGuild", "Method", false);
+        return name;
+    }
+#endif
 
     std::vector<Ganker> LoadGankers(bool& on, std::vector<std::pair<char, std::string>>& guilds)
     {
@@ -434,17 +434,27 @@ namespace
 #ifdef TOFU_PVPP_HAS_GANKERS
         TofuAutonomousAlt::GankSettings settings = TofuAutonomousAlt::GetGankSettings();
         on = settings.enable;
+        std::vector<std::pair<char, uint32>> sources = { { 'M', settings.mapGankerGuildId }, { 'A', settings.assassinGuildId } };
+#ifdef TOFU_PVPP_HAS_ELITES
+        // A guild of that name led by a player is no role guild (IsRoleGuild).
+        if (!EliteGuildName().empty())
+            if (Guild* elite = sGuildMgr->GetGuildByName(EliteGuildName()))
+                if (TofuPopulation::IsRoleGuild(elite->GetId()))
+                    sources.emplace_back('E', elite->GetId());
+#endif
         std::string ids;
-        for (auto const& [tier, id] : { std::pair<char, uint32>{ 'M', settings.mapGankerGuildId }, std::pair<char, uint32>{ 'A', settings.assassinGuildId } })
+        std::unordered_map<uint32, char> tiers;
+        for (auto const& [tier, id] : sources)
         {
             if (!id)
                 continue;
             if (Guild* guild = sGuildMgr->GetGuildById(id))
                 guilds.emplace_back(tier, guild->GetName());
+            tiers[id] = tier;
             ids += (ids.empty() ? "" : ",") + std::to_string(id);
         }
         if (!ids.empty())
-            if (QueryResult result = CharacterDatabase.Query("SELECT c.`guid`, c.`name`, c.`level`, c.`class`, c.`race`, gm.`guildid`, c.`gender` FROM `guild_member` gm JOIN `characters` c ON c.`guid` = gm.`guid` WHERE gm.`guildid` IN ({})", ids))
+            if (QueryResult result = CharacterDatabase.Query("SELECT c.`guid`, c.`name`, c.`level`, c.`class`, c.`race`, gm.`guildid`, c.`gender`, gr.`rname` FROM `guild_member` gm JOIN `characters` c ON c.`guid` = gm.`guid` LEFT JOIN `guild_rank` gr ON gr.`guildid` = gm.`guildid` AND gr.`rid` = gm.`rank` WHERE gm.`guildid` IN ({})", ids))
                 do
                 {
                     Field* f = result->Fetch();
@@ -454,8 +464,9 @@ namespace
                     g.level = f[2].Get<uint8>();
                     g.cls = f[3].Get<uint8>();
                     g.race = f[4].Get<uint8>();
-                    g.tier = f[5].Get<uint32>() == settings.assassinGuildId ? 'A' : 'M';
+                    g.tier = tiers[f[5].Get<uint32>()];
                     g.gender = f[6].Get<uint8>();
+                    g.rank = f[7].IsNull() ? std::string() : f[7].Get<std::string>();
                     out.push_back(g);
                 } while (result->NextRow());
 #else
@@ -519,44 +530,6 @@ namespace
         std::unordered_map<uint32, uint32> out;
         for (auto const& [guid, s] : sums)
             out[guid] = s.second ? s.first / s.second : 0;
-        return out;
-    }
-
-    // A team killed an enemy leader when its kill is recorded (the Bounty tab's table, from 2026-12-18), or when one of its characters has the team's Faction Leaders achievement
-    // (For The Horde! or For The Alliance!: every enemy leader killed), so kills from before the table count too. Fills the earliest date and who.
-    bool LeaderKilled(Snapshot const& snap, uint32 entry, TeamId team, uint32& date, uint32& guid)
-    {
-        date = 0;
-        guid = 0;
-        bool killed = false;
-        if (Account::Done const* d = DoneOnTeam(snap, Account::KIND_KILL, entry, team))
-        {
-            killed = true;
-            date = d->date;
-            guid = d->guid;
-        }
-        for (Box const& b : sBoxes)
-            if (b.key == "LEADERS")
-                for (uint32 id : b.ids)
-                    if (AchievementEntry const* a = sAchievementStore.LookupEntry(id))
-                        if (ForTeam(a, team))
-                            if (Account::Done const* d = DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
-                            {
-                                if (!killed || (d->date && (!date || d->date < date)))
-                                {
-                                    date = d->date;
-                                    guid = d->guid;
-                                }
-                                killed = true;
-                            }
-        return killed;
-    }
-
-    std::vector<uint32> LeaderEntries()
-    {
-        std::vector<uint32> out;
-        for (Leader const& l : LEADERS)
-            out.push_back(l.entry);
         return out;
     }
 
@@ -770,7 +743,7 @@ namespace Journal::PvpProgress
     void HandleCompletion(Player* player, std::string const& req)
     {
         Build();
-        Account::Load(player, { { Account::KIND_ACHIEVEMENT, AllBoxIds() }, { Account::KIND_KILL, LeaderEntries() } }, [req](Player* viewer, Snapshot const& snap)
+        Account::Load(player, { { Account::KIND_ACHIEVEMENT, AllBoxIds() } }, [req](Player* viewer, Snapshot const& snap)
         {
             if (!viewer)
                 return;
@@ -828,14 +801,6 @@ namespace Journal::PvpProgress
                         if (killed.count(g.guid))
                             ++counts[t][TAB_BOUNTY].done;
                     }
-                for (Leader const& l : LEADERS)
-                    if (l.team != TeamId(t))
-                    {
-                        ++counts[t][TAB_BOUNTY].total;
-                        uint32 date = 0, guid = 0;
-                        if (LeaderKilled(snap, l.entry, TeamId(t), date, guid))
-                            ++counts[t][TAB_BOUNTY].done;
-                    }
             }
 
             std::vector<std::string> rows;
@@ -884,7 +849,7 @@ namespace Journal::PvpProgress
     {
         Build();
         Tab tab = TabFromArg(PvpWire::Tab(args));
-        if (tab == TAB_COUNT || tab == TAB_RANK)
+        if (tab == TAB_COUNT || tab == TAB_RANK || tab == TAB_BOUNTY)
         {
             SendError(player, req, "tab");
             return;
@@ -1003,11 +968,30 @@ namespace Journal::PvpProgress
         });
     }
 
+    bool IsBountyTarget(Player* player)
+    {
+#ifdef TOFU_PVPP_HAS_GANKERS
+        if (!player)
+            return false;
+        TofuAutonomousAlt::GankTier tier = TofuAutonomousAlt::GetGankTier(player);
+        if (tier == TofuAutonomousAlt::GankTier::MAP || tier == TofuAutonomousAlt::GankTier::ASSASSIN)
+            return true;
+#ifdef TOFU_PVPP_HAS_ELITES
+        uint32 guildId = player->GetGuildId();
+        if (guildId && TofuPopulation::IsRoleGuild(guildId) && sRandomPlayerbotMgr.IsRandomBot(player))
+            if (Guild* guild = sGuildMgr->GetGuildById(guildId))
+                return guild->GetName() == EliteGuildName();
+#endif
+#else
+        (void)player;
+#endif
+        return false;
+    }
+
     void HandleBounty(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        Build();
         TeamId team = RequestedTeam(player, args);
-        Account::Load(player, { { Account::KIND_KILL, LeaderEntries() }, { Account::KIND_ACHIEVEMENT, AllBoxIds(TAB_BOUNTY) } }, [req, team](Player* viewer, Snapshot const& snap)
+        Account::Load(player, {}, [req, team](Player* viewer, Snapshot const& snap)
         {
             if (!viewer)
                 return;
@@ -1055,17 +1039,7 @@ namespace Journal::PvpProgress
                 rows.push_back(std::string("H,") + g->tier + "," + std::to_string(g->guid) + "," + std::to_string(online ? bot->GetLevel() : g->level) + "," + std::to_string(g->cls) + "," + std::to_string(g->race) + "," + std::to_string(g->gender)
                     + "," + (online ? "1" : "0") + "," + (hunting ? "1" : "0") + "," + std::to_string(r.kills) + "," + std::to_string(r.deaths) + "," + std::to_string(r.first)
                     + "," + std::to_string(levels[g->guid]) + "," + Escape(online ? Index::AreaName(bot->GetZoneId()) : std::string("-"), 30)
-                    + "," + Escape(r.firstBy ? NameOf(snap, r.firstBy) : std::string("-"), 16) + "," + Escape(g->name, 16));
-            }
-            for (Leader const& l : LEADERS)
-            {
-                if (l.team == team)
-                    continue;
-                CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(l.entry);
-                uint32 date = 0, guid = 0;
-                bool killed = LeaderKilled(snap, l.entry, team, date, guid);
-                rows.push_back("L," + std::to_string(l.entry) + "," + (killed ? "1" : "0") + "," + std::to_string(date) + "," + Escape(guid ? NameOf(snap, guid) : std::string("-"), 16)
-                    + "," + Escape(l.city, 30) + "," + Escape(t ? t->Name : std::string("-"), 40));
+                    + "," + Escape(r.firstBy ? NameOf(snap, r.firstBy) : std::string("-"), 16) + "," + Escape(g->name, 16) + "," + Escape(g->rank, 20) + ",-");
             }
             Send(viewer, "PVPBR:" + req + ":" + std::to_string(rows.size()) + ":" + (on ? "1" : "0") + ":" + TeamLetter(team));
             SendRows(viewer, "PVPBD:" + req, rows);

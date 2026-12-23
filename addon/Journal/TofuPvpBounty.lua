@@ -1,203 +1,221 @@
--- Tofu Worldview fork: the PvP top tab's Bounty List sub-tab (key pvpbounty; PvP silo V2, reworked in build 1). Shared code: TofuPvp.lua. Server: PVPB (the list), PVPA (the Faction Leaders box), PVPY bounty (Sync).
+-- Tofu Worldview fork: the PvP top tab's World Bounties sub-tab (key pvpbounty; Chris, 2026-12-23; before, the Bounty List). Shared code: TofuPvp.lua. Server: PVPB, by P.LoadBounty.
 --
--- Two sections. Hunters: the ganker bots of the other faction in collapsible groups by guild (map gankers, assassins), and Elites (the guild Method: not built yet). Each row: race and class icons, name, level, the average item level of what it wears, status (offline, online, or hunting in a zone), and the first kill by the viewed faction's characters (hover: the faction's kills of it and its kills of them). Killed rows are green; the rest are gray.
--- Faction Bosses: the other faction's four leaders the same way, and the Faction Leaders achievement box.
--- Kills count from the day each list was added: ganker kills from mod_forever_journal_tofu_pvp_kills, leader kills from the Bounty tab's kill table.
+-- The bots that hunt players, a card per guild: Gankers (map gankers), Assassins, and Elites, each with its killed count and a table of its members. A faction view lists that faction's enemies, the account view both factions' (every target is the enemy of one faction only, so its numbers never mix two). A target is done once killed. Killed rows have a green background; a hunting target's zone is orange.
+-- Above the page: Hide Killed, and core's Filter menu (J.FilterMenuItems, choices kept per character). Hide Killed is the menu's Killed entry turned around, so the two always agree.
+-- There is no Sync: kills stay with the character that made them, and this page has no achievements.
 
 local J = Journal
 local P = J.Pvp
 
-local FILTERS = {
-	{ key = "all", name = "All" },
-	{ key = "notkilled", name = "Not killed yet" },
-	{ key = "killed", name = "Killed" },
-	{ key = "hunting", name = "Hunting now" },
+local KEY = "pvpbounty"
+local TOP_HEIGHT = 28
+local ROW_HEIGHT = 20
+
+-- The faction crests (the game's PvP flag icons; the crest fills the top left of the texture), as on Honor Rank.
+local CREST = { H = "Interface\\TargetingFrame\\UI-PVP-Horde", A = "Interface\\TargetingFrame\\UI-PVP-Alliance" }
+local CREST_COORDS = { 0, 0.62, 0, 0.62 }
+
+local GROUPS = {
+	{ tier = "M", title = "Gankers", guild = "Clanker Gankers" },
+	{ tier = "A", title = "Assassins", guild = "The Dark Brotherhood" },
+	{ tier = "E", title = "Elites", guild = "Method" },
 }
+
+local FILTERS = {
+	{ key = "killed", text = "Killed", test = function (t) return t.kills > 0 end },
+	{ key = "notKilled", text = "Not killed yet", test = function (t) return t.kills == 0 end },
+	{ key = "online", text = "Online", test = function (t) return t.online end },
+	{ key = "offline", text = "Offline", test = function (t) return not t.online end },
+	{ key = "horde", text = "Horde", test = function (t) return t.faction == "H" end },
+	{ key = "alliance", text = "Alliance", test = function (t) return t.faction == "A" end },
+	{ key = "solo", text = "Solo", test = function (t) return not t.team end },
+	{ key = "team", text = "In a team", test = function (t) return t.team ~= nil end },
+}
+
+-- The table's columns: heading, share of the width (together 1), and side. The race and class icons have no heading and sit against the name.
+local COLUMNS = {
+	{ key = "rank", head = "\nGuild Rank", share = 0.13 },
+	{ key = "icons", head = "", share = 0.05 },
+	{ key = "name", head = "\nCharacter", share = 0.13 },
+	{ key = "faction", head = "\nFaction", share = 0.07, center = true },
+	{ key = "level", head = "\nLevel", share = 0.06, center = true },
+	{ key = "gear", head = "\niLevel", share = 0.06, center = true },
+	{ key = "team", head = "\nTeam", share = 0.07 },
+	{ key = "deaths", head = "Times\nKilled You", share = 0.09, center = true },
+	{ key = "kills", head = "Times\nKilled", share = 0.07, center = true },
+	{ key = "first", head = "\nFirst Killed", share = 0.10 },
+	{ key = "status", head = "\nStatus", share = 0.17 },
+}
+
+-- A heading font of its own size: the game's largest gold font is smaller than the guild headings Chris asked for.
+local function headingFont(name, size)
+	if not CreateFont then return GameFontNormalHuge or GameFontNormalLarge end   -- the smoke test's client
+	local font = CreateFont(name)
+	font:SetFont((GameFontNormal:GetFont()), size)
+	font:SetShadowColor(0, 0, 0, 1)
+	font:SetShadowOffset(1, -1)
+	return font
+end
+local TITLE_FONT = headingFont("JournalBountyTitleFont", 26)
+local GUILD_FONT = headingFont("JournalBountyGuildFont", 19)
+local COUNT_FONT = headingFont("JournalBountyCountFont", 16)
+
+local function before(a, b)
+	if a.hunting ~= b.hunting then return a.hunting end
+	if a.online ~= b.online then return a.online end
+	if a.level ~= b.level then return a.level > b.level end
+	return a.name < b.name
+end
 
 local function build(panel)
 	local pg = P.Page(panel)
-	local list, boxes, loading = nil, nil, false
-	local section, filter = "hunters", "all"
+	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - TOP_HEIGHT)
+	local lists, loading = {}, false   -- lists[faction]: that faction's enemies (P.LoadBounty)
 	local collapsed = {}
 	local render
 
-	local COLS = { icons = 0, name = 44, level = 200, gear = 250, status = 340, first = 0 }
+	local filter = J.CreateDropdown(panel, 110, function () return J.FilterMenuItems(KEY, FILTERS) end)
+	filter:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -5)
+	filter:SetText("Filter")
+	local hide = J.CreateCheck(panel, "Hide Killed")
+	hide:SetScript("OnClick", function (self) J.SetFilterShown(KEY, "killed", not self:GetChecked()) end)
+	J.SetTooltip(hide, "Leaves out the targets you have already killed. The killed counts stay the same.")
+	hide.label:ClearAllPoints()
+	hide.label:SetPoint("RIGHT", filter, "LEFT", -14, 0)
+	hide:SetPoint("RIGHT", hide.label, "LEFT", -2, 0)
 
-	local function shown(h)
-		if filter == "notkilled" then return h.kills == 0 end
-		if filter == "killed" then return h.kills > 0 end
-		if filter == "hunting" then return h.hunting end
-		return true
+	-- Every text of the page goes through cell or line: the page's texts are pooled, so each use sets its side and height again. one = cut to one line.
+	local function cell(str, x, top, w, font, r, g, b, side, one)
+		local h, fs = pg:Cell(str, x, top, w, font, r, g, b)
+		fs:SetJustifyH(side or "LEFT")
+		fs:SetHeight(one and 13 or 0)
+		return h, fs
 	end
 
-	local function rowTip(h)
+	local function line(str, r, g, b)
+		local fs = pg:Line(str, GameFontHighlight, 0, r, g, b)
+		fs:SetJustifyH("LEFT")
+		fs:SetHeight(0)
+	end
+
+	local function rowTip(t)
 		return function (tip)
-			tip:AddLine(h.name)
-			if h.kills > 0 then
-				local d = P.Date(h.first)
-				tip:AddLine((d and ("First killed " .. d) or "Killed") .. (h.firstBy ~= "-" and (" by " .. h.firstBy) or ""), 0.25, 1, 0.25)
+			tip:AddLine(t.name)
+			if t.kills > 0 then
+				local d = P.Date(t.first)
+				tip:AddLine((d and ("First killed " .. d) or "Killed") .. (t.firstBy ~= "-" and (" by " .. t.firstBy) or ""), 0.25, 1, 0.25)
 			else
-				tip:AddLine("None of your " .. P.NAME[P.View()] .. " characters has killed it yet.", 0.6, 0.6, 0.6)
+				tip:AddLine("Not killed yet.", 0.6, 0.6, 0.6)
 			end
-			tip:AddLine(string.format("Your %s characters killed it %d time%s; it killed them %d time%s.", P.NAME[P.View()], h.kills, h.kills == 1 and "" or "s", h.deaths, h.deaths == 1 and "" or "s"), 1, 1, 1, true)
+			if t.hunting then tip:AddLine("Hunting in " .. t.zone .. " right now.", 1, 0.5, 0.25) end
 		end
 	end
 
-	local function hunterRow(h)
-		local w = pg.width
+	local function row(t, at, wide)
 		local top = pg.y
-		local killed = h.kills > 0
-		local name = killed and P.ClassColored(h.name, h.class) or ("|cff8a8a8a" .. h.name .. "|r")
-		local gray = killed and 1 or 0.55
-		pg:Cell(P.RaceIcon(h.race, h.gender, 16) .. " " .. P.ClassIcon(h.class, 16), COLS.icons, top, 44)
-		pg:Cell(name, COLS.name, top, 150, GameFontHighlight)
-		pg:Cell(tostring(h.level), COLS.level, top, 44, GameFontHighlightSmall, gray, gray, gray)
-		pg:Cell(h.itemLevel > 0 and ("item level " .. h.itemLevel) or "-", COLS.gear, top, 86, GameFontHighlightSmall, gray, gray, gray)
-		local status = h.hunting and ("|cffff8040Hunting in " .. h.zone .. "|r") or (h.online and ("|cffe8e2d6Online in " .. h.zone .. "|r") or "|cff7a7a7aOffline|r")
-		pg:Cell(status, COLS.status, top, w - COLS.status - 90, GameFontHighlightSmall)
-		pg:Link(killed and (P.Date(h.first) or "Killed") or "|cff7a7a7a-|r", nil, nil, rowTip(h), { w - 80, top, 80 })
-		pg.y = top - 20
-		if killed then
-			local t = pg:Texture("Interface\\Buttons\\WHITE8X8", -4, top + 2, w + 8, 20)
-			t:SetVertexColor(0.1, 0.6, 0.1)
-			t:SetAlpha(0.25)
-			t:SetDrawLayer("BACKGROUND")
+		local y = top - 3
+		local function put(key, str, r, g, b, center)
+			cell(str, at[key], y, wide[key], GameFontHighlightSmall, r, g, b, center and "CENTER" or "LEFT", true)
 		end
-	end
-
-	local function header(key, title, guild, done, total)
-		local w = pg.width
-		local open = not collapsed[key]
-		pg:Link((open and "- " or "+ ") .. "|cffffd200" .. title .. "|r" .. (guild and ("  |cffc9b88f<" .. guild .. ">|r") or ""), nil, function () collapsed[key] = open render() end,
-			open and "Collapse this group." or "Expand this group.", { 0, pg.y, w - 200 })
-		if total then
-			pg:Cell(string.format("Killed %d / %d", done, total), w - 190, pg.y, 80, GameFontHighlightSmall, 0.85, 0.85, 0.85)
-			pg:Bar(done, math.max(1, total), "", w - 104, done >= total and total > 0 and 0.25 or 0.9, done >= total and total > 0 and 1 or 0.7, 0.1, 100, pg.y - 1)
+		if t.kills > 0 then
+			local green = pg:Texture("Interface\\Buttons\\WHITE8X8", -2, top, pg.width + 4, ROW_HEIGHT, nil, 0.1, 0.6, 0.1)
+			green:SetAlpha(0.25)
+			green:SetDrawLayer("BACKGROUND")
 		end
-		pg.y = pg.y - 22
-		return open
+		put("rank", t.rank or "-")
+		cell(P.RaceIcon(t.race, t.gender, 16) .. " " .. P.ClassIcon(t.class, 16), at.icons, top - 2, wide.icons, GameFontHighlightSmall)
+		pg:Link(P.ClassColored(t.name, t.class), nil, nil, rowTip(t), { at.name, y, wide.name })
+		pg:Texture(CREST[t.faction], at.faction + math.floor((wide.faction - 18) / 2), top - 1, 18, 18, CREST_COORDS)
+		put("level", tostring(t.level), nil, nil, nil, true)
+		put("gear", t.itemLevel > 0 and tostring(t.itemLevel) or "-", nil, nil, nil, true)
+		put("team", t.team or "Solo")
+		put("deaths", J.Number(t.deaths), nil, nil, nil, true)
+		put("kills", J.Number(t.kills), nil, nil, nil, true)
+		put("first", t.kills > 0 and (P.Date(t.first) or "Killed") or "-")
+		if t.hunting then
+			put("status", t.zone, 1, 0.5, 0.25)
+		elseif t.online then
+			put("status", t.zone)
+		else
+			put("status", "Offline", 0.55, 0.55, 0.55)
+		end
+		pg.y = top - ROW_HEIGHT
 	end
 
-	local function columnHeads()
-		local w = pg.width
-		pg:Row({ { "", COLS.icons, 40 }, { "Name", COLS.name, 150 }, { "Level", COLS.level, 44 }, { "Gear", COLS.gear, 86 }, { "Status", COLS.status, w - COLS.status - 90 }, { "First kill", w - 80, 80 } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
+	local function group(g, targets, guild)
+		local start, w = pg.y, pg.width
+		local all, done = {}, 0
+		for _, t in ipairs(targets) do
+			if t.tier == g.tier then
+				table.insert(all, t)
+				if t.kills > 0 then done = done + 1 end
+			end
+		end
+		local open = not collapsed[g.tier]
+		pg:Button(open and "-" or "+", 0, start - 5, 22, function () collapsed[g.tier] = open render() end, open and "Collapse this group." or "Expand this group.")
+		local _, title = cell(g.title, 32, start - 1, 220, TITLE_FONT, 1, 0.82, 0)
+		cell("<" .. (guild or g.guild) .. ">", 32 + title:GetStringWidth() + 12, start - 6, 380, GUILD_FONT, 0.9, 0.84, 0.67)
+		local full = #all > 0 and done == #all
+		cell(string.format("Killed %d / %d", done, #all), w - 200, start - 8, 200, COUNT_FONT, full and 0.25 or 1, 1, full and 0.25 or 1, "RIGHT")
+		pg.y = start - 36
+		if open then
+			local rows = J.FilterEntries(all, KEY, FILTERS)
+			if #rows == 0 then
+				line(#all == 0 and "None yet." or "None match the filter.", 0.7, 0.7, 0.7)
+			else
+				table.sort(rows, before)
+				local at, wide, x = {}, {}, 0
+				for _, c in ipairs(COLUMNS) do
+					at[c.key], wide[c.key] = math.floor(x * w), math.floor(c.share * w) - 4
+					x = x + c.share
+					cell(c.head, at[c.key], pg.y, wide[c.key], GameFontNormalSmall, 0.85, 0.77, 0.56, c.center and "CENTER" or "LEFT")
+				end
+				pg.y = pg.y - 28
+				for _, t in ipairs(rows) do row(t, at, wide) end
+			end
+		end
+		pg:Box(start)
 	end
 
+	-- The factions whose enemies the view lists: both on the account view.
 	local function hunters()
-		local enemy = P.View() == "H" and "A" or "H"
-		pg:Line("Showing the " .. P.FactionText(enemy) .. " gankers, the ones your " .. P.FactionText(P.View()) .. " characters hunt.", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
-		if not list.on then pg:Line("Gankers are off on this server right now.", GameFontHighlight, 0, 1, 0.5, 0.2) end
-		local fx = 0
-		for _, f in ipairs(FILTERS) do
-			local l = pg:Link((f.key == filter and "|cffffd200" or "|cff9d9d9d") .. f.name .. "|r", nil, function () filter = f.key render() end, "Show " .. f.name:lower() .. ".", { fx, pg.y, 140 })
-			fx = fx + l.text:GetStringWidth() + 16
-		end
-		pg.y = pg.y - 20
-		for _, g in ipairs({ { tier = "M", title = "Map gankers", default = "Clanker Gankers" }, { tier = "A", title = "Assassins", default = "The Dark Brotherhood" } }) do
-			local start = pg.y
-			local rows, done, total = {}, 0, 0
-			for _, h in ipairs(list.hunters) do
-				if h.tier == g.tier then
-					total = total + 1
-					if h.kills > 0 then done = done + 1 end
-					if shown(h) then table.insert(rows, h) end
-				end
-			end
-			if header(g.tier, g.title, list.guilds[g.tier] or g.default, done, total) then
-				table.sort(rows, function (a, b)
-					if a.hunting ~= b.hunting then return a.hunting end
-					if a.online ~= b.online then return a.online end
-					if a.level ~= b.level then return a.level > b.level end
-					return a.name < b.name
-				end)
-				if #rows == 0 then
-					pg:Line(total == 0 and "None." or "None match the filter.", GameFontHighlightSmall, 8, 0.7, 0.7, 0.7)
-				else
-					columnHeads()
-					for _, h in ipairs(rows) do hunterRow(h) end
-				end
-			end
-			pg:Box(start)
-		end
-
-		local start = pg.y
-		if header("E", "Elites", "Method") then
-			pg:Line("|cffffd200Coming soon.|r The best-geared hunters on the server, some alone and some in groups that always hunt together.", GameFontHighlightSmall, 0, 0.85, 0.85, 0.85)
-			local half = math.floor((pg.width - 10) / 2)
-			local top = pg.y
-			pg:Cell("|cffffd200Solo elites|r\nNot built yet.", 8, top, half - 16, GameFontHighlightSmall, 0.7, 0.7, 0.7)
-			pg:Cell("|cffffd200Elite groups|r\nOne box per group. Not built yet.", half + 18, top, half - 16, GameFontHighlightSmall, 0.7, 0.7, 0.7)
-			pg.y = top - 36
-		end
-		pg:Box(start)
-	end
-
-	local function bosses()
-		local enemy = P.View() == "H" and "A" or "H"
-		local start = pg.y
-		local done = 0
-		for _, l in ipairs(list.leaders) do if l.killed then done = done + 1 end end
-		if header("L", P.NAME[enemy] .. " leaders", nil, done, #list.leaders) then
-			local w = pg.width
-			pg:Row({ { "Leader", 0, 220 }, { "Where", 230, 200 }, { "First kill", w - 80, 80 } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
-			for _, l in ipairs(list.leaders) do
-				local top = pg.y
-				pg:Cell(l.killed and ("|cffffd200" .. l.name .. "|r") or ("|cff8a8a8a" .. l.name .. "|r"), 0, top, 220, GameFontHighlight)
-				pg:Cell(l.city, 230, top, 200, GameFontHighlightSmall, 0.8, 0.75, 0.6)
-				pg:Link(l.killed and (P.Date(l.first) or "Killed") or "|cff7a7a7a-|r", nil, nil, function (tip)
-					tip:AddLine(l.name)
-					if l.killed then
-						local d = P.Date(l.first)
-						tip:AddLine((d and ("First killed " .. d) or "Killed") .. (l.firstBy ~= "-" and (" by " .. l.firstBy) or ""), 0.25, 1, 0.25)
-					else
-						tip:AddLine("None of your " .. P.NAME[P.View()] .. " characters has killed this leader since the Bounty tab was added.", 0.6, 0.6, 0.6, true)
-					end
-				end, { w - 80, top, 80 })
-				pg.y = top - 20
-				if l.killed then
-					local t = pg:Texture("Interface\\Buttons\\WHITE8X8", -4, top + 2, w + 8, 20)
-					t:SetVertexColor(0.1, 0.6, 0.1)
-					t:SetAlpha(0.25)
-					t:SetDrawLayer("BACKGROUND")
-				end
-			end
-		end
-		pg:Box(start)
-
-		start = pg.y
-		pg:Line("Faction leader achievements", GameFontNormalLarge, 0, 1, 0.82, 0)
-		pg:AchBox("pvpbounty-LEADERS", "Achievements", P.BoxEntries(boxes, "LEADERS"), P.View(), 0, render)
-		pg:Box(start)
+		local view = J.ViewFor(KEY)
+		return view == "E" and { "H", "A" } or { view }
 	end
 
 	local function draw()
-		pg:Button(section == "hunters" and "|cffffd200Hunters|r" or "Hunters", 0, pg.y, 100, function () section = "hunters" render() end, "The ganker bots.")
-		pg:Button(section == "bosses" and "|cffffd200Faction Bosses|r" or "Faction Bosses", 106, pg.y, 130, function () section = "bosses" render() end, "The other faction's leaders.")
-		pg.y = pg.y - 30
-		if section == "bosses" then bosses() else hunters() end
+		local targets, guilds, on = {}, {}, true
+		for _, f in ipairs(hunters()) do
+			local list = lists[f]
+			on = on and list.on
+			for tier, name in pairs(list.guilds) do guilds[tier] = name end
+			for _, t in ipairs(list.targets) do table.insert(targets, t) end
+		end
+		if not on then line("Gankers are off on this server right now.", 1, 0.5, 0.2) end
+		for _, g in ipairs(GROUPS) do group(g, targets, guilds[g.tier]) end
 	end
 
 	render = function ()
 		if not panel:IsVisible() then return end
+		hide:SetChecked(not J.FilterShown(KEY, "killed"))
 		if not J.serverReady then
 			pg:Status(J.noServer and "The journal's server part isn't answering." or "Loading...")
 			return
 		end
-		local view = P.View()
-		if not list or list.team ~= view or not boxes then
-			pg:Status("Loading the Bounty List...")
-			if loading then return end
-			loading = true
-			P.LoadBounty(view, function (b)
-				if not b then loading = false pg:Status("The Bounty List couldn't be loaded. Try again in a moment.") return end
-				P.LoadBoxes(view, function (x)
+		for _, f in ipairs(hunters()) do
+			if not lists[f] then
+				pg:Status("Loading World Bounties...")
+				if loading then return end
+				loading = true
+				P.LoadBounty(f, function (list)
 					loading = false
-					list, boxes = b, x or {}
-					list.team = view
+					if not list then pg:Status("World Bounties couldn't be loaded. Try again in a moment.") return end
+					for _, t in ipairs(list.targets) do t.faction = f == "H" and "A" or "H" end
+					lists[f] = list
 					render()
 				end)
-			end)
-			return
+				return
+			end
 		end
 		pg:Begin()
 		local ok, err = pcall(draw)
@@ -206,24 +224,21 @@ local function build(panel)
 	end
 
 	panel.Render = function ()
-		list, boxes = nil, nil
+		lists = {}
 		render()
-	end
-	panel.syncSpec = P.TabSyncSpec("bounty", "faction leader achievement", "", function () panel.Render() end)
-	panel.syncSpec.tip = function ()
-		return "Gives this character the faction leader achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles, mounts, and rewards come with them). Kills themselves stay with each character. Nothing is taken away."
 	end
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
 	J.On("PVP_VIEW", function () if panel:IsVisible() then render() end end)
+	J.On("FILTER_CHANGED", function (scope) if scope == KEY then render() end end)
 end
 
-Journal.TofuTab("pvpbounty", {
+Journal.TofuTab(KEY, {
 	enabled = true,
 	icon = "Interface\\Icons\\INV_BannerPVP_02",
 	build = build,
 	onShow = function (p)
-		P.OnShow("pvpbounty", p)
+		P.OnShow(KEY, p)
 		if p.Render then p.Render() end
 	end,
-	onHide = function () P.OnHide("pvpbounty") end,
+	onHide = function () P.OnHide(KEY) end,
 })

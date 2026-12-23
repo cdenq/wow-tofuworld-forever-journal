@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the PvP top tab's completion, achievement boxes, Syncs, faction mark totals, and Bounty List (PvP silo, build 1, 2026-12-20).
+ * mod-forever-journal, Tofu Worldview fork: the PvP top tab's completion, achievement boxes, Syncs, faction mark totals, and World Bounties (PvP silo, build 1, 2026-12-20).
  * Wire and rules: the header of JournalTofuPvpProgress.cpp. JournalTofuPvp.cpp's PVP handler dispatches PVPA, PVPB, PVPC, PVPM, and PVPY here.
  *
  * Horde and Alliance never mix: every count, total, and Sync reads only the account's characters of one team (Journal::Account's roster, shelved characters included).
@@ -60,13 +60,16 @@ namespace Journal::PvpProgress
     // PVPU:<req>[:<tab>:<0/1>]: sets one sub-tab's Auto-sync, then answers every sub-tab's.
     void HandleAutoSync(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
-    // At login: the Sync of each achievement sub-tab (bg, arena, world, bounty, combat) whose Auto-sync is on, in one account read. Rank's runs in JournalTofuPvp.cpp.
+    // At login: the Sync of each achievement sub-tab (bg, arena, world, combat) whose Auto-sync is on, in one account read. Rank's runs in JournalTofuPvp.cpp.
     void AutoSyncAtLogin(Player* player);
 
     // PVPM:<req>:<team>: the player's count and the team's account total of each mark and token in items.
     void HandleMarks(Player* player, std::string const& req, std::vector<std::string_view> const& args, std::vector<uint32> const& items);
 
-    // PVPB:<req>:<team>: the Bounty List: the team's enemy gankers and enemy faction leaders, with the team's kills.
+    // Whether a kill of this player, or a death to it, counts on World Bounties: a random bot of the two ganker guilds (while gankers are on) or of the elite guild. Autonomous alts with the gank role are left out. Any thread.
+    bool IsBountyTarget(Player* player);
+
+    // PVPB:<req>:<team>: World Bounties: the team's enemy map gankers, assassins, and elites, with the team's kills.
     void HandleBounty(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
     // The objective tracking scripts (world PvP captures, Silithyst turn-ins), from AddJournalTofuPvp().

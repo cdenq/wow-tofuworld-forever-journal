@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's shared code (PvP silo; build 1, 2026-12-20). Server prefix PVP (src/JournalTofuPvp.cpp and JournalTofuPvpProgress.cpp).
 --
 -- The PvP top tab has six sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), World Objectives (TofuPvpWorld.lua, pvpworld), World Bounties (TofuPvpBounty.lua, pvpbounty), and World Combat (TofuPvpCombat.lua, pvpcombat). This file holds what they share, as Journal.Pvp (J.Pvp):
---   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). The sub-tabs register Horde and Alliance only, so Account and Character show the player's own faction. Horde and Alliance never mix.
+--   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). Which views a sub-tab has: J.RegisterViews below and in its own file. Horde and Alliance never mix.
 --   Sync: a sub-tab sets panel.syncSpec and calls P.OnShow(key, panel) and P.OnHide(key); core's Sync tab and Auto-sync in the title bar (J.SetTitleSync) run that sub-tab's Sync and Auto-sync (PVPU), both grayed out while the other faction is shown.
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
 --   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, PVPG, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkText), and the Buffian tooltip lines.
@@ -235,7 +235,7 @@ function P.FindOrganizer(done)
 	end)
 end
 
--- A sub-tab's achievement Sync (tab bg, arena, world, bounty, or combat). done(granted, reputations raised, held back by the progression stage) or done(nil).
+-- A sub-tab's achievement Sync (tab bg, arena, world, or combat). done(granted, reputations raised, held back by the progression stage) or done(nil).
 function P.SyncTab(tab, done)
 	J.Request("PVPY", { tab }, function (result)
 		if not result then done(nil) return end
@@ -320,15 +320,6 @@ function P.LoadAchievements(view, done)
 	nextOne()
 end
 
--- One faction's boxes (a P.LoadBoxes answer for P.View()) as core entries, for the sub-tabs with no account view.
-function P.BoxEntries(boxes, key)
-	local view = P.View()
-	if not boxes.achievements or boxes.achievements.view ~= view then
-		boxes.achievements = P.Achievements(view, view == "A" and boxes or nil, view == "H" and boxes or nil)
-	end
-	return boxes.achievements.entries(key)
-end
-
 -- How many achievements of these boxes the player's own faction has and this character lacks (the client's own completed flag).
 function P.MissingHere(lists)
 	local own, missing = P.Own(), 0
@@ -364,21 +355,23 @@ function P.LoadMarks(team, done)
 	end)
 end
 
--- The Bounty List for a faction (PVPB): the faction's enemy gankers and enemy leaders.
+-- World Bounties for a faction (PVPB): its enemy map gankers (tier M), assassins (A), and elites (E), with the faction's kills. rank is the guild rank's name, team the group a target always hunts with; nil for one that hunts alone, and rank too from an older server.
 function P.LoadBounty(team, done)
 	J.Request("PVPB", { team or P.View() }, function (result)
 		if not result then done(nil) return end
-		local out = { on = n(result.meta[2]) == 1, team = tostring(result.meta[3] or P.View()), guilds = {}, hunters = {}, leaders = {} }
+		local function text(v)
+			v = v ~= nil and J.Unescape(tostring(v)) or "-"
+			return v ~= "-" and v ~= "" and v or nil
+		end
+		local out = { on = n(result.meta[2]) == 1, team = tostring(result.meta[3] or P.View()), guilds = {}, targets = {} }
 		for _, r in ipairs(result.rows) do
 			if r[1] == "N" then
 				out.guilds[tostring(r[2])] = J.Unescape(tostring(r[3] or "-"))
 			elseif r[1] == "H" then
-				table.insert(out.hunters, {
+				table.insert(out.targets, {
 					tier = tostring(r[2] or "M"), guid = n(r[3]), level = n(r[4]), class = n(r[5]), race = n(r[6]), gender = n(r[7]), online = n(r[8]) == 1, hunting = n(r[9]) == 1,
-					kills = n(r[10]), deaths = n(r[11]), first = n(r[12]), itemLevel = n(r[13]), zone = J.Unescape(tostring(r[14] or "-")), firstBy = J.Unescape(tostring(r[15] or "-")), name = J.Unescape(tostring(r[16] or "-")),
+					kills = n(r[10]), deaths = n(r[11]), first = n(r[12]), itemLevel = n(r[13]), zone = J.Unescape(tostring(r[14] or "-")), firstBy = J.Unescape(tostring(r[15] or "-")), name = J.Unescape(tostring(r[16] or "-")), rank = text(r[17]), team = text(r[18]),
 				})
-			elseif r[1] == "L" then
-				table.insert(out.leaders, { entry = n(r[2]), killed = n(r[3]) == 1, first = n(r[4]), firstBy = J.Unescape(tostring(r[5] or "-")), city = J.Unescape(tostring(r[6] or "-")), name = J.Unescape(tostring(r[7] or "-")) })
 			end
 		end
 		done(out)
@@ -406,7 +399,7 @@ local TIPS = {
 	bg = "Counts the battleground, Call to Arms, and Wintergrasp achievements your %s characters have earned.",
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
 	world = "Counts the Gurubashi Arena and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
-	bounty = "Counts the enemy gankers and enemy faction leaders your %s characters have killed at least once.",
+	bounty = "Counts the enemy gankers, assassins, and elites your %s characters have killed at least once.",
 	combat = "Counts the dueling and world combat achievements your %s characters have earned, For The Horde! and For The Alliance! included.",
 }
 
@@ -496,7 +489,6 @@ local CAPTION = {
 	pvp = "Sync now gives this character the honor rank your %s characters reached together.",
 	pvpbg = "Sync now copies your %s characters' battleground, Call to Arms, and Wintergrasp achievements, and their best battleground reputations, to this character.",
 	pvparena = "Sync now copies your %s characters' arena achievements to this character.",
-	pvpbounty = "Sync now copies your %s characters' faction leader achievements to this character.",
 	pvpcombat = "Sync now copies your %s characters' dueling and world combat achievements to this character.",
 }
 
@@ -573,10 +565,10 @@ function P.OnHide(key)
 	if currentKey == key then currentKey = nil end
 end
 
--- Honor Rank and World Objectives show the account, Horde, or Alliance; Battlegrounds, Arena, and World Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView); World Bounties Horde or Alliance only, the account view falling back to the player's own faction (Chris, 2026-12-21).
+-- Honor Rank, World Objectives, and World Bounties show the account, Horde, or Alliance; Battlegrounds, Arena, and World Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView).
 for _, t in ipairs(TABS) do
 	local views = { A = true, H = true }
-	if t.tab == "rank" or t.tab == "world" then views.E = true end
+	if t.tab == "rank" or t.tab == "world" or t.tab == "bounty" then views.E = true end
 	if t.tab == "bg" or t.tab == "arena" or t.tab == "combat" then views.E, views.C = true, true end
 	J.RegisterViews(t.key, views)
 end
@@ -618,7 +610,7 @@ function P.ReportSync(granted, raised, what, held)
 	J.Print("Sync: " .. table.concat(parts, " and ") .. " for this character." .. (later and " " .. later or ""))
 end
 
--- A sub-tab's achievement Sync spec (tab bg, arena, world, bounty); after it, onDone() redraws the sub-tab.
+-- A sub-tab's achievement Sync spec (tab bg, arena, world, combat); after it, onDone() redraws the sub-tab.
 function P.TabSyncSpec(tab, what, tip, onDone)
 	return {
 		tip = function () return tip end,
