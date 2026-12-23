@@ -20,7 +20,7 @@
  * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
  * split into the general box and one box per team size by the highest team or personal rating criterion's team type. Named boxes (achievements matched by their English name
  * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. World Combat: every other achievement filed
- * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
+ * directly under Player vs. Player, except those earned only by winning or playing battlegrounds (the retail Gladiator ones), which are Any Battleground's. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
  * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena and Venture Bay, plus the world PvP objectives;
  * combat = Dueling, World Combat, and Faction Leaders. World Bounties has no achievements and no Sync.
@@ -242,6 +242,16 @@ namespace
         return 0;
     }
 
+    // Whether every criterion of an achievement is winning or playing battlegrounds.
+    bool OnlyBattlegrounds(uint32 achievement)
+    {
+        AchievementCriteriaEntryList const* criteria = sAchievementMgr->GetAchievementCriteriaByAchievement(achievement);
+        return criteria && !criteria->empty() && std::all_of(criteria->begin(), criteria->end(), [](AchievementCriteriaEntry const* c)
+        {
+            return c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_WIN_BG || c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_BATTLEGROUND;
+        });
+    }
+
     void CheckCategory(uint32 category)
     {
         AchievementCategoryEntry const* c = sAchievementCategoryStore.LookupEntry(category);
@@ -289,6 +299,7 @@ namespace
         sBoxes.push_back(Box{ "ARENA3", TAB_ARENA, {} });
         sBoxes.push_back(Box{ "ARENA5", TAB_ARENA, {} });
         std::size_t const combat = sBoxes.size();
+        std::size_t const anyBattleground = std::size_t(std::find_if(sBoxes.begin(), sBoxes.end(), [](Box const& b) { return b.key == "ANYBG"; }) - sBoxes.begin());
         sBoxes.push_back(Box{ "COMBAT", TAB_COMBAT, {} });
 
         // RANK: the 28 rank Feats of Strength (one per rank title and faction; their criterion is ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK with the rank as its asset), rank 1 to 14, Horde before Alliance. Honor Rank shows them; they stay out of the completion count and of every achievement Sync, because they come only with the faction's rank (PvpRank::Grant).
@@ -324,7 +335,7 @@ namespace
                 sBoxes[arena + (type == 2 ? 1 : type == 3 ? 2 : type == 5 ? 3 : 0)].ids.push_back(id);
             }
             else if (a->categoryId == CAT_PVP)
-                sBoxes[combat].ids.push_back(id);
+                sBoxes[OnlyBattlegrounds(id) ? anyBattleground : combat].ids.push_back(id);
         }
 
         std::string summary;
