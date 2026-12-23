@@ -1,7 +1,8 @@
--- Tofu Worldview fork: the PvP top tab's Arena sub-tab (key pvparena; views and layout from Chris's draft, 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (arena points, the stage lock), PVPA (achievement boxes), PVPY arena (Sync), and PVPF, PVPQ, and PVPT (JournalTofuPvpArena.cpp).
+-- Tofu Worldview fork: the PvP top tab's Arena sub-tab (key pvparena; views and layout from Chris's draft, 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (arena points, the stage lock), PVPA (achievement boxes), PVPY arena (Sync), PVPG (killing blows and deaths, P.LoadFigures), and PVPF, PVPQ, and PVPT (JournalTofuPvpArena.cpp).
 --
 -- Views (the master view), all four. PVPT brings the whole account's record once, and the page picks from it: Character shows this character's own teams, peaks, and results; Horde, Alliance, and Account show, for each team size, the highest rated team any of the view's characters is on, with those characters' names, and their results added up (a match two of them played on the same side counts once, by the server's repeats). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each achievement once per faction. Every arena achievement is neutral.
--- From the top: the Sync row (core's J.CreateSyncBar); all the arena achievements; this character's arena points with Nearest Arena Organizer; a box per team size with its own queue buttons, the members, and that size's achievements; and the results by arena.
+-- From the top: the Sync row (core's J.CreateSyncBar); all the arena achievements; this character's arena points with Nearest Arena Organizer; a box per team size with its own queue buttons, the members, that size's figures and achievements; and the results by arena.
+-- A box's figures cover all the view's characters, not only the team's: all rated games (the Journal's own record) and killing blows and deaths (the game's statistics, which count skirmishes and games from before that record too, as their hover says). A size without a team also shows the best ratings those characters reached.
 -- The queue buttons belong to the character played: they are gray on a team it isn't on (Chris: the skirmishes too). Without a team a skirmish still works. The server joins the queue, so no arena battlemaster is needed; entering a ready game stays with the game's own pop-up and minimap icon.
 
 local J = Journal
@@ -11,6 +12,10 @@ local n = P.n
 J.RegisterViews("pvparena", { E = true, H = true, A = true, C = true })
 
 local SIZES = { 2, 3, 5 }
+
+-- The game's statistics by team size (PVPG). They count every arena game of the size, skirmishes too.
+local BLOWS = { [2] = 1492, [3] = 1493, [5] = 1494 }
+local DEATHS = { [2] = 1057, [3] = 1107, [5] = 1108 }
 
 -- The arenas' loading screens (LoadingScreens.dbc), by map.
 local ART = {
@@ -45,7 +50,7 @@ local BANNER_HEIGHT = 94   -- the least height of a team box, for its banner
 local ORGANIZER_WIDTH = 170
 
 -- The members' columns: head, share of the width.
-local MEMBER_COLUMNS = { { "Name", 0.2 }, { "Class", 0.14 }, { "Status", 0.11 }, { "Week played", 0.13 }, { "Season played", 0.14 }, { "Season won", 0.13 }, { "Personal rating", 0.15 } }
+local MEMBER_COLUMNS = { { "Name", 0.2 }, { "Class", 0.14 }, { "Status", 0.11 }, { "Week Played", 0.13 }, { "Season Played", 0.14 }, { "Season Won", 0.13 }, { "Personal Rating", 0.15 } }
 
 local function bracketName(size) return size .. "v" .. size end
 
@@ -104,6 +109,7 @@ end
 local function build(panel)
 	local pg = P.Page(panel)
 	local data, record, ach, loading = nil, nil, nil, false
+	local figures, showing = nil, 0    -- the statistics (P.LoadFigures), nil until they are in; which loading they belong to
 	local render
 	local queueText, queueLine    -- the queued bracket's text on the page, and what it says now
 
@@ -164,6 +170,26 @@ local function build(panel)
 				sum.games, sum.wins = sum.games + games, sum.wins + wins
 				if r.first > 0 and (sum.first == 0 or r.first < sum.first) then sum.first = r.first end
 				table.insert(sum.by, { c = c, games = r.games, wins = r.wins })
+			end
+		end
+		return sum
+	end
+
+	-- The view's rated games and wins of a team size over every arena, and each character's own.
+	local function totalsOf(size, v)
+		local sum, own = { games = 0, wins = 0, first = 0, by = {} }, {}
+		for _, a in ipairs(record.arenas) do
+			local r = resultsOf(a.map, size, v)
+			sum.games, sum.wins = sum.games + r.games, sum.wins + r.wins
+			if r.first > 0 and (sum.first == 0 or r.first < sum.first) then sum.first = r.first end
+			for _, x in ipairs(r.by) do
+				local o = own[x.c.guid]
+				if not o then
+					o = { c = x.c, games = 0, wins = 0 }
+					own[x.c.guid] = o
+					table.insert(sum.by, o)
+				end
+				o.games, o.wins = o.games + x.games, o.wins + x.wins
 			end
 		end
 		return sum
@@ -231,8 +257,8 @@ local function build(panel)
 		local reasons = { R = off or (not t and "A rated game needs a " .. name .. " team.") or group, S = off, G = off or group }
 		local tips = {
 			R = "A rated " .. name .. " game with " .. (t and t.name or "your team") .. ".",
-			S = "A " .. name .. " practice game alone: you are put in a team with others in the queue. It changes no rating and isn't counted below.",
-			G = "A " .. name .. " practice game with your party. It changes no rating and isn't counted below.",
+			S = "A " .. name .. " practice game alone: you are put in a team with others in the queue. It changes no rating and counts only in Killing Blows and Deaths.",
+			G = "A " .. name .. " practice game with your party. It changes no rating and counts only in Killing Blows and Deaths.",
 		}
 		local x = pg.width - QUEUE_WIDTH
 		for _, def in ipairs(QUEUE_BUTTONS) do
@@ -295,6 +321,49 @@ local function build(panel)
 		end
 	end
 
+	-- Games won of games played, since when, and each character's part, under a hover's title. none: the text without a game.
+	local function tellResults(tip, sum, v, none)
+		if sum.games == 0 then
+			tip:AddLine(none, 1, 1, 1, true)
+			return
+		end
+		local since = P.Date(sum.first)
+		tip:AddLine(string.format("%d won of %s of %s%s.", sum.wins, matches(sum.games), whose(v), since and ", since " .. since or ""), 1, 1, 1, true)
+		if v ~= "C" then
+			for _, x in ipairs(sum.by) do tip:AddLine(P.ClassColored(x.c.name, x.c.class) .. "  " .. rate(x.wins, x.games)) end
+			if #sum.by > 1 then tip:AddLine("A match two of them played together counts once.", 0.7, 0.7, 0.7, true) end
+		end
+	end
+
+	-- A box's two lines of figures from y down: before (this team's records or, without a team, the peak ratings) with all rated games, then killing blows and deaths. explain(tip) says what before is. Returns the y under them.
+	local function figureLines(size, v, y, before, explain)
+		local w, name, sum = pg.width - TEXT_X, bracketName(size), totalsOf(size, v)
+		local function line(text, tip)
+			-- the color is in the text: the links are pooled and pg:Link never resets a color set on one
+			y = y - pg:Link("|cffccbf99" .. text .. "|r", nil, nil, tip, { TEXT_X, y, w }):GetHeight() - 1
+		end
+		line(before .. " · All Rated " .. name .. " Games " .. rate(sum.wins, sum.games), function (tip)
+			explain(tip)
+			tip:AddLine("All Rated " .. name .. " Games")
+			tellResults(tip, sum, v, "No rated " .. name .. " game of " .. whose(v) .. " yet.")
+			tip:AddLine("With any team, counted since the Journal began to. Skirmishes don't count.", 0.7, 0.7, 0.7, true)
+		end)
+		local function figure(id, view) return figures and J.Number(P.Figure(figures, id, view)) or "-" end
+		line("Killing Blows " .. figure(BLOWS[size], v) .. " · Deaths " .. figure(DEATHS[size], v), function (tip)
+			tip:AddLine("Killing Blows and Deaths, " .. name)
+			if not figures then
+				tip:AddLine("The game's statistics aren't loaded.", 1, 1, 1, true)
+				return
+			end
+			tip:AddLine("Every " .. name .. " arena game counts: rated games, skirmishes, and games from before the Journal kept a record. Killing blows on pets count too.", 1, 1, 1, true)
+			if v ~= "E" then return end
+			for _, f in ipairs({ "H", "A" }) do
+				tip:AddLine(P.FactionText(f) .. "  Killing Blows " .. figure(BLOWS[size], f) .. " · Deaths " .. figure(DEATHS[size], f), 1, 1, 1)
+			end
+		end)
+		return y
+	end
+
 	local function memberTable(t)
 		local w = pg.width - TEXT_X
 		local function row(values, font, r, g, b)
@@ -348,13 +417,27 @@ local function build(panel)
 			local l = pg:Link(string.format("Rating %s (Peak: %s) · Rank %s (Peak: %s)", J.Number(t.rating), peak.value > 0 and J.Number(peak.value) or "-", t.rank > 0 and J.Number(t.rank) or "-", rank and J.Number(rank.rank) or "-"),
 				nil, nil, ratingTip(t, owners), { TEXT_X, y, titleW })
 			y = y - l:GetHeight() - 3
-			y = y - pg:Cell("This week " .. rate(t.weekWins, t.weekGames) .. " · Season " .. rate(t.seasonWins, t.seasonGames), TEXT_X, y, titleW, GameFontHighlightSmall, 0.8, 0.75, 0.6)
-			pg.y = y - 8
+			y = figureLines(size, v, y, "This Week " .. rate(t.weekWins, t.weekGames) .. " · Season " .. rate(t.seasonWins, t.seasonGames), function (tip)
+				tip:AddLine("This Week and Season")
+				tip:AddLine("Rated games of " .. t.name .. ", whoever of its members played.", 1, 1, 1, true)
+			end)
+			pg.y = y - 6
 			memberTable(t)
 			pg.y = pg.y - 4
 		else
-			pg:Cell("No " .. bracketName(size) .. " team", TEXT_X, start - 4, titleW, GameFontNormalLarge, 0.6, 0.6, 0.6)
-			pg.y = start - BANNER_HEIGHT + J.ACH_BOX_HEADER + 2
+			local y = start - 4
+			y = y - pg:Cell("No " .. bracketName(size) .. " Team", TEXT_X, y, titleW, GameFontNormalLarge, 0.6, 0.6, 0.6) - 5
+			local all = {}
+			for _, c in ipairs(record.characters) do if inView(c, v) then table.insert(all, c) end end
+			local team, personal = peaksOf(size, all)
+			local function peak(p) return p.c and J.Number(p.value) or "-" end
+			y = figureLines(size, v, y, "Peak Team Rating " .. peak(team) .. " · Peak Personal Rating " .. peak(personal), function (tip)
+				tip:AddLine("Peak Ratings, " .. bracketName(size))
+				tip:AddLine("The highest " .. bracketName(size) .. " ratings reached with any team" .. (team.c and "." or ": none yet."), 1, 1, 1, true)
+				if team.c then tip:AddLine("Team rating: " .. peak(team) .. " (" .. team.c.name .. ")", 1, 1, 1) end
+				if personal.c then tip:AddLine("Personal rating: " .. peak(personal) .. " (" .. personal.c.name .. ")", 1, 1, 1) end
+			end)
+			pg.y = math.min(y - 6, start - BANNER_HEIGHT + J.ACH_BOX_HEADER + 2)
 		end
 		pg:AchBox("pvparena-" .. size, "Achievements", ach.entries("ARENA" .. size), ach.view, TEXT_X, render)
 		pg.y = math.min(pg.y, start - BANNER_HEIGHT)
@@ -377,7 +460,7 @@ local function build(panel)
 	local function pointsBox()
 		local start = pg.y
 		pg:Texture("Interface\\PVPFrame\\PVP-ArenaPoints-Icon", 4, start - 2, 52, 52)
-		pg:Cell("Arena points", 68, start - 6, 200, GameFontNormalSmall, 0.8, 0.75, 0.6)
+		pg:Cell("Arena Points", 68, start - 6, 200, GameFontNormalSmall, 0.8, 0.75, 0.6)
 		local h, fs = pg:Cell(J.Number(data.arenaPoints), 68, start - 24, 300, GameFontNormalHuge or GameFontNormalLarge, 1, 0.82, 0)
 		local w = fs:GetStringWidth() or 60
 		pg:Cell("/ " .. J.Number(data.arenaCap), 68 + w + 8, start - 24 - math.max(0, h - 14), 150, GameFontHighlight, 0.8, 0.75, 0.6)
@@ -394,22 +477,13 @@ local function build(panel)
 	local function resultsTip(a, size, sum, v)
 		return function (tip)
 			tip:AddLine(a.name .. ", " .. bracketName(size))
-			if sum.games == 0 then
-				tip:AddLine("No rated game of " .. whose(v) .. " here yet.", 1, 1, 1, true)
-				return
-			end
-			local since = P.Date(sum.first)
-			tip:AddLine(string.format("%d won of %s of %s%s.", sum.wins, matches(sum.games), whose(v), since and ", since " .. since or ""), 1, 1, 1, true)
-			if v ~= "C" then
-				for _, x in ipairs(sum.by) do tip:AddLine(P.ClassColored(x.c.name, x.c.class) .. "  " .. rate(x.wins, x.games)) end
-				if #sum.by > 1 then tip:AddLine("A match two of them played together counts once.", 0.7, 0.7, 0.7, true) end
-			end
+			tellResults(tip, sum, v, "No rated game of " .. whose(v) .. " here yet.")
 		end
 	end
 
 	local function resultsBox(v)
 		local start = pg.y
-		pg:Heading("Results by arena")
+		pg:Heading("Results by Arena")
 		local gap, count = 10, math.max(1, #record.arenas)
 		local cardW = math.floor((pg.width - gap * (count - 1)) / count)
 		local artH = math.floor(cardW * 0.36)
@@ -509,6 +583,14 @@ local function build(panel)
 			end
 			-- another view needs only its achievements
 			if data and record then boxes() return end
+			-- the statistics come beside the rest and the page doesn't wait for them
+			showing = showing + 1
+			local mine = showing
+			P.LoadFigures(function (f)
+				if mine ~= showing then return end
+				figures = f
+				if data and record and ach then render() end
+			end)
 			P.LoadPvp(function (d)
 				if not d then failed() return end
 				loadRecord(function (r)
@@ -526,7 +608,7 @@ local function build(panel)
 	end
 
 	panel.Render = function ()
-		data, record, ach = nil, nil, nil
+		data, record, ach, figures = nil, nil, nil, nil
 		render()
 	end
 
