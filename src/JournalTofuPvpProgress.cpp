@@ -23,8 +23,8 @@
  * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. World Combat: every other achievement filed
  * directly under Player vs. Player. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
- * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, and Call to Arms; arena = the four arena boxes; world = Wintergrasp, Gurubashi Arena, and Venture Bay, plus the world PvP objectives;
- * combat = Dueling, World Combat, and Faction Leaders. Two older pages still show and sync a box that this one counts (InTab).
+ * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena and Venture Bay, plus the world PvP objectives;
+ * combat = Dueling, World Combat, and Faction Leaders. World Bounties still shows and syncs the Faction Leaders, and World Objectives Wintergrasp, without counting them (InTab).
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
  * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
@@ -111,7 +111,7 @@ namespace
         { "WS", 14804, TAB_BG, 489 },
         { "SA", 14881, TAB_BG, 607 },
         { "IC", 15003, TAB_BG, 628 },
-        { "WG", 14901, TAB_WORLD, 571 },
+        { "WG", 14901, TAB_BG, 571 },
     };
 
     struct NamedBox { char const* key; Tab tab; std::vector<char const*> names; };
@@ -363,10 +363,10 @@ namespace
         std::call_once(sBuildOnce, BuildNow);
     }
 
-    // Whether a sub-tab shows and syncs a box: its own, and two boxes on older pages that still show them (World Objectives World Combat's, World Bounties the Faction Leaders; a case goes when its page drops the box). Completion counts a box on its own tab only.
+    // Whether a sub-tab shows and syncs a box: its own, and two boxes on pages that still show them (World Objectives Wintergrasp, World Bounties the Faction Leaders; a case goes when its page drops the box). Completion counts a box on its own tab only.
     bool InTab(Box const& b, int tab)
     {
-        return b.tab == tab || (tab == TAB_WORLD && b.key == "COMBAT") || (tab == TAB_BOUNTY && b.key == "LEADERS");
+        return b.tab == tab || (tab == TAB_WORLD && b.key == "WG") || (tab == TAB_BOUNTY && b.key == "LEADERS");
     }
 
     std::vector<uint32> AllBoxIds(int tab = -1)
@@ -648,7 +648,7 @@ namespace
             return Era::Map(ARENA_MAP);
         for (CategoryBox const& cb : CATEGORY_BOXES)
             if (box.key == cb.key)
-                return box.tab == TAB_WORLD ? Era::Zone(cb.map, AREA_WINTERGRASP) : Era::Map(cb.map);
+                return box.key == "WG" ? Era::Zone(cb.map, AREA_WINTERGRASP) : Era::Map(cb.map);
         return 0;
     }
 

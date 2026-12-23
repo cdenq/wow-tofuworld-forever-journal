@@ -403,9 +403,9 @@ local TABS = {
 
 local TIPS = {
 	rank = "Counts the %s honor ranks your account has reached, of 14.",
-	bg = "Counts the battleground and Call to Arms achievements your %s characters have earned.",
+	bg = "Counts the battleground, Call to Arms, and Wintergrasp achievements your %s characters have earned.",
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
-	world = "Counts the Wintergrasp, Gurubashi Arena, and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
+	world = "Counts the Gurubashi Arena and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
 	bounty = "Counts the enemy gankers and enemy faction leaders your %s characters have killed at least once.",
 	combat = "Counts the dueling and world combat achievements your %s characters have earned, For The Horde! and For The Alliance! included.",
 }
@@ -494,9 +494,8 @@ local currentKey      -- the PvP sub-tab shown, or nil
 -- What each sub-tab's Sync copies (the first line of Sync tab's hover), by section key; %s is the player's faction.
 local CAPTION = {
 	pvp = "Sync now gives this character the honor rank your %s characters reached together.",
-	pvpbg = "Sync now copies your %s characters' battleground and Call to Arms achievements, and their best battleground reputations, to this character.",
+	pvpbg = "Sync now copies your %s characters' battleground, Call to Arms, and Wintergrasp achievements, and their best battleground reputations, to this character.",
 	pvparena = "Sync now copies your %s characters' arena achievements to this character.",
-	pvpworld = "Sync now copies your %s characters' Wintergrasp, Gurubashi Arena, Venture Bay, and World Combat achievements to this character.",
 	pvpbounty = "Sync now copies your %s characters' faction leader achievements to this character.",
 	pvpcombat = "Sync now copies your %s characters' dueling and world combat achievements to this character.",
 }
@@ -574,10 +573,10 @@ function P.OnHide(key)
 	if currentKey == key then currentKey = nil end
 end
 
--- Honor Rank shows the account, Horde, or Alliance; Battlegrounds, Arena, and World Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView); the other sub-tabs Horde or Alliance only, the account view falling back to the player's own faction (Chris, 2026-12-21).
+-- Honor Rank and World Objectives show the account, Horde, or Alliance; Battlegrounds, Arena, and World Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView); World Bounties Horde or Alliance only, the account view falling back to the player's own faction (Chris, 2026-12-21).
 for _, t in ipairs(TABS) do
 	local views = { A = true, H = true }
-	if t.tab == "rank" then views.E = true end
+	if t.tab == "rank" or t.tab == "world" then views.E = true end
 	if t.tab == "bg" or t.tab == "arena" or t.tab == "combat" then views.E, views.C = true, true end
 	J.RegisterViews(t.key, views)
 end
@@ -706,13 +705,21 @@ function P.Page(panel)
 		local box = J.CreateAchievementBox(content, { onResize = function (b) if not pg.drawing and b.redraw then b.redraw() end end })
 		return box
 	end)
+	local maps = J.CreatePool(function ()
+		local f = CreateFrame("Frame", nil, cards)
+		f.pieces = J.CreatePool(function () return f:CreateTexture(nil, "BACKGROUND") end)
+		f.glow = f:CreateTexture(nil, "OVERLAY")
+		f.glow:SetAllPoints(f)
+		f.glow:SetTexture(0.1, 0.6, 0.1, 0.25)
+		return f
+	end)
 	local buttons = J.CreatePool(function ()
 		local b = J.CreateButton(content, "", 100, 20)
 		return b
 	end)
 
 	function pg:Begin()
-		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset() achBoxes:Reset()
+		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset() achBoxes:Reset() maps:Reset()
 		levelContent()
 		self.y = 0
 		self.width = math.max(400, (area:GetWidth() or 640) - 2 * PAD_X - 8)
@@ -862,6 +869,60 @@ function P.Page(panel)
 		return f
 	end
 
+	-- Draws a zone's world map behind the text of a card (a pg:Card's frame, w wide and h high), cut to its shape and dark enough to read on; complete adds the green of a finished card. m = { map = its folder in Interface\\WorldMap, x, y = the map pixel (of 1002 x 668) in the middle, w = map pixels across the card, overlays = { { texture, width, height, x, y }, ... } the explored areas }. Frames can't clip in 3.3.5a, so every piece is cut with its texture coordinates. From World Objectives (CJ - PvP World, 2026-12-23).
+	function pg:Map(card, m, w, h, complete)
+		local MAP_WIDTH, MAP_HEIGHT, TILE, SHADE = 1002, 668, 256, 0.38
+		local f = maps:Get()
+		-- between the card (scroll child + 1) and the text (+ 4)
+		f:SetFrameLevel(cards:GetFrameLevel() + 2)
+		f:ClearAllPoints()
+		f:SetPoint("TOPLEFT", card, "TOPLEFT", 4, -4)
+		f:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -4, 4)
+		w, h = w - 8, math.max(1, h - 8)
+		local cw = m.w
+		local ch = cw * h / w
+		if ch > MAP_HEIGHT then cw, ch = cw * MAP_HEIGHT / ch, MAP_HEIGHT end
+		local cx = math.max(0, math.min(MAP_WIDTH - cw, m.x - cw / 2))
+		local cy = math.max(0, math.min(MAP_HEIGHT - ch, m.y - ch / 2))
+		local scale = w / cw
+		f.pieces:Reset()
+		-- the smallest texture file side that holds this many pixels (WorldMapFrame.lua: 16 doubled until it fits)
+		local function side(pixels)
+			local s = 16
+			while s < pixels do s = s * 2 end
+			return s
+		end
+		-- a piece at px, py of the map showing pw x ph pixels of a file fw x fh
+		local function piece(layer, path, px, py, pw, ph, fw, fh)
+			local x1, y1 = math.max(px, cx), math.max(py, cy)
+			local x2, y2 = math.min(px + pw, cx + cw), math.min(py + ph, cy + ch)
+			if x2 <= x1 or y2 <= y1 then return end
+			local t = f.pieces:Get()
+			t:SetDrawLayer(layer)
+			t:ClearAllPoints()
+			t:SetPoint("TOPLEFT", f, "TOPLEFT", (x1 - cx) * scale, -(y1 - cy) * scale)
+			t:SetSize((x2 - x1) * scale, (y2 - y1) * scale)
+			t:SetTexture(path)
+			t:SetTexCoord((x1 - px) / fw, (x2 - px) / fw, (y1 - py) / fh, (y2 - py) / fh)
+			t:SetVertexColor(SHADE, SHADE, SHADE)
+		end
+		local folder = "Interface\\WorldMap\\" .. m.map .. "\\"
+		for i = 0, 11 do
+			local px, py = (i % 4) * TILE, math.floor(i / 4) * TILE
+			piece("BACKGROUND", folder .. m.map .. (i + 1), px, py, math.min(TILE, MAP_WIDTH - px), math.min(TILE, MAP_HEIGHT - py), TILE, TILE)
+		end
+		for _, o in ipairs(m.overlays or {}) do
+			local wide = math.ceil(o[2] / TILE)
+			for row = 0, math.ceil(o[3] / TILE) - 1 do
+				for col = 0, wide - 1 do
+					local pw, ph = math.min(TILE, o[2] - col * TILE), math.min(TILE, o[3] - row * TILE)
+					piece("BORDER", folder .. o[1] .. (row * wide + col + 1), o[4] + col * TILE, o[5] + row * TILE, pw, ph, side(pw), side(ph))
+				end
+			end
+		end
+		J.SetShown(f.glow, complete)
+	end
+
 	-- A red notice in its own floating card (the Honor Rank out-of-sync line).
 	function pg:Notice(str)
 		local start = self.y
@@ -910,6 +971,50 @@ function P.Statistic(id)
 	local ok, value = pcall(GetStatistic, id)
 	if not ok or value == nil then return nil end
 	return tonumber((tostring(value):gsub("[^%d]", ""))) or 0
+end
+
+-- Wintergrasp's card, for the Battlegrounds page (Chris, 2026-12-23: it is no world objective). Draws at x from pg.y down, w wide, and moves pg.y: its marks, who holds it, the battle timer, the Vault of Archavon, and its achievements (box WG). data: P.LoadPvp's answer; marks: P.LoadMarks's; ach: P.LoadAchievements's; redraw: draws the page again when the box opens or closes. Returns whether every achievement is earned. The page then makes the card frame (pg:Card) and puts pg:Map(card, P.WINTERGRASP_MAP, w + 12, height + 6, complete) behind it.
+P.WINTERGRASP_MAP = { map = "LakeWintergrasp", x = 501, y = 334, w = 900 }
+
+function P.WintergraspCard(pg, x, w, data, marks, ach, redraw)
+	local wg = data.wg or {}
+	local h = pg:Cell("Wintergrasp", x, pg.y, w, GameFontNormalLarge, 1, 0.82, 0)
+	pg.y = pg.y - h - 4
+	local cx = x
+	for _, c in ipairs(data.currencies) do
+		if c.group == "WG" then
+			local l = pg:Link(P.MarkText(c.item, c.name, marks and marks[c.item], (c.name:gsub("^Wintergrasp ", ""))), nil, P.OpenCurrency, P.MarkTip(c.name), { cx, pg.y, w })
+			local tw = l.text:GetStringWidth() + 14
+			-- the next line when it doesn't fit beside the one before
+			if cx > x and cx + tw > x + w then
+				pg.y = pg.y - 18
+				cx = x
+				l:ClearAllPoints()
+				l:SetPoint("TOPLEFT", pg.content, "TOPLEFT", cx, pg.y)
+			end
+			cx = cx + tw
+		end
+	end
+	if cx > x then pg.y = pg.y - 18 end
+	if not wg.loaded then
+		pg:Line("Off on this server.", GameFontHighlightSmall, x, 0.8, 0.8, 0.8, w)
+	else
+		pg:Line("Held by " .. P.FactionText(wg.defender) .. (wg.war and (". The battle is on: " .. J.Duration(wg.seconds) .. " left.") or (". Next battle in " .. J.Duration(wg.seconds) .. ".")), GameFontHighlight, x, nil, nil, nil, w)
+		-- the character's own faction, whatever the view: it is who can enter
+		local text = "|cffff5555Vault of Archavon: closed to your faction until it takes Wintergrasp.|r"
+		if wg.war then
+			text = "|cffff8040Vault of Archavon: closed while the battle is on.|r"
+		elseif wg.defender == P.Own() then
+			text = "|cff40ff40Vault of Archavon: open to your faction.|r"
+		end
+		pg:Line(text, GameFontHighlightSmall, x, nil, nil, nil, w)
+	end
+	if wg.locked then pg:Line(P.LockText(wg.era), GameFontHighlightSmall, x, nil, nil, nil, w) end
+	pg:Line("Holding Wintergrasp opens the Vault of Archavon and the fortress vendors.", GameFontHighlightSmall, x, 0.92, 0.88, 0.78, w)
+	pg.y = pg.y - 2
+	local box = pg:AchBox("pvpbg-WG", "Achievements", ach.entries("WG"), ach.view, x, redraw, w)
+	local done, total = box:GetCounts()
+	return total > 0 and done >= total
 end
 
 -- The character's battleground and arena queues, a line each.
