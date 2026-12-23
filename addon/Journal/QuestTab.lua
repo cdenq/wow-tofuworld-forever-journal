@@ -3,6 +3,10 @@
 -- progress on each. Pick a heading on the left for its quests on the right, chains in the order
 -- they're done; the search box finds quests by name. Rows are Quests.lua's. Other addons open it
 -- on a quest with Journal.OpenQuest (at the end).
+-- Tofu: core's master view (the Viewing button) picks whose quests are listed and whose progress
+-- counts: Character only what this character can do, a faction what it can do, Account everything.
+-- The Organize button picks how the left side is sorted: by zone (continents and zones, then
+-- Miscellaneous) or by source (the world, dungeons, raids, PvP, classes, ...).
 
 local J = Journal
 local setShown = J.SetShown
@@ -10,21 +14,37 @@ local Q = J.QUEST
 
 local LIST_WIDTH = 270
 local ROW_HEIGHT = 20
-local ROWS = 21
+local ROWS = 19
 
-local GROUPS = {
+-- Tofu: the groups of the left side for each order the server sorts by (Z by zone, S by source), and
+-- the groups inside a group.
+local CONTINENTS = {
 	{ key = "E", name = "Eastern Kingdoms" },
 	{ key = "K", name = "Kalimdor" },
 	{ key = "O", name = "Outland" },
 	{ key = "N", name = "Northrend" },
-	{ key = "D", name = "Dungeons" },
-	{ key = "R", name = "Raids" },
-	{ key = "B", name = "Battlegrounds" },
-	{ key = "C", name = "Classes" },
-	{ key = "P", name = "Professions" },
-	{ key = "W", name = "World Events" },
-	{ key = "X", name = "Other" },
 }
+local ORDERS = {
+	Z = { name = "By zone", tip = "Continents and their zones. A dungeon's or class's quest is in the zone of its entrance or its giver.",
+		groups = { CONTINENTS[1], CONTINENTS[2], CONTINENTS[3], CONTINENTS[4], { key = "X", name = "Miscellaneous" } } },
+	S = { name = "By source", tip = "Where a quest comes from: the world, a dungeon, a raid, PvP, a class, a profession, or an event.",
+		groups = {
+			{ key = "World", name = "World", groups = CONTINENTS },
+			{ key = "D", name = "Dungeons" },
+			{ key = "R", name = "Raids" },
+			{ key = "B", name = "PvP" },
+			{ key = "C", name = "Classes" },
+			{ key = "P", name = "Professions" },
+			{ key = "W", name = "World Events" },
+			{ key = "X", name = "Miscellaneous" },
+		} },
+}
+local TERRITORY = { A = "Alliance", H = "Horde" }
+local SANCTUARY = { [3703] = true, [4395] = true } -- Shattrath City, Dalaran
+local function territoryOf(h) return TERRITORY[h.territory] or (SANCTUARY[h.id] and "Sanctuary") or "Contested" end
+
+J.RegisterViews("quests", { E = true, A = true, H = true, C = true })
+local function viewNow() return J.ViewFor("quests") end
 
 local function levelText(h)
 	if not h.low or h.low == 0 then return "" end
@@ -34,6 +54,26 @@ end
 
 local function locked(h)
 	return J.Has(J.HELLO_PROGRESSION) and (h.era or 0) > (J.state or 18)
+end
+
+-- Tofu: whether a heading is a zone of the open world, which has a territory.
+local function isZone(h)
+	return h.group == "E" or h.group == "K" or h.group == "O" or h.group == "N"
+end
+
+local function headingColor(h)
+	if locked(h) then return 0.6, 0.6, 0.6 end
+	local c = h.territory and J.QUEST_TEAM_COLOR[h.territory]
+	if c then return c[1], c[2], c[3] end
+	return nil
+end
+
+-- "The Barrens (10-25, Horde)"
+local function headingTitle(h)
+	local bits = {}
+	if levelText(h) ~= "" then table.insert(bits, levelText(h)) end
+	if isZone(h) then table.insert(bits, territoryOf(h)) end
+	return h.name .. (#bits > 0 and (" (" .. table.concat(bits, ", ") .. ")") or "")
 end
 
 -- Journal.OpenQuest's quest, until the tab has picked its heading: { id, heading, name, done }.
@@ -49,6 +89,9 @@ local function build(panel)
 	local db = JournalCharDB.questTab or {}
 	JournalCharDB.questTab = db
 	db.collapsed = db.collapsed or {}
+	if not ORDERS[db.order] then db.order = "Z" end
+	-- Tofu: a group open or closed is kept per order.
+	local function collapseKey(g) return db.order == "Z" and g.key or (db.order .. g.key) end
 
 	-- keep: the quest Journal.OpenQuest opened, shown whatever the filters; focus: that quest, to
 	-- scroll to once its heading's quests are in.
@@ -79,7 +122,7 @@ local function build(panel)
 	search.hint:SetText("Search quests")
 	search.hint:SetTextColor(0.6, 0.6, 0.6)
 
-	local renderList, renderRight
+	local renderList, renderRight, load
 
 	local filter = J.CreateDropdown(left, 90, function ()
 		local function toggle(key)
@@ -91,6 +134,7 @@ local function build(panel)
 		end
 		return {
 			{ text = "Hide quests I've done", checked = db.hideDone and true or false, keepShownOnClick = true, func = toggle("hideDone") },
+			{ text = "Hide quests I've missed", checked = db.hideMissed and true or false, keepShownOnClick = true, func = toggle("hideMissed") },
 			{ text = "Only quests I can do now", checked = db.onlyAvailable and true or false, keepShownOnClick = true,
 				func = toggle("onlyAvailable") },
 			{ text = "Hide headings I've finished", checked = db.hideFinished and true or false, keepShownOnClick = true,
@@ -103,13 +147,33 @@ local function build(panel)
 	filter:SetPoint("LEFT", search, "RIGHT", 6, 0)
 	filter:SetText("Filter")
 
+	-- Tofu: how the left side is sorted.
+	local organize = J.CreateDropdown(left, LIST_WIDTH - 8, function ()
+		local items = {}
+		for _, key in ipairs({ "Z", "S" }) do
+			table.insert(items, { text = ORDERS[key].name, checked = db.order == key, tooltipTitle = ORDERS[key].name, tooltipText = ORDERS[key].tip,
+				func = function ()
+					CloseDropDownMenus()
+					if db.order == key then return end
+					db.order = key
+					load()
+				end })
+		end
+		return items
+	end)
+	organize:SetPoint("TOPLEFT", left, "TOPLEFT", 2, -28)
+	J.SetTooltip(organize, function (tip)
+		tip:SetText("Organize: " .. ORDERS[db.order].name, 1, 0.82, 0)
+		tip:AddLine(ORDERS[db.order].tip, 1, 1, 1, true)
+	end)
+
 	local count = left:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	count:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -30)
+	count:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -54)
 	count:SetPoint("RIGHT", left, "RIGHT", -8, 0)
 	count:SetJustifyH("LEFT")
 
 	local listInset = J.CreateInset(left)
-	listInset:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -46)
+	listInset:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -70)
 	listInset:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", 0, 0)
 
 	local scrollName = J.UniqueName("QuestHeadingScroll")
@@ -188,7 +252,7 @@ local function build(panel)
 			local e = self.entry
 			if not e then return end
 			if e.group then
-				db.collapsed[e.group.key] = not db.collapsed[e.group.key] or nil
+				db.collapsed[collapseKey(e.group)] = not db.collapsed[collapseKey(e.group)] or nil
 				renderList()
 			else
 				selectHeading(e.heading)
@@ -200,12 +264,15 @@ local function build(panel)
 			local h = e.heading
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetText(h.name, 1, 0.82, 0)
+			if isZone(h) then
+				local c = h.territory and J.QUEST_TEAM_COLOR[h.territory] or { 1, 1, 1 }
+				GameTooltip:AddLine(territoryOf(h) .. (SANCTUARY[h.id] and "" or " territory"), c[1], c[2], c[3])
+			end
 			if levelText(h) ~= "" then GameTooltip:AddLine("Level " .. levelText(h), 1, 1, 1) end
 			GameTooltip:AddLine(h.total .. " quests" .. (h.countable > 0 and (", " .. h.done .. " of " .. h.countable .. " done") or ""),
 				0.8, 0.8, 0.8)
-			-- Tofu: repeatables count once turned in, and missed breadcrumbs count as not done.
-			GameTooltip:AddLine("Repeatable quests count once you've turned them in. Breadcrumbs you went past count as not done.", 0.6, 0.6, 0.6, true)
-			if h.total > h.countable then GameTooltip:AddLine("Dungeon Finder reward quests, and quests you can no longer get, aren't counted.", 0.6, 0.6, 0.6, true) end
+			-- Tofu: repeatables count once turned in, and missed quests count as not done.
+			GameTooltip:AddLine("Repeatable quests count once they've been turned in. A quest missed for good still counts as not done.", 0.6, 0.6, 0.6, true)
 			if locked(h) then GameTooltip:AddLine("Opens at progression stage " .. h.era, 1, 0.33, 0.33) end
 			GameTooltip:Show()
 		end)
@@ -217,31 +284,32 @@ local function build(panel)
 		return h.countable > 0 and h.done >= h.countable
 	end
 
+	-- Tofu: a tree of any depth: groups hold headings, or groups (By source: World holds the continents).
 	local function buildEntries()
-		local out = {}
-		local byGroup = {}
+		local out, byGroup = {}, {}
 		for _, h in ipairs(state.headings.list) do
 			byGroup[h.group] = byGroup[h.group] or {}
 			table.insert(byGroup[h.group], h)
 		end
-		for _, g in ipairs(GROUPS) do
-			local hs = byGroup[g.key]
-			if hs then
-				local entry = { group = g, done = 0, countable = 0 }
-				table.insert(out, entry)
-				for _, h in ipairs(hs) do
-					entry.done = entry.done + h.done
-					entry.countable = entry.countable + h.countable
-				end
-				if not db.collapsed[g.key] then
-					for _, h in ipairs(hs) do
-						if not (db.hideFinished and finished(h)) or h == state.selected then
-							table.insert(out, { heading = h })
-						end
-					end
+		local function add(g, depth, open)
+			local entry = { group = g, depth = depth, done = 0, countable = 0, any = false }
+			local at = #out + 1
+			if open then table.insert(out, entry) end
+			local inside = open and not db.collapsed[collapseKey(g)]
+			for _, sub in ipairs(g.groups or {}) do
+				local e = add(sub, depth + 1, inside)
+				entry.done, entry.countable, entry.any = entry.done + e.done, entry.countable + e.countable, entry.any or e.any
+			end
+			for _, h in ipairs(not g.groups and byGroup[g.key] or {}) do
+				entry.done, entry.countable, entry.any = entry.done + h.done, entry.countable + h.countable, true
+				if inside and (not (db.hideFinished and finished(h)) or h == state.selected) then
+					table.insert(out, { heading = h, depth = depth + 1 })
 				end
 			end
+			if open and not entry.any then table.remove(out, at) end
+			return entry
 		end
+		for _, g in ipairs(ORDERS[state.order].groups) do add(g, 0, true) end
 		return out
 	end
 
@@ -258,11 +326,13 @@ local function build(panel)
 				b.name:ClearAllPoints()
 				b.lock:ClearAllPoints()
 				if e.group then
-					b.expand:SetTexture(db.collapsed[e.group.key] and "Interface\\Buttons\\UI-PlusButton-Up"
+					b.expand:ClearAllPoints()
+					b.expand:SetPoint("LEFT", b, "LEFT", 2 + e.depth * 14, 0)
+					b.expand:SetTexture(db.collapsed[collapseKey(e.group)] and "Interface\\Buttons\\UI-PlusButton-Up"
 						or "Interface\\Buttons\\UI-MinusButton-Up")
 					b.expand:Show()
 					b.lock:Hide()
-					b.name:SetPoint("LEFT", b, "LEFT", 20, 0)
+					b.name:SetPoint("LEFT", b, "LEFT", 20 + e.depth * 14, 0)
 					b.name:SetPoint("RIGHT", b.right, "LEFT", -6, 0)
 					b.name:SetFontObject(GameFontNormal)
 					b.name:SetText(e.group.name)
@@ -275,20 +345,17 @@ local function build(panel)
 					local isLocked = locked(h)
 					setShown(b.lock, isLocked)
 					if isLocked then
-						b.lock:SetPoint("LEFT", b, "LEFT", 18, 0)
+						b.lock:SetPoint("LEFT", b, "LEFT", 4 + e.depth * 14, 0)
 						b.name:SetPoint("LEFT", b.lock, "RIGHT", 2, 0)
 					else
-						b.name:SetPoint("LEFT", b, "LEFT", 20, 0)
+						b.name:SetPoint("LEFT", b, "LEFT", 6 + e.depth * 14, 0)
 					end
 					b.name:SetPoint("RIGHT", b.right, "LEFT", -6, 0)
 					b.name:SetFontObject(GameFontHighlightSmall)
 					local lv = levelText(h)
 					b.name:SetText(h.name .. (lv ~= "" and ("  |cff808080" .. lv .. "|r") or ""))
-					if isLocked then
-						b.name:SetTextColor(0.6, 0.6, 0.6)
-					else
-						b.name:SetTextColor(1, 1, 1)
-					end
+					local cr, cg, cb = headingColor(h)
+					b.name:SetTextColor(cr or 1, cg or 1, cb or 1)
 					b.right:SetText(progressText(h.done, h.countable))
 					setShown(b.selectedBg, h == state.selected and search:GetText() == "")
 				end
@@ -337,6 +404,7 @@ local function build(panel)
 		for _, q in ipairs(quests) do
 			local keep = true
 			if db.hideDone and q.state == Q.DONE then keep = false end
+			if db.hideMissed and q.state == Q.MISSED then keep = false end
 			if db.onlyAvailable and q.state ~= Q.AVAILABLE and q.state ~= Q.ACTIVE and q.state ~= Q.COMPLETE then keep = false end
 			if q.id == state.keep then keep = true end
 			if keep then table.insert(out, q) end
@@ -354,6 +422,7 @@ local function build(panel)
 		end
 		local shown = filtered(quests)
 		list.focus = state.focus and state.focus.id or nil -- Tofu: opens the focused quest's chain group
+		list.view = state.view -- Tofu
 		list:Render(shown, quests)
 		if #shown == 0 then
 			empty:SetText(#quests == 0 and none or "No quests here match the filters.")
@@ -396,7 +465,7 @@ local function build(panel)
 					q.note = h and h.name or nil
 				end
 				show(quests, "No quest has that in its name.")
-			end)
+			end, state.view, state.order)
 			return
 		end
 		local h = state.selected
@@ -408,10 +477,10 @@ local function build(panel)
 			empty:Show()
 			return
 		end
-		title:SetText(h.name)
-		if locked(h) then title:SetTextColor(0.6, 0.6, 0.6) else title:SetTextColor(1, 0.82, 0) end
+		title:SetText(headingTitle(h))
+		local cr, cg, cb = headingColor(h)
+		title:SetTextColor(cr or 1, cg or 0.82, cb or 0)
 		local bits = {}
-		if levelText(h) ~= "" then table.insert(bits, "Level " .. levelText(h)) end
 		table.insert(bits, h.total .. " quests")
 		if h.countable > 0 then table.insert(bits, h.done .. " of " .. h.countable .. " done") end
 		if locked(h) then table.insert(bits, "|cffff5555Opens at progression stage " .. h.era .. "|r") end
@@ -424,7 +493,7 @@ local function build(panel)
 				subtitle:SetText(subtitle:GetText() .. " - |cffff8020showing the first " .. #quests .. "; search for the rest|r")
 			end
 			show(quests, "No quests here for you.")
-		end)
+		end, nil, state.view, state.order)
 	end
 
 	-----------------------------------------
@@ -438,7 +507,9 @@ local function build(panel)
 		statusSub:Show()
 	end
 
-	local function load(force)
+	load = function (force)
+		organize:SetText("Organize: |cffffd200" .. ORDERS[db.order].name .. "|r")
+		local view, order = viewNow(), db.order
 		local problem, sub = J.ServerStatus()
 		if not problem and not J.Has(J.HELLO_QUESTS) then
 			problem, sub = "This realm doesn't list its quests yet",
@@ -447,6 +518,8 @@ local function build(panel)
 		if problem then showProblem(problem, sub) return end
 		if not state.headings then showProblem("Loading quests...") end
 		J.LoadQuestHeadings(function (out)
+			-- Tofu: another view or order was picked meanwhile; its own answer is on the way.
+			if view ~= viewNow() or order ~= db.order then return end
 			if not out then
 				if not state.headings then showProblem("The quests couldn't be loaded", "Try again in a moment with /journal refresh.") end
 				return
@@ -455,7 +528,7 @@ local function build(panel)
 			statusSub:Hide()
 			body:Show()
 			local first = not state.headings
-			state.headings = out
+			state.headings, state.view, state.order = out, view, order
 			-- Where you are, when that changed since you last looked; else what you had open.
 			local pick
 			if out.here ~= 0 and out.here ~= db.lastHere and out.byId[out.here] then
@@ -475,7 +548,10 @@ local function build(panel)
 			if pick and state.selected and pick.id ~= state.selected.id then list:Reset() end
 			state.selected = pick
 			db.heading = pick and pick.id or nil
-			if pick and (first or open or pick.id == out.here) then db.collapsed[pick.group] = nil end
+			if pick and (first or open or pick.id == out.here) then
+				db.collapsed[collapseKey({ key = pick.group })] = nil
+				if order == "S" and isZone(pick) then db.collapsed[collapseKey({ key = "World" })] = nil end
+			end
 			if open then
 				list:Reset()
 				list.open, list.highlight = open.id, open.id
@@ -487,7 +563,7 @@ local function build(panel)
 			renderList()
 			if first or open then scrollToSelected() end
 			renderRight()
-		end, force)
+		end, force, view, order)
 	end
 
 	search:SetScript("OnTextChanged", function (self)
@@ -513,6 +589,7 @@ local function build(panel)
 	-- Quest log changes come often (every kill of a quest's creature): asked again a little later.
 	J.On("QUESTS_STALE", function () if shown() then J.Debounce("quest-tab", 5.0, function () if shown() then load() end end) end end)
 	J.On("SECTION_SERVER", function () if shown() then load() end end)
+	J.On("MASTER_VIEW", function () if shown() then list:Reset() load() end end) -- Tofu
 
 	return load
 end
@@ -527,8 +604,8 @@ J.AddSection({
 -- Opens the journal's Quests tab on a quest: its heading picked, the quest scrolled to, opened
 -- and marked, whatever the filters. Works for any quest the tab lists, one the character can't take
 -- yet included. The realm is asked where the quest is first, so the answer comes later:
--- done(true) once it shows, or done(false) when the tab doesn't list it (disabled, another
--- faction's, unknown), and then nothing is shown. Returns false at once, without calling done,
+-- done(true) once it shows, or done(false) when the tab doesn't list it (disabled, unknown, or, in the
+-- Viewing choice of the moment, not one it lists), and then nothing is shown. Returns false at once, without calling done,
 -- when the realm can't (no Quests tab, or a module older than this), true when it asked.
 function Journal.OpenQuest(questId, done)
 	local id = tonumber(questId)
@@ -542,6 +619,6 @@ function Journal.OpenQuest(questId, done)
 		J.OpenSection("quests")
 		-- Already on the tab, its onShow doesn't run again.
 		if wasShown and load then load() end
-	end)
+	end, viewNow(), (JournalCharDB.questTab and ORDERS[JournalCharDB.questTab.order] and JournalCharDB.questTab.order) or "Z")
 	return true
 end

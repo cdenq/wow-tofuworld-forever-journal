@@ -476,7 +476,11 @@ end
 -- where a quest's chain starts) into quests, in the order the server sent them. Tofu: B rows (a
 -- breadcrumb into the quest's chain) into q.breadcrumbs, a T row (the quest a breadcrumb leads to)
 -- into q.leadsTo. Tofu: the S row's group (the chain's first quest at startup) into q.group, and
--- N rows (a chain's name) into q.chainName.
+-- N rows (a chain's name) into q.chainName. Tofu: the V row, who can do the quest and until when:
+-- q.team ("A", "H", or nil), q.races and q.classes (masks, 0 for no limit of their own), q.endStage
+-- (the progression stage it goes away at), q.endLevel (the highest level it can be done at), q.type
+-- (the server's quest type; 1001 to 1003 for the Dungeon Finder's), q.bits (1 not for this character,
+-- 2 missed by this character only, 4 a world event's, 8 not on offer today), q.doneBy, and q.doneCount.
 local function parseQuests(rows)
 	local list, byId, headingOf, chainNames = {}, {}, {}, {}
 	local function items(text, into)
@@ -510,6 +514,13 @@ local function parseQuests(rows)
 			table.insert(q.breadcrumbs, { id = r[3], state = r[4], giverKind = tostring(r[5] or "-"),
 				name = Unescape(tostring(r[6])), giver = Unescape(tostring(r[7] or "-")),
 				where = Unescape(tostring(r[8] or "-")), into = r[9] })
+		elseif r[1] == "V" and byId[r[2]] then
+			local q = byId[r[2]]
+			q.team = (r[3] == "A" or r[3] == "H") and r[3] or nil
+			q.races, q.classes = tonumber(r[4]) or 0, tonumber(r[5]) or 0
+			q.endStage, q.endLevel = tonumber(r[6]) or 0, tonumber(r[7]) or 0
+			q.type, q.bits = tonumber(r[8]) or 0, tonumber(r[9]) or 0
+			q.doneBy, q.doneCount = J.NonEmpty(Unescape(tostring(r[10] or "-"))), tonumber(r[11]) or 0
 		elseif r[1] == "T" and byId[r[2]] then
 			byId[r[2]].leadsTo = { id = r[3], name = Unescape(tostring(r[4])) }
 		end
@@ -531,57 +542,72 @@ function J.LoadQuests(inst, done, force)
 	end)
 end
 
--- The Quests tab's headings: { list = { { group, id, total, countable, done, era, low, high, name } }, here = id }.
-local headings, headingsAt
-function J.LoadQuestHeadings(done, force)
+-- Tofu: every request below takes the view whose quests are listed and counted ("C", "E", "A", "H";
+-- nil is "C") and the order of the headings ("S" by source, "Z" by zone; nil is "S"). Answers are kept
+-- per view and order.
+local function look(view, order)
+	view, order = view or "C", order or "S"
+	return view, order, view .. order
+end
+
+-- The Quests tab's headings: { list = { { group, id, total, countable, done, era, low, high, name, territory } }, here = id }.
+-- territory (Tofu): "A" or "H" for a faction's zone, nil for a contested one or no zone.
+local headings, headingsAt = {}, {}
+function J.LoadQuestHeadings(done, force, view, order)
 	if not J.Has(J.HELLO_QUESTS) then done(nil) return end
-	if not force and headings and GetTime() - headingsAt < 5 then done(headings) return end
-	fetch("G", "G", nil, function (result)
+	local v, o, key = look(view, order)
+	if not force and headings[key] and GetTime() - headingsAt[key] < 5 then done(headings[key]) return end
+	fetch("G" .. key, "G", { v, o }, function (result)
 		local out = { list = {}, byId = {}, here = tonumber(result.meta[2]) or 0 }
 		for _, r in ipairs(result.rows) do
 			if r[1] == "G" then
 				local h = { group = tostring(r[2]), id = r[3], total = r[4], countable = r[5], done = r[6], era = r[7],
-					low = r[8], high = r[9], name = Unescape(tostring(r[10] or "-")) }
+					low = r[8], high = r[9], name = Unescape(tostring(r[10] or "-")),
+					territory = (r[11] == "A" or r[11] == "H") and r[11] or nil }
 				table.insert(out.list, h)
 				out.byId[h.id] = h
 			end
 		end
 		return out
 	end, function (out)
-		if out then headings, headingsAt = out, GetTime() end
+		if out then headings[key], headingsAt[key] = out, GetTime() end
 		done(out)
 	end)
 end
 
 -- Every quest under a heading (list.total: how many there are, when the server sent fewer).
 local headingQuests, headingQuestsAt = {}, {}
-function J.LoadHeadingQuests(id, done, force)
+function J.LoadHeadingQuests(id, done, force, view, order)
 	if not J.Has(J.HELLO_QUESTS) then done(nil) return end
-	if not force and headingQuests[id] and GetTime() - headingQuestsAt[id] < 5 then done(headingQuests[id]) return end
-	fetch("Z" .. id, "Z", { tostring(id) }, function (result)
+	local v, o, key = look(view, order)
+	key = id .. key
+	if not force and headingQuests[key] and GetTime() - headingQuestsAt[key] < 5 then done(headingQuests[key]) return end
+	fetch("Z" .. key, "Z", { tostring(id), v, o }, function (result)
 		local list = parseQuests(result.rows)
 		-- A very long heading is cut short: how many it has.
 		list.total = tonumber(result.meta[3]) or #list
 		return list
 	end, function (list)
-		if list then headingQuests[id], headingQuestsAt[id] = list, GetTime() end
+		if list then headingQuests[key], headingQuestsAt[key] = list, GetTime() end
 		done(list)
 	end)
 end
 
 -- Quests by name, each with the heading it's under.
-function J.SearchQuests(text, done)
+function J.SearchQuests(text, done, view, order)
 	text = (text or ""):gsub("[:;|]", " "):match("^%s*(.-)%s*$")
 	if #text < 3 or not J.Has(J.HELLO_QUESTS) then done(nil) return end
-	fetch("X" .. text:lower(), "X", { text }, function (result)
+	local v, o, key = look(view, order)
+	fetch("X" .. key .. text:lower(), "X", { text, v, o }, function (result)
 		return parseQuests(result.rows)
 	end, done)
 end
 
 -- One quest, with the heading it's under (q.heading), or nil when the Quests tab doesn't list it.
-function J.FindQuest(id, done)
+function J.FindQuest(id, done, view, order)
 	if not J.Has(J.HELLO_QUEST_LINKS) then done(nil) return end
-	fetch("I" .. id, "I", { tostring(id) }, function (result)
+	local v, o, key = look(view, order)
+	fetch("I" .. id .. key, "I", { tostring(id), v, o }, function (result)
 		return parseQuests(result.rows)
 	end, function (list)
 		done(list and list[1] and list[1].heading and list[1] or nil)
@@ -591,7 +617,7 @@ end
 J.On("QUESTS_CHANGED", function ()
 	for k in pairs(questsAt) do questsAt[k] = 0 end
 	for k in pairs(headingQuestsAt) do headingQuestsAt[k] = 0 end
-	headingsAt = 0
+	for k in pairs(headingsAt) do headingsAt[k] = 0 end
 	J.Fire("QUESTS_STALE")
 end)
 

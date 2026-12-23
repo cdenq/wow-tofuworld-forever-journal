@@ -6,7 +6,11 @@
 -- giver. J.CreateQuestList makes one; the instance page's Quests tab (below) and the journal's
 -- Quests window tab (QuestTab.lua) both use it. Tofu: a chain's quests are drawn as one group
 -- under a header (its name, how many of its quests and breadcrumbs are done, where it starts),
--- collapsed until clicked open; its breadcrumbs come first in the group.
+-- collapsed until clicked open; its breadcrumbs come first in the group. Tofu: a quest only some
+-- characters can do has its faction's crest and its races' and classes' icons after its name, which is
+-- in the faction's color, or in the class's when both factions can do it; the level keeps the
+-- difficulty color. Special quests have a tag (Group, Dungeon, Raid, PvP, ...). One that leaves for good
+-- at a later progression stage, or when the character passes its highest level, has a violet hourglass.
 
 local J = Journal
 local Q = J.QUEST
@@ -17,11 +21,11 @@ local STATE = {
 	[Q.COMPLETE] = { icon = "Interface\\GossipFrame\\ActiveQuestIcon", text = "Ready to turn in", color = { 0.3, 1, 0.3 } },
 	[Q.DONE] = { icon = "Interface\\RaidFrame\\ReadyCheck-Ready", text = "Done", color = { 0.55, 0.55, 0.55 } },
 	[Q.LOW_LEVEL] = { icon = "Interface\\GossipFrame\\AvailableQuestIcon", text = "Level too low", color = { 1, 0.35, 0.35 }, grey = true },
-	[Q.PREREQ] = { icon = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", text = "Needs an earlier quest", color = { 0.8, 0.6, 0.4 } },
-	[Q.LOCKED] = { icon = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", text = "Not available to you now", color = { 0.6, 0.6, 0.6 } },
+	[Q.PREREQ] = { icon = "Interface\\GossipFrame\\AvailableQuestIcon", text = "Needs an earlier quest", color = { 0.8, 0.6, 0.4 }, grey = true },
+	[Q.LOCKED] = { icon = "Interface\\GossipFrame\\AvailableQuestIcon", text = "Not available to you now", color = { 0.7, 0.7, 0.7 }, grey = true },
 	[Q.ERA] = { icon = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", text = "Later progression stage", color = { 1, 0.33, 0.33 } },
-	-- Tofu: a breadcrumb gone past (the quest it leads to taken or turned in).
-	[Q.MISSED] = { icon = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", text = "Missed", color = { 1, 0.5, 0.25 } },
+	-- Tofu: gone for good for this character: a breadcrumb gone past, a stage passed, a level range outgrown.
+	[Q.MISSED] = { icon = "Interface\\RaidFrame\\ReadyCheck-NotReady", text = "Missed", color = { 1, 0.3, 0.25 } },
 }
 
 -- Tofu: a repeatable turned in before (flag 128 on its Q row).
@@ -54,6 +58,175 @@ end
 J.QUEST_STATES = STATE
 
 -----------------------------------------
+-- Tofu: who can do a quest, when it leaves, and what kind it is (the V row, Data.lua)
+
+local TIMED = { available = "Interface\\AddOns\\Journal\\Art\\QuestTimedAvailable", turnIn = "Interface\\AddOns\\Journal\\Art\\QuestTimedTurnIn" }
+local DAILY = { available = "Interface\\GossipFrame\\DailyQuestIcon", turnIn = "Interface\\GossipFrame\\DailyActiveQuestIcon" }
+local VIOLET = { 0.76, 0.6, 1 }
+local TEAM = {
+	A = { name = "Alliance", color = { 0.45, 0.68, 1 }, crest = "Interface\\TargetingFrame\\UI-PVP-Alliance" },
+	H = { name = "Horde", color = { 1, 0.4, 0.33 }, crest = "Interface\\TargetingFrame\\UI-PVP-Horde" },
+}
+J.QUEST_TEAM_COLOR = { A = TEAM.A.color, H = TEAM.H.color }
+local RACES = { 1, 3, 4, 7, 11, 2, 5, 6, 8, 10 }
+local CLASSES = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 11 }
+local TYPES = { [1] = "Group", [41] = "PvP", [62] = "Raid", [81] = "Dungeon", [82] = "World event", [84] = "Escort", [85] = "Heroic",
+	[88] = "Raid 10", [89] = "Raid 25", [1001] = "Dungeon Finder", [1002] = "Dungeon Finder", [1003] = "Dungeon Finder" }
+
+local function has(q, bitValue)
+	return bit.band(q.bits or 0, bitValue) ~= 0
+end
+
+local function idsOf(mask, all)
+	local out = {}
+	if not mask or mask == 0 then return out end
+	for _, id in ipairs(all) do
+		if bit.band(mask, 2 ^ (id - 1)) ~= 0 then table.insert(out, id) end
+	end
+	return out
+end
+
+local function namesOf(ids, nameOf)
+	local names = {}
+	for _, id in ipairs(ids) do table.insert(names, nameOf(id) or "?") end
+	if #names < 3 then return table.concat(names, " or ") end
+	return table.concat(names, ", ", 1, #names - 1) .. ", or " .. names[#names]
+end
+
+local function raceNames(q) return namesOf(idsOf(q.races, RACES), function (id) return J.Pvp and J.Pvp.RACE_NAME[id] end) end
+local function classNames(q) return namesOf(idsOf(q.classes, CLASSES), function (id) return J.Pvp and J.Pvp.ClassName(id) end) end
+
+local function an(word)
+	return (word:match("^[AEIOU]") and "an " or "a ") .. word
+end
+
+local function playerClassId()
+	local _, token = UnitClass("player")
+	for id, file in pairs(J.Pvp and J.Pvp.CLASS_FILE or {}) do if file == token then return id end end
+	return 0
+end
+
+-- What a quest this character can't do needs: "Needs an Orc or Troll", "Needs an Alliance character".
+local function needText(q, view)
+	local own = J.OwnFaction and J.OwnFaction()
+	local who = raceNames(q)
+	if who == "" then
+		local team = q.team or ((view == "A" or view == "H") and view) or nil
+		if team and team ~= own then who = TEAM[team].name end
+	end
+	local class = playerClassId()
+	if (q.classes or 0) ~= 0 and (class == 0 or bit.band(q.classes, 2 ^ (class - 1)) == 0) then
+		who = (who ~= "" and (who .. " ") or "") .. classNames(q)
+	elseif who == "Alliance" or who == "Horde" then
+		who = who .. " character"
+	end
+	return who ~= "" and ("Needs " .. an(who)) or "Not for this character"
+end
+
+-- Whether a quest is about to be gone for this character: at a later progression stage, or within two
+-- levels of the highest it can be done at. The text says when.
+local function leaving(q)
+	if q.state == Q.DONE or q.state == Q.MISSED or has(q, 1) or has(q, 2) then return nil end
+	if (q.endStage or 0) > 0 and J.Has(J.HELLO_PROGRESSION) and (J.state or 18) < q.endStage then
+		return "Leaves at stage " .. q.endStage
+	end
+	local level = UnitLevel("player") or 0
+	if (q.endLevel or 0) > 0 and level <= q.endLevel and level >= q.endLevel - 1 then
+		return "Leaves after level " .. q.endLevel
+	end
+	return nil
+end
+
+-- A quest's icon, and whether it is drawn gray.
+local function iconOf(q)
+	local st = STATE[q.state] or STATE[Q.LOCKED]
+	local open = q.state == Q.AVAILABLE or q.state == Q.LOW_LEVEL or q.state == Q.PREREQ or q.state == Q.LOCKED
+	if leaving(q) then
+		if q.state == Q.COMPLETE then return TIMED.turnIn, false end
+		if open then return TIMED.available, false end
+	end
+	if bit.band(q.flags or 0, 7) ~= 0 then
+		if q.state == Q.COMPLETE then return DAILY.turnIn, false end
+		if q.state == Q.AVAILABLE then return DAILY.available, false end
+	end
+	return st.icon, st.grey and true or false
+end
+
+local function statusOf(q, view)
+	local st = STATE[q.state] or STATE[Q.LOCKED]
+	local text, color = st.text, st.color
+	if q.state == Q.DONE then return text, color end
+	if has(q, 1) and q.state == Q.LOCKED then return needText(q, view), color end
+	if has(q, 2) then return "Missed here", color end
+	if has(q, 8) and q.state == Q.LOCKED then return "Not offered today", color end
+	if q.state == Q.LOW_LEVEL then text = "Needs level " .. (q.minLevel or "?") end
+	if q.state == Q.ERA and q.era and q.era > 0 then text = "Progression stage " .. q.era end
+	if q.state == Q.AVAILABLE then
+		local soon = leaving(q)
+		if soon then return soon, VIOLET end
+		if doneBefore(q) then text = "Done before, can repeat" end
+	end
+	return text, color
+end
+
+-- The color of a quest's name: its faction's, else its class's when only one class can do it.
+local function nameColor(q)
+	if q.team then return unpack(TEAM[q.team].color) end
+	local classes = idsOf(q.classes, CLASSES)
+	local file = #classes == 1 and J.Pvp and J.Pvp.CLASS_FILE[classes[1]]
+	local c = file and RAID_CLASS_COLORS and RAID_CLASS_COLORS[file]
+	if c then return c.r, c.g, c.b end
+	return 0.95, 0.92, 0.87
+end
+
+-- What kind of quest it is, for its tags.
+local function tagsOf(q)
+	local tags = {}
+	local flags = q.flags or 0
+	local name = TYPES[q.type or 0]
+	if not name and not q.type then
+		name = bit.band(flags, 16) ~= 0 and "Heroic" or bit.band(flags, 32) ~= 0 and "Raid" or bit.band(flags, 8) ~= 0 and "Group" or nil
+	end
+	if name then table.insert(tags, name) end
+	if has(q, 4) and name ~= "World event" then table.insert(tags, "World event") end
+	if bit.band(flags, 1) ~= 0 and (q.type or 0) < 1001 then table.insert(tags, "Daily")
+	elseif bit.band(flags, 2) ~= 0 then table.insert(tags, "Weekly")
+	elseif bit.band(flags, 4) ~= 0 then table.insert(tags, "Repeatable") end
+	if q.leadsTo then table.insert(tags, "Breadcrumb") end
+	return tags
+end
+
+-- The lines of an opened quest's card that say what it is, before its objectives.
+local function cardLines(q, view)
+	local lines = {}
+	local function add(label, text) table.insert(lines, "|cffffd200" .. label .. ":|r " .. text) end
+	local tags = tagsOf(q)
+	if #tags > 0 then add("Type", table.concat(tags, ", ")) end
+	local who = {}
+	if raceNames(q) ~= "" then table.insert(who, raceNames(q)) elseif q.team then table.insert(who, TEAM[q.team].name) end
+	if classNames(q) ~= "" then table.insert(who, classNames(q)) end
+	if #who > 0 then add("For", table.concat(who, ", ") .. " only") end
+	if (q.steps or 0) > 1 then add("Chain", "part " .. ((q.step or 0) + 1) .. " of " .. q.steps) end
+	if q.state ~= Q.DONE and q.state ~= Q.MISSED and (q.endStage or 0) > 0 and J.Has(J.HELLO_PROGRESSION) then
+		local tier = J.TIER_NAMES and J.TIER_NAMES[q.endStage]
+		table.insert(lines, "|cffc299ffLeaves for good when a character reaches progression stage " .. q.endStage .. "/18" .. (tier and (" (" .. tier .. ")") or "") .. ".|r")
+	end
+	if q.state ~= Q.DONE and q.state ~= Q.MISSED and (q.endLevel or 0) > 0 then
+		table.insert(lines, "|cffc299ffCan't be done after level " .. q.endLevel .. ".|r")
+	end
+	if q.state == Q.MISSED then
+		table.insert(lines, "|cffff5040Missed for good on this character. It still counts in the total.|r")
+	elseif has(q, 2) then
+		table.insert(lines, "This character missed it. Another one can still do it.")
+	end
+	if has(q, 8) then table.insert(lines, "One of a rotation: not on offer today.") end
+	if view and view ~= "C" and q.doneBy then
+		add("Done by", q.doneBy .. ((q.doneCount or 0) > 1 and (" and " .. (q.doneCount - 1) .. " more") or ""))
+	end
+	return lines
+end
+
+-----------------------------------------
 -- rows
 
 local function makeRewardButton(parent)
@@ -80,6 +253,7 @@ local function makeRow(c, list)
 	r.name = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 28, -6)
 	r.name:SetJustifyH("LEFT")
+	r.marks, r.tags = {}, {} -- Tofu: restriction icons and type tags after the name
 	r.pay = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	r.pay:SetPoint("TOPRIGHT", r, "TOPRIGHT", -6, -6)
 	r.pay:SetJustifyH("RIGHT")
@@ -136,9 +310,98 @@ local function makeRow(c, list)
 			return
 		end
 		list.open = list.open ~= q.id and q.id or nil
-		list:Render(list.quests)
+		list:Render(list.quests, list.all)
 	end)
 	return r
+end
+
+-- Tofu: the n-th restriction icon of a row, 16 x 16, with its text on hover. A click on it is a
+-- click on the row.
+local function markOf(r, n)
+	local m = r.marks[n]
+	if m then return m end
+	m = CreateFrame("Button", nil, r)
+	m:SetSize(16, 16)
+	m.icon = m:CreateTexture(nil, "OVERLAY")
+	m.icon:SetAllPoints(m)
+	m.text = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	m.text:SetPoint("CENTER", m, "CENTER", 0, 0)
+	m:SetScript("OnEnter", function (self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(self.tip or "", 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	m:SetScript("OnLeave", function () GameTooltip:Hide() end)
+	m:SetScript("OnClick", function (self, ...)
+		local row = self:GetParent()
+		local click = row:GetScript("OnClick")
+		if click then click(row, ...) end
+	end)
+	r.marks[n] = m
+	return m
+end
+
+local function tagOf(r, n)
+	local t = r.tags[n]
+	if t then return t end
+	t = CreateFrame("Frame", nil, r)
+	t:SetHeight(14)
+	t:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+	t:SetBackdropBorderColor(0.66, 0.56, 0.36, 1)
+	t.text = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	t.text:SetPoint("CENTER", t, "CENTER", 0, 0)
+	t.text:SetTextColor(0.94, 0.86, 0.66)
+	r.tags[n] = t
+	return t
+end
+
+-- Fills a row's icons and tags, and places them after its name, which gets what is left of width.
+local function placeMarks(r, q, width)
+	local marks, tags = {}, tagsOf(q)
+	if q.team then table.insert(marks, { crest = TEAM[q.team].crest, tip = TEAM[q.team].name .. " only" }) end
+	local P = J.Pvp
+	if P then
+		for _, id in ipairs(idsOf(q.races, RACES)) do table.insert(marks, { text = P.RaceIcon(id, 0, 16), tip = raceNames(q) .. " only" }) end
+		for _, id in ipairs(idsOf(q.classes, CLASSES)) do table.insert(marks, { text = P.ClassIcon(id, 16), tip = classNames(q) .. " only" }) end
+	end
+	local taken = #marks * 18
+	for n, text in ipairs(tags) do
+		local t = tagOf(r, n)
+		t.text:SetText(text)
+		t:SetWidth((t.text:GetStringWidth() or 40) + 8)
+		taken = taken + t:GetWidth() + 4
+	end
+	r.name:SetWidth(0)
+	local wanted = (r.name:GetStringWidth() or width) + 2
+	local nameWidth = math.max(60, math.min(wanted, width - taken - 6))
+	r.name:SetWidth(nameWidth)
+	r.name:SetHeight(14)
+	local x = 28 + nameWidth + 4
+	for n, mark in ipairs(marks) do
+		local m = markOf(r, n)
+		m.tip = mark.tip
+		m.text:SetText(mark.text or "")
+		if mark.crest then
+			m.icon:SetTexture(mark.crest)
+			m.icon:SetTexCoord(0, 0.62, 0, 0.62)
+			m.icon:Show()
+		else
+			m.icon:Hide()
+		end
+		m:ClearAllPoints()
+		m:SetPoint("TOPLEFT", r, "TOPLEFT", x, -5)
+		m:Show()
+		x = x + 18
+	end
+	for n = #marks + 1, #r.marks do r.marks[n]:Hide() end
+	for n = 1, #tags do
+		local t = r.tags[n]
+		t:ClearAllPoints()
+		t:SetPoint("TOPLEFT", r, "TOPLEFT", x, -6)
+		t:Show()
+		x = x + t:GetWidth() + 4
+	end
+	for n = #tags + 1, #r.tags do r.tags[n]:Hide() end
 end
 
 -- Tofu: a breadcrumb of a chain group that isn't in the list itself (another zone's): icon,
@@ -310,6 +573,12 @@ local function giverText(q)
 	local text = ""
 	if q.giverKind == "I" then
 		text = "Starts from " .. (GetItemInfo(q.giverEntry) or q.giver) .. (q.where ~= "" and (", " .. q.where:lower()) or "")
+	elseif q.type == 1001 then
+		text = "Queue for this random dungeon in the Dungeon Finder and finish it"
+	elseif q.type == 1002 then
+		text = "Finish another random dungeon on the same day"
+	elseif q.type == 1003 then
+		text = "Queue for this boss in the Dungeon Finder during its holiday"
 	elseif q.giver ~= "" then
 		text = q.giver .. (q.where ~= "" and ("  -  " .. q.where) or "")
 	end
@@ -332,20 +601,12 @@ local function chainText(q)
 end
 
 local function flagText(q)
-	local parts = {}
 	if (q.steps or 0) > 1 then
-		table.insert(parts, "Part " .. ((q.step or 0) + 1) .. " of " .. q.steps)
+		return " |cff9d9d9d(Part " .. ((q.step or 0) + 1) .. " of " .. q.steps .. ")|r"
 	elseif q.step and q.step > 0 then
-		table.insert(parts, "Part " .. (q.step + 1))
+		return " |cff9d9d9d(Part " .. (q.step + 1) .. ")|r"
 	end
-	if bit.band(q.flags, 1) ~= 0 then table.insert(parts, "Daily") end
-	if bit.band(q.flags, 2) ~= 0 then table.insert(parts, "Weekly") end
-	if bit.band(q.flags, 16) ~= 0 then table.insert(parts, "Heroic")
-	elseif bit.band(q.flags, 32) ~= 0 then table.insert(parts, "Raid")
-	elseif bit.band(q.flags, 8) ~= 0 then table.insert(parts, "Group") end
-	if bit.band(q.flags, 64) ~= 0 then table.insert(parts, "Class quest") end
-	if q.leadsTo then table.insert(parts, "Breadcrumb") end
-	return #parts > 0 and (" |cff9d9d9d(" .. table.concat(parts, ", ") .. ")|r") or ""
+	return ""
 end
 
 local function placeRewards(r, q, width, y, lazy)
@@ -382,7 +643,8 @@ end
 -- the list
 
 -- A scrolling list of quests on parent: list.scroll is the scroll frame to anchor,
--- list:Render(quests) shows them (in the order given), list:Reset() closes the open one and
+-- list:Render(quests) shows them (in the order given), list.view (Tofu) is the view they were asked
+-- for, for their texts (nil: the character's own), list:Reset() closes the open one and
 -- scrolls back to the top, list.highlight marks a quest and list:ScrollTo(id) brings it in view. lazyItems: don't ask the server for reward items the client hasn't
 -- seen (a long list would ask for hundreds at once); their tooltips still ask on hover.
 function J.CreateQuestList(parent, lazyItems)
@@ -426,7 +688,6 @@ function J.CreateQuestList(parent, lazyItems)
 		self.rowY = {}
 
 		local function placeQuest(q, x, width, inGroup)
-			local st = STATE[q.state] or STATE[Q.LOCKED]
 			local r = rows:Get()
 			r.quest = q
 			r:ClearAllPoints()
@@ -434,23 +695,21 @@ function J.CreateQuestList(parent, lazyItems)
 			r:SetWidth(width)
 			self.rowY[q.id] = y
 			if q.id == list.highlight then r.band:SetTexture(1, 0.82, 0, 0.18) else r.band:SetTexture(1, 1, 1, 0.04) end
-			r.icon:SetTexture(st.icon)
-			r.icon:SetDesaturated(st.grey and true or false)
+			local icon, grey = iconOf(q)
+			r.icon:SetTexture(icon)
+			r.icon:SetDesaturated(grey)
 
 			local level = q.level and q.level > 0 and q.level or q.minLevel
 			local color = GetQuestDifficultyColor and GetQuestDifficultyColor(level) or { r = 1, g = 0.82, b = 0 }
-			r.name:SetText(string.format("[%d] %s", level or 0, q.name) .. flagText(q))
-			r.name:SetTextColor(color.r, color.g, color.b)
-			r.name:SetWidth(width - 160)
+			r.name:SetText(string.format("|cff%02x%02x%02x[%d]|r %s", color.r * 255, color.g * 255, color.b * 255, level or 0, q.name) .. flagText(q))
+			r.name:SetTextColor(nameColor(q))
 			r.pay:SetText(payText(q))
-			r.giver:SetText(giverText(q))
-			r.giver:SetWidth(width - 160)
-			local status = st.text
-			if q.state == Q.LOW_LEVEL then status = "Needs level " .. (q.minLevel or "?") end
-			if q.state == Q.ERA and q.era and q.era > 0 then status = "Progression stage " .. q.era end
-			if q.state == Q.AVAILABLE and doneBefore(q) then status = "Done before, can repeat" end
+			placeMarks(r, q, width - 28 - (r.pay:GetStringWidth() or 0) - 16)
+			local status, statusColor = statusOf(q, list.view)
 			r.status:SetText(status)
-			r.status:SetTextColor(st.color[1], st.color[2], st.color[3])
+			r.status:SetTextColor(statusColor[1], statusColor[2], statusColor[3])
+			r.giver:SetText(giverText(q))
+			r.giver:SetWidth(math.max(80, width - 28 - (r.status:GetStringWidth() or 120) - 16))
 
 			local top = 42
 			if not inGroup and q.start and (q.step or 0) > 0 then
@@ -474,7 +733,7 @@ function J.CreateQuestList(parent, lazyItems)
 				local d = r.detail
 				local function fill(detail)
 					if not detail then d:SetText("The objectives couldn't be loaded.") return end
-					local lines = {}
+					local lines = cardLines(q, list.view)
 					if detail.objectives ~= "" then table.insert(lines, detail.objectives) end
 					for _, k in ipairs(detail.kills) do
 						table.insert(lines, "|cffffd200-|r " .. (k.target < 0 and "Use " or "Slay ") .. k.name
@@ -526,6 +785,7 @@ function J.CreateQuestList(parent, lazyItems)
 			b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y)
 			b:SetWidth(width)
 			b.icon:SetTexture(st.icon)
+			b.icon:SetDesaturated(st.grey and true or false)
 			b.name:SetText(cr.name .. " |cff9d9d9d(Breadcrumb, optional)|r")
 			b.name:SetWidth(width - 160)
 			b.giver:SetText(cr.giverKind == "I" and ("Starts from " .. cr.giver) or (cr.giver ~= "" and (cr.giver .. (cr.where ~= "" and ("  -  " .. cr.where) or "")) or ""))
@@ -547,10 +807,10 @@ function J.CreateQuestList(parent, lazyItems)
 				if id == list.highlight or id == list.open or id == list.focus then open = true end
 			end
 			-- the next step: the first one you can do now, else the first not done
-			local nextState, low, high
+			local nextState, nextMember, low, high
 			for _, m in ipairs(members) do
 				local st = m.crumb and m.crumb.state or m.state
-				if not nextState and (st == Q.AVAILABLE or st == Q.ACTIVE or st == Q.COMPLETE) then nextState = st end
+				if not nextState and (st == Q.AVAILABLE or st == Q.ACTIVE or st == Q.COMPLETE) then nextState, nextMember = st, m end
 				if not m.crumb then
 					local level = m.level and m.level > 0 and m.level or m.minLevel or 0
 					if level > 0 then
@@ -562,7 +822,7 @@ function J.CreateQuestList(parent, lazyItems)
 			if not nextState then
 				for _, m in ipairs(members) do
 					local st = m.crumb and m.crumb.state or m.state
-					if st ~= Q.DONE and not (not m.crumb and doneBefore(m)) then nextState = st break end
+					if st ~= Q.DONE and not (not m.crumb and doneBefore(m)) then nextState, nextMember = st, m break end
 				end
 			end
 			local g = groupRows:Get()
@@ -572,7 +832,14 @@ function J.CreateQuestList(parent, lazyItems)
 			g:SetWidth(full)
 			g.toggle:SetTexture(open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
 			local st = STATE[nextState or Q.DONE] or STATE[Q.LOCKED]
-			g.icon:SetTexture(st.icon)
+			if nextMember and not nextMember.crumb then
+				local icon, grey = iconOf(nextMember)
+				g.icon:SetTexture(icon)
+				g.icon:SetDesaturated(grey)
+			else
+				g.icon:SetTexture(st.icon)
+				g.icon:SetDesaturated(st.grey and true or false)
+			end
 			local levels = low and (low == high and (" [" .. low .. "]") or (" [" .. low .. "-" .. high .. "]")) or ""
 			g.name:SetText((first.chainName or first.name) .. "|cff9d9d9d" .. levels .. "|r")
 			g.name:SetWidth(full - 170)
