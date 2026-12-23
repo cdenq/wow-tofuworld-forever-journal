@@ -7,7 +7,6 @@
 
 local J = Journal
 local P = J.Pvp
-local n = P.n
 
 -- The game's battleground pictures, by battleground type (as PVPBattlegroundFrame.lua lists them).
 local ART = {
@@ -88,6 +87,7 @@ end
 local function build(panel)
 	local pg = P.Page(panel)
 	local data, boxes, marks, wins, loading = nil, nil, nil, nil, false
+	local render
 	local loreOpen = {}
 	local answered                    -- the last index whose list arrived
 	local inFlight = false            -- a list asked for and not yet in
