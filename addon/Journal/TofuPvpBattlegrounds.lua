@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPG (the figures of Results by Battleground, by P.LoadFigures), PVPY bg (Sync).
 --
--- Two columns of cards. Row 1: this week's Call to Arms battleground (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard, over its zone map).
+-- From the top: the Sync row (core's J.CreateSyncBar), the queue, the general achievements, then two columns of cards. Row 1: this week's Call to Arms battleground (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard, over its zone map).
 -- A battleground card: the game's picture behind it at one brightness, levels, its mark, the game's description, Join and Group Join, its achievement box (core's, by P.BoxView), and its lore behind a link. The Call to Arms and Random cards add the game's win and loss rewards as icons and "First-win-of-the-day Bonus available." from their own client call.
 -- Results by Battleground, the last section: one card per battleground with the view's win rate and statistics (P.Figure), and the figures of all battlegrounds at the right of the heading. No statistic is on the cards above. Another character's figures are as of its last save.
 -- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
@@ -405,10 +405,6 @@ local function build(panel)
 	local function draw()
 		local w = pg.width
 		local list = clientList()
-		local all = { boxes.entries("CTA"), boxes.entries("ANYBG"), boxes.entries("WG") }
-		for _, key in pairs(BOX) do table.insert(all, boxes.entries(key)) end
-		P.MissingNotice(pg, "pvpbg", all)
-
 		-- the queue
 		local start = pg.y
 		local q = P.QueueLines()
@@ -497,6 +493,7 @@ local function build(panel)
 						loading = false
 						data, boxes, marks = d, b or P.Achievements(boxView), m or {}
 						marks.team = view
+						P.RefreshSyncBar()
 						render()
 					end)
 				end)
@@ -517,11 +514,40 @@ local function build(panel)
 		refreshRewards()
 		render()
 	end
-	panel.syncSpec = P.TabSyncSpec("bg", "battleground achievement and reputation", "",
-		function () panel.Render() end)
-	panel.syncSpec.tip = function ()
-		return "Gives this character the battleground, Call to Arms, and Wintergrasp achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them), and raises each battleground reputation to your best " .. P.NAME[P.Own()] .. " character's standing: " .. (P.Own() == "H" and "Warsong Outriders, The Defilers, and Frostwolf Clan" or "Silverwing Sentinels, The League of Arathor, and Stormpike Guard") .. ". Nothing is taken away."
-	end
+	-- The Sync row, as on every PvP page.
+	local sync = P.TabSyncSpec("bg", "battleground achievement and reputation", "", function () panel.Render() end)
+	J.CreateSyncBar(panel, {
+		-- achievements the player's faction has that this character lacks and its stage allows (not on the other faction's view, where Sync is off)
+		notice = function ()
+			if not boxes or P.View() ~= P.Own() then return end
+			local open = {}
+			for _, key in ipairs({ "CTA", "ANYBG", "WG", BOX[1], BOX[2], BOX[3], BOX[7], BOX[9], BOX[30] }) do
+				for _, e in ipairs(boxes.entries(key)) do
+					if not J.StageLocked(e.era) then table.insert(open, e) end
+				end
+			end
+			local missing = P.MissingHere({ open })
+			if missing > 0 then
+				return string.format("This character is missing %d achievement%s your %s characters have; sync to get %s.", missing, missing == 1 and "" or "s", P.NAME[P.Own()], missing == 1 and "it" or "them")
+			end
+		end,
+		blocked = function ()
+			local own = P.NAME[P.Own()]
+			if P.View() ~= P.Own() then
+				return string.format("You're on a %s character, so Sync works only on the %s view. Pick %s at the top left to sync.", own, own, own)
+			end
+		end,
+		auto = {
+			get = function () return P.auto and P.auto.bg end,
+			set = function (on) P.LoadAutoSync("bg", on) end,
+			tip = "When on, this character gets these achievements and reputations from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, the achievements up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
+		},
+		tip = function ()
+			return "Gives this character the battleground, Call to Arms, and Wintergrasp achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them), and raises each battleground reputation to your best " .. P.NAME[P.Own()] .. " character's standing: " .. (P.Own() == "H" and "Warsong Outriders, The Defilers, and Frostwolf Clan" or "Silverwing Sentinels, The League of Arathor, and Stormpike Guard") .. ". Nothing is taken away."
+		end,
+		run = sync.run,
+	})
+	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT)
 
 	local events = CreateFrame("Frame")
 	for _, ev in ipairs({ "PVPQUEUE_ANYWHERE_SHOW", "UPDATE_BATTLEFIELD_STATUS", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD" }) do events:RegisterEvent(ev) end

@@ -289,7 +289,7 @@ local function build(panel)
 		end
 	end
 
-	-- The Sync row. This page sets no panel.syncSpec, so the title bar shows no Sync for it.
+	-- The Sync row.
 	local sync = P.TabSyncSpec("world", "world objective achievement", "", function () panel.Render() end)
 	J.CreateSyncBar(panel, {
 		-- achievements the player's faction has that this character lacks and its stage allows (not on the other faction's view, where Sync is off)

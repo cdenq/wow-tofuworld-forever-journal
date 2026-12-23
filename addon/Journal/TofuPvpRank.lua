@@ -58,7 +58,7 @@ local function build(panel)
 		render()
 	end
 
-	-- The Sync row. This page sets no panel.syncSpec, so the title bar shows no Sync for it.
+	-- The Sync row.
 	J.CreateSyncBar(panel, {
 		-- this character's titles are behind its own faction's rank (not on the other faction's view, where Sync is off)
 		notice = function ()
