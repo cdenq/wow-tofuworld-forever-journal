@@ -402,7 +402,7 @@ local TIPS = {
 	rank = "Counts the %s honor ranks your account has reached, of 14.",
 	bg = "Counts the battleground and Call to Arms achievements your %s characters have earned.",
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
-	world = "Counts the Wintergrasp and Gurubashi Arena achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
+	world = "Counts the Wintergrasp, Gurubashi Arena, and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, and a Silithyst turn-in).",
 	bounty = "Counts the enemy gankers and enemy faction leaders your %s characters have killed at least once.",
 	general = "Counts the dueling and world combat achievements your %s characters have earned, For The Horde! and For The Alliance! included.",
 }
@@ -493,7 +493,7 @@ local CAPTION = {
 	pvp = "Sync now gives this character the honor rank your %s characters reached together.",
 	pvpbg = "Sync now copies your %s characters' battleground and Call to Arms achievements, and their best battleground reputations, to this character.",
 	pvparena = "Sync now copies your %s characters' arena achievements to this character.",
-	pvpworld = "Sync now copies your %s characters' Wintergrasp, Gurubashi Arena, and World Combat achievements to this character.",
+	pvpworld = "Sync now copies your %s characters' Wintergrasp, Gurubashi Arena, Venture Bay, and World Combat achievements to this character.",
 	pvpbounty = "Sync now copies your %s characters' faction leader achievements to this character.",
 	pvpgeneral = "Sync now copies your %s characters' dueling and world combat achievements to this character.",
 }
