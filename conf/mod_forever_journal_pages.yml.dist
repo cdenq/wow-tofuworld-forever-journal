@@ -1,4 +1,4 @@
-# The Completionist Journal's Info > Server pages (mod-forever-journal): what is different on this server.
+# The Completionist Journal's Server > What's New pages (mod-forever-journal): what is different on this server.
 # Live copy: configs/modules/mod_forever_journal_pages.yml. Edit it, then type .reload config in game (or reload config in the worldserver console). The build does not copy this file.
 #
 # "What's new in Azeroth?" holds the categories, and each category holds its pages under menu:. Keep that label: the tab looks for it.

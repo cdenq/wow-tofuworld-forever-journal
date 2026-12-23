@@ -1,4 +1,4 @@
--- Tofu Worldview fork: the Achievements (Y), PvP (H), and Dungeon Finder (I) keys and micro buttons open the matching Journal tab instead of the stock window (batch dec18-journal, T7). Not a tab: the Dungeon Finder tab is TofuLfd.lua, the PvP tab TofuPvp.lua, the Achievements tab TofuAchievements.lua. No server side.
+-- Tofu Worldview fork: the Achievements (Y), PvP (H), and Dungeon Finder (I) keys and micro buttons open the matching Journal tab instead of the stock window (batch dec18-journal, T7), and so does the menu bar's question mark (Help Request, with the Knowledge Base): it opens Character Services (I5). Not a tab: the Dungeon Finder tab is TofuLfd.lua, the PvP tab TofuPvp.lua, the Achievements tab TofuAchievements.lua. No server side.
 --
 -- Keys: override bindings (SetOverrideBinding) on whatever keys the player bound to the stock actions, pointed at hidden buttons, so the player's own key set and Bindings.xml are untouched. Micro buttons: their scripts are wrapped. The stock Toggle functions are never replaced, so the Stock button and every other way into the stock windows (achievement links, the minimap eye, gossip) open them as before.
 --
@@ -11,8 +11,10 @@ local WINDOWS = {
 	achievements = { binding = "TOGGLEACHIEVEMENT", label = "Achievements", stock = "ToggleAchievementFrame", top = "achievements" },
 	pvp = { binding = "TOGGLECHARACTER4", label = "PvP", stock = "TogglePVPFrame", top = "pvp" },
 	lfd = { binding = "TOGGLELFGPARENT", label = "Dungeon Finder", stock = "ToggleLFDParentFrame" },
+	-- section: the sub-tab it opens, when that is not the window's own key. The 3.3.5a client has no key binding for the Help window, so its key is the journal's own JOURNAL_SERVICES (Bindings.xml), which players bind themselves and which needs no override.
+	help = { label = "Help Request", stock = "ToggleHelpFrame", section = "services" },
 }
-local ORDER = { "achievements", "pvp", "lfd" }
+local ORDER = { "achievements", "pvp", "lfd", "help" }
 
 -- Whether the server lets players turn redirects off.
 local function toggleShown()
@@ -43,11 +45,12 @@ local function openKey(key)
 		if not J.OpenTop(top) then openStock(key) end
 		return
 	end
-	if J.frame:IsShown() and J.view.section == key then
+	local section = WINDOWS[key].section or key
+	if J.frame:IsShown() and J.view.section == section then
 		J.frame:Hide()
 		return
 	end
-	if not J.OpenSection(key) then openStock(key) end
+	if not J.OpenSection(section) then openStock(key) end
 end
 J.TofuRedirectOpen = openKey
 
@@ -80,7 +83,7 @@ local function applyBindings()
 	lastApplied = GetTime()
 	ClearOverrideBindings(owner)
 	for _, key in ipairs(ORDER) do
-		if isOn(key) then
+		if isOn(key) and WINDOWS[key].binding then
 			for _, k in ipairs({ GetBindingKey(WINDOWS[key].binding) }) do
 				SetOverrideBinding(owner, false, k, "CLICK JournalTofuRedirect_" .. key .. ":LeftButton")
 			end
@@ -144,10 +147,13 @@ stockButton:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
 local openWith = J.CreateCheck(bar, "")
 openWith:SetPoint("RIGHT", stockButton, "LEFT", -80, 0)
 
--- The window a section stands for: its own key (lfd), or the key whose top tab holds it (every sub-tab of Achievements and PvP).
+-- The window a section stands for: its own key (lfd), the key whose section it is (services), or the key whose top tab holds it (every sub-tab of Achievements and PvP).
 local function windowKeyOf(section)
 	if not section then return nil end
 	if WINDOWS[section] and not WINDOWS[section].top then return section end
+	for _, key in ipairs(ORDER) do
+		if WINDOWS[key].section == section then return key end
+	end
 	local top = J.TopTabOf and J.TopTabOf(section)
 	for _, key in ipairs(ORDER) do
 		if WINDOWS[key].top and WINDOWS[key].top == top then return key end
@@ -158,7 +164,7 @@ end
 local shownKey
 
 local function keyText(key)
-	local k = GetBindingKey and GetBindingKey(WINDOWS[key].binding)
+	local k = GetBindingKey and GetBindingKey(WINDOWS[key].binding or "JOURNAL_SERVICES")
 	if k and GetBindingText then return GetBindingText(k, "KEY_") end
 	return k
 end
@@ -227,6 +233,7 @@ J.On("LOGIN", function ()
 	JournalDB.tofuRedirect = JournalDB.tofuRedirect or {}
 	wrapClick("AchievementMicroButton", "achievements")
 	wrapClick("LFDMicroButton", "lfd")
+	wrapClick("HelpMicroButton", "help")
 	wrapPvp()
 	applyBindings()
 end)
@@ -236,7 +243,7 @@ local function status()
 	for _, key in ipairs(ORDER) do
 		table.insert(parts, key .. " " .. (isOn(key) and "on" or "off"))
 	end
-	J.Print("the keys and menu bar buttons open the journal for: " .. table.concat(parts, ", ") .. ". |cffffd200/jredirect <achievements|pvp|lfd|all> <on|off>|r changes it.")
+	J.Print("the keys and menu bar buttons open the journal for: " .. table.concat(parts, ", ") .. ". |cffffd200/jredirect <achievements|pvp|lfd|help|all> <on|off>|r changes it.")
 end
 
 SLASH_JOURNALREDIRECT1 = "/jredirect"

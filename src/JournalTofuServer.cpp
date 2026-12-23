@@ -318,8 +318,12 @@ namespace
     }
 }
 
+// The Server tab's Character Services page (JournalTofuServices.cpp).
+void AddJournalTofuServices();
+
 void AddJournalTofuServer()
 {
+    AddJournalTofuServices();
     Journal::RegisterCommand("SRV", HandleServer, 1.0f);
 #ifdef TOFU_JOURNAL_HAS_PAGES
     new JournalTofuServerWorld();
