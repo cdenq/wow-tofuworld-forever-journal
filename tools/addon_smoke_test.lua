@@ -755,8 +755,8 @@ local function serve(msg)
 		list("ACHW", req, args[3] .. ":2", { "71,0,U,639,1,1,Edwin,Westfall (30%2C 70),-", "72,8,A,6,0,0,Level 10,-,-" })
 	elseif cmd == "TTL" then
 		list("TTL", req, "5:120", {
-			"1,1,1,H,0,50,A,Private %25s,-,0,1,0", "15,15,0,H,0,50,H,Scout %25s,-,0,0,2", "125,90,0,A,6,0,-,Loremaster %25s,Level 10,9,0,2",
-			"42,28,0,X,0,0,-,Gladiator %25s,-,0,0,0", "77,50,0,-,0,0,-,%25s the Lost,-,0,0,0",
+			"1,1,1,H,0,50,A,Private %25s,-,0,1,0,PH,0,0,1766016000,0,1766016000", "15,15,0,H,0,50,H,Scout %25s,-,0,0,2,PH,0,0,0,1766102400,0", "125,90,0,A,6,0,-,Loremaster %25s,Level 10,9,0,2,Q,0,0,0,1766188800,0",
+			"42,28,0,X,0,0,-,Gladiator %25s,-,0,0,0,X,0,0,0,0,0", "87,62,0,A,701,0,-,%25s the Dreamwalker,Realm First! Miner,0,0,0,F2,1024,0,0,0,0",
 		})
 	elseif cmd == "STAT" then
 		list("STAT", req, "3", { "60,N,1200,300,1500", "328,G,20000,10000,30000", "1125,M,0,501,501" })
@@ -2361,17 +2361,40 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 
 	J.OpenSection("titles", true)
 	tick(2)
-	assert(textShown("^Loremaster Tester$") and textShown("Achievement: Level 10"), "title and its source")
-	assert(textShown("Private Tester") and textShown("50 lifetime honorable kills"), "honor rank title")
+	-- the title in use, the count, and the latest ones first (Loremaster 12/20, Scout 12/19, Private 12/18)
+	assert(textShown("^Current title$") and textShown("^None$") and textShown("^3 / 4 titles earned$"), "the title in use and the count")
+	local tiles = {}
+	find(function (f) if f.__kind == "Button" and rawget(f, "recent") and f:IsVisible() then table.insert(tiles, f.recent.name) end end)
+	assert(#tiles == 3, "recent titles: " .. table.concat(tiles, ", "))
+	-- the sidebar: an icon and a count on every row, no All Titles, a class's title left out of the character view
+	assert(not rail("All Titles") and not rail("No Known Source") and rail("Realm Firsts").progress:IsShown() and rail("Realm Firsts").shownIcon, "the sidebar's rows")
+	rail("Realm Firsts").__scripts.OnClick(rail("Realm Firsts"))
+	tick(1)
+	assert(rail("Classes") and cell("Tester the Dreamwalker") and cell("Tester the Dreamwalker").spec.description:find("^Realm First! Miner"), "a Realm First's title and its source")
+	J.SetMasterView("C")
+	tick(1)
+	assert(not rail("Realm Firsts"), "a druid's title in the character view")
+	J.SetMasterView("E")
 	rail("Unobtainable").__scripts.OnClick(rail("Unobtainable"))
 	tick(1)
-	assert(textShown("Gladiator Tester") and not textShown("Loremaster Tester"), "title groups")
-	rail("Honor Ranks").__scripts.OnClick(rail("Honor Ranks"))
+	assert(cell("Gladiator Tester") and not cell("Loremaster Tester"), "title groups")
+	-- a click puts a title on and takes it off; the page shows the choice at once
+	rail("Player vs. Player").__scripts.OnClick(rail("Player vs. Player"))
 	tick(1)
-	local use = buttonShown("Use")
-	use.__scripts.OnClick(use)
+	assert(cell("Scout Tester").spec.status == "On another character", "a title another character has")
+	cell("Private Tester").__scripts.OnClick(cell("Private Tester"))
 	tick(1)
-	assert(title == 1 and buttonShown("In use"), "Use title")
+	assert(title == 1 and textShown("Equipped") and textShown("^Private Tester$") and buttonShown("Remove"), "putting a title on")
+	cell("Private Tester").__scripts.OnClick(cell("Private Tester"))
+	tick(4)
+	assert(title == -1 and textShown("^None$") and not textShown("Equipped"), "taking a title off")
+	-- the source, by its button and by a click on a title this character lacks
+	rail("Quests and Exploration").__scripts.OnClick(rail("Quests and Exploration"))
+	tick(1)
+	assert(buttonShown("Source"), "the Source button")
+	cell("Loremaster Tester").__scripts.OnClick(cell("Loremaster Tester"))
+	tick(1)
+	assert(J.view.section == "achievements" and textShown("^Reach level 10%.$"), "a title's source")
 
 	J.OpenSection("challenges", true)
 	tick(2)
