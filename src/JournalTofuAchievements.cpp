@@ -314,7 +314,7 @@ namespace
                 { CATEGORY_GENERAL, 'E', { { 9320, 9328 } } },
                 { CATEGORY_PVP, 'K', { { 238, 239 }, { 509, 509 }, { 512, 513 }, { 515, 516 }, { 869, 870 }, { 9330, 9336 } } },
                 { CATEGORY_PVP, 'R', { { Goals::SERVICE_RECORD_FIRST, Goals::SERVICE_RECORD_LAST } } },
-                { CATEGORY_PVP, 'A', { { 227, 227 }, { 229, 231 }, { 714, 714 }, { 907, 909 }, { 1175, 1175 }, { Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H }, { Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } } },
+                { CATEGORY_PVP, 'A', { { 227, 227 }, { 229, 231 }, { 714, 714 }, { 907, 909 }, { 1175, 1175 }, { 9340, 9354 }, { Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H }, { Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } } },
                 { CATEGORY_PVP, 'Y', { { 388, 388 }, { 603, 604 }, { 610, 619 }, { 1006, 1006 }, { Goals::SHORT_CIRCUITED, Goals::HOLD_THE_GATES_H }, { Goals::NO_CROWN_A, Goals::NO_CROWN_H } } },
                 { CATEGORY_PVP, 'B', { { Goals::CLANKERS_DOZEN, Goals::BOUNTY_BOARD } } },
                 { CATEGORY_PVP, 'N', { { Goals::NINETEEN_WINS, Goals::NINETEEN_WINS }, { Goals::BIG_FISH_A, Goals::FULL_FLAGG }, { Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H } } },
