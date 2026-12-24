@@ -9,7 +9,7 @@
  *            faction A Alliance only, H Horde only, - both
  *            era     the mod-individual-progression state it can be earned at (Journal::Era::Achievement), 0 without era locks
  *            section the subsection of a Feat of Strength (SectionOf), - for every other achievement
- *   ACHP, ACHC, ACHL: progress and what counts toward an achievement (JournalTofuProgress.cpp)
+ *   ACHP, ACHC, ACHL, ACHT: progress, what counts toward an achievement, and the pairs of the two factions' versions (JournalTofuProgress.cpp)
  *   ACHN:<req>: the achievement series (JournalTofuSeries.cpp)
  *   ACHA:<req>                  -> ACHAR:<req>:<rows>, ACHAD rows, ACHAE   what the account's characters have (Journal::Account)
  *       row  <id>,<Alliance guid>,<Alliance date>,<Horde guid>,<Horde date>,<viewer has it 0/1>   the first character of each faction to earn it (0,0 when none did), and whether the viewer has it however many earned it before
@@ -897,6 +897,8 @@ namespace
             Progress::SendCriteria(player, req, id);
         else if (command == "ACHL")
             Progress::SendEligible(player, req, id);
+        else if (command == "ACHT")
+            Progress::SendPairs(player, req);
         else if (command == "ACHF")
             HandleFactionTexts(player, req);
         else if (command == "ACHN")

@@ -719,11 +719,14 @@ local function serve(msg)
 	elseif cmd == "ACCT" then
 		list("ACCT", req, "3", { "C,1,Tester,1,1,0,34,0,3,1", "C,2,Zhaal,2,2,0,80,1,18,0", "C,3,Brannoc,3,2,0,20,0,0,0" })
 	elseif cmd == "ACH" then
-		list("ACH", req, "10", { "60000-60005,12,-,0,C", "6-7,0,-,0,-", "610,0,A,0,-", "611,0,H,0,-", "700,4,-,0,M", "701,6,-,0,4", "900,0,-,9,-", "1020,0,-,0,-", "60,1,-,0,-", "328,1,-,0,-", "1125,1,-,0,-" })
+		list("ACH", req, "10", { "60000-60005,12,-,0,C", "6-7,0,-,0,-", "610,0,A,0,-", "611,0,H,0,-", "700,4,-,0,M", "701,6,-,0,4", "900,0,-,9,-", "1020,0,-,0,-", "60,1,-,0,-", "328,1,-,0,-", "1125,1,-,0,-", "908,0,A,0,-", "909,0,H,0,-" })
+	elseif cmd == "ACHT" then
+		list("ACHT", req, "2", { "610,611", "908,909" })
 	elseif cmd == "ACHP" then
-		list("ACHP", req, "4", { "7,N,20,1,12,12,1,80,2,80,2,12,80,80", "1020,N,2,3,1,1,1,1,2,1,1,1,1,2", "611,N,50,1,0,0,0,50,2,50,2,0,50,50", "900,N,80,1,3,3,1,5,2,5,2,3,5,5" })
+		list("ACHP", req, "4", { "7,N,20,1,12,12,1,80,2,80,2,12,80,80", "1020,N,2,3,1,1,1,1,2,1,1,1,1,2", "611,N,50,1,0,0,0,50,2,50,2,0,50,50", "900,N,80,1,3,3,1,5,2,5,2,3,5,5", "908,N,4,4,0,0,0,0,0,0,0,0,0,0", "909,N,4,4,0,0,0,2,2,2,2,0,2,2" })
 	elseif cmd == "ACHC" then
 		if args[3] == "1020" then list("ACHC", req, "1020:3", { "81,15,1,1,0,1", "82,12,0,0,1,1", "83,0,0,0,0,0" })
+		elseif args[3] == "909" then list("ACHC", req, "909:2", { "1906,12,0,0,1,1", "1907,0,0,0,0,0" })
 		else list("ACHC", req, args[3] .. ":1", { "71,12,12,12,80,80" }) end
 	elseif cmd == "ACHL" then
 		list("ACHL", req, args[3] .. ":2:2", { "Q,501,9,A,Grateful", "Q,502,0,-,Lost Boots" })
@@ -735,6 +738,8 @@ local function serve(msg)
 		list("ACHF", req, "2", { "610,95,10,For the Alliance", "611,95,10,For the Horde%2C Brothers" })
 	elseif cmd == "ACHW" and args[3] == "1020" then
 		list("ACHW", req, "1020:3", { "81,57,I,20132,0,0,Arathor Battle Tabard,Vendor,-", "82,57,I,31776,0,0,Consortium Tabard,Vendor,-", "83,57,I,19160,0,0,Contest Winner's Tabard,No source,-" })
+	elseif cmd == "ACHW" and args[3] == "909" then
+		list("ACHW", req, "909:2", { "1906,27,Q,11339,0,0,Call to Arms: Arathi Basin,-,-", "1907,27,Q,11340,0,0,Call to Arms: Alterac Valley,-,-" })
 	elseif cmd == "ACHW" and args[3] == "900" then
 		list("ACHW", req, "900:1", { "91,11,Z,3483,80,0,Hellfire Peninsula,-,-" })
 	elseif cmd == "ACHW" then
@@ -2123,6 +2128,7 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	local client = {
 		[6] = { "Level 10", 10, true, 12, 19, 25, "Reach level 10.", 92 }, [7] = { "Level 20", 10, false, nil, nil, nil, "Reach level 20.", 92 }, [610] = { "For the Alliance", 20, false, nil, nil, nil, "Kill them.", 95 },
 		[700] = { "Old Feat", 0, false, nil, nil, nil, "Gone.", 81 }, [900] = { "Outland Hero", 10, false, nil, nil, nil, "Do Outland.", 92 }, [701] = { "Realm First! Miner", 0, false, nil, nil, nil, "Mine.", 81 }, [1020] = { "Ten Tabards", 10, false, nil, nil, nil, "Equip 10 tabards.", 92 },
+		[908] = { "Call to Arms!", 10, false, nil, nil, nil, "Do the dailies.", 95 }, [909] = { "Call to Arms!", 10, false, nil, nil, nil, "Do the dailies.", 95 },
 		[60] = { "Total deaths", 0, false, nil, nil, nil, "", 122 }, [328] = { "Total gold", 0, false, nil, nil, nil, "", 122 }, [1125] = { "Bandage used most", 0, false, nil, nil, nil, "", 122 },
 		[60000] = { "Unfallen", 0, false, nil, nil, nil, "", 81 }, [60001] = { "Self-Founded", 0, false, nil, nil, nil, "", 81 }, [60005] = { "Master of Challenges", 0, false, nil, nil, nil, "", 81 },
 	}
@@ -2166,7 +2172,7 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	-- the Sync row: a Feat of Strength the account has and this character lacks; Sync not built yet
 	assert(textShown("^Your character is out of sync with the journal%. Sync%?$") and buttonShown("Sync now"), "Sync row")
 	-- the points card and Recently earned follow the view, over distinct achievements
-	assert(textShown("^3 / 6$") and textShown("^achievements earned$") and textShown("^Recently earned$") and textShown("^Zhaal %d%d/%d%d/%d%d$"), "summary row")
+	assert(textShown("^3 / 8$") and textShown("^achievements earned$") and textShown("^Recently earned$") and textShown("^Zhaal %d%d/%d%d/%d%d$"), "summary row")
 	local series = find(function (f) return f.__kind == "Button" and rawget(f, "spec") and f.spec.series and f:IsVisible() end)
 	series.__scripts.OnClick(series)
 	tick(1)
@@ -2174,19 +2180,33 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 
 	-- counts: distinct achievements, both factions' exclusives on the account, Feats of Strength left out
 	local function count(view) local d, n = A.Count(A.Counted(), view) return d .. "/" .. n end
-	assert(count("E") == "3/6" and count("C") == "1/5" and count("A") == "1/5" and count("H") == "3/5", "counts: " .. count("E") .. " " .. count("C") .. " " .. count("A") .. " " .. count("H"))
+	assert(count("E") == "3/8" and count("C") == "1/6" and count("A") == "1/6" and count("H") == "3/6", "counts: " .. count("E") .. " " .. count("C") .. " " .. count("A") .. " " .. count("H"))
 	assert(J.ViewsOf("achievements") and J.ViewsOf("titles") and not J.ViewsOf("statistics"), "views registered with the master view")
 	local function rail(name) return find(function (f) return f.__kind == "Button" and rawget(f, "category") and f.category.name == name and f:IsVisible() end) end
 	rail("Player vs. Player").__scripts.OnClick(rail("Player vs. Player"))
 	tick(1)
-	assert(textShown("^For the Horde, Brothers  |cffff5555Horde|r$"), "the other faction's achievement not listed with its tag")
-	assert(cell("For the Horde, Brothers").spec.state == "done", "the other faction's earned one")
+	-- each faction's version of one achievement is one card on the account view: gold while only one faction has it
+	assert(cell("For the Horde, Brothers").spec.state == "half" and cell("For the Horde, Brothers").spec.line:find("^Horde: Zhaal") and not cell("For the Alliance"), "a pair's card, earned by one faction")
+	local function cards(name) local n = 0 find(function (f) if f.__kind == "Button" and rawget(f, "spec") and f.spec.name == name and f:IsVisible() then n = n + 1 end end) return n end
+	assert(cards("Call to Arms!") == 1 and cell("Call to Arms!").spec.line == "Zhaal 2 / 4", "a pair's card, by the faction further along")
+	-- its detail: both factions' progress, the criteria of the version shown, the other a click away
+	cell("Call to Arms!").__scripts.OnClick(cell("Call to Arms!"))
+	tick(1)
+	assert(textShown("Horde|r  Zhaal 2 / 4$") and textShown("Alliance|r  0 / 4$") and textShown("^CRITERIA %(|cffff5555Horde|r%)$") and textShown("^2 / 4$") and textShown("^909$"), "a pair's progress lines")
+	local otherLine = block(function (b) return b.text and b.text:find("Alliance|r  0 / 4$") end)
+	otherLine.__scripts.OnClick(otherLine)
+	tick(1)
+	assert(textShown("^908$") and textShown("^CRITERIA %(|cff6699ffAlliance|r%)$") and textShown("^0 / 4$") and textShown("Horde|r  Zhaal 2 / 4$"), "the pair's other version")
+	assert(cell("Call to Arms!").spec.selected, "the pair's card stays selected")
+	Journal.OpenAchievement(610)
+	tick(1)
+	assert(textShown("^For the Horde, Brothers$") and textShown("Horde|r  Zhaal %d%d/%d%d/%d%d$"), "the other version's own name")
 	J.SetMasterView("C")
 	tick(1)
-	assert(not textShown("For the Horde") and textShown("^For the Alliance$") and textShown("^1 / 5$"), "the character view")
+	assert(not textShown("For the Horde") and textShown("^For the Alliance$") and textShown("^1 / 6$"), "the character view")
 	J.SetMasterView("H")
 	tick(1)
-	assert(textShown("^For the Horde, Brothers$") and textShown("^3 / 5$"), "the Horde view")
+	assert(textShown("^For the Horde, Brothers$") and textShown("^3 / 6$"), "the Horde view")
 	J.SetMasterView("E")
 	tick(1)
 	rail("General").__scripts.OnClick(rail("General"))
@@ -2207,6 +2227,15 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	local tabard = block(function (b) return b.text == "Consortium Tabard" end)
 	assert(tabard and tabard.block.done and tabard.block.item == 31776 and textShown("Contest Winner's Tabard"), "the expanded list or what the account has of it")
 	assert(textShown("^WHERE$") and buttonShown("Map") == nil, "where, without a map flag for a vendor")
+	-- earned: a full bar, no WHERE, and no guess at which ones counted
+	local by = A.byId[1020].by
+	A.byId[1020].by, A.byId[1020].first = { A = { guid = 3, date = 1766016000, name = "Brannoc" } }, { guid = 3, date = 1766016000, name = "Brannoc" }
+	J.SetMasterView("A")
+	Journal.OpenAchievement(1020)
+	tick(1)
+	assert(textShown("^2 / 2$") and textShown("no longer keeps which ones counted%.$") and not textShown("^WHERE$"), "an earned achievement whose progress the core deleted")
+	A.byId[1020].by, A.byId[1020].first = by, nil
+	J.SetMasterView("E")
 	-- a zone's quests
 	Journal.OpenAchievement(900)
 	tick(1)

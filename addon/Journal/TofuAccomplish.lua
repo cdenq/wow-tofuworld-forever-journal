@@ -6,6 +6,7 @@
 --   A.Count(list, view)              done, total
 --   A.DateIn(entry, view)            "MM/DD/YY" and a sortable number, for the view's first earner
 --   A.AmountIn(entry, view)          have, need, kind, of: progress toward an achievement that asks for more than one of something
+--   entry.twin, A.VersionFor(e, side)   the other faction's version of a one-faction achievement; the version a faction can earn
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
 --   A.CreateTopBar(body, key, fn)    the row above a page (search, Filter); registers the four views with core's master view; bar.view() the view shown; fn() when the master view changes
 --   A.CreateRail(parent, fn)         the category list at the left: rail:Set(tree, selected)
@@ -164,6 +165,26 @@ function A.AmountText(value, kind)
 	return kind == "G" and J.Money(value) or J.Number(value)
 end
 
+-- Achievements each faction has its own version of (Call to Arms! 908 and 909): e.twin is the other faction's. An older server doesn't know the command; then nothing is paired.
+local pairsAsked
+local function loadPairs(done)
+	if pairsAsked then done() return end
+	J.Request("ACHT", nil, function (result)
+		for _, r in ipairs(result and A.byId and result.rows or {}) do
+			local a, h = A.byId[tonumber(r[1]) or 0], A.byId[tonumber(r[2]) or 0]
+			if a and h then a.twin, h.twin = h, a end
+		end
+		pairsAsked = result ~= nil and A.byId ~= nil
+		done()
+	end)
+end
+
+-- The version of an achievement that a faction can earn: itself, or its twin; nil when that faction has none.
+function A.VersionFor(e, side)
+	if not e.faction or e.faction == side then return e end
+	return e.twin
+end
+
 -- The server's series (TofuSeries.lua) as this tab's entries: Level 10 to 80, the mount counts. A step both factions have a version of has both side by side.
 A.series = {}
 local function buildSeries()
@@ -202,7 +223,7 @@ function A.Load(done)
 					J.Series.Load(function ()
 						if not A.entries then finish(false) return end
 						buildSeries()
-						J.Series.LoadAmounts(function () finish(true) end)
+						loadPairs(function () J.Series.LoadAmounts(function () finish(A.entries ~= nil) end) end)
 					end)
 				end)
 			end)
@@ -211,7 +232,7 @@ function A.Load(done)
 end
 
 J.On("CACHE_RESET", function ()
-	A.entries, A.byId = nil, nil
+	A.entries, A.byId, pairsAsked = nil, nil, nil
 	infos = {}
 end)
 

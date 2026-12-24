@@ -323,6 +323,42 @@ local function build(panel)
 		return { kind = "cell", id = e.id, spec = cardSpec(e, v), height = 62, gap = 4, indent = indent }
 	end
 
+	-- How far a version of a pair is: earned first, then the part of its number the furthest character has.
+	local function share(e, v)
+		if J.DoneIn(e, v) then return 2 end
+		local have, need = A.AmountIn(e, v)
+		return have and have / need or 0
+	end
+
+	-- Both factions' versions of one achievement (e.twin) as one card on the account view: the one further along, the player's own faction's on a tie; gold while only one faction has it.
+	local function pairItem(e, v)
+		local own = J.OwnFaction()
+		local a, b = A.VersionFor(e, own), A.VersionFor(e, own == "A" and "H" or "A")
+		local lead, other = a, b
+		if share(b, v) > share(a, v) then lead, other = b, a end
+		local both = J.DoneIn(lead, v) and J.DoneIn(other, v)
+		if both and lead.first and other.first and (other.first.date or 0) > 0 and (other.first.date or 0) < (lead.first.date or 0) then lead, other = other, lead end
+		local s = cardSpec(lead, v)
+		s.tag = nil
+		if s.state == "done" and not both then
+			s.state = "half"
+			s.line = (lead.faction == "H" and "Horde: " or "Alliance: ") .. (s.line or "")
+		end
+		s.selected = state.selected == lead.id or state.selected == other.id
+		s.tip = function (tip)
+			for i, x in ipairs({ lead, other }) do
+				local inf = A.Info(x.id)
+				if i == 1 or inf.name ~= A.Info(lead.id).name then
+					tip:AddLine(inf.name)
+					tip:AddLine(inf.description, 1, 1, 1, true)
+				end
+				tip:AddLine(FACTION_TEXT[x.faction] .. "  " .. (firstIn(x, v) or progressText(x, v) or "Not started"), 1, 1, 1, true)
+			end
+			if J.StageLocked(lead.era) then tip:AddLine(J.LockLine(lead.era), J.LOCK_LINE_COLOR[1], J.LOCK_LINE_COLOR[2], J.LOCK_LINE_COLOR[3], true) end
+		end
+		return { kind = "cell", id = lead.id, twin = other.id, spec = s, height = 62, gap = 4 }
+	end
+
 	-- A series: the step the view is on (the first not done, else the last), a pip per step, "n of m" before its line.
 	local function seriesItem(root, steps, v)
 		local current, pips, sum, done = nil, {}, 0, 0
@@ -381,7 +417,14 @@ local function build(panel)
 			local s = A.series[e.id]
 			local runs = s and runsOf(s, member, v)
 			if not s or (#runs == 1 and #runs[1].steps < 2) then
-				if shown[e.id] then table.insert(items, cardItem(e, v)) end
+				local twin = v == "E" and e.twin
+				if twin and member[twin.id] and not A.series[twin.id] and not s then
+					local key = "pair" .. math.min(e.id, twin.id)
+					if not seen[key] and (shown[e.id] or shown[twin.id]) then
+						seen[key] = true
+						table.insert(items, pairItem(e, v))
+					end
+				elseif shown[e.id] then table.insert(items, cardItem(e, v)) end
 			elseif not seen[s.root] then
 				seen[s.root] = true
 				for _, run in ipairs(runs) do
@@ -410,23 +453,30 @@ local function build(panel)
 	local function progressBlocks(e, v, blocks)
 		table.insert(blocks, { kind = "title", text = "PROGRESS" })
 		local _, need, kind, _, _, together = A.AmountIn(e, v)
-		local function line(side, label)
-			local first = side == "C" and firstIn(e, "C") or whoText(e.by and e.by[side])
-			if first then return { kind = "row", text = (label and (label .. "  ") or "") .. first, done = true } end
-			local text, have = progressText(e, side)
-			local row = { kind = "row", text = (label and (label .. "  ") or "") .. (text or "Not started"), done = false }
-			local _, _, _, _, _, union = A.AmountIn(e, side)
-			if have and union and union > have then row.tip = "Your characters together: " .. amountText(math.min(union, need), need, kind) .. ". Only one character's own progress can complete it." end
+		-- x: the version of the achievement the side can earn; the other faction's version is a click away.
+		local function line(x, side, label)
+			label = label and (label .. "  ") or ""
+			local other = x ~= e
+			local sub = other and A.Info(x.id).name ~= A.Info(e.id).name and A.Info(x.id).name or nil
+			local click = other and function () select_(x.id) end or nil
+			local tip = other and "Click to see what the " .. (side == "H" and "Horde" or "Alliance") .. " version asks for." or nil
+			local first = side == "C" and firstIn(x, "C") or whoText(x.by and x.by[side])
+			if first then return { kind = "row", text = label .. first, done = true, sub = sub, click = click, tip = tip } end
+			local text, have = progressText(x, side)
+			local row = { kind = "row", text = label .. (text or "Not started"), done = false, sub = sub, click = click, tip = tip }
+			local _, wants, unit, _, _, union = A.AmountIn(x, side)
+			if have and union and union > have then row.tip = "Your characters together: " .. amountText(math.min(union, wants), wants, unit) .. ". Only one character's own progress can complete it." .. (tip and (" " .. tip) or "") end
 			return row
 		end
 		if v == "E" then
 			for _, side in ipairs({ "H", "A" }) do
-				if not e.faction or e.faction == side then table.insert(blocks, line(side, FACTION_TEXT[side])) end
+				local x = A.VersionFor(e, side)
+				if x then table.insert(blocks, line(x, side, FACTION_TEXT[side])) end
 			end
 		elseif select(2, J.CountIn(e, v)) == 0 then
 			table.insert(blocks, { kind = "text", text = "Not in this view.", color = { 0.6, 0.6, 0.6 } })
 		else
-			table.insert(blocks, line(v))
+			table.insert(blocks, line(e, v))
 		end
 		if need and together and together >= need and not J.DoneIn(e, v) then
 			table.insert(blocks, { kind = "text", text = "Your characters have " .. amountText(need, need, kind) .. " together. It completes when one of them gets there.", color = { 1, 0.82, 0 } })
@@ -483,7 +533,7 @@ local function build(panel)
 		local have, need, kind, of = A.AmountIn(e, v)
 		local own = A.Criteria(e.id)
 		local list_ = listKind(how)
-		table.insert(blocks, { kind = "title", text = "CRITERIA" })
+		table.insert(blocks, { kind = "title", text = "CRITERIA" .. (v == "E" and e.twin and (" (" .. FACTION_TEXT[e.faction] .. ")") or "") })
 		if not have then
 			if #own > 0 then ownRows(e, v, blocks)
 			elseif not how then table.insert(blocks, { kind = "text", text = "Loading...", color = { 0.6, 0.6, 0.6 } })
@@ -491,6 +541,8 @@ local function build(panel)
 			else serverRows(e, v, blocks) end
 			return
 		end
+		local earned = J.DoneIn(e, v)
+		if earned then have = need end -- the client may know it a moment before the server's number
 		local anyOf = of > need
 		local label = #own == 1 and own[1].description ~= "" and own[1].description or anyOf and ("Any " .. need .. " of " .. of) or "Criteria completed"
 		table.insert(blocks, { kind = "text", text = label })
@@ -517,9 +569,17 @@ local function build(panel)
 		else
 			table.insert(blocks, { kind = "text", text = "Loading...", color = { 0.6, 0.6, 0.6 } })
 		end
+		-- The core deletes the criteria's progress once the achievement is earned.
+		local criteria = state.criteria[e.id]
+		if earned and anyOf and not list_ and how and criteria then
+			local known = 0
+			for _, c in pairs(criteria) do if maskDone(c.mask, v) then known = known + 1 end end
+			if known < need then table.insert(blocks, { kind = "text", text = "Earned. The game no longer keeps which ones counted.", color = { 0.7, 0.7, 0.7 } }) end
+		end
 	end
 
 	local function whereBlocks(e, v, blocks)
+		if J.DoneIn(e, v) then return end
 		local how, criteria = state.howTo[e.id], state.criteria[e.id] or {}
 		if not how then return end
 		local rows, mapped = {}, nil
@@ -717,7 +777,7 @@ local function build(panel)
 		local run = series and (series.root .. (e.faction or J.OwnFaction())) -- the faction run on the account view
 		if series then state.openSeries[series.root], state.openSeries[run] = true, true end
 		render()
-		list:ScrollTo(function (item) if series then return item.root == series.root or item.root == run end return item.id == id end) -- a series from its card, its steps under it
+		list:ScrollTo(function (item) if series then return item.root == series.root or item.root == run end return item.id == id or item.twin == id end) -- a series from its card, its steps under it
 	end
 
 	local function load()

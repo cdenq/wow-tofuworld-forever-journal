@@ -9,6 +9,8 @@
  *       row  <criterion>,<done>,<own>,<Alliance>,<Horde>,<account>
  *   ACHL:<req>:<achievement>  -> ACHLR:<req>:<achievement>:<rows>:<total>, ACHLD rows, ACHLE   what counts toward a criterion that only gives a number: the quests of a zone, the recipes of a profession
  *       row  <kind Q quest, S spell>,<id>,<done>,<faction A, H, or ->,<name>
+ *   ACHT:<req>                -> ACHTR:<req>:<rows>, ACHTD rows, ACHTE   the achievements each faction has its own version of (Call to Arms! 908 and 909)
+ *       row  <Alliance achievement>,<Horde achievement>
  *   done is a mask: 1 the viewer, 2 the account's Alliance characters, 4 its Horde characters, 8 the account
  *
  * Only one character's own progress can complete an achievement, so the bars show the furthest single character of the view (best). "Together" is the union of what the view's characters have: mounts, pets, recipes, quests, and the criteria of a list (Call to Arms!) count once however many characters have them; a counter (kills, honor, gold) is not a set, so together is the best character's too. Together can reach the number before any single character has; the addon says so and does not count it as earned.
@@ -37,6 +39,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <tuple>
 #include <unordered_map>
 #include <vector>
 
@@ -453,5 +456,45 @@ namespace Journal::Progress
             SendRows(viewer, "ACHLD:" + req, rows);
             Send(viewer, "ACHLE:" + req);
         });
+    }
+
+    // The pairs of the core's faction change table, then, for what it lacks (the retail modules'), the one achievement of each faction with the same name, category, and points.
+    static std::vector<std::pair<uint32, uint32>> BuildPairs()
+    {
+        std::vector<std::pair<uint32, uint32>> pairs;
+        std::set<uint32> paired;
+        auto of = [](uint32 id, int32 faction)
+        {
+            AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
+            return Listed(ach) && ach->requiredFaction == faction;
+        };
+        for (auto const& [alliance, horde] : sObjectMgr->FactionChangeAchievements)
+            if (of(alliance, 1) && of(horde, 0))
+            {
+                pairs.emplace_back(alliance, horde);
+                paired.insert({ alliance, horde });
+            }
+        std::map<std::tuple<std::string, uint32, uint32>, std::array<std::vector<uint32>, 2>> left;
+        for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
+            if ((of(id, 0) || of(id, 1)) && !paired.count(id))
+            {
+                AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
+                left[{ DbcString(ach->name), ach->categoryId, ach->points }][ach->requiredFaction].push_back(id);
+            }
+        for (auto const& [key, ids] : left)
+            if (ids[0].size() == 1 && ids[1].size() == 1)
+                pairs.emplace_back(ids[1].front(), ids[0].front());
+        return pairs;
+    }
+
+    void SendPairs(Player* player, std::string const& req)
+    {
+        static std::vector<std::pair<uint32, uint32>> const pairs = BuildPairs();
+        std::vector<std::string> rows;
+        for (auto const& [alliance, horde] : pairs)
+            rows.push_back(std::to_string(alliance) + "," + std::to_string(horde));
+        Send(player, "ACHTR:" + req + ":" + std::to_string(rows.size()));
+        SendRows(player, "ACHTD:" + req, rows);
+        Send(player, "ACHTE:" + req);
     }
 }

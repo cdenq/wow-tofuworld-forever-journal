@@ -17,6 +17,7 @@ namespace Journal::Progress
     void SendAll(Player* player, std::string const& req);                             // ACHP
     void SendCriteria(Player* player, std::string const& req, uint32 achievement);    // ACHC
     void SendEligible(Player* player, std::string const& req, uint32 achievement);    // ACHL
+    void SendPairs(Player* player, std::string const& req);                           // ACHT
 }
 
 #endif
