@@ -879,12 +879,16 @@ function A.CreateMini(parent)
 	return p
 end
 
--- The Achievements list's card (claude/cj/achievements.md, Decisions): green when completed in the view, yellow when started, gray when not, gray with a padlock when past the stage. 62 high, 74 with a series' pips.
+-- The Achievements list's card (claude/cj/achievements.md, Decisions): green with a light green fill when completed in the view, yellow when started, gray when not, gray with a padlock when past the stage. 62 high, 74 with a series' pips.
 -- spec: name, description, icon, points, state ("done", "started", "open", "locked"), line (the text under the description: "Zhaal 11/02/26", "Brannoc 37 / 100", or the lock line), amount = { have, need } for a bar, pips = { true, "part", or false, ... }, series = { open }, tag, selected, click, tip(tooltip).
 local CELL_COLORS = { done = { 0.25, 0.8, 0.25 }, started = { 1, 0.82, 0 }, open = { 0.45, 0.45, 0.45 }, locked = { 0.3, 0.3, 0.3 } }
 function A.CreateCell(parent)
 	local p = CreateFrame("Button", nil, parent)
 	p:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, edgeSize = 12, tileSize = 16, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+	p.fill = p:CreateTexture(nil, "BACKGROUND")
+	p.fill:SetPoint("TOPLEFT", p, "TOPLEFT", 3, -3)
+	p.fill:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -3, 3)
+	p.fill:SetTexture(0.25, 0.8, 0.25, 0.12)
 	p.iconFrame = CreateFrame("Frame", nil, p)
 	p.iconFrame:SetSize(40, 40)
 	p.iconFrame:SetPoint("LEFT", p, "LEFT", 6, 0)
@@ -932,7 +936,7 @@ function A.CreateCell(parent)
 	p.plus:SetSize(12, 12)
 
 	p:SetScript("OnEnter", function (self)
-		self:SetBackdropBorderColor(1, 0.82, 0)
+		self:SetBackdropBorderColor(1, 1, 1)
 		local spec = self.spec
 		if not spec or not spec.tip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -954,6 +958,7 @@ function A.CreateCell(parent)
 	function p:Fill(spec)
 		self.spec = spec
 		local earned = spec.state == "done"
+		J.SetShown(self.fill, earned)
 		local locked = spec.state == "locked"
 		self:Color()
 		self.name:SetText(spec.name or "")
@@ -967,7 +972,7 @@ function A.CreateCell(parent)
 		self.shield:SetTexture(ART .. (points > 0 and "UI-Achievement-Shields" or "UI-Achievement-Shields-NoPoints"))
 		if earned then self.shield:SetTexCoord(0, 0.5, 0, 1) else self.shield:SetTexCoord(0.5, 1, 0, 1) end -- AchievementShield_Saturate and _Desaturate
 		self.points:SetText(points > 0 and points or "")
-		if earned then self.name:SetTextColor(1, 0.82, 0) elseif locked then self.name:SetTextColor(0.5, 0.5, 0.5) else self.name:SetTextColor(0.9, 0.9, 0.9) end
+		if earned then self.name:SetTextColor(1, 1, 1) elseif locked then self.name:SetTextColor(0.5, 0.5, 0.5) else self.name:SetTextColor(0.9, 0.9, 0.9) end
 		self.description:SetTextColor(locked and 0.5 or 0.8, locked and 0.5 or 0.8, locked and 0.5 or 0.8)
 		J.SetLocked(self.iconFrame, locked, { size = 14, point = { "BOTTOMRIGHT", self.iconFrame, "BOTTOMRIGHT", -2, 3 } })
 
@@ -989,14 +994,14 @@ function A.CreateCell(parent)
 			self.progress:SetPoint("RIGHT", self.shieldFrame, "LEFT", -8, 0)
 			self.progress:SetMinMaxValues(0, math.max(1, amount.need))
 			self.progress:SetValue(math.min(amount.have, amount.need))
-			self.progress:SetStatusBarColor(0.1, 0.6, 0.1)
+			self.progress:SetStatusBarColor(0.9, 0.7, 0)
 		end
 		self.pips:Reset()
 		for i, done in ipairs(spec.pips or {}) do
 			local dot = self.pips:Get()
 			dot:ClearAllPoints()
 			dot:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 52 + (i - 1) * 15, 7)
-			if done == "part" then dot:SetTexture(0.6, 0.6, 0.6, 1) elseif done then dot:SetTexture(1, 0.75, 0.1, 1) else dot:SetTexture(0.3, 0.3, 0.3, 0.8) end
+			if done == "part" then dot:SetTexture(1, 0.82, 0, 1) elseif done then dot:SetTexture(0.25, 0.8, 0.25, 1) else dot:SetTexture(0.3, 0.3, 0.3, 0.8) end
 		end
 		J.SetShown(self.plus, spec.series ~= nil)
 		if spec.series then
