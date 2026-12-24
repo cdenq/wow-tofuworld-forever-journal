@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: what the sub-tabs of Accomplishments share (claude/cj/achievements.md): the account's achievements, whose records count (views), and the stock achievement window's look. Loads before TofuAchievements.lua, TofuStatistics.lua, TofuTitles.lua, TofuChallenges.lua, and TofuProgression.lua. Server: src/JournalTofuAchievements.cpp.
 --
 --   A.Load(done)                     the achievement list with who on the account has each; done(true) or done(false)
---   A.entries, A.byId                entries { id, flags, faction, era, doneHere, first, by } for the shared done helpers (Widgets.lua)
+--   A.entries, A.byId                entries { id, flags, faction, scope, era, doneHere, first, by } for the shared done helpers (Widgets.lua); scope "faction": PvP, each faction's progress on its own
 --   A.Info(id)                       the client's name, points, description, icon, reward, category, completed, and date
 --   A.Count(list, view)              done, total
 --   A.DateIn(entry, view)            "MM/DD/YY" and a sortable number, for the view's first earner
@@ -201,6 +201,25 @@ local function buildSeries()
 	end
 end
 
+-- PvP is not the same for both factions, so an achievement of it both can earn counts once for each (core's "faction" scope): on the account view it is done when both have it. Everything else both can earn counts once for the account. The three world event ones are earned by fighting players.
+local PVP_CATEGORY = 95
+local PVP_ELSEWHERE = { [252] = true, [1261] = true, [1786] = true }
+local pvpCategory = {}
+local function isPvpCategory(id)
+	if not id then return false end
+	if pvpCategory[id] == nil then
+		local ok, _, parent = pcall(GetCategoryInfo, id)
+		pvpCategory[id] = id == PVP_CATEGORY or (ok and parent and parent > 0 and parent ~= id and isPvpCategory(parent)) or false
+	end
+	return pvpCategory[id]
+end
+
+local function setScopes()
+	for _, e in ipairs(A.entries) do
+		if not e.faction and not A.Has(e.flags, A.FLAG_STATISTIC) and (PVP_ELSEWHERE[e.id] or isPvpCategory(A.Info(e.id).category)) then e.scope = "faction" end
+	end
+end
+
 function A.Load(done)
 	if waiting then table.insert(waiting, done) return end
 	waiting = { done }
@@ -216,6 +235,7 @@ function A.Load(done)
 		end
 		infos = {}
 		loadTexts(function ()
+			if A.entries then setScopes() end
 			J.Account.Roster(function ()
 				J.Request("ACHA", nil, function (result)
 					if not A.entries then finish(false) return end -- the cache was reset meanwhile
@@ -859,9 +879,9 @@ function A.CreateMini(parent)
 	return p
 end
 
--- The Achievements list's card (claude/cj/achievements.md, Decisions): border only, green when earned in the view, gold when only one faction has it (account view), plain when not, gray with a padlock when past the stage. 62 high, 74 with a series' pips.
--- spec: name, description, icon, points, state ("done", "half", "open", "locked"), line (the text under the description: "Zhaal 11/02/26", "Brannoc 37 / 100", or the lock line), amount = { have, need } for a bar, pips = { done, ... }, series = { open }, tag, selected, click, tip(tooltip).
-local CELL_COLORS = { done = { 0.25, 0.8, 0.25 }, half = { 1, 0.75, 0.1 }, open = { 0.45, 0.45, 0.45 }, locked = { 0.3, 0.3, 0.3 } }
+-- The Achievements list's card (claude/cj/achievements.md, Decisions): green when completed in the view, yellow when started, gray when not, gray with a padlock when past the stage. 62 high, 74 with a series' pips.
+-- spec: name, description, icon, points, state ("done", "started", "open", "locked"), line (the text under the description: "Zhaal 11/02/26", "Brannoc 37 / 100", or the lock line), amount = { have, need } for a bar, pips = { true, "part", or false, ... }, series = { open }, tag, selected, click, tip(tooltip).
+local CELL_COLORS = { done = { 0.25, 0.8, 0.25 }, started = { 1, 0.82, 0 }, open = { 0.45, 0.45, 0.45 }, locked = { 0.3, 0.3, 0.3 } }
 function A.CreateCell(parent)
 	local p = CreateFrame("Button", nil, parent)
 	p:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, edgeSize = 12, tileSize = 16, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
@@ -933,7 +953,7 @@ function A.CreateCell(parent)
 
 	function p:Fill(spec)
 		self.spec = spec
-		local earned = spec.state == "done" or spec.state == "half"
+		local earned = spec.state == "done"
 		local locked = spec.state == "locked"
 		self:Color()
 		self.name:SetText(spec.name or "")
@@ -960,7 +980,7 @@ function A.CreateCell(parent)
 		self.line:SetPoint("TOPLEFT", self, "TOPLEFT", earned and 66 or 52, y)
 		self.line:SetPoint("RIGHT", self.shieldFrame, "LEFT", -4, 0)
 		self.line:SetText(spec.line or "")
-		local c = spec.state == "done" and { 0.3, 1, 0.3 } or spec.state == "half" and { 1, 0.75, 0.1 } or locked and J.LOCK_LINE_COLOR or { 0.65, 0.65, 0.65 }
+		local c = spec.state == "done" and { 0.3, 1, 0.3 } or spec.state == "started" and { 1, 0.82, 0 } or locked and J.LOCK_LINE_COLOR or { 0.65, 0.65, 0.65 }
 		self.line:SetTextColor(c[1], c[2], c[3])
 		J.SetShown(self.progress, amount ~= nil)
 		if amount then
@@ -976,7 +996,7 @@ function A.CreateCell(parent)
 			local dot = self.pips:Get()
 			dot:ClearAllPoints()
 			dot:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 52 + (i - 1) * 15, 7)
-			if done then dot:SetTexture(1, 0.75, 0.1, 1) else dot:SetTexture(0.3, 0.3, 0.3, 0.8) end
+			if done == "part" then dot:SetTexture(0.6, 0.6, 0.6, 1) elseif done then dot:SetTexture(1, 0.75, 0.1, 1) else dot:SetTexture(0.3, 0.3, 0.3, 0.8) end
 		end
 		J.SetShown(self.plus, spec.series ~= nil)
 		if spec.series then
