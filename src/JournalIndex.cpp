@@ -73,7 +73,7 @@ namespace Journal::Index
 
         // Bumped when rows the addon keeps under the stamp (instances, bosses, loot) change shape,
         // so it asks for them again.
-        constexpr uint32 DATA_REVISION = 3;
+        constexpr uint32 DATA_REVISION = 4;
 
         // mod-individual-progression states (IndividualProgression.h)
         constexpr uint8 IP_BLACKWING_LAIR = 1;   // passed Molten Core

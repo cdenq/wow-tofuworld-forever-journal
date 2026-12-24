@@ -235,6 +235,17 @@ namespace Journal::Collections
         constexpr uint32 CRITERIA_DEATH_AT_MAP = 16;
         constexpr uint32 CRITERIA_COMPLETE_QUEST = 27;
         constexpr uint32 CRITERIA_LEARN_SKILL_LEVEL = 40;
+        constexpr uint32 CRITERIA_WIN_ARENA = 32;
+        constexpr uint32 CRITERIA_PLAY_ARENA = 33;
+        constexpr uint32 CRITERIA_LEARN_SPELL = 34;
+        constexpr uint32 CRITERIA_OWN_ITEM = 36;
+        constexpr uint32 CRITERIA_WIN_RATED_ARENA = 37;
+        constexpr uint32 CRITERIA_HIGHEST_TEAM_RATING = 38;
+        constexpr uint32 CRITERIA_HIGHEST_PERSONAL_RATING = 39;
+        constexpr uint32 CRITERIA_LOOT_ITEM = 42;
+        constexpr uint32 CRITERIA_EXPLORE_AREA = 43;
+        constexpr uint32 CRITERIA_GAIN_REPUTATION = 46;
+        constexpr uint32 CRITERIA_EQUIP_ITEM = 57;
 
         struct Spot
         {
@@ -1409,76 +1420,211 @@ namespace Journal::Collections
             return skill > 375 ? IP_WOTLK : skill > 300 ? IP_TBC : 0;
         }
 
-        // The era state an achievement can be earned at: the most closed of its map, the
-        // achievements it is made of, and what its criteria ask for (a boss's instance, a quest's
-        // zone, a level or skill past classic's). Glory of the Raider is Wrath's; Leading the
-        // Cavalry (count mounts) has no era.
-        uint8 AchievementEra(uint32 id, std::unordered_map<uint32, uint8>& memo, uint32 depth = 0)
+        constexpr uint32 MAP_ZUL_GURUB = 309;
+        constexpr uint32 MAP_HYJAL = 534;
+        constexpr uint32 MAP_KARAZHAN = 532;
+        constexpr uint32 MAP_SERPENTSHRINE = 548;
+        constexpr uint32 MAP_NAGRAND_ARENA = 559;
+        constexpr uint32 MAP_BLACK_TEMPLE = 564;
+        constexpr uint32 MAP_ICECROWN_CITADEL = 631;
+        constexpr uint32 MAP_TRIAL_OF_THE_CRUSADER = 649;
+
+        // The era of the expansion a category (Achievement_Category.dbc) belongs to; 0 for the others.
+        uint8 AchievementCategoryEra(uint32 category)
+        {
+            switch (category)
+            {
+                case 14779: case 14862: case 14865: case 14805: case 14803: // Outland; The Burning Crusade's quests, reputation, and dungeons; Eye of the Storm
+                    return IP_TBC;
+                case 165: // Arena
+                    return Index::MapEra(MAP_NAGRAND_ARENA);
+                case 14780: case 14863: case 14866: case 14806: case 14921: case 14922: case 14923: // Northrend; Wrath's quests, reputation, dungeons, and raids
+                case 14961: case 14962: case 15001: case 15002: case 15041: case 15042:             // Ulduar, the Crusade, Icecrown
+                case 14881: case 14901: case 15003: case 14941:                                     // Strand of the Ancients, Wintergrasp, Isle of Conquest, Argent Tournament
+                    return IP_WOTLK;
+                default:
+                    return 0;
+            }
+        }
+
+        // The era of the stock achievements whose data names no place, level, or skill, read from their texts and criteria (Achievement.dbc, Achievement_Criteria.dbc); 0 for the others.
+        uint8 AchievementListedEra(uint32 id)
+        {
+            switch (id)
+            {
+                case 560: // Deadliest Catch: Gahz'ranka
+                    return Index::MapEra(MAP_ZUL_GURUB);
+                case 144: // The Lurker Above
+                    return Index::MapEra(MAP_SERPENTSHRINE);
+                case 4079: case 4156: // A Tribute to Immortality
+                    return Index::MapEra(MAP_TRIAL_OF_THE_CRUSADER);
+                case 275:                                                       // Veteran Nanny: the three Outland orphans' pets
+                case 726: case 905: case 1243: case 1257:                       // Mr. Pinchy, Old Man Barlowned, Fish Don't Leave Footprints, The Scavenger (Zangarmarsh)
+                case 877: case 906: case 1800: case 1801:                       // The Cake Is Not A Lie, Kickin' It Up a Notch, The Outland Gourmet, Captain Rumsey's Lager
+                case 890: case 892:                                             // flying: Into The Wild Blue Yonder, The Right Stuff
+                case 908: case 909:                                             // Call to Arms!, Eye of the Storm included
+                case 968: case 969: case 1030: case 1033: case 1282:            // holidays in Outland
+                case 1165:                                                      // My Sack is "Gigantique"
+                case 1786:                                                      // School of Hard Knocks, Eye of the Storm included
+                case 418: case 419: case 420: case 886: case 887: case 888: case 2316: // The Burning Crusade's gladiators and their mounts
+                case 4476: case 4477: case 4478:                                // Looking For More, Many, Multitudes: random heroics
+                    return IP_TBC;
+                case 137: case 141:                                             // Stocking Up, Ultimate Triage: frostweave
+                case 245:                                                       // That Takes Class: death knights
+                case 556: case 557: case 558: case 559:                         // Epic, Superior, Greedy, Needy: item levels
+                case 1187: case 1206: case 2556: case 2557:                     // The Keymaster (Violet Hold), the squirrels (Borean Frog), Pest Control
+                case 910:                                                       // Elders of the Dungeons, Northrend's included
+                case 1291: case 1690: case 1788:                                // Lonely?, A Frosty Shake, Bad Example: Dalaran
+                case 1687: case 1699:                                           // Let It Snow, Fistful of Love: death knights
+                case 1704:                                                      // I Pitied The Fool: Wintergrasp, Naxxramas
+                case 3096: case 3336: case 3436: case 3756: case 3757: case 3758: case 4599: case 4600: // Wrath's gladiators and their mounts
+                case 1777: case 1778: case 1779: case 1780: case 1781: case 1782: case 1783: case 1785: // Northrend cooking
+                case 1998: case 1999: case 2000: case 2001: case 2002: case 3296:                       // Dalaran cooking
+                case 1958: case 3217: case 3218:                                // Dalaran fishing and turtles
+                case 2016: case 2017:                                           // Grizzled Veteran
+                case 2018: case 2019: case 4784: case 4785:                     // Timear Foresees, Proof of Demise, Emblematic
+                case 3838: case 3839: case 3840: case 3841: case 3842: case 3843: case 3844: case 3876: case 4316: // Dungeon and raid emblems
+                    return IP_WOTLK;
+                default:
+                    return 0;
+            }
+        }
+
+        // The era a reputation can be raised to its end at: its raid's, else its expansion's (the group it stands under in the reputation list).
+        uint8 ReputationEra(uint32 factionId)
+        {
+            switch (factionId)
+            {
+                case 270:  return Index::MapEra(MAP_ZUL_GURUB);       // Zandalar Tribe
+                case 967:  return Index::MapEra(MAP_KARAZHAN);        // The Violet Eye
+                case 990:  return Index::MapEra(MAP_HYJAL);           // The Scale of the Sands
+                case 1012: return Index::MapEra(MAP_BLACK_TEMPLE);    // Ashtongue Deathsworn
+                case 1077: return IP_SUNWELL;                         // Shattered Sun Offensive
+                case 1156: return Index::MapEra(MAP_ICECROWN_CITADEL); // The Ashen Verdict
+                default:   break;
+            }
+            for (uint8 depth = 0; factionId && depth < 4; ++depth)
+            {
+                if (factionId == 980)  // The Burning Crusade
+                    return IP_TBC;
+                if (factionId == 1097) // Wrath of the Lich King
+                    return IP_WOTLK;
+                FactionEntry const* faction = sFactionStore.LookupEntry(factionId);
+                factionId = faction ? faction->team : 0;
+            }
+            return 0;
+        }
+
+        // The era state an achievement can be earned at: the most closed of its map, its category's expansion, the achievements it is made of, and what its criteria ask for (a boss's instance, a quest's zone, a level or skill past classic's, the arena, a reputation, a mount's or item's sources). One that needs only some of its criteria opens with that many of them. Glory of the Raider is Wrath's; Leading the Cavalry (count mounts) has no era.
+        // sources: the source lookup is built, so items and mounts have their eras; without it they say nothing.
+        uint8 AchievementEra(uint32 id, std::unordered_map<uint32, uint8>& memo, bool sources, uint32 depth = 0)
         {
             if (auto itr = memo.find(id); itr != memo.end())
                 return itr->second;
             AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
-            if (!ach || depth > 4)
+            if (!ach || depth > 4 || !GetConfig().progressionEnabled || !GetConfig().eraLocks)
                 return 0; // not remembered: asked again nearer the top, it is worked out then
             memo[id] = 0; // a loop in the data ends here
-            uint8 era = 0;
-            auto take = [&](uint8 e) { era = std::max(era, e); };
-            if (ach->mapID >= 0)
-                take(Index::MapEra(uint32(ach->mapID)));
-            if (ach->refAchievement)
-                take(AchievementEra(ach->refAchievement, memo, depth + 1));
-            auto questEra = [&](uint32 questId)
+            uint8 era = std::max(AchievementCategoryEra(ach->categoryId), AchievementListedEra(id));
+            AchievementEntry const* ref = ach->refAchievement ? sAchievementStore.LookupEntry(ach->refAchievement) : nullptr;
+            for (AchievementEntry const* a : { ach, ref })
+                if (a && a->mapID >= 0)
+                    era = std::max(era, Index::MapEra(uint32(a->mapID)));
+
+            auto questEra = [&](uint32 questId) -> uint8
             {
+                uint8 e = 0;
                 Quest const* q = sObjectMgr->GetQuestTemplate(questId);
                 if (q && q->GetZoneOrSort() > 0)
                     if (AreaTableEntry const* area = sAreaTableStore.LookupEntry(uint32(q->GetZoneOrSort())))
-                        take(WorldEra(area->mapid, area->zone ? area->zone : area->ID));
+                        e = WorldEra(area->mapid, area->zone ? area->zone : area->ID);
+                // A quest that names no zone may still belong to an instance. Holiday, profession, and daily quests of the open world say nothing: AchievementListedEra has theirs.
+                if (sources && !e)
+                    if (uint32 map = Index::QuestMap(questId))
+                        e = Index::MapEra(map);
+                return e;
             };
-            if (AchievementCriteriaEntryList const* criteria = sAchievementMgr->GetAchievementCriteriaByAchievement(id))
-                for (AchievementCriteriaEntry const* c : *criteria)
+            // Nothing when the lookup does not know where it comes from.
+            auto sourceEra = [&](std::initializer_list<uint8> kinds, uint32 entry) -> std::optional<uint8>
+            {
+                if (sources)
+                    for (uint8 kind : kinds)
+                        if (Entry const* e = Find(kind, entry); e && !e->list.empty())
+                            return e->reqState;
+                return std::nullopt;
+            };
+            std::optional<uint8> bossEra; // the earliest boss among the criteria
+            auto criterionEra = [&](AchievementCriteriaEntry const* c) -> std::optional<uint8>
+            {
+                switch (c->requiredType)
                 {
-                    switch (c->requiredType)
+                    case CRITERIA_KILL_CREATURE:
                     {
-                        case CRITERIA_KILL_CREATURE:
-                        {
-                            Index::Place place;
-                            if (Index::FindBossOf(c->kill_creature.creatureID, place))
-                                take(place.reqState);
-                            break;
-                        }
-                        case CRITERIA_WIN_BG:
-                            take(Index::MapEra(c->win_bg.bgMapID));
-                            break;
-                        case CRITERIA_DEATH_AT_MAP:
-                            take(Index::MapEra(c->death_at_map.mapID));
-                            break;
-                        case CRITERIA_REACH_LEVEL:
-                            if (GetConfig().progressionEnabled && GetConfig().eraLocks)
-                                take(c->reach_level.level > 70 ? IP_WOTLK : c->reach_level.level > 60 ? IP_TBC : 0);
-                            break;
-                        case CRITERIA_REACH_SKILL_LEVEL:
-                            if (GetConfig().progressionEnabled && GetConfig().eraLocks)
-                                take(SkillEra(c->reach_skill_level.skillLevel));
-                            break;
-                        case CRITERIA_LEARN_SKILL_LEVEL:
-                            // apprentice 1 ... master 5 (TBC), grand master 6 (Wrath)
-                            if (GetConfig().progressionEnabled && GetConfig().eraLocks)
-                                take(c->learn_skill_level.skillLevel >= 6 ? IP_WOTLK : c->learn_skill_level.skillLevel == 5 ? IP_TBC : 0);
-                            break;
-                        case CRITERIA_COMPLETE_ACHIEVEMENT:
-                            take(AchievementEra(c->complete_achievement.linkedAchievement, memo, depth + 1));
-                            break;
-                        case CRITERIA_COMPLETE_QUEST:
-                            questEra(c->complete_quest.questID);
-                            break;
-                        case CRITERIA_COMPLETE_QUESTS_IN_ZONE:
-                            if (AreaTableEntry const* area = sAreaTableStore.LookupEntry(c->complete_quests_in_zone.zoneID))
-                                take(WorldEra(area->mapid, area->zone ? area->zone : area->ID));
-                            break;
-                        default:
-                            break;
+                        Index::Place place;
+                        if (!Index::FindBossOf(c->kill_creature.creatureID, place))
+                            return uint8(0);
+                        bossEra = std::min(bossEra.value_or(place.reqState), place.reqState);
+                        return place.reqState;
                     }
+                    case CRITERIA_WIN_BG:
+                        return Index::MapEra(c->win_bg.bgMapID);
+                    case CRITERIA_DEATH_AT_MAP:
+                        return Index::MapEra(c->death_at_map.mapID);
+                    case CRITERIA_WIN_ARENA:
+                    case CRITERIA_PLAY_ARENA:
+                    case CRITERIA_WIN_RATED_ARENA:
+                    case CRITERIA_HIGHEST_TEAM_RATING:
+                    case CRITERIA_HIGHEST_PERSONAL_RATING:
+                        return Index::MapEra(MAP_NAGRAND_ARENA);
+                    case CRITERIA_REACH_LEVEL:
+                        return c->reach_level.level > 70 ? IP_WOTLK : c->reach_level.level > 60 ? IP_TBC : uint8(0);
+                    case CRITERIA_REACH_SKILL_LEVEL:
+                        return SkillEra(c->reach_skill_level.skillLevel);
+                    case CRITERIA_LEARN_SKILL_LEVEL:
+                        // apprentice 1 ... master 5 (TBC), grand master 6 (Wrath)
+                        return c->learn_skill_level.skillLevel >= 6 ? IP_WOTLK : c->learn_skill_level.skillLevel == 5 ? IP_TBC : uint8(0);
+                    case CRITERIA_COMPLETE_ACHIEVEMENT:
+                        return AchievementEra(c->complete_achievement.linkedAchievement, memo, sources, depth + 1);
+                    case CRITERIA_COMPLETE_QUEST:
+                        return questEra(c->complete_quest.questID);
+                    case CRITERIA_COMPLETE_QUESTS_IN_ZONE:
+                        if (AreaTableEntry const* area = sAreaTableStore.LookupEntry(c->complete_quests_in_zone.zoneID))
+                            return WorldEra(area->mapid, area->zone ? area->zone : area->ID);
+                        return uint8(0);
+                    case CRITERIA_EXPLORE_AREA:
+                        if (WorldMapOverlayEntry const* overlay = sWorldMapOverlayStore.LookupEntry(c->explore_area.areaReference))
+                            if (AreaTableEntry const* area = sAreaTableStore.LookupEntry(overlay->areatableID[0]))
+                                return WorldEra(area->mapid, area->zone ? area->zone : area->ID);
+                        return uint8(0);
+                    case CRITERIA_GAIN_REPUTATION:
+                        return ReputationEra(c->gain_reputation.factionID);
+                    case CRITERIA_LEARN_SPELL:
+                        return sourceEra({ KIND_MOUNT, KIND_PET, KIND_SPELL }, c->learn_spell.spellID);
+                    case CRITERIA_OWN_ITEM:
+                        return sourceEra({ KIND_ITEM, KIND_TOY }, c->own_item.itemID);
+                    case CRITERIA_LOOT_ITEM:
+                        return sourceEra({ KIND_ITEM, KIND_TOY }, c->loot_item.itemID);
+                    case CRITERIA_EQUIP_ITEM:
+                        return sourceEra({ KIND_ITEM, KIND_TOY }, c->equip_item.itemID);
+                    default:
+                        return uint8(0);
                 }
+            };
+            if (AchievementCriteriaEntryList const* criteria = sAchievementMgr->GetAchievementCriteriaByAchievement(ach->refAchievement ? ach->refAchievement : id))
+            {
+                std::vector<uint8> eras;
+                for (AchievementCriteriaEntry const* c : *criteria)
+                    if (std::optional<uint8> e = criterionEra(c))
+                        eras.push_back(*e);
+                if (!eras.empty())
+                {
+                    std::sort(eras.begin(), eras.end());
+                    // As AchievementMgr::IsCompletedAchievement: a sum fills from any criterion, a count needs that many, else all.
+                    std::size_t const need = ach->flags & ACHIEVEMENT_FLAG_SUMM ? 1 : ach->count ? std::min<std::size_t>(ach->count, eras.size()) : eras.size();
+                    // A raid's "kill the boss, or own what it drops" opens with the boss, whatever is known of the drops.
+                    era = std::max({ era, eras[need - 1], bossEra.value_or(0) });
+                }
+            }
             memo[id] = era;
             return era;
         }
@@ -1496,7 +1642,7 @@ namespace Journal::Collections
                 Source src;
                 src.kind = 'A';
                 src.id = uint32(f[0].Get<uint64>());
-                src.reqState = AchievementEra(src.id, memo);
+                src.reqState = AchievementEra(src.id, memo, false);
                 AddSourceForItem(uint32(f[1].Get<uint64>()), src);
             });
         }
@@ -2487,7 +2633,7 @@ namespace Journal::Era
         static std::mutex lock;
         static std::unordered_map<uint32, uint8> memo;
         std::lock_guard<std::mutex> guard(lock);
-        return AchievementEra(achievementId, memo);
+        return AchievementEra(achievementId, memo, true);
     }
 
     uint8 Of(Sources::Kind kind, uint32 id)
