@@ -47,6 +47,7 @@ TofuPvpArena.lua
 TofuPvpWorld.lua
 TofuPvpBounty.lua
 TofuPvpCombat.lua
+TofuPvpBosses.lua
 TofuLfd.lua
 TofuServices.lua
 TofuServer.lua

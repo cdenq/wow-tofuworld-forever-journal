@@ -13,7 +13,7 @@
  *   CHL       JournalTofuChallenges.cpp     mod-challenge-modes challenges and progression tiers
  *   GEAR      JournalTofuGear.cpp           tier sets and legendaries
  *   PROF      JournalTofuProfessions.cpp    professions and recipes
- *   BTY       JournalTofuBounty.cpp         rares and faction leaders
+ *   BTY       JournalTofuBounty.cpp         rares, world bosses, and critters
  *   PVP       JournalTofuPvp.cpp            PvP
  *   LFD       JournalTofuRedirect.cpp       Dungeon Finder
  *   SRV       JournalTofuServer.cpp         the Server tab

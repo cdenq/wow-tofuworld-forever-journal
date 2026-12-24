@@ -147,6 +147,17 @@ local function pin(entry, group, index, done)
 	end)
 end
 
+-- Flags a creature's spawn on the map and says in chat where it is, or that it is on another map. group 0 is all its spawns, index counts from 0.
+function J.FlagSpot(entry, name, group, index)
+	pin(entry, group, index, function (ok, where)
+		if ok then
+			J.Print(name .. ": " .. where .. ". It is flagged on your map.")
+		else
+			J.Print(name .. ": that spot is on another map. Travel there to see the flag.")
+		end
+	end)
+end
+
 -----------------------------------------
 -- the tab
 
@@ -369,13 +380,7 @@ local function build(panel)
 		b:SetScript("OnClick", function (self)
 			local e = self.entry
 			if not e then return end
-			pin(e.entry, e.group, self.index, function (ok, where)
-				if ok then
-					J.Print(e.name .. ": " .. where .. ". It is flagged on your map.")
-				else
-					J.Print(e.name .. ": that spot is on another map. Travel there to see the flag.")
-				end
-			end)
+			J.FlagSpot(e.entry, e.name, e.group, self.index)
 		end)
 		return b
 	end)

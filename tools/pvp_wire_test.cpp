@@ -49,21 +49,21 @@ namespace
         ++seen[command];
         if (command == "PVPK")
             Check(PvpWire::View(args) != 0, message + ": no view read");
-        else if (command == "PVPA" || command == "PVPM" || command == "PVPB")
+        else if (command == "PVPA" || command == "PVPM" || command == "PVPB" || command == "PVPL")
             Check(PvpWire::Team(args) != 0, message + ": no team read");
         else if (command == "PVPS")
             Check(PvpWire::ReadRankSync(args).autoSync != 0, message + ": no Auto-sync field read");
         else if (command == "PVPU")
         {
             PvpWire::AutoSet const set = PvpWire::ReadAutoSet(args);
-            Check(set.tab.empty() || ((set.tab == "rank" || set.tab == "bg" || set.tab == "arena" || set.tab == "world" || set.tab == "bounty" || set.tab == "combat") && set.value), message + ": no sub-tab or setting read");
+            Check(set.tab.empty() || ((set.tab == "rank" || set.tab == "bg" || set.tab == "arena" || set.tab == "world" || set.tab == "bounty" || set.tab == "combat" || set.tab == "bosses") && set.value), message + ": no sub-tab or setting read");
         }
         else if (command == "PVPX")
             Check(PvpWire::Pause(args) != 0, message + ": no pause read");
         else if (command == "PVPY")
         {
             std::string_view const tab = PvpWire::Tab(args);
-            Check(tab == "bg" || tab == "arena" || tab == "world" || tab == "bounty" || tab == "combat", message + ": no sub-tab read");
+            Check(tab == "bg" || tab == "arena" || tab == "world" || tab == "combat" || tab == "bosses", message + ": no sub-tab read");
         }
         else if (command == "PVPQ")
         {
@@ -107,7 +107,7 @@ int main(int argc, char** argv)
     while (std::getline(std::cin, line))
         if (line.rfind("  -> PVP", 0) == 0)
             CheckSent(line.substr(5), seen);
-    for (char const* command : { "PVP", "PVPA", "PVPB", "PVPC", "PVPF", "PVPG", "PVPK", "PVPM", "PVPQ", "PVPS", "PVPT", "PVPU", "PVPX", "PVPY" })
+    for (char const* command : { "PVP", "PVPA", "PVPB", "PVPC", "PVPF", "PVPG", "PVPK", "PVPL", "PVPM", "PVPQ", "PVPS", "PVPT", "PVPU", "PVPX", "PVPY" })
         Check(seen[command] > 0, std::string("the smoke test never sent ") + command);
 
     // No PvP file reads args on its own.

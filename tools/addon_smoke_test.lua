@@ -711,7 +711,16 @@ local function serve(msg)
 			"L,2784,1,1699000000,Zhaal,Ironforge,Magni Bronzebeard",
 		})
 	elseif cmd == "PVPC" then
-		list("PVPC", req, "5", { "P,rank,0,14,6,14", "P,bg,0,50,1,50", "P,arena,0,20,0,20", "P,world,0,30,1,30", "P,bounty,0,10,2,10" })
+		list("PVPC", req, "5", { "P,rank,0,14,6,14", "P,bg,0,50,1,50", "P,arena,0,20,0,20", "P,world,0,30,1,30", "P,bounty,0,10,2,10", "P,bosses,1,5,2,5" })
+	elseif cmd == "PVPU" then
+		reply("PVPUR:" .. req .. ":1:1:1:1:1:1:" .. (args[3] == "bosses" and args[4] or "1"))
+		reply("PVPUE:" .. req)
+	elseif cmd == "PVPL" then -- field order as src/JournalTofuPvpBosses.cpp sends it
+		list("PVPL", req, "5:" .. args[3], args[3] == "H" and { "L,29611,0,0,-,0,-,0,Stormwind City,King Varian Wrynn", "L,2784,1,1700000000,Grimtusk,3,Morga,0,Ironforge,King Magni Bronzebeard", "L,7999,1,1690000000,Grimtusk,0,-,0,Darnassus,Tyrande Whisperwind", "L,17468,0,0,-,0,-,8,The Exodar,Prophet Velen", "L,7937,0,0,-,0,-,0,Ironforge,High Tinker Mekkatorque" }
+			or { "L,4949,0,0,-,0,-,0,Orgrimmar,Thrall", "L,3057,1,1700000000,Zhaal,1,Zhaal,0,Thunder Bluff,Cairne Bloodhoof", "L,10181,0,0,-,0,-,0,Undercity,Lady Sylvanas Windrunner", "L,16802,0,0,-,0,-,8,Silvermoon City,Lor'themar Theron", "L,10540,0,0,-,0,-,0,Orgrimmar,Vol'jin" })
+	elseif cmd == "BTYM" then
+		reply("BTYMR:" .. req .. ":ok:Ironforge (40%2C 55)")
+		reply("BTYME:" .. req)
 	elseif cmd == "PVPT" then
 		list("PVPT", req, "8", { "D,559,Nagrand Arena", "D,562,Blade's Edge Arena", "D,572,Ruins of Lordaeron", "D,617,Dalaran Sewers", "D,618,The Ring of Valor",
 			"B,2,22,1766200000", "G,559,2,20,12,1766200000", "G,572,3,5,2,1766200000" })
@@ -2131,6 +2140,52 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 	tick(1)
 	J.OpenSection("dungeons", true)
 	tick(0.5)
+end)
+
+step("PvP Faction Bosses: both factions' targets, models, Map, and the sub-tab names", function ()
+	date = date or os.date
+	J.SetMasterView("E")
+	J.Pvp.RefreshCompletion()
+	J.OpenSection("pvpbosses", true)
+	tick(1)
+	assert(subLabel("Faction Bosses") == "Faction Bosses (2/5 | 1/5)", "the shown label on Account: " .. subLabel("Faction Bosses"))
+	assert(subLabel("Bounties") == "Bounties (20% | 0%)" and subLabel("Objectives"):find("^Objectives %(") and subLabel("Combat") ~= "not shown", "the other sub-tabs' names")
+	assert(not textShown("couldn't be"), "the page wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
+	for _, name in ipairs({ "Alliance Leaders", "Horde Leaders", "King Magni Bronzebeard", "High Tinker Mekkatorque", "Cairne Bloodhoof", "Vol'jin", "Thunder Bluff" }) do assert(textShown("^" .. name .. "$"), name .. " not shown") end
+	assert(textShown("^by Grimtusk, 3 times$") and textShown("^by Zhaal, 1 time$"), "who killed it and how often")
+	assert(textShown("^by Grimtusk$"), "a kill only an achievement proves shows a count")
+	assert(#findAll(function (f) return f.__kind == "FontString" and f.__text == "Not Killed" and f:IsVisible() end) == 7, "not killed")
+	-- A model shows only while its card is wholly in the scroll area, and lies outside it.
+	local area = find(function (f) return f.__kind == "ScrollFrame" and f:IsVisible() and f.__parent == J.Pvp.bossesPanel end)
+	local function modelsShown() return findAll(function (f) return f.__kind == "DressUpModel" and f.__parent == J.Pvp.bossesPanel and f:IsVisible() end) end
+	area:SetHeight(520)
+	J.SetMasterView("H")
+	tick(1)
+	assert(#modelsShown() == 5 and textShown("^Alliance Leaders$") and not textShown("^Horde Leaders$"), "the Horde view: " .. #modelsShown() .. " models")
+	assert(subLabel("Faction Bosses") == "Faction Bosses (2/5, 40%)", "the shown label on a faction view: " .. subLabel("Faction Bosses"))
+	area:SetVerticalScroll(60)
+	area.__scripts.OnVerticalScroll(area, 60)
+	assert(#modelsShown() == 0, "models over a scrolled page")
+	area:SetVerticalScroll(0)
+	area.__scripts.OnVerticalScroll(area, 0)
+	assert(#modelsShown() == 5, "models didn't come back")
+	J.SetMasterView("E")
+	tick(1)
+	assert(#modelsShown() == 10, "the account view: " .. #modelsShown() .. " models")
+	-- Map flags the boss's own spawn.
+	local maps = findAll(function (f) return f.__kind == "Button" and f.__text == "Map" and f:IsVisible() end)
+	assert(#maps == 10, #maps .. " Map buttons")
+	local before, asked = #sent, false
+	maps[1].__scripts.OnClick(maps[1])
+	tick(1)
+	for i = before + 1, #sent do asked = asked or sent[i]:find("^BTYM:%d+:29611:0:0$") end
+	assert(asked, "Map didn't ask for the first boss's spawn")
+	J.Pvp.LoadAutoSync("bosses", false)
+	tick(1)
+	assert(J.Pvp.auto.bosses == false and J.Pvp.auto.combat == true, "Auto-sync's seventh switch")
+	J.OpenSection("pvpcombat", true)
+	tick(1)
+	assert(#modelsShown() == 0, "models left over another page")
 end)
 
 step("Accomplishments: achievements, statistics, titles, challenges, progression, each by character, faction, and account", function ()

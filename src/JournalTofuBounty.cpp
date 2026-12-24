@@ -1,21 +1,22 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the Bounty tab, server side (batch dec18-journal, T6). Addon side: addon/Journal/TofuBounty.lua.
+ * mod-forever-journal, Tofu Worldview fork: World's Rares and Critters tab (key bounty, once named Bounty), server side (batch dec18-journal, T6). Addon side: addon/Journal/TofuBounty.lua.
  *
- * Four lists, each a checklist for the character:
+ * Three lists, each a checklist for the character:
  *
  *   Rares            every rare and rare elite (creature_template.rank 4 and 2) players can reach: a spawn on an open map or in an instance the journal lists, or a summon by something they can reach (SmartAI, a summon group, an item, a boss or script the journal knows of)
  *   World bosses     every boss-rank creature (creature_template.rank 3) with a reachable open-world spawn whose faction is hostile to every player (so the faction leaders and friendly city NPCs are not in it)
- *   Faction leaders  Varian, Magni, Tyrande, Velen; Thrall, Cairne, Sylvanas, Lor'themar
  *   Critters         every critter (creature_template.type 8) players can reach, by spawn or by a SmartAI or summon group summon (companion pets have neither, so they stay out); one row per creature entry
+ *
+ * The faction bosses (JournalTofuPvpBosses.h) are recorded and placed here too, but listed only by PvP's Faction Bosses (Chris, 2026-12-24): they are in no group, total, or search answer of this tab.
  *
  * Grouped by where they are: open world by continent and zone, dungeons and raids by instance. A creature that lives in several zones is in each of their groups and counted once in the totals. Difficulty versions count as their normal creature.
  *
  * Kills are recorded from install in mod_forever_journal_tofu_bounty_kill (characters database) by OnPlayerCreatureKillCredit, for the credited player and every group member that gets the kill credit the way KillRewarder gives it (on the map, at group reward distance, alive or without a corpse). /love on a listed critter is recorded there too (first_love). Earlier kills and loves come from the achievement criteria that name the creature (Bloody Rare, Frostbitten, For the Horde, For the Alliance, the two squirrel /love achievements, and any other), read live from the character's achievements, never stored. Random and addclass bots are never recorded.
  *
- *   BTY:<req>                        -> BTYR:<req>:<groups>:<rares>:<rares killed>:<leaders>:<leaders killed>:<critters>:<critters loved>:<critters killed>:<world bosses>:<world bosses killed>, BTYD rows, BTYE
+ *   BTY:<req>                        -> BTYR:<req>:<groups>:<rares>:<rares killed>:0:0:<critters>:<critters loved>:<critters killed>:<world bosses>:<world bosses killed>, BTYD rows, BTYE (the two zeros were the faction leaders' counts; kept, so an addon of another version reads the rest right)
  *       row  G,<group>,<section>,<where>,<instance>,<era>,<total>,<killed>,<loved>,<label>,<parent>
- *            section  R rares, W world bosses, L faction leaders, C critters
- *            where    O open world (label: zone, parent: continent), I instance (instance = journal instance id), S summoned with no known place, L the leaders' list
+ *            section  R rares, W world bosses, C critters
+ *            where    O open world (label: zone, parent: continent), I instance (instance = journal instance id), S summoned with no known place
  *   BTYG:<req>:<group>               -> BTYGR:<req>:<group>:<rows>, BTYGD rows, BTYGE        the group's creatures
  *   BTYF:<req>:<text>                -> BTYFR:<req>:<rows>, BTYFD rows, BTYFE                search by name or entry, at most 100
  *       row  <group>,<entry>,<rank>,<min level>,<max level>,<era>,<state>,<kills>,<last kill>,<first love>,<spawns here>,<spawns>,<summoned>,<name>,<areas>
@@ -24,7 +25,7 @@
  *            areas    the subzones it spawns in here, most spawns first, or how it is summoned
  *   BTYW:<req>:<entry>:<group>       -> BTYWR:<req>:<entry>:<rows>:<how it is summoned>, BTYWD rows, BTYWE    its spots in the group (0: all), at most 60
  *       row  <index>,<map>,<x x10>,<y x10>,<zone>,<area>    (x, y: zone map coordinates, -1 when unknown)
- *   BTYM:<req>:<entry>:<group>:<index> -> BTYMR:<req>:<ok|none>:<where>, BTYME              flags that spot on the map
+ *   BTYM:<req>:<entry>:<group>:<index> -> BTYMR:<req>:<ok|none>:<where>, BTYME              flags that spot on the map (group 0 for a faction boss)
  *
  * Released under the MIT License.
  */
@@ -32,6 +33,7 @@
 #include "Journal.h"
 #include "JournalSources.h"
 #include "JournalTofu.h"
+#include "JournalTofuPvpBosses.h"
 #include "AchievementMgr.h"
 #include "Creature.h"
 #include "DBCStores.h"
@@ -69,14 +71,13 @@ namespace
     using namespace Journal;
 
     constexpr char SECTION_RARE = 'R';
-    constexpr char SECTION_LEADER = 'L';
+    constexpr char SECTION_LEADER = 'L'; // PvP's faction bosses: recorded and placed, never listed here
     constexpr char SECTION_CRITTER = 'C';
     constexpr char SECTION_WORLD_BOSS = 'W';
 
     constexpr char WHERE_OPEN = 'O';
     constexpr char WHERE_INSTANCE = 'I';
     constexpr char WHERE_SUMMONED = 'S';
-    constexpr char WHERE_LEADERS = 'L';
 
     constexpr uint8 STATE_KILLED = 0x1;
     constexpr uint8 STATE_KILLED_ACH = 0x2;
@@ -87,9 +88,6 @@ namespace
     constexpr std::size_t MAX_SPOTS_SENT = 60;
     constexpr std::size_t MAX_SEARCH = 100;
     constexpr std::size_t SUMMONER_SPOTS = 16; // spots kept per summoner
-
-    // Varian Wrynn, Magni Bronzebeard, Tyrande Whisperwind, Prophet Velen; Thrall, Cairne Bloodhoof, Lady Sylvanas Windrunner, Lor'themar Theron.
-    constexpr uint32 LEADERS[] = { 29611, 2784, 7999, 17468, 4949, 3057, 10181, 16802 };
 
     bool IsOpenMap(uint32 map)
     {
@@ -402,12 +400,12 @@ namespace
             else if (t.type == CREATURE_TYPE_CRITTER && !(t.unit_flags & UNIT_FLAG_NOT_SELECTABLE) && !(t.flags_extra & CREATURE_FLAG_EXTRA_TRIGGER))
                 sCandidates[entry].section = SECTION_CRITTER;
         }
-        for (uint32 entry : LEADERS)
+        for (uint32 entry : PvpBosses::Entries())
         {
             if (sObjectMgr->GetCreatureTemplate(entry))
                 sCandidates[entry].section = SECTION_LEADER;
             else
-                LOG_ERROR("module", "mod-forever-journal: Bounty: faction leader {} has no creature_template row", entry);
+                LOG_ERROR("module", "mod-forever-journal: Bounty: faction boss {} has no creature_template row", entry);
         }
 
         // Zones the world database already knows (the Directory saves them), so fewer spots read the map files.
@@ -475,7 +473,7 @@ namespace
             if (ReachableSpot(data, savedZones, spot))
                 list.push_back(spot);
         }
-        LOG_INFO("module", "mod-forever-journal: Bounty: {} candidate rares, world bosses, leaders and critters", sCandidates.size());
+        LOG_INFO("module", "mod-forever-journal: Bounty: {} candidate rares, world bosses, faction bosses and critters", sCandidates.size());
     }
 
     // ---- the first request -------------------------------------------------------------------------
@@ -562,12 +560,7 @@ namespace
         char where = WHERE_OPEN;
         uint32 key = spot.zone;
         Index::Place place;
-        if (section == SECTION_LEADER)
-        {
-            where = WHERE_LEADERS;
-            key = 0;
-        }
-        else if (!IsOpenMap(spot.map))
+        if (!IsOpenMap(spot.map))
         {
             if (!Index::FindInstanceOnMap(spot.map, place))
                 return 0;
@@ -583,12 +576,7 @@ namespace
         g.section = section;
         g.where = where;
         g.map = spot.map;
-        if (where == WHERE_LEADERS)
-        {
-            g.label = "Faction leaders";
-            g.parent = "-";
-        }
-        else if (where == WHERE_INSTANCE)
+        if (where == WHERE_INSTANCE)
         {
             g.instance = place.instance;
             g.era = Era::Map(spot.map);
@@ -627,6 +615,15 @@ namespace
 
     void Place(Entry& e, uint32 index, std::map<std::tuple<char, char, uint32>, uint32>& keys)
     {
+        if (e.section == SECTION_LEADER)
+        {
+            // In no group: one placement that only the map flag (BTYM with group 0) reads.
+            Placement p;
+            for (uint32 i = 0; i < e.spots.size(); ++i)
+                p.spots.push_back(i);
+            e.placements.push_back(std::move(p));
+            return;
+        }
         std::map<uint32, Placement> byGroup;
         for (uint32 i = 0; i < e.spots.size(); ++i)
             if (uint32 group = GroupFor(keys, e.section, e.spots[i]))
@@ -834,10 +831,10 @@ namespace
 
         LoadLoveCriteria();
 
-        std::size_t rares = 0, bosses = 0, critters = 0;
+        std::size_t rares = 0, bosses = 0, leaders = 0, critters = 0;
         for (Entry const& e : sEntries)
-            (e.section == SECTION_CRITTER ? critters : e.section == SECTION_WORLD_BOSS ? bosses : rares) += 1;
-        LOG_INFO("module", "mod-forever-journal: Bounty: {} rares and leaders, {} world bosses, {} critters in {} groups", rares, bosses, critters, sGroups.size());
+            (e.section == SECTION_CRITTER ? critters : e.section == SECTION_WORLD_BOSS ? bosses : e.section == SECTION_LEADER ? leaders : rares) += 1;
+        LOG_INFO("module", "mod-forever-journal: Bounty: {} rares, {} world bosses, {} critters in {} groups, and {} faction bosses for PvP", rares, bosses, critters, sGroups.size(), leaders);
     }
 
     // ---- the character's state -----------------------------------------------------------------------
@@ -924,11 +921,8 @@ namespace
         if (itr != v.records.end())
             r = itr->second;
         GroupData const& g = sGroups[p.group - 1];
-        uint8 era = g.era;
-        if (g.where == WHERE_LEADERS && !e.spots.empty())
-            era = Era::Zone(e.spots.front().map, e.spots.front().zone);
         return Acore::StringFormat("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
-            p.group, e.entry, uint32(e.rank), uint32(e.minLevel), uint32(e.maxLevel), uint32(era), uint32(v.state[index]),
+            p.group, e.entry, uint32(e.rank), uint32(e.minLevel), uint32(e.maxLevel), uint32(g.era), uint32(v.state[index]),
             r.kills, r.lastKill, r.firstLove, uint32(p.summoned ? 0 : p.spots.size()), uint32(e.spots.size()), p.summoned ? 1 : 0,
             Escape(e.name, 40), Escape(p.areas, 60));
     }
@@ -936,7 +930,7 @@ namespace
     void HandleOverview(Player* player, std::string const& req)
     {
         View v = ViewOf(player);
-        uint32 rares = 0, raresKilled = 0, leaders = 0, leadersKilled = 0, critters = 0, crittersLoved = 0, crittersKilled = 0, bosses = 0, bossesKilled = 0;
+        uint32 rares = 0, raresKilled = 0, critters = 0, crittersLoved = 0, crittersKilled = 0, bosses = 0, bossesKilled = 0;
         for (uint32 i = 0; i < sEntries.size(); ++i)
         {
             Entry const& e = sEntries[i];
@@ -946,17 +940,12 @@ namespace
                 ++rares;
                 raresKilled += Killed(s) ? 1 : 0;
             }
-            else if (e.section == SECTION_LEADER)
-            {
-                ++leaders;
-                leadersKilled += Killed(s) ? 1 : 0;
-            }
             else if (e.section == SECTION_WORLD_BOSS)
             {
                 ++bosses;
                 bossesKilled += Killed(s) ? 1 : 0;
             }
-            else
+            else if (e.section == SECTION_CRITTER)
             {
                 ++critters;
                 crittersLoved += Loved(s) ? 1 : 0;
@@ -977,7 +966,7 @@ namespace
             rows.push_back(Acore::StringFormat("G,{},{},{},{},{},{},{},{},{},{}", g.id, g.section, g.where, g.instance, uint32(g.era),
                 g.members.size(), killed, loved, Escape(g.label, 40), Escape(g.parent, 30)));
         }
-        Send(player, Acore::StringFormat("BTYR:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}", req, rows.size(), rares, raresKilled, leaders, leadersKilled,
+        Send(player, Acore::StringFormat("BTYR:{}:{}:{}:{}:0:0:{}:{}:{}:{}:{}", req, rows.size(), rares, raresKilled,
             critters, crittersLoved, crittersKilled, bosses, bossesKilled));
         SendRows(player, "BTYD:" + req, rows);
         Send(player, "BTYE:" + req);
@@ -1014,6 +1003,8 @@ namespace
             for (uint32 i = 0; i < sEntries.size() && rows.size() < MAX_SEARCH; ++i)
             {
                 Entry const& e = sEntries[i];
+                if (e.section == SECTION_LEADER)
+                    continue;
                 if (byEntry ? e.entry != wantedEntry : Lower(e.name).find(text) == std::string::npos)
                     continue;
                 for (Placement const& p : e.placements)
@@ -1316,6 +1307,19 @@ namespace
             LoadCandidates();
         }
     };
+}
+
+namespace Journal::PvpBosses
+{
+    bool HomeOf(uint32 entry, uint32& map, uint32& zone)
+    {
+        auto itr = sCandidates.find(entry);
+        if (itr == sCandidates.end() || itr->second.spots.empty())
+            return false;
+        map = itr->second.spots.front().map;
+        zone = itr->second.spots.front().zone;
+        return true;
+    }
 }
 
 void AddJournalTofuBounty()

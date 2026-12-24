@@ -29,12 +29,13 @@
  *   PVPX:<req>:<pause 0/1> -> PVPXR:<req>:<result>:<paused 0/1>, PVPXE: pauses or resumes this character's experience, as the stock Experience Eliminators do (ToggleXP.Cost, PLAYER_FLAGS_NO_XP_GAIN); result 0 done, 1 refused for a challenge character, 2 not enough money
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
- *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, World Bounties, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
+ *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, Bounties, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
+ *   PVPL: Faction Bosses: the enemy city leaders, killed or not (JournalTofuPvpBosses.cpp).
  *   PVPG: the PvP statistics the pages show, the Journal's own counts, and the honor gained from duels, by character and faction (JournalTofuPvpFigures.cpp).
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
- * World Bounties' kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds and of the elite guild (PvpProgress::IsBountyTarget). A kill counts when one side is a real player and the other such a bot, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
+ * Bounties' kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds and of the elite guild (PvpProgress::IsBountyTarget). A kill counts when one side is a real player and the other such a bot, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
  * The Gurubashi Arena chest: game event 16 starts every 180 minutes; Short John Mithril's SmartAI walks his path and summons the Arena Treasure Chest (gameobject 179697) at waypoint 19. The chests in the world are counted as they are added and removed.
  * Who holds a world PvP zone: each zone's script keeps it to itself (OPvPCapturePoint, protected), but fills in the world states a player entering the zone is sent (OutdoorPvP::FillInitialWorldStates, public), and those are read here. Venture Bay sends none; its holder is which of its two defense game events runs (65 Alliance, 66 Horde), none until its first capture after a server start.
  *
@@ -80,6 +81,7 @@
 #include "JournalAccount.h"
 
 #include "JournalTofuPvpArena.h"
+#include "JournalTofuPvpBosses.h"
 #include "JournalTofuPvpFigures.h"
 #include "JournalTofuPvpProgress.h"
 #include "JournalTofuPvpRank.h"
@@ -639,6 +641,11 @@ namespace
             PvpProgress::HandleBounty(player, req, args);
             return;
         }
+        if (command == "PVPL")
+        {
+            PvpBosses::Handle(player, req, args);
+            return;
+        }
         if (command == "PVPC")
         {
             PvpProgress::HandleCompletion(player, req);
@@ -877,7 +884,7 @@ namespace
 
 void AddJournalTofuPvp()
 {
-    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPG, PVPK, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPX, PVPY), read live each time a sub-tab opens.
+    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPG, PVPK, PVPL, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPX, PVPY), read live each time a sub-tab opens.
     Journal::RegisterCommand("PVP", HandlePvp, 2.0f);
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();

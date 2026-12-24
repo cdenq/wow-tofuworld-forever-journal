@@ -1,4 +1,4 @@
--- Tofu Worldview fork: the PvP top tab's World Bounties sub-tab (key pvpbounty; Chris, 2026-12-23; before, the Bounty List). Shared code: TofuPvp.lua. Server: PVPB, by P.LoadBounty.
+-- Tofu Worldview fork: the PvP top tab's Bounties sub-tab (key pvpbounty; Chris, 2026-12-23; once named World Bounties, and before that the Bounty List). Shared code: TofuPvp.lua. Server: PVPB, by P.LoadBounty.
 --
 -- The bots that hunt players, a card per guild: Gankers (map gankers), Assassins, and Elites, each with its killed count and a table of its members. A faction view lists that faction's enemies, the account view both factions' (every target is the enemy of one faction only, so its numbers never mix two). A target is done once killed. Killed rows have a green background; a hunting target's zone is orange.
 -- Above the page: Hide Killed. The rest is in the Filter button of the title bar (J.RegisterFilter). Hide Killed is the menu's Killed entry turned around, so the two always agree.
@@ -206,12 +206,12 @@ local function build(panel)
 		end
 		for _, f in ipairs(hunters()) do
 			if not lists[f] then
-				pg:Status("Loading World Bounties...")
+				pg:Status("Loading Bounties...")
 				if loading then return end
 				loading = true
 				P.LoadBounty(f, function (list)
 					loading = false
-					if not list then pg:Status("World Bounties couldn't be loaded. Try again in a moment.") return end
+					if not list then pg:Status("Bounties couldn't be loaded. Try again in a moment.") return end
 					for _, t in ipairs(list.targets) do t.faction = f == "H" and "A" or "H" end
 					lists[f] = list
 					render()

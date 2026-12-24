@@ -1,10 +1,10 @@
 -- Tofu Worldview fork: the PvP top tab's shared code (PvP silo; build 1, 2026-12-20). Server prefix PVP (src/JournalTofuPvp.cpp and JournalTofuPvpProgress.cpp).
 --
--- The PvP top tab has six sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), World Objectives (TofuPvpWorld.lua, pvpworld), World Bounties (TofuPvpBounty.lua, pvpbounty), and World Combat (TofuPvpCombat.lua, pvpcombat). This file holds what they share, as Journal.Pvp (J.Pvp):
+-- The PvP top tab has seven sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), Objectives (TofuPvpWorld.lua, pvpworld), Bounties (TofuPvpBounty.lua, pvpbounty), Combat (TofuPvpCombat.lua, pvpcombat), and Faction Bosses (TofuPvpBosses.lua, pvpbosses). This file holds what they share, as Journal.Pvp (J.Pvp):
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). Which views a sub-tab has: J.RegisterViews below and in its own file. Horde and Alliance never mix.
 --   Sync: each sub-tab with achievements has a Sync row at its top (core's J.CreateSyncBar) with its own Sync (P.TabSyncSpec, or Honor Rank's P.SyncRank) and Auto-sync (P.LoadAutoSync, PVPU), both grayed out while the other faction is shown. A sub-tab calls P.OnShow(key) and P.OnHide(key).
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count, both factions' on the account view (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
---   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, PVPG, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkCounts), the tab's icons (P.ICON, P.Icon), and the Buffian tooltip lines.
+--   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, PVPG, PVPL, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkCounts), the tab's icons (P.ICON, P.Icon), and the Buffian tooltip lines.
 
 local J = Journal
 local P = {}
@@ -330,7 +330,7 @@ function P.LoadMarks(team, done)
 	end)
 end
 
--- World Bounties for a faction (PVPB): its enemy map gankers (tier M), assassins (A), and elites (E), with the faction's kills. rank is the guild rank's name, team the group a target always hunts with; nil for one that hunts alone, and rank too from an older server.
+-- Bounties for a faction (PVPB): its enemy map gankers (tier M), assassins (A), and elites (E), with the faction's kills. rank is the guild rank's name, team the group a target always hunts with; nil for one that hunts alone, and rank too from an older server.
 function P.LoadBounty(team, done)
 	J.Request("PVPB", { team or P.View() }, function (result)
 		if not result then done(nil) return end
@@ -353,6 +353,21 @@ function P.LoadBounty(team, done)
 	end)
 end
 
+-- Faction Bosses for a faction (PVPL): the enemy city leaders it hunts, in the order the page shows them. first and firstBy: its first kill (first 0 without a known date); most and mostBy: the most kills one of its characters has, 0 when only an achievement proves the kill.
+function P.LoadBosses(team, done)
+	J.Request("PVPL", { team }, function (result)
+		if not result then done(nil) return end
+		local function text(v) return v ~= nil and J.Unescape(tostring(v)) or "-" end
+		local out = {}
+		for _, r in ipairs(result.rows) do
+			if r[1] == "L" then
+				table.insert(out, { entry = n(r[2]), killed = n(r[3]) == 1, first = n(r[4]), firstBy = text(r[5]), most = n(r[6]), mostBy = text(r[7]), stage = n(r[8]), zone = text(r[9]), name = text(r[10]) })
+			end
+		end
+		done(out)
+	end)
+end
+
 function P.Forget()
 	P.boxes = {}
 end
@@ -367,6 +382,7 @@ local TABS = {
 	{ tab = "world", key = "pvpworld" },
 	{ tab = "bounty", key = "pvpbounty" },
 	{ tab = "combat", key = "pvpcombat" },
+	{ tab = "bosses", key = "pvpbosses" },
 }
 
 -- %s: whose characters count, "Horde", "Alliance", or on the account view both, each faction on its own.
@@ -376,7 +392,8 @@ local TIPS = {
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
 	world = "Counts the Gurubashi Arena and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, a Silithyst turn-in, and the Gurubashi Arena chest).",
 	bounty = "Counts the enemy gankers, assassins, and elites your %s characters have killed at least once.",
-	combat = "Counts the dueling and world combat achievements your %s characters have earned, For The Horde! and For The Alliance! included.",
+	combat = "Counts the dueling and world combat achievements your %s characters have earned.",
+	bosses = "Counts the enemy city leaders your %s characters have killed at least once.",
 }
 
 P.completion = nil
@@ -386,7 +403,7 @@ local function percent(c)
 	return 100 * c.done / c.total
 end
 
--- Shows the loaded completion. Sub-tabs: the done/total count of the view's faction (both factions' added up on the account view, so the green and the hover mean both are finished), and, for core's label (Journal.SetTabProgress's fifth field, cross-tab request in claude/cj/index.md), { shown = "(2/14, 14%)", other = "(14%)" }, on the account view "(2/14, 14% | 7/14, 50%)" and "(14% | 50%)", Horde first, each part in its faction's color. Title: each faction's equal-weight average of its sub-tab percentages, one decimal, in the faction's color: both on the account view, one on a faction view (Chris, 2026-12-21).
+-- Shows the loaded completion. Sub-tabs: the done/total count of the view's faction (both factions' added up on the account view, so the green and the hover mean both are finished), and, for core's label (Journal.SetTabProgress's fifth field, cross-tab request in claude/cj/index.md), { shown = "(2/14, 14%)", other = "(14%)" }, on the account view "(2/14 | 7/14)" and "(14% | 50%)", Horde first, each part in its faction's color; the account view's shown label leaves its percentages to the hover, because seven sub-tabs do not fit in the row with both (Chris, 2026-12-24). Title: each faction's equal-weight average of its sub-tab percentages, one decimal, in the faction's color: both on the account view, one on a faction view (Chris, 2026-12-21).
 local function colored(f, text)
 	return "|cff" .. P.COLOR[f] .. text .. "|r"
 end
@@ -404,17 +421,18 @@ function P.ApplyCompletion()
 			if x then v.done, v.total = v.done + x.done, v.total + x.total end
 		end
 		if v.total > 0 then
-			local shown, other = {}, {}
+			local shown, other, hover = {}, {}, {}
 			for _, f in ipairs(factions) do
 				local x = c[t.tab] and c[t.tab][f]
 				if x and x.total > 0 then
 					local pct = math.floor(100 * x.done / x.total)
-					table.insert(shown, colored(f, string.format("%d/%d, %d%%", x.done, x.total, pct)))
+					table.insert(shown, colored(f, string.format(#factions > 1 and "%d/%d" or "%d/%d, %d%%", x.done, x.total, pct)))
+					table.insert(hover, colored(f, P.NAME[f] .. " " .. pct .. "%"))
 					table.insert(other, colored(f, pct .. "%"))
 				end
 			end
 			local label = { shown = "(" .. table.concat(shown, " | ") .. ")", other = "(" .. table.concat(other, " | ") .. ")" }
-			Journal.SetTabProgress(t.key, v.done, v.total, string.format(TIPS[t.tab], whose) .. (#factions > 1 and " Each faction is counted on its own." or ""), label)
+			Journal.SetTabProgress(t.key, v.done, v.total, string.format(TIPS[t.tab], whose) .. (#factions > 1 and " Each faction is counted on its own: " .. table.concat(hover, ", ") .. "." or ""), label)
 		else
 			Journal.SetTabProgress(t.key, nil)
 		end
@@ -498,10 +516,10 @@ function P.OnHide(key)
 	if currentKey == key then currentKey = nil end
 end
 
--- Honor Rank, World Objectives, and World Bounties show the account, Horde, or Alliance; Battlegrounds, Arena, and World Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView).
+-- Honor Rank, Objectives, Bounties, and Faction Bosses show the account, Horde, or Alliance; Battlegrounds, Arena, and Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView).
 for _, t in ipairs(TABS) do
 	local views = { A = true, H = true }
-	if t.tab == "rank" or t.tab == "world" or t.tab == "bounty" then views.E = true end
+	if t.tab == "rank" or t.tab == "world" or t.tab == "bounty" or t.tab == "bosses" then views.E = true end
 	if t.tab == "bg" or t.tab == "arena" or t.tab == "combat" then views.E, views.C = true, true end
 	J.RegisterViews(t.key, views)
 end
@@ -543,7 +561,7 @@ function P.ReportSync(granted, raised, what, held)
 	J.Print("Sync: " .. table.concat(parts, " and ") .. " for this character." .. (later and " " .. later or ""))
 end
 
--- A sub-tab's achievement Sync spec (tab bg, arena, world, combat); after it, onDone() redraws the sub-tab.
+-- A sub-tab's achievement Sync spec (tab bg, arena, world, combat, bosses); after it, onDone() redraws the sub-tab.
 function P.TabSyncSpec(tab, what, tip, onDone)
 	return {
 		tip = function () return tip end,
@@ -575,6 +593,7 @@ P.ICON = {
 	account = ICONS .. "INV_Misc_GroupLooking", today = ICONS .. "INV_Misc_PocketWatch_01", yesterday = ICONS .. "INV_Misc_PocketWatch_02",
 	battlegrounds = ICONS .. "Achievement_BG_masterofallBGs", wintergrasp = ICONS .. "INV_EssenceOfWintergrasp", world = ICONS .. "INV_BannerPVP_03",
 	gankers = ICONS .. "Ability_Rogue_Ambush", assassins = ICONS .. "Ability_Stealth", elites = ICONS .. "Ability_Hunter_MarkedForDeath",
+	leadersA = ICONS .. "INV_BannerPVP_02", leadersH = ICONS .. "INV_BannerPVP_01",
 }
 
 -- The honor icon of a faction (H or A; the player's own without one).

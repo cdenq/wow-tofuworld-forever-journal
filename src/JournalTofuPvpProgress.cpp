@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the PvP top tab's completion, achievement boxes, Syncs, faction mark totals, and World Bounties (PvP silo, build 1, 2026-12-20).
+ * mod-forever-journal, Tofu Worldview fork: the PvP top tab's completion, achievement boxes, Syncs, faction mark totals, and Bounties (PvP silo, build 1, 2026-12-20).
  *
  * Wire (one registration PVP, in JournalTofuPvp.cpp; <team> is A or H, missing = the player's own):
  *
@@ -7,30 +7,30 @@
  *       X,<box>,<achievement>,<done by the team 0/1>,<first date>,<first by>        an achievement the team can earn
  *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010: then only SI and GURU are recorded)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
- *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, combat
- *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, bounty, or combat)
- *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>:<combat>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, bounty, or combat), then answers each one's, 1 on
+ *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, combat, bosses
+ *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, combat, or bosses)
+ *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>:<combat>:<bosses>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, bounty, combat, or bosses), then answers each one's, 1 on
  *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
  *       M,<item>,<this character's count>,<the team's account total>
- *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: World Bounties
+ *   PVPB:<req>:<team>  -> PVPBR:<req>:<rows>:<gankers on 0/1>:<team>, PVPBD rows, PVPBE: Bounties
  *       N,<tier M|A|E>,<guild name>                                                   a target guild: map gankers, assassins, elites
  *       H,<tier>,<guid>,<level>,<class>,<race>,<gender>,<online>,<hunting>,<kills>,<deaths>,<first kill>,<item level>,<zone>,<first by>,<name>,<guild rank>,<team>   an enemy target; kills, deaths, and the first kill are the team's; team: the name of the group it always hunts with, - alone (no bot has one yet)
  *
  * Achievement boxes (built at the first request): the game's PvP achievement categories (from recall, each checked to be a child of Player vs. Player, 95, with a log error when not):
  * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
  * split into the general box and one box per team size by the highest team or personal rating criterion's team type. Named boxes (achievements matched by their English name
- * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. World Combat: every other achievement filed
+ * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. Faction Leaders also takes every achievement for killing the faction bosses, found by its criteria (JournalTofuPvpBosses.h). Combat: every other achievement filed
  * directly under Player vs. Player, except those earned only by winning or playing battlegrounds (the retail Gladiator ones), which are Any Battleground's. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
  * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena and Venture Bay, plus the world PvP objectives;
- * combat = Dueling, World Combat, and Faction Leaders. World Bounties has no achievements and no Sync.
+ * combat = Dueling and Combat; bosses = Faction Leaders. Bounties has no achievements and no Sync.
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
  * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
  * the Gurubashi Arena chest (gameobject 179697) counts once one of its characters looted it (OnPlayerLootItem, once per chest).
  * Stored per character in mod_forever_journal_tofu_pvp_objectives (captures, first and last time); random and addclass bots are never recorded.
  * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
- * character of the team; bounty = enemy targets (map gankers, assassins, and elites) killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills), of all of them.
+ * character of the team; bounty = enemy targets (map gankers, assassins, and elites) killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills), of all of them; bosses = the faction bosses the team hunts killed at least once by one of its characters (not their achievements, which would count the same kills twice).
  * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Player::CompletedAchievement (titles, points,
  * and mailed item rewards come with it), except those past the player's own progression stage: an achievement's stage is the later of Era::Achievement's and its box's (BoxStage),
  * because arena and some battleground and Wintergrasp criteria name no map. Auto-sync (one switch per sub-tab and character, on by default; Chris, 2026-12-21): at login, the same
@@ -57,6 +57,7 @@
 #include "Journal.h"
 #include "JournalAccount.h"
 #include "JournalSources.h"
+#include "JournalTofuPvpBosses.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuPvpWire.h"
 #include "JournalTofuSeries.h"
@@ -96,8 +97,8 @@ namespace
     using namespace Journal;
     using Journal::Account::Snapshot;
 
-    enum Tab : uint8 { TAB_RANK = 0, TAB_BG, TAB_ARENA, TAB_WORLD, TAB_BOUNTY, TAB_COMBAT, TAB_COUNT };   // Auto-sync settings are stored by this number (AutoSyncIndex): add at the end
-    char const* const TAB_KEYS[TAB_COUNT] = { "rank", "bg", "arena", "world", "bounty", "combat" };
+    enum Tab : uint8 { TAB_RANK = 0, TAB_BG, TAB_ARENA, TAB_WORLD, TAB_BOUNTY, TAB_COMBAT, TAB_BOSSES, TAB_COUNT };   // Auto-sync settings are stored by this number (AutoSyncIndex): add at the end
+    char const* const TAB_KEYS[TAB_COUNT] = { "rank", "bg", "arena", "world", "bounty", "combat", "bosses" };
 
     struct Box
     {
@@ -129,7 +130,7 @@ namespace
         { "ANYBG", TAB_BG, { "The Grim Reaper", "Damage Control", "Wrecking Ball", "The Justicar", "The Conqueror", "Battlemaster" } },
         { "GURU", TAB_WORLD, { "Gurubashi Arena Master", "Gurubashi Arena Grand Master" } },
         { "GH", TAB_WORLD, { "Grizzled Veteran" } },   // Venture Bay, Grizzly Hills: its PvP dailies; the key is the objective zone's
-        { "LEADERS", TAB_COMBAT, { "For The Horde!", "For The Alliance!" } },
+        { "LEADERS", TAB_BOSSES, { "For The Horde!", "For The Alliance!" } },   // and every achievement for killing the faction bosses (BuildNow)
         { "DUEL", TAB_COMBAT, { "Duel-icious", "Tilted!" } },
     };
 
@@ -295,6 +296,15 @@ namespace
                         }
                 if (!found)
                     LOG_ERROR("module", "mod-forever-journal: PvP tab: no achievement named \"{}\" for the {} box", name, nb.key);
+            }
+            // The bosses' own achievements before the metas, in the order the page shows the bosses.
+            if (nb.tab == TAB_BOSSES)
+            {
+                std::vector<uint32> own;
+                for (uint32 id : PvpBosses::Achievements())
+                    if (Countable(sAchievementStore.LookupEntry(id)) && claimed.insert(id).second)
+                        own.push_back(id);
+                box.ids.insert(box.ids.begin(), own.begin(), own.end());
             }
             sBoxes.push_back(box);
         }
@@ -764,7 +774,8 @@ namespace Journal::PvpProgress
     void HandleCompletion(Player* player, std::string const& req)
     {
         Build();
-        Account::Load(player, { { Account::KIND_ACHIEVEMENT, AllBoxIds() } }, [req](Player* viewer, Snapshot const& snap)
+        // AllBoxIds holds the bosses' achievements too (the LEADERS box), as PvpBosses::FirstKill needs.
+        Account::Load(player, { { Account::KIND_ACHIEVEMENT, AllBoxIds() }, { Account::KIND_KILL, PvpBosses::Entries() } }, [req](Player* viewer, Snapshot const& snap)
         {
             if (!viewer)
                 return;
@@ -778,10 +789,18 @@ namespace Journal::PvpProgress
             for (uint8 t = 0; t < 2; ++t)
                 counts[t][TAB_RANK] = { PvpRank::For(kills[t]), PvpRank::RANKS };
 
-            // Honor Rank counts ranks (above), not its RANK box.
+            for (PvpBosses::Boss const& b : PvpBosses::ALL)
+            {
+                Count& c = counts[b.hunters][TAB_BOSSES];
+                ++c.total;
+                if (Account::Done first; PvpBosses::FirstKill(snap, b.entry, b.hunters, first))
+                    ++c.done;
+            }
+
+            // Honor Rank counts ranks and Faction Bosses bosses (above), not their boxes.
             for (Box const& b : sBoxes)
             {
-                if (b.tab == TAB_RANK)
+                if (b.tab == TAB_RANK || b.tab == TAB_BOSSES)
                     continue;
                 // A series counts once, at its last step, as the addon's boxes list it (J.Series.Rows).
                 for (uint8 t = 0; t < 2; ++t)

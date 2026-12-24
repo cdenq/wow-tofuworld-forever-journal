@@ -33,7 +33,7 @@ namespace Journal::PvpWire
         return field.size() == 1 && allowed.find(field[0]) != std::string_view::npos ? field[0] : '\0';
     }
 
-    // PVPA, PVPM, PVPB: A or H; 0 when left out (the player's own team).
+    // PVPA, PVPM, PVPB, PVPL: A or H; 0 when left out (the player's own team).
     inline char Team(Args const& args)
     {
         return Letter(args, 0, "AH");
@@ -69,7 +69,7 @@ namespace Journal::PvpWire
         return Field(args, 0);
     }
 
-    // PVPU: the sub-tab whose Auto-sync to set (rank, bg, arena, world, bounty, or combat) and 1 or 0; an empty tab reads the settings only. value is 0 (the null character) when missing or wrong.
+    // PVPU: the sub-tab whose Auto-sync to set (rank, bg, arena, world, bounty, combat, or bosses) and 1 or 0; an empty tab reads the settings only. value is 0 (the null character) when missing or wrong.
     struct AutoSet
     {
         std::string_view tab;

@@ -1,4 +1,4 @@
--- Tofu Worldview fork: the PvP top tab's World Combat sub-tab (key pvpcombat; Chris, 2026-12-23). Shared code: TofuPvp.lua. Server: PVPG (figures, by P.LoadFigures), PVPA (achievement boxes DUEL, COMBAT, and LEADERS), PVPY combat (Sync).
+-- Tofu Worldview fork: the PvP top tab's Combat sub-tab (key pvpcombat; Chris, 2026-12-23; once named World Combat). Shared code: TofuPvp.lua. Server: PVPG (figures, by P.LoadFigures), PVPA (achievement boxes DUEL and COMBAT), PVPY combat (Sync).
 --
 -- Views (the master view), all four: Character this character's own figures, Horde and Alliance the faction's characters added up, Account both factions added up (P.Figure). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each neutral achievement once per faction.
 -- From the top: the Sync row (core's J.CreateSyncBar), then two cards, Duels and General, each with its figures and its achievements. The page lists no other statistic: each is on the page it is about.
@@ -73,15 +73,6 @@ local function build(panel)
 		pg:Box(start)
 	end
 
-	-- The world combat achievements, then For The Horde! and For The Alliance!.
-	local function combatEntries()
-		local out = {}
-		for _, key in ipairs({ "COMBAT", "LEADERS" }) do
-			for _, e in ipairs(ach.entries(key)) do table.insert(out, e) end
-		end
-		return out
-	end
-
 	local function general(v)
 		local start = pg.y
 		pg:Header("General", "world")
@@ -94,7 +85,7 @@ local function build(panel)
 			tile("Deaths to Other Players", "deaths", DEATHS, v, "Times another player or bot of either faction killed you, anywhere: the world, battlegrounds, and arenas. Deaths to their pets count from the day the Journal added them.", false, P.OWN.PET_DEATHS),
 			tile("Deaths to the Opposite Faction", "factionDeaths", P.OWN.FACTION_DEATHS, v, "Deaths to players of the other faction, bots included, in the world and in battlegrounds, not in arenas. Deaths to their pets count.", true),
 		})
-		pg:AchBox("pvpcombat-COMBAT", "Achievements", combatEntries(), ach.view, 0, render)
+		pg:AchBox("pvpcombat-COMBAT", "Achievements", ach.entries("COMBAT"), ach.view, 0, render)
 		pg:Box(start)
 	end
 
@@ -111,7 +102,7 @@ local function build(panel)
 		notice = function ()
 			if not ach or P.View() ~= P.Own() then return end
 			local open = {}
-			for _, list in ipairs({ ach.entries("DUEL"), combatEntries() }) do
+			for _, list in ipairs({ ach.entries("DUEL"), ach.entries("COMBAT") }) do
 				for _, e in ipairs(list) do
 					if not J.StageLocked(e.era) then table.insert(open, e) end
 				end
@@ -147,12 +138,12 @@ local function build(panel)
 		end
 		local boxView = P.BoxView("pvpcombat")
 		if not figures or not ach or ach.view ~= boxView then
-			pg:Status("Loading World Combat...")
+			pg:Status("Loading Combat...")
 			if loading then return end
 			loading = true
 			local function failed()
 				loading = false
-				pg:Status("World Combat couldn't be loaded. Try again in a moment.")
+				pg:Status("Combat couldn't be loaded. Try again in a moment.")
 			end
 			local function boxes()
 				P.LoadAchievements(boxView, function (a)
