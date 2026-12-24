@@ -17,7 +17,7 @@ local J = Journal
 --
 -- This file loads before Frame.lua (Journal.toc), so the map is in place when Frame.lua adds the upstream tabs.
 J.TOP_TABS = {
-	{ key = "achievements", name = "Accomplishments", subs = { "achievements", "statistics", "titles", "challenges", "progression" } },
+	{ key = "achievements", name = "Accomplishments", subs = { "achievements", "titles", "challenges", "progression", "statistics" } },
 	{ key = "world", name = "World", subs = { "quests", "lore", "bounty" } },
 	{ key = "pve", name = "PvE", subs = { "dungeons", "raids", "lfd" } },
 	{ key = "pvp", name = "PvP", subs = { "pvp", "pvpbg", "pvparena", "pvpworld", "pvpbounty", "pvpcombat", "pvpbosses" } },

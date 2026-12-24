@@ -170,7 +170,7 @@ namespace
         return sets;
     }
 
-    // The guild of each tier of bounty targets, as World Bounties lists them (LoadGankers in JournalTofuPvpProgress.cpp).
+    // The guild of each tier of bounty targets, as PvP's Bounties lists them (LoadGankers in JournalTofuPvpProgress.cpp).
     std::map<uint32, Tier> BountyGuilds()
     {
         std::map<uint32, Tier> out;

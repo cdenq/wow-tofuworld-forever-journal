@@ -104,9 +104,9 @@ local function captures(id, name, ids, tip)
 	return c
 end
 
--- Categories of the Journal's own, after the stock ones. The zones' order is World Objectives'.
+-- Categories of the Journal's own, after the stock ones. The zones' order is PvP's Objectives'.
 local OWN_CATEGORIES = {
-	{ id = "objectives", name = "World Objectives", children = {
+	{ id = "objectives", name = "PvP Objectives", children = {
 		captures("grizzly", "Grizzly Hills", { 189310 }),
 		captures("hellfire", "Hellfire Peninsula", { 182175, 182174, 182173 }),
 		captures("zangarmarsh", "Zangarmarsh", { 182523, 182522 }),
@@ -118,16 +118,16 @@ local OWN_CATEGORIES = {
 	} },
 	{ id = "bounties", name = "Bounties", children = {
 		{ id = "bountykills", name = "Bounties Killed", list = {
-			own("K0", "Total bounty targets killed", "Kills of the World Bounties targets. A pet's kill counts."),
-			own("K1", "Gankers killed", "Kills of the World Bounties gankers. A pet's kill counts."),
-			own("K2", "Assassins killed", "Kills of the World Bounties assassins. A pet's kill counts."),
-			own("K3", "Elites killed", "Kills of the World Bounties elites. A pet's kill counts."),
+			own("K0", "Total bounty targets killed", "Kills of the PvP tab's Bounties targets. A pet's kill counts."),
+			own("K1", "Gankers killed", "Kills of the Bounties gankers. A pet's kill counts."),
+			own("K2", "Assassins killed", "Kills of the Bounties assassins. A pet's kill counts."),
+			own("K3", "Elites killed", "Kills of the Bounties elites. A pet's kill counts."),
 		} },
 		{ id = "bountydeaths", name = "Deaths to Bounties", list = {
-			own("X0", "Total deaths to bounty targets", "Times a World Bounties target killed a character."),
-			own("X1", "Deaths to gankers", "Times a World Bounties ganker killed a character."),
-			own("X2", "Deaths to assassins", "Times a World Bounties assassin killed a character."),
-			own("X3", "Deaths to elites", "Times a World Bounties elite killed a character."),
+			own("X0", "Total deaths to bounty targets", "Times a Bounties target killed a character."),
+			own("X1", "Deaths to gankers", "Times a Bounties ganker killed a character."),
+			own("X2", "Deaths to assassins", "Times a Bounties assassin killed a character."),
+			own("X3", "Deaths to elites", "Times a Bounties elite killed a character."),
 		} },
 	} },
 	{ id = "collections", name = "Collections", list = {
