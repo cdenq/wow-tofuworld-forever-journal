@@ -13,6 +13,8 @@
  * The Journal's own counts (KIND_PVP_FIGURE, from the day they were built, 2026-12-23; random and addclass bots are never recorded, and count as players killed and killing):
  *   killing blows, by place: only honorable ones (Chris, 2026-12-24: PvP counts honorable kills only). One counts when the core credited the killer with an honorable kill for that same death (Credit, below), so its rules are the core's own: an enemy player or bot, not gray to the killer, the killer alive. Arenas have no honor, so there it is any enemy player. The game's own killing blow statistics count every creature and are not shown.
  *   deaths in battlegrounds and to the opposite faction: only to players, bots included, from RecordKill, by JournalTofuPvp.cpp's kill hooks. The game's own battleground deaths count NPCs and falls too and are not shown. A faction is the character's own, also in a cross-faction battleground.
+ *   deaths to a player's pet or totem: the game's deaths to other players (1501) counts only a player's own blow, so the page adds these to it.
+ *   the kill that ends a match counts (Counting, below).
  *   arena honorable kills: the core rewards none in an arena (Player::RewardHonor). The killer and each team mate near enough to share it (IsAtGroupRewardDistance), as Battleground::HandleKillPlayer keeps the scoreboard.
  *   honor earned: the core has no hook and no total, but adds every honor gain to the character's honor of today (PLAYER_FIELD_TODAY_CONTRIBUTION), also past the honor cap. What it rose by since the last look is recorded at each save, so the count is exactly as durable as the honor itself; what the asking character earned since its save is added to the answer.
  *   Wintergrasp workshops and towers: JournalTofuPvpWintergrasp.cpp.
@@ -216,6 +218,12 @@ namespace
         }
     };
 
+    // Whether a kill in a battleground or arena counts: while it runs, and the kill that ends it. The core ends an arena when its last enemy dies, and Alterac Valley and Isle of Conquest when the last reinforcement does, inside Unit::Kill and before the kill hooks; EndBattleground then sets the end time, which runs down from the battleground's next update on.
+    bool Counting(Battleground* bg)
+    {
+        return bg->GetStatus() == STATUS_IN_PROGRESS || (bg->GetStatus() == STATUS_WAIT_LEAVE && bg->GetEndTime() == TIME_TO_AUTOREMOVE);
+    }
+
     // ---- honor earned ----
 
     // The core's honor of today and of yesterday as last looked at, by online character.
@@ -284,10 +292,12 @@ namespace
 
 namespace Journal::PvpFigures
 {
-    void RecordKill(Player* killer, Player* victim)
+    void RecordKill(Player* killer, Player* victim, bool byPet)
     {
         if (!killer || !victim || killer == victim)
             return;
+        if (byPet)
+            Account::Record(victim, Account::KIND_PVP_FIGURE, PET_DEATHS);
         Battleground* bg = killer->GetBattleground();
         bool const arena = bg && bg->isArena();
         if (!arena && killer->GetTeamId(true) != victim->GetTeamId(true))
@@ -298,7 +308,7 @@ namespace Journal::PvpFigures
                 Account::Record(killer, Account::KIND_PVP_FIGURE, WORLD_BLOWS);
             return;
         }
-        if (bg->GetStatus() != STATUS_IN_PROGRESS || killer->GetBgTeamId() == victim->GetBgTeamId())
+        if (!Counting(bg) || killer->GetBgTeamId() == victim->GetBgTeamId())
             return;
         if (!arena)
         {

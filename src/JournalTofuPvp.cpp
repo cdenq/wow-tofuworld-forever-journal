@@ -821,7 +821,7 @@ namespace
             if (!Journal::GetConfig().enabled)
                 return;
             RecordPvpKill(killer, killed);
-            Journal::PvpFigures::RecordKill(killer, killed);
+            Journal::PvpFigures::RecordKill(killer, killed, false);
         }
 
         // A pet's or totem's kill of a player counts for its owner.
@@ -833,7 +833,7 @@ namespace
             if (!owner || owner == killed)
                 return;
             RecordPvpKill(owner, killed);
-            Journal::PvpFigures::RecordKill(owner, killed);
+            Journal::PvpFigures::RecordKill(owner, killed, true);
         }
 
         void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override

@@ -1,0 +1,3 @@
+-- mod-forever-journal, Tofu Worldview fork: World Combat's and Battlegrounds' killing blows start over (Chris, 2026-12-24). The rows recorded since 2026-12-23 also hold kills too low to give honor; from this build on only honorable killing blows count (src/JournalTofuPvpFigures.cpp).
+-- Kind 17 is KIND_PVP_FIGURE; ID 5 the world's killing blows, 100 + battleground type each battleground's. Runs once, through the module updater, before the new build records anything. The rows can't be brought back but from a backup.
+DELETE FROM `mod_forever_journal_tofu_account_record` WHERE `kind` = 17 AND (`id` = 5 OR `id` BETWEEN 100 AND 199);
