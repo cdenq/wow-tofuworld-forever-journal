@@ -24,11 +24,14 @@
  *            name    the thing's name; where: where it is (dungeon boss, nearest spawn, zone, how to get an item); conditions: the server's extra requirements (difficulty, class, race, holiday, scripted)
  *   ACHM:<req>:<criterion>      -> ACHMR:<req>:<ok|none>:<where>, ACHME   flags the criterion's creature or object on the map
  *   TTL:<req>                   -> TTLR:<req>:<rows>:<lifetime honorable kills>, TTLD rows, TTLE   every title
- *       row  <title id>,<bit index>,<known 0/1>,<kind>,<id>,<need>,<faction>,<name>,<source name>,<era>,<Alliance guid>,<Horde guid>
- *            kind    A achievement reward (id = achievement, the viewer's faction's own when each faction has one), Q quest reward (id = quest), H honor rank (Journal::PvpRank; need = lifetime honorable kills), X unobtainable on this server (the arena season titles), - no source in this server's data
+ *       row  <title id>,<bit index>,<known 0/1>,<kind>,<id>,<need>,<faction>,<name>,<source name>,<era>,<Alliance guid>,<Horde guid>,<group>,<class mask>,<race mask>,<Alliance date>,<Horde date>,<viewer's date>
+ *            kind    A achievement reward, from achievement_reward or mod-realm-first-titles (id = achievement, the viewer's faction's own when each faction has one), Q quest reward (id = quest), H honor rank (Journal::PvpRank; need = lifetime honorable kills), X unobtainable on this server (the arena season titles), - no source in this server's data
  *            faction A or H when only that faction can get the title, else -
  *            name    the male name (%s is the character), for clients without the title in their CharTitles.dbc; source name: the achievement's or quest's name
- *            era     the progression stage its source opens at; the guids: a character of each faction on the account that has it, 0 when none does
+ *            era     the progression stage its source opens at; the guids: the character of each faction on the account that has had it longest, 0 when none does
+ *            group   the category and subcategory it is listed under (GroupOf)
+ *            masks   the classes and races that can get it, bit 1 << (id - 1), 0 for all
+ *            dates   when that character earned the title's achievement (Unix time), 0 when nothing keeps a date (quest rewards)
  *
  * Released under the MIT License.
  */
@@ -59,6 +62,11 @@
 #include <set>
 #include <unordered_map>
 #include <vector>
+
+#if __has_include("RealmFirstTitles.h")
+#include "RealmFirstTitles.h"
+#define TOFU_JOURNAL_HAS_REALM_FIRST_TITLES 1
+#endif
 
 namespace
 {
@@ -100,6 +108,10 @@ namespace
         uint32 id[2] = { 0, 0 }; // by TeamId: the achievement or quest that gives it to that faction
         uint8 era = 0;
         char faction = '-';
+        std::string group = "X";
+        uint32 classMask = 0;
+        uint32 raceMask = 0;
+        std::set<uint32> achievements; // every achievement that gives it, for the date it was earned
     };
 
     // Filled at startup (OnStartup, while it is safe to ask the map files which zone a spot is in).
@@ -111,6 +123,7 @@ namespace
     bool sBuilt = false;
     std::vector<std::string> sIndexRows;
     std::map<uint32, TitleSource> sTitleSources; // CharTitles id -> where it comes from
+    std::map<uint32, uint32> sRankAchievements;  // CharTitles id of an honor rank -> the achievement for holding it
 
     bool Listed(AchievementEntry const* ach)
     {
@@ -353,33 +366,110 @@ namespace
         return alliance == horde ? '-' : alliance ? 'A' : 'H';
     }
 
+    // The Titles list's category and subcategory of an achievement's title: D dungeons and raids, PB battlegrounds and combat, F1 to F5 Realm Firsts (SectionOf), WH holidays, WA Argent Tournament, R reputation, Q quests and exploration, T professions, C challenge runs. Elsewhere: PH honor ranks, X unobtainable.
+    std::string GroupOf(AchievementEntry const* ach)
+    {
+        if (ach->flags & (ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL))
+            return std::string("F") + SectionOf(ach);
+        if (ach->ID >= FIRST_TOFU_ACHIEVEMENT)
+            return "C";
+        uint32 category = ach->categoryId;
+        if (category == 14941)
+            return "WA";
+        // Achievement_Category.dbc: up to the category the client lists at the top.
+        for (uint8 depth = 0; depth < 4; ++depth)
+        {
+            AchievementCategoryEntry const* c = sAchievementCategoryStore.LookupEntry(category);
+            if (!c || c->parentCategory < 0)
+                break;
+            category = uint32(c->parentCategory);
+        }
+        switch (category)
+        {
+            case 95:  return "PB";
+            case 96:
+            case 97:  return "Q";
+            case 155: return "WH";
+            case 168: return "D";
+            case 169: return "T";
+            case 201: return "R";
+            case CATEGORY_FEATS_OF_STRENGTH:
+                return ach->ID == 871 || ach->ID == 2336 ? "R" : "D"; // Bloodsail Admiral and the Insane; the Burning Crusade's raid attunements
+            default:  return "Q";
+        }
+    }
+
+    // The classes and races an achievement asks for, as its criteria's conditions say.
+    void RestrictTo(TitleSource& s, AchievementEntry const* ach)
+    {
+        AchievementCriteriaEntryList const* criteria = CriteriaOf(ach);
+        if (!criteria)
+            return;
+        for (AchievementCriteriaEntry const* c : *criteria)
+            if (auto itr = sConditions.find(c->ID); itr != sConditions.end())
+                for (CriteriaCondition const& d : itr->second)
+                    if (d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE)
+                    {
+                        if (d.value1)
+                            s.classMask |= 1u << (d.value1 - 1);
+                        if (d.value2)
+                            s.raceMask |= 1u << (d.value2 - 1);
+                    }
+    }
+
+    // The faction the races of a mask belong to, or - for both or no race limit.
+    char FactionOfRaces(uint32 raceMask)
+    {
+        bool side[2] = { false, false };
+        for (uint8 race = 1; race <= 32; ++race)
+            if (raceMask & (1u << (race - 1)))
+                side[Player::TeamIdForRace(race) == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE] = true;
+        return FactionOf(side[TEAM_ALLIANCE], side[TEAM_HORDE]);
+    }
+
     // Honor rank titles are not here: their thresholds can change with .reload config, so HandleTitles asks Journal::PvpRank each time.
     void BuildTitleSources()
     {
         sTitleSources.clear();
+        sRankAchievements.clear();
+        for (auto const& [criterion, conditions] : sConditions)
+            for (CriteriaCondition const& d : conditions)
+                if (d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_S_KNOWN_TITLE)
+                    if (AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(criterion); c && c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK)
+                        sRankAchievements[d.value1] = c->referredAchievement;
         for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
         {
             AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
             if (!Listed(ach))
                 continue;
             AchievementReward const* reward = sAchievementMgr->GetAchievementReward(ach);
-            if (!reward)
+            uint32 own = 0; // mod-realm-first-titles grants its titles itself, most of them without an achievement_reward row
+#ifdef TOFU_JOURNAL_HAS_REALM_FIRST_TITLES
+            own = RealmFirstTitles::TitleForAchievement(id);
+#endif
+            if (!reward && !own)
                 continue;
             // titleId[0] is the Alliance title, titleId[1] the Horde one (AchievementMgr.cpp, CompletedAchievement). A title both factions can have often comes from two achievements, one for each.
             for (uint8 team : { TEAM_ALLIANCE, TEAM_HORDE })
             {
-                uint32 title = reward->titleId[team];
+                uint32 title = own ? own : reward->titleId[team];
                 if (!title || ach->requiredFaction == (team == TEAM_ALLIANCE ? 0 : 1))
                     continue;
                 TitleSource& s = sTitleSources[title];
                 s.kind = 'A';
                 if (!s.id[team])
                     s.id[team] = id;
+                if (s.achievements.empty())
+                    s.group = GroupOf(ach);
+                if (s.achievements.insert(id).second)
+                    RestrictTo(s, ach);
             }
         }
         for (auto& [title, s] : sTitleSources)
         {
             s.faction = FactionOf(s.id[TEAM_ALLIANCE] != 0, s.id[TEAM_HORDE] != 0);
+            if (s.faction == '-' && s.raceMask)
+                s.faction = FactionOfRaces(s.raceMask);
             uint8 const alliance = s.id[TEAM_ALLIANCE] ? Era::Achievement(s.id[TEAM_ALLIANCE]) : 0xFF;
             uint8 const horde = s.id[TEAM_HORDE] ? Era::Achievement(s.id[TEAM_HORDE]) : 0xFF;
             s.era = std::min(alliance, horde);
@@ -391,6 +481,7 @@ namespace
                 continue;
             TitleSource s;
             s.kind = 'Q';
+            s.group = title == 53 ? "D" : "Q"; // Champion of the Naaru: the attunement to Tempest Keep
             s.id[TEAM_ALLIANCE] = s.id[TEAM_HORDE] = questId;
             if (uint32 map = Index::QuestMap(questId))
                 s.era = Era::Map(map);
@@ -922,6 +1013,9 @@ namespace
                     {
                         TitleSource s;
                         s.kind = 'H';
+                        s.group = "PH";
+                        if (auto itr = sRankAchievements.find(title); itr != sRankAchievements.end())
+                            s.achievements.insert(itr->second);
                         s.faction = team == TEAM_ALLIANCE ? 'A' : 'H';
                         need = PvpRank::Need(rank);
                         return s;
@@ -930,10 +1024,30 @@ namespace
         return itr != sTitleSources.end() ? itr->second : TitleSource();
     }
 
+    // Who of a view has had a title longest, and since when: the earliest dated of its achievements among the characters that hold the title; the first holder, undated, when none is dated.
+    Account::Done EarliestHolder(Account::Snapshot const& snap, uint32 title, TitleSource const& s, Account::View view)
+    {
+        std::vector<Account::Done> const holders = snap.Who(Account::KIND_TITLE, title, view);
+        Account::Done out;
+        if (holders.empty())
+            return out;
+        out.guid = holders.front().guid;
+        for (uint32 ach : s.achievements)
+            for (Account::Done const& d : snap.Who(Account::KIND_ACHIEVEMENT, ach, view))
+                if (d.date && (!out.date || d.date < out.date) && std::any_of(holders.begin(), holders.end(), [&](Account::Done const& h) { return h.guid == d.guid; }))
+                    out = d;
+        return out;
+    }
+
     void HandleTitles(Player* player, std::string_view /*command*/, std::string const& req, std::vector<std::string_view> const& /*args*/)
     {
         EnsureBuilt();
-        Account::Load(player, { { Account::KIND_TITLE, {} } }, [req](Player* viewer, Account::Snapshot const& snap)
+        std::vector<uint32> achievements;
+        for (auto const& [title, s] : sTitleSources)
+            achievements.insert(achievements.end(), s.achievements.begin(), s.achievements.end());
+        for (auto const& [title, ach] : sRankAchievements)
+            achievements.push_back(ach);
+        Account::Load(player, { { Account::KIND_TITLE, {} }, { Account::KIND_ACHIEVEMENT, achievements } }, [req](Player* viewer, Account::Snapshot const& snap)
         {
             std::string const header = "TTLD:" + req;
             std::size_t const budget = MAX_PAYLOAD - header.size() - 1;
@@ -949,11 +1063,10 @@ namespace
                 uint32 const sourceId = s.id[team] ? s.id[team] : s.id[team == TEAM_HORDE ? TEAM_ALLIANCE : TEAM_HORDE];
                 std::string head = std::to_string(id) + "," + std::to_string(title->bit_index) + "," + (viewer->HasTitle(title) ? "1" : "0") + "," + s.kind + "," + std::to_string(sourceId) + "," + std::to_string(need) + "," + s.faction + ",";
                 std::string tail = "," + std::to_string(Era::On() ? s.era : 0);
-                for (Account::View view : { Account::View::ALLIANCE, Account::View::HORDE })
-                {
-                    std::vector<Account::Done> const list = snap.Who(Account::KIND_TITLE, id, view);
-                    tail += "," + std::to_string(list.empty() ? 0 : list.front().guid);
-                }
+                Account::Done const alliance = EarliestHolder(snap, id, s, Account::View::ALLIANCE);
+                Account::Done const horde = EarliestHolder(snap, id, s, Account::View::HORDE);
+                tail += "," + std::to_string(alliance.guid) + "," + std::to_string(horde.guid) + "," + s.group + "," + std::to_string(s.classMask) + "," + std::to_string(s.raceMask) + "," + std::to_string(alliance.date) + "," + std::to_string(horde.date)
+                    + "," + std::to_string(EarliestHolder(snap, id, s, Account::View::CHARACTER).date);
                 std::string source = s.kind == 'A' ? AchievementName(sourceId) : s.kind == 'Q' ? QuestName(sourceId) : "";
                 std::string row = head + Escape(DbcString(title->nameMale), 60) + "," + Escape(source, 60) + tail;
                 if (row.size() > budget)
