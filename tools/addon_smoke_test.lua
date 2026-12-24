@@ -139,12 +139,14 @@ function CreateFrame(kind, name, parent, template)
 	local f = newObject(kind, name, parent)
 	if name and template then
 		if template:find("Check") then _G[name .. "Text"] = newObject("FontString", nil, f) end
+		if template:find("OptionsSlider") then for _, part in ipairs({ "Text", "Low", "High" }) do _G[name .. part] = newObject("FontString", nil, f) end end
 		if template:find("ScrollFrame") then _G[name .. "ScrollBar"] = newObject("Slider", nil, f) end
 	end
 	return f
 end
 
 function InCombatLockdown() return false end
+function UnitAffectingCombat() return nil end
 local played
 function PlaySound(name) played = name end
 function GetMoney() return 300000 end
@@ -417,6 +419,7 @@ local counts = {}
 local trophyOrb = false -- Tofu (C8): the fake server's trophy slot for Orb of Deception
 local sent = {}
 local echoOnly = false -- a realm without the module: the whisper to yourself just comes back
+local servicesState -- the SVCS rows
 local emptyLibrary = false -- the J answer: no books read yet
 local function serve(msg)
 	if echoOnly then
@@ -432,6 +435,11 @@ local function serve(msg)
 	if cmd == "HELLO" then
 		assert(args[4] == "1", "HELLO without the addon's features: " .. msg)
 		reply("HELLO:" .. req .. ":2:7679:4242:3")
+	elseif cmd == "SVCS" then
+		-- Character Services: what the Unstuck step sets (nothing by default: the page is closed)
+		list("SVCS", req, servicesState and (#servicesState .. ":1") or "0:0", servicesState or {})
+	elseif cmd == "SVCX" then
+		list("SVCX", req, "0:1", {})
 	elseif cmd == "D" then
 		list("D", req, "3", {
 			"I,6,36,0,0,15,25,19,6,Deadmines,Westfall",
@@ -1738,6 +1746,30 @@ step("directory tab: class trainer, professions, search, map flag, Town Guide", 
 	-- the skills and the search; not the remembered category first
 	assert(counts.N == before + 2, ".find opening the tab asked " .. (counts.N - before) .. " times")
 	box:SetText("")
+	J.OpenSection("dungeons", true)
+	tick(0.5)
+end)
+
+step("character services: Unstuck is gray only on cooldown or while it is off", function ()
+	local function unstuck() return find(function (f) return f.__kind == "Button" and f:IsVisible() and tostring(f:GetText()):match("^Unstuck") end) end
+	local function open(rows)
+		servicesState = rows
+		J.OpenSection("dungeons", true)
+		tick(0.5)
+		J.OpenSection("services")
+		tick(1.5)
+		assert(unstuck(), "no Unstuck button")
+	end
+	open({ "account,TEST", "unstuck,1", "unstuckLeft,0", "unstuckPct,10", "unstuckTo,Goldshire", "unstuckNo,-" })
+	assert(unstuck():IsEnabled(), "Unstuck gray while ready")
+	open({ "account,TEST", "unstuck,1", "unstuckLeft,0", "unstuckPct,10", "unstuckTo,Goldshire", "unstuckNo,You cannot use Unstuck on a flight path." })
+	assert(unstuck():IsEnabled(), "Unstuck gray while refused")
+	open({ "account,TEST", "unstuck,1", "unstuckLeft,3000", "unstuckPct,10", "unstuckTo,Goldshire", "unstuckNo,-" })
+	assert(not unstuck():IsEnabled(), "Unstuck lit on cooldown")
+	assert(unstuck():GetText():match("^Unstuck: %d+m"), "no countdown: " .. unstuck():GetText())
+	open({ "account,TEST", "unstuck,0" })
+	assert(not unstuck():IsEnabled(), "Unstuck lit while it is off")
+	servicesState = nil
 	J.OpenSection("dungeons", true)
 	tick(0.5)
 end)

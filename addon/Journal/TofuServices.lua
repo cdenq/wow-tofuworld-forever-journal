@@ -292,8 +292,13 @@ local RAIL_W = 232
 
 local function unstuckTip()
 	GameTooltip:SetText("Unstuck", 1, 1, 1)
+	if not on("unstuck") then
+		GameTooltip:AddLine("Unstuck is turned off on this server.", 1, 0.33, 0.33, true)
+		return
+	end
 	if (S("unstuckTo") or "") ~= "" then GameTooltip:AddLine("Takes you to: " .. S("unstuckTo"), 1, 0.82, 0, true) end
 	GameTooltip:AddLine("You arrive at " .. num(S("unstuckPct")) .. "% health and mana with Resurrection Sickness.", 1, 1, 1, true)
+	GameTooltip:AddLine("10 second cast. Moving or taking a hit stops it.", 0.3, 1, 0.3, true)
 	GameTooltip:AddLine("Works in combat and while dead.", 0.3, 1, 0.3, true)
 	GameTooltip:AddLine("Once per hour.", 0.3, 1, 0.3, true)
 	if (S("unstuckNo") or "") ~= "" then GameTooltip:AddLine(S("unstuckNo"), 1, 0.33, 0.33, true) end
@@ -404,7 +409,11 @@ local function buildRail(p)
 	account:SetPoint("RIGHT", strip, "RIGHT", -4, 0)
 
 	local bUnstuck = button(unstuck, "Unstuck", 196, 34, function ()
-		confirm("Use Unstuck now?\n\nYou go to |cffffd200" .. (S("unstuckTo") or "a safe place") .. "|r at " .. num(S("unstuckPct")) .. "% health and mana with Resurrection Sickness. You cannot use it again for 1 hour.", "Unstuck", function () act("unstuck") end)
+		confirm("Use Unstuck now?\n\nAfter a 10 second cast you go to |cffffd200" .. (S("unstuckTo") or "a safe place") .. "|r at " .. num(S("unstuckPct")) .. "% health and mana with Resurrection Sickness. You cannot use it again for 1 hour.", "Unstuck", function ()
+			act("unstuck")
+			-- The cooldown starts when the cast ends.
+			J.After(11, function () if p:IsVisible() then loadState() end end)
+		end)
 	end, unstuckTip)
 	bUnstuck:SetPoint("BOTTOM", unstuck, "BOTTOM", 0, 28)
 	-- Where it goes depends on the Hearthstone and on being dead, so a hover asks again when the answer is old.
@@ -436,7 +445,8 @@ local function buildRail(p)
 		local fighting = UnitAffectingCombat("player") and true or false
 		local wait = left("unstuck")
 		bUnstuck:SetText(wait > 0 and ("Unstuck: " .. clock(wait)) or "Unstuck")
-		J.SetEnabled(bUnstuck, on("unstuck") and wait <= 0 and (S("unstuckNo") or "") == "")
+		-- Gray only on cooldown or while the service is off (Chris, 2026-12-23): a refusal is in the hover, and the server answers the click with it.
+		J.SetEnabled(bUnstuck, on("unstuck") and wait <= 0)
 		wait = left("leave")
 		bLeave:SetText(wait > 0 and ("Leave Combat: " .. clock(wait)) or "Leave Combat")
 		local ok = on("leave") and wait <= 0 and fighting
