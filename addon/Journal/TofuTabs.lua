@@ -41,7 +41,7 @@ J.TOFU_TABS = {
 	progression = { name = "Progression", order = 64, prefixes = {}, file = "TofuProgression.lua" }, -- shares CHL
 	gear = { name = "Gear", order = 65, prefixes = { "GEAR" }, file = "TofuGear.lua" },
 	professions = { name = "Professions", order = 70, prefixes = { "PROF" }, file = "TofuProfessions.lua" },
-	bounty = { name = "Bounty", order = 75, prefixes = { "BTY" }, file = "TofuBounty.lua" },
+	bounty = { name = "Rares and Critters", order = 75, prefixes = { "BTY" }, file = "TofuBounty.lua" },
 	pvp = { name = "Honor Rank", order = 80, prefixes = { "PVP" }, file = "TofuPvpRank.lua" }, -- the PvP top tab's sub-tabs share the server prefix PVP; shared code: TofuPvp.lua
 	pvpbg = { name = "Battlegrounds", order = 81, prefixes = {}, file = "TofuPvpBattlegrounds.lua" },
 	pvparena = { name = "Arena", order = 82, prefixes = {}, file = "TofuPvpArena.lua" },

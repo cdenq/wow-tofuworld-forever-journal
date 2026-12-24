@@ -1,6 +1,6 @@
--- Tofu Worldview fork: the Bounty tab (batch dec18-journal, T6). Server prefix BTY (src/JournalTofuBounty.cpp).
+-- Tofu Worldview fork: World's Rares and Critters tab (key bounty, once named Bounty; batch dec18-journal, T6). Server prefix BTY (src/JournalTofuBounty.cpp).
 --
--- Four checklists: every rare players can reach, every world boss, the eight faction leaders, and every critter, each creature entry its own row. Rares and critters are grouped by where they live: open world by continent and zone, dungeons and raids by instance. Each shows whether this character killed it (and, for critters, gave it a /love), counting from install plus what its achievements already prove, and every spawn with its zone map coordinates and a Map button.
+-- Three checklists: every rare players can reach, every world boss, and every critter, each creature entry its own row. The faction leaders are on PvP's Faction Bosses (TofuPvpBosses.lua), which flags them on the map through J.FlagSpot below. Rares and critters are grouped by where they live: open world by continent and zone, dungeons and raids by instance. Each shows whether this character killed it (and, for critters, gave it a /love), counting from install plus what its achievements already prove, and every spawn with its zone map coordinates and a Map button.
 
 local J = Journal
 local setShown = J.SetShown
@@ -19,7 +19,6 @@ local LIST_WIDTH = 330
 local SECTIONS = {
 	{ key = "R", name = "Rares" },
 	{ key = "W", name = "World bosses" },
-	{ key = "L", name = "Faction leaders" },
 	{ key = "C", name = "Critters" },
 }
 
@@ -87,14 +86,13 @@ local function loadOverview(done)
 		local out = {
 			totals = {
 				R = { total = tonumber(m[2]) or 0, killed = tonumber(m[3]) or 0 },
-				L = { total = tonumber(m[4]) or 0, killed = tonumber(m[5]) or 0 },
 				C = { total = tonumber(m[6]) or 0, loved = tonumber(m[7]) or 0, killed = tonumber(m[8]) or 0 },
 				W = { total = tonumber(m[9]) or 0, killed = tonumber(m[10]) or 0 },
 			},
 			groups = {}, byId = {},
 		}
 		for _, r in ipairs(result.rows) do
-			if r[1] == "G" then
+			if r[1] == "G" and r[3] ~= "L" then -- L: an older server's faction leaders
 				local g = {
 					id = tonumber(r[2]) or 0, section = tostring(r[3]), where = tostring(r[4]), instance = tonumber(r[5]) or 0,
 					era = tonumber(r[6]) or 0, total = tonumber(r[7]) or 0, killed = tonumber(r[8]) or 0, loved = tonumber(r[9]) or 0,
@@ -161,9 +159,9 @@ end
 -----------------------------------------
 -- the tab
 
--- The sub-tab's label: rares, world bosses, and faction leaders killed, and critters loved.
+-- The sub-tab's label: rares and world bosses killed, and critters loved.
 local function report(t)
-	Journal.SetTabProgress("bounty", t.R.killed + t.W.killed + t.L.killed + t.C.loved, t.R.total + t.W.total + t.L.total + t.C.total, "Rares, world bosses, and faction leaders this character has killed, and critters it has loved.")
+	Journal.SetTabProgress("bounty", t.R.killed + t.W.killed + t.C.loved, t.R.total + t.W.total + t.C.total, "Rares and world bosses this character has killed, and critters it has loved.")
 end
 
 J.ProvideProgress("bounty", function (fresh)
@@ -173,7 +171,7 @@ end)
 local function build(panel)
 	local db = JournalCharDB.tofuBounty or {}
 	JournalCharDB.tofuBounty = db
-	db.section = db.section or "R"
+	if not db.section or db.section == "L" then db.section = "R" end -- L was the faction leaders
 	db.filters = nil -- the choices of the page's old Filter button
 	db.collapsed = db.collapsed or {}
 	db.groups = db.groups or {}
@@ -401,7 +399,7 @@ local function build(panel)
 		local headers, byHeader = {}, {}
 		for _, g in ipairs(state.overview.groups) do
 			if g.section == db.section then
-				local header = g.where == "L" and "" or g.parent
+				local header = g.parent
 				if not byHeader[header] then
 					byHeader[header] = {}
 					table.insert(headers, header)
@@ -418,16 +416,14 @@ local function build(panel)
 		for _, header in ipairs(headers) do
 			local groups = byHeader[header]
 			table.sort(groups, function (a, b) return a.label < b.label end)
-			if header ~= "" then
-				local done, total = 0, 0
-				for _, g in ipairs(groups) do
-					done = done + (g.section == "C" and g.loved or g.killed)
-					total = total + g.total
-				end
-				table.insert(out, { header = header, count = done .. "/" .. total })
+			local done, total = 0, 0
+			for _, g in ipairs(groups) do
+				done = done + (g.section == "C" and g.loved or g.killed)
+				total = total + g.total
 			end
-			if header == "" or not db.collapsed[db.section .. ":" .. header] then
-				for _, g in ipairs(groups) do table.insert(out, { group = g, depth = header == "" and 0 or 1 }) end
+			table.insert(out, { header = header, count = done .. "/" .. total })
+			if not db.collapsed[db.section .. ":" .. header] then
+				for _, g in ipairs(groups) do table.insert(out, { group = g, depth = 1 }) end
 			end
 		end
 		return out
@@ -621,7 +617,7 @@ local function build(panel)
 			if #where.spots >= 60 then
 				line("Only the first 60 spawns are listed.", 0.6, 0.6, 0.6)
 			end
-			if not e.summoned and e.spawns > e.spawnsHere and not state.searchResults and g and g.where ~= "L" then
+			if not e.summoned and e.spawns > e.spawnsHere and not state.searchResults then
 				line(string.format("It also lives elsewhere (%d spawns in all): search its name to see every zone.", e.spawns), 0.6, 0.6, 0.6)
 			end
 		end
@@ -671,7 +667,7 @@ local function build(panel)
 		end
 		if not state.overview then
 			body:Hide()
-			status:SetText("Loading the bounty lists...")
+			status:SetText("Loading the lists...")
 			status:Show()
 			refresh()
 			return

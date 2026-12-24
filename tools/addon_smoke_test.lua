@@ -2412,7 +2412,7 @@ step("sub-tab labels and averaged titles fill in when a top tab opens", function
 	J.OpenSection("lore", true)
 	tick(4)
 	assert(subLabel("Lore"):find("^Lore %(%d+/%d+, %d+%%%)$"), "Lore's own label: " .. subLabel("Lore"))
-	assert(subLabel("Quests"):find("^Quests %(%d+%%%)$") and subLabel("Bounty"):find("^Bounty %(50%%%)$"), "World's other labels: " .. subLabel("Quests") .. "; " .. subLabel("Bounty"))
+	assert(subLabel("Quests"):find("^Quests %(%d+%%%)$") and subLabel("Rares and Critters"):find("^Rares and Critters %(50%%%)$"), "World's other labels: " .. subLabel("Quests") .. "; " .. subLabel("Rares and Critters"))
 	assert(JournalFrame.title:GetText():find("^World %(%d+%.%d%%%)$"), "World's title: " .. tostring(JournalFrame.title:GetText()))
 	J.OpenSection("mounts", true)
 	tick(4)
