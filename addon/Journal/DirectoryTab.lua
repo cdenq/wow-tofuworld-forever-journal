@@ -574,6 +574,8 @@ local tab
 local pendingSearch
 J.AddSection({
 	key = "directory", name = "Directory", order = 26, icon = "Interface\\Icons\\INV_Misc_Map_01",
+	-- Hidden once the server has answered without the Directory (Journal.Directory.Enable = 0).
+	available = function () return not J.serverReady or J.Has(J.HELLO_DIRECTORY) end,
 	build = function (panel) tab = build(panel) end,
 	onShow = function ()
 		if not tab then return end

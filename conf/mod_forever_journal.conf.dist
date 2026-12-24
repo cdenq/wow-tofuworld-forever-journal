@@ -130,6 +130,8 @@ Journal.QuestDrops.Enable = 1
 #                     first, flagged on the map. The Town Guide spell and .find open it, and show
 #                     a menu with the same search to characters without the addon. Turning it
 #                     off works at a config reload; turning it on takes a restart.
+#                     While it is off, the tab is hidden and characters lose the Town Guide spell
+#                     at their next login.
 #                     Replaces mod-npc-finder: never build both. They register the same .find
 #                     command, and the worldserver stops at startup on the duplicate.
 #        Default:     1

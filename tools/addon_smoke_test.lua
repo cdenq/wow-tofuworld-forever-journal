@@ -1750,6 +1750,36 @@ step("directory tab: class trainer, professions, search, map flag, Town Guide", 
 	tick(0.5)
 end)
 
+step("directory turned off by the server: tab hidden, no way in, back when it is on", function ()
+	local function listed()
+		for _, top in ipairs(J.TopTabs()) do
+			if top.key == "info" then for _, key in ipairs(top.subs) do if key == "directory" then return true end end end
+		end
+		return false
+	end
+	assert(listed(), "Directory missing while it is on")
+	J.OpenSection("directory")
+	tick(0.5)
+	local flags = J.flags
+	J.flags = flags - J.HELLO_DIRECTORY
+	J.Fire("READY")
+	tick(0.5)
+	assert(not listed(), "Directory still listed while it is off")
+	assert(J.view.section == "services", "the hidden Directory didn't give way to the tab beside it: " .. tostring(J.view.section))
+	assert(not textShown("^Directory$"), "Directory tab still drawn")
+	assert(J.OpenSection("directory") == false, "the hidden Directory opened")
+	SlashCmdList.JOURNALDIRECTORY()
+	tick(0.5)
+	assert(J.view.section == "services", "/directory opened the hidden Directory")
+	J.flags = flags
+	J.Fire("READY")
+	tick(0.5)
+	local top = J.TopTabs()
+	assert(listed() and top[#top].subs[#top[#top].subs] == "directory", "Directory not back in its place")
+	J.OpenSection("dungeons", true)
+	tick(0.5)
+end)
+
 step("character services: Unstuck is gray only on cooldown or while it is off", function ()
 	local function unstuck() return find(function (f) return f.__kind == "Button" and f:IsVisible() and tostring(f:GetText()):match("^Unstuck") end) end
 	local function open(rows)

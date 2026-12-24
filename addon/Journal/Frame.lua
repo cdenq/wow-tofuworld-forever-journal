@@ -699,6 +699,7 @@ end
 --       build = function (panel) end,    -- once, the first time the tab is shown
 --       onShow = function (panel) end,   -- every time it's shown (optional)
 --       onHide = function (panel) end,   -- (optional)
+--       available = function () end,     -- false hides the tab; asked again when the server answers (optional)
 --   })
 --
 -- Tofu Worldview fork (Shell S1): two levels. The top tabs hang along the bottom of the window (J.TOP_TABS in TofuTabs.lua: Achievements, World, PvE, PvP, Collections, Professions, Info); the shown top tab's sections are a row of sub-tabs under the window title. J.TAB_GROUP places each section key; a key with no row goes under Info, after Info's own, ordered by order. A top tab shows while one of its sections is registered and opens the one last shown under it (per character, J.view.lastSub), else its first. J.view.section stays the section's key, so Journal.OpenTab, J.OpenSection, and every slash command open the right top tab by themselves.
@@ -818,6 +819,31 @@ end
 for _, def in ipairs(J.TOP_TABS or {}) do makeTopTab(def) end
 if not topByKey[J.TOP_TAB_DEFAULT or "info"] then makeTopTab({ key = J.TOP_TAB_DEFAULT or "info", name = "Info" }) end
 
+-- Takes a section whose available() says no out of its top tab's row, and puts it back once it says yes. Its panel and its place stay.
+local function applyAvailable()
+	local changed = false
+	for _, s in pairs(sections) do
+		if s.available then
+			local wanted = s.available() and true or false
+			if wanted ~= s.listed then
+				s.listed = wanted
+				changed = true
+				local subs = topByKey[s.top].subs
+				if wanted then
+					table.insert(subs, s)
+					sortSubs(subs)
+				else
+					for i, other in ipairs(subs) do if other == s then table.remove(subs, i) break end end
+					s.subTab:Hide()
+				end
+			end
+		end
+	end
+	if not changed then return end
+	layoutTabs()
+	updateTabs()
+end
+
 local function addSection(spec)
 	assert(type(spec) == "table" and type(spec.key) == "string" and type(spec.name) == "string",
 		"Journal.RegisterTab needs a key and a name")
@@ -825,6 +851,7 @@ local function addSection(spec)
 	local s = {
 		key = spec.key, name = spec.name, order = tonumber(spec.order) or 100, icon = spec.icon, build = spec.build,
 		onShow = spec.onShow, onHide = spec.onHide, panel = spec.panel,
+		available = spec.available, listed = true,
 	}
 	if not s.panel then
 		s.panel = CreateFrame("Frame", nil, content)
@@ -855,6 +882,7 @@ local function addSection(spec)
 	sortSubs(top.subs)
 	layoutTabs()
 	updateTabs()
+	applyAvailable()
 	return s.panel
 end
 J.AddSection = addSection
@@ -902,6 +930,11 @@ local function showSection()
 		-- A tab whose addon is gone.
 		J.view.section = J.view.raids and "raids" or "dungeons"
 		s = sections[J.view.section]
+	elseif not s.listed then
+		-- A tab the server has turned off: the first one beside it.
+		local first = topByKey[s.top].subs[1] or sections.dungeons
+		J.view.section = first.key
+		s = first
 	end
 	if shownSection and shownSection ~= s then
 		shownSection.panel:Hide()
@@ -940,7 +973,7 @@ J.RefreshPage = refresh
 -- Raids back to their home page.
 function J.OpenSection(key, fromTab)
 	local s = sections[key]
-	if not s then return false end
+	if not s or not s.listed then return false end
 	-- Clicking the tab that's already shown runs its onShow again (the Appearances tab reopens
 	-- the transmog window that way).
 	if fromTab and frame:IsShown() and shownSection == s and s.onShow then pcall(s.onShow, s.panel) end
@@ -1000,6 +1033,7 @@ addSection({ key = "raids", name = "Raids", order = 20, icon = "Interface\\Icons
 J.On("VIEW", refresh)
 J.On("READY", function ()
 	J.noServer = nil
+	applyAvailable()
 	refresh()
 	J.Fire("SECTION_SERVER")
 end)

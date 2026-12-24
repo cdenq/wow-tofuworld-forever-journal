@@ -1414,10 +1414,21 @@ public:
 
     void OnPlayerLogin(Player* player) override
     {
-        if (!Directory::Enabled() || !Directory::sDirectoryConfig.learnSpell || IsBot(player))
+        if (IsBot(player))
             return;
 
         uint32 spell = Directory::sDirectoryConfig.spellId;
+        // Turned off: the Town Guide learned earlier goes away.
+        if (!GetConfig().directory)
+        {
+            if (spell && player->HasSpell(spell))
+                player->removeSpell(spell, SPEC_MASK_ALL, false);
+            return;
+        }
+
+        if (!Directory::Enabled() || !Directory::sDirectoryConfig.learnSpell)
+            return;
+
         if (spell && !player->HasSpell(spell) && sSpellMgr->GetSpellInfo(spell))
             player->learnSpell(spell);
     }
