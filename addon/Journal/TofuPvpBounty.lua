@@ -140,18 +140,27 @@ local function build(panel)
 	local function group(g, targets, guild)
 		local start, w = pg.y, pg.width
 		local all, done = {}, 0
+		-- the same split as the sub-tab's label: what Horde characters killed of their enemies, and Alliance ones of theirs
+		local by = { H = { 0, 0 }, A = { 0, 0 } }
 		for _, t in ipairs(targets) do
 			if t.tier == g.tier then
 				table.insert(all, t)
-				if t.kills > 0 then done = done + 1 end
+				local side = by[t.faction == "H" and "A" or "H"]
+				side[2] = side[2] + 1
+				if t.kills > 0 then done, side[1] = done + 1, side[1] + 1 end
 			end
 		end
 		local open = not collapsed[g.tier]
 		pg:Button(open and "-" or "+", 0, start - 5, 22, function () collapsed[g.tier] = open render() end, open and "Collapse this group." or "Expand this group.")
 		local _, title = cell(g.title, 32, start - 1, 220, TITLE_FONT, 1, 0.82, 0)
-		cell("<" .. (guild or g.guild) .. ">", 32 + title:GetStringWidth() + 12, start - 6, 380, GUILD_FONT, 0.9, 0.84, 0.67)
+		cell("<" .. (guild or g.guild) .. ">", 32 + title:GetStringWidth() + 12, start - 6, 300, GUILD_FONT, 0.9, 0.84, 0.67)
 		local full = #all > 0 and done == #all
-		cell(string.format("Killed %d / %d", done, #all), w - 200, start - 8, 200, COUNT_FONT, full and 0.25 or 1, 1, full and 0.25 or 1, "RIGHT")
+		local count = string.format("%d / %d", done, #all)
+		if J.ViewFor(KEY) == "E" then
+			local function part(f) return string.format("|cff%s%d / %d|r", P.COLOR[f], by[f][1], by[f][2]) end
+			count = part("H") .. " | " .. part("A")
+		end
+		cell("Killed " .. count, w - 300, start - 8, 300, COUNT_FONT, full and 0.25 or 1, 1, full and 0.25 or 1, "RIGHT")
 		pg.y = start - 36
 		if open then
 			local rows = J.FilterEntries(all, KEY)
