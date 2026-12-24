@@ -12,6 +12,7 @@ ModelView.lua
 Widgets.lua
 TofuTabs.lua
 TofuAccount.lua
+TofuSync.lua
 Data.lua
 CollectionData.lua
 Companions.lua

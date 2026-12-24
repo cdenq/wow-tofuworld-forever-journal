@@ -18,6 +18,7 @@ void Addmod_forever_journalScripts()
     AddJournalScripts();
     // Tofu: the account-wide progress reads first, so they exist when the tabs register.
     AddJournalTofuAccount();
+    AddJournalTofuSync();
     // Tofu: one per Tofu tab (JournalTofu.h).
     AddJournalTofuAchievements();
     AddJournalTofuStatistics();

@@ -19,6 +19,7 @@
  *   SRV       JournalTofuServer.cpp         the Server tab
  *   PNT       JournalTofuPatches.cpp        patch notes and their login pop-up
  *   ACCT      JournalAccount.cpp            account-wide progress (not a tab)
+ *   SYNC      JournalTofuSync.cpp           Sync, from the account to the character (not a tab)
  *
  * Wire format as upstream's: "<COMMAND>:<request id>:<field>...", at most 8 fields in all
  * (Journal.cpp drops longer messages). A registered prefix owns every command that starts with
@@ -80,6 +81,8 @@ void AddJournalTofuServer();
 void AddJournalTofuPatches();
 // Not a tab: the account-wide progress reads every tab uses (JournalAccount.cpp, Account X1); also declared in JournalAccount.h.
 void AddJournalTofuAccount();
+// Not a tab: Sync now and Auto-sync, from the account to the character (JournalTofuSync.h).
+void AddJournalTofuSync();
 // Not a tab: records toy and consumable use for the Toys and Consumables tabs (JournalCollections.cpp, T2).
 void AddJournalTofuCollections();
 

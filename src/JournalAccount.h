@@ -58,6 +58,7 @@ namespace Journal::Account
         KIND_ARENA_RANK   = 15, // best (lowest) arena team rank, by team size; date: first ranked game
         KIND_DUEL_HONOR   = 16, // honor gained from duels won, id 0; date: first such duel
         KIND_PVP_FIGURE   = 17, // a PvP count the game keeps no statistic of, by Journal::PvpFigures::Figure (JournalTofuPvpFigures.h); date: first
+        KIND_SYNCED_ACHIEVEMENT = 18, // achievement id Sync copied to the character (Journal::Sync, JournalTofuSync.h); date: the copy
         KIND_COUNT
     };
 
@@ -109,11 +110,12 @@ namespace Journal::Account
         bool online = false;
     };
 
-    // One character that has an entry; date is unix time, 0 when the data keeps none.
+    // One character that has an entry; date is unix time, 0 when the data keeps none; copied: Sync gave it the achievement, it did not earn it (KIND_ACHIEVEMENT only).
     struct Done
     {
         uint32 guid = 0;
         uint32 date = 0;
+        bool copied = false;
     };
 
     struct Snapshot
@@ -127,7 +129,7 @@ namespace Journal::Account
         bool Has(Kind kind, uint32 id, View view = View::ACCOUNT) const;
         // The viewer has it.
         bool ViewerHas(Kind kind, uint32 id) const;
-        // Every character that has it, earliest date first (dates of 0 last), or nullptr.
+        // Every character that has it, earliest date first (dates of 0 last, then Sync's copies), or nullptr.
         std::vector<Done> const* Who(Kind kind, uint32 id) const;
         // The same for one view; empty when nobody has it.
         std::vector<Done> Who(Kind kind, uint32 id, View view) const;
@@ -173,7 +175,7 @@ namespace Journal::Account
     char ViewLetter(View view);
     View ViewFromLetter(char letter, View fallback);
 
-    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V), and back; KIND_COUNT for an unknown letter.
+    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V Y), and back; KIND_COUNT for an unknown letter.
     char KindLetter(Kind kind);
     Kind KindFromLetter(char letter);
 }

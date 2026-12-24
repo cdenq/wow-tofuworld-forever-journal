@@ -142,25 +142,45 @@ local function build(panel)
 	local render, open, choose, drawDetail
 
 	-----------------------------------------
-	-- Sync row: Feats of Strength and titles (A6), without Realm Firsts and the challenge runs (claude/cj/core.md, Sync)
+	-- Sync row: every achievement the account earned that this character can earn too, with its title and reward mail (src/JournalTofuSync.h says which)
 
-	local function missingFeats()
-		local n, own = 0, J.OwnFaction()
-		for _, e in ipairs(A.entries or {}) do
-			if A.Has(e.flags, A.FLAG_FEAT) and not A.Has(e.flags, A.FLAG_REALM_FIRST) and e.id < 60000 and e.first and not e.doneHere and not J.StageLocked(e.era) and (not e.faction or e.faction == own) then n = n + 1 end
-		end
-		return n
+	local sync, syncState
+	local function loadSync()
+		J.Sync.State("ach", function (s)
+			syncState = s or syncState
+			sync:Refresh()
+		end)
 	end
-	local sync = J.CreateSyncBar(body, {
-		notice = function () if A.entries and missingFeats() > 0 then return "Your character is out of sync with the journal. Sync?" end end,
-		tip = function () return "Copies the Feats of Strength and titles your account has to this character, up to its progression stage. Missing here: " .. missingFeats() .. " Feats of Strength." end,
+	sync = J.CreateSyncBar(body, {
+		notice = function () if syncState and syncState.missing > 0 and not J.Sync.Running("ach") then return "Your character is out of sync with the journal. Sync?" end end,
+		tip = function ()
+			local text = "Copies the achievements your account has to this character, with their titles and reward mail: every one it could earn itself, up to its progression stage. PvP achievements come only from characters of its own faction. Realm Firsts, honor ranks, and challenge runs are never copied."
+			if syncState then
+				text = text .. "\n\nMissing here: " .. J.Number(syncState.missing) .. "."
+				if syncState.held > 0 then text = text .. " Waiting for a later progression stage: " .. J.Number(syncState.held) .. "." end
+			end
+			return text
+		end,
 		blocked = function ()
 			local v = view()
-			if (v == "A" or v == "H") and v ~= J.OwnFaction() then return "This is the other faction's view; Sync copies only from your own faction." end
-			return "Not built yet: Sync for achievements, with their titles, comes with the Journal's sync framework."
+			if (v == "A" or v == "H") and v ~= J.OwnFaction() then return "This is the other faction's view; Sync copies to the character you are playing." end
+			if J.Sync.Running("ach") then return "Sync is running." end
+			if not syncState then return "Waiting for the server." end
 		end,
-		run = function () end,
-		auto = { get = function () return true end, set = function () end, tip = "Runs the same Sync at every login." },
+		run = function ()
+			J.Sync.Run("ach", function (result) J.Sync.Report(result) end)
+			sync:Refresh()
+		end,
+		auto = {
+			get = function () return not syncState or syncState.auto end,
+			set = function (on)
+				J.Sync.SetAuto("ach", on, function (now)
+					if syncState and now ~= nil then syncState.auto = now end
+					sync:Refresh()
+				end)
+			end,
+			tip = "Runs the same Sync each time you log in with this character.",
+		},
 	})
 
 	-----------------------------------------
@@ -799,6 +819,7 @@ local function build(panel)
 			end
 			state.criteria, state.howTo, state.eligible = {}, {}, {}
 			if not panel:IsVisible() then return end
+			loadSync()
 			local id, from = wanted, wantedFrom
 			wanted, wantedFrom = nil, nil
 			if id then open(id, from) else
@@ -825,6 +846,10 @@ local function build(panel)
 	end)
 	J.On("MASTER_VIEW", function () if panel:IsVisible() then render(true) drawDetail(true) end end)
 	J.On("READY", function () if panel:IsVisible() then load() end end)
+	J.On("SYNCED", function (what, copied)
+		if what ~= "ach" or not panel:IsVisible() then return end
+		if copied > 0 then load() else loadSync() end
+	end)
 	J.On("CACHE_RESET", function ()
 		state.howTo, state.criteria, state.eligible = {}, {}, {}
 		if panel:IsVisible() then load() end

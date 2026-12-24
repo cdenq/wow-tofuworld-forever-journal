@@ -31,10 +31,10 @@
  * Stored per character in mod_forever_journal_tofu_pvp_objectives (captures, first and last time); random and addclass bots are never recorded.
  * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
  * character of the team; bounty = enemy targets (map gankers, assassins, and elites) killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills), of all of them; bosses = the faction bosses the team hunts killed at least once by one of its characters (not their achievements, which would count the same kills twice).
- * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Player::CompletedAchievement (titles, points,
+ * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Journal::Sync::Grant (titles, points,
  * and mailed item rewards come with it), except those past the player's own progression stage: an achievement's stage is the later of Era::Achievement's and its box's (BoxStage),
  * because arena and some battleground and Wintergrasp criteria name no map. Auto-sync (one switch per sub-tab and character, on by default; Chris, 2026-12-21): at login, the same
- * Sync for each achievement sub-tab whose switch is on, in one account read, silent apart from what the core sends (achievement messages and reward mail), skipped in GM mode and for
+ * Sync for each achievement sub-tab whose switch is on, in one account read, silent apart from the player's own achievement pop-ups and the reward mail, skipped in GM mode and for
  * bots (Journal::IsBot, altbots included); Rank's Auto-sync is JournalTofuPvp.cpp's. The battleground Sync also raises each battleground reputation (Warsong Outriders or Silverwing Sentinels, The Defilers or
  * The League of Arathor, Frostwolf Clan or Stormpike Guard) to the team's best standing, never lowering one and with no spillover.
  *
@@ -60,6 +60,7 @@
 #include "JournalTofuPvpBosses.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuPvpWire.h"
+#include "JournalTofuSync.h"
 #include "JournalTofuSeries.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
@@ -878,8 +879,7 @@ namespace Journal::PvpProgress
                     ++out.heldBack;
                     continue;
                 }
-                viewer->CompletedAchievement(a);
-                if (viewer->HasAchieved(id))
+                if (Sync::Grant(viewer, a))
                     ++out.granted;
             }
         }

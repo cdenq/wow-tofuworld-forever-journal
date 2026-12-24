@@ -10,7 +10,7 @@
 --   J.Account.Fill(entry, list)                -- sets an entry's doneHere, first, and by from a Who list of the whole account; returns the entry
 --   J.Account.Refresh()                        -- forget the roster (it is asked for again at the next call)
 --
--- kind is the server's letter: A achievement, Q quest, T title, S spell, K kill, L love, G gear seen, U used, H held, N lore, B book, P ganker, O world PvP objective, M arena games, W arena wins, R arena rank, D duel honor.
+-- kind is the server's letter: A achievement, Q quest, T title, S spell, K kill, L love, G gear seen, U used, H held, N lore, B book, P ganker, O world PvP objective, M arena games, W arena wins, R arena rank, D duel honor, V PvP figure, Y achievement copied by Sync.
 
 local J = Journal
 

@@ -418,6 +418,9 @@ end
 local counts = {}
 local trophyOrb = false -- Tofu (C8): the fake server's trophy slot for Orb of Deception
 local sent = {}
+-- Sync's fake server state (TofuSync.lua), and the game's pop-up frame it mutes
+local syncAuto, syncMissing = true, 0
+AlertFrame = { events = { ACHIEVEMENT_EARNED = true }, RegisterEvent = function (f, e) f.events[e] = true end, UnregisterEvent = function (f, e) f.events[e] = nil end }
 local echoOnly = false -- a realm without the module: the whisper to yourself just comes back
 local servicesState -- the SVCS rows
 local patchGeneration = 1
@@ -740,6 +743,17 @@ local function serve(msg)
 		list("ACHN", req, "2", { "6,7", "166,201" })
 	elseif cmd == "ACHA" then
 		list("ACHA", req, "5", { "6,1,1766102400,2,1766016000,1", "611,0,0,2,1766016000,0", "900,0,0,2,1766016000,0", "700,0,0,2,1766016000,0", "60001,3,1766016000,0,0,1", "166,0,0,2,1766016000,0" })
+	elseif cmd == "SYNCS" then
+		list("SYNCS", req, (syncAuto and "1" or "0") .. ":" .. syncMissing .. ":3", {})
+	elseif cmd == "SYNCU" then
+		syncAuto = args[4] == "1"
+		list("SYNCU", req, args[4], {})
+	elseif cmd == "SYNCY" then
+		assert(args[3] == "ach" and (args[4] == "now" or args[4] == "auto"), "Sync's request: " .. msg)
+		assert(not AlertFrame.events.ACHIEVEMENT_EARNED, "the pop-ups aren't muted while the copies arrive")
+		local copied = (args[4] == "now" or syncAuto) and syncMissing or 0
+		syncMissing = syncMissing - copied
+		list("SYNCY", req, copied .. ":3:0", {})
 	elseif cmd == "ACHF" then
 		list("ACHF", req, "2", { "610,95,10,For the Alliance", "611,95,10,For the Horde%2C Brothers" })
 	elseif cmd == "ACHW" and args[3] == "1020" then
@@ -2229,6 +2243,7 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	local A = J.Accomplish
 	J.Account.Refresh()
 	backgroundProgress = true
+	syncMissing = 7
 	J.Fire("CACHE_RESET")
 	tick(1)
 
@@ -2249,10 +2264,24 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	-- the viewer has a server-only achievement another Alliance character earned first: done here all the same
 	assert(A.byId[60001].doneHere and A.byId[60001].by.A.name == "Brannoc" and J.DoneIn(A.byId[60001], "C"), "the viewer's own, not first of its faction")
 	assert(textShown("^Accomplishments %("), "top tab's title")
-	-- the Sync row: a Feat of Strength the account has and this character lacks; Sync not built yet
+	-- the Sync row, by the server's count
 	assert(textShown("^Your character is out of sync with the journal%. Sync%?$") and buttonShown("Sync now"), "Sync row")
 	-- the points card and Recently earned follow the view, over distinct achievements
 	assert(textShown("^4 / 12$") and textShown("^achievements earned$") and textShown("^Recently earned$") and textShown("^Zhaal %d%d/%d%d/%d%d$"), "summary row")
+	-- Sync now copies, says so once, and leaves the row without its notice
+	local syncButton = find(function (f) return f.__kind == "Button" and f:IsVisible() and f.GetText and f:GetText() == "Sync now" end)
+	syncButton.__scripts.OnClick(syncButton)
+	tick(2)
+	assert(chatShown("Sync copied 7 achievements from your account to this character%. 3 achievements wait for a later progression stage%."), "Sync's summary line")
+	assert(AlertFrame.events.ACHIEVEMENT_EARNED and syncMissing == 0 and not textShown("out of sync with the journal"), "after Sync now")
+	J.Sync.SetAuto("ach", false)
+	tick(1)
+	assert(not syncAuto, "Auto-sync off")
+	-- the login run says nothing when it copies nothing
+	local lines = #chatLines
+	J.Sync.Run("ach", function (result) J.Sync.Report(result, true) end, true)
+	tick(1)
+	assert(#chatLines == lines, "an empty login run printed something")
 	local series = find(function (f) return f.__kind == "Button" and rawget(f, "spec") and f.spec.series and f:IsVisible() end)
 	series.__scripts.OnClick(series)
 	tick(1)

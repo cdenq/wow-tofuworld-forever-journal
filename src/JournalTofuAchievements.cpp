@@ -40,6 +40,7 @@
 #include "JournalAccount.h"
 #include "JournalSources.h"
 #include "JournalTofu.h"
+#include "JournalTofuAchievements.h"
 #include "JournalTofuProgress.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuSeries.h"
@@ -399,24 +400,6 @@ namespace
         }
     }
 
-    // The classes and races an achievement asks for, as its criteria's conditions say.
-    void RestrictTo(TitleSource& s, AchievementEntry const* ach)
-    {
-        AchievementCriteriaEntryList const* criteria = CriteriaOf(ach);
-        if (!criteria)
-            return;
-        for (AchievementCriteriaEntry const* c : *criteria)
-            if (auto itr = sConditions.find(c->ID); itr != sConditions.end())
-                for (CriteriaCondition const& d : itr->second)
-                    if (d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE)
-                    {
-                        if (d.value1)
-                            s.classMask |= 1u << (d.value1 - 1);
-                        if (d.value2)
-                            s.raceMask |= 1u << (d.value2 - 1);
-                    }
-    }
-
     // The faction the races of a mask belong to, or - for both or no race limit.
     char FactionOfRaces(uint32 raceMask)
     {
@@ -462,7 +445,7 @@ namespace
                 if (s.achievements.empty())
                     s.group = GroupOf(ach);
                 if (s.achievements.insert(id).second)
-                    RestrictTo(s, ach);
+                    Achievements::RestrictTo(ach, s.classMask, s.raceMask);
             }
         }
         for (auto& [title, s] : sTitleSources)
@@ -1095,6 +1078,23 @@ namespace
             LoadSpots();
         }
     };
+}
+
+void Journal::Achievements::RestrictTo(AchievementEntry const* ach, uint32& classMask, uint32& raceMask)
+{
+    AchievementCriteriaEntryList const* criteria = CriteriaOf(ach);
+    if (!criteria)
+        return;
+    for (AchievementCriteriaEntry const* c : *criteria)
+        if (auto itr = sConditions.find(c->ID); itr != sConditions.end())
+            for (CriteriaCondition const& d : itr->second)
+                if (d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE)
+                {
+                    if (d.value1)
+                        classMask |= 1u << (d.value1 - 1);
+                    if (d.value2)
+                        raceMask |= 1u << (d.value2 - 1);
+                }
 }
 
 void AddJournalTofuAchievements()
