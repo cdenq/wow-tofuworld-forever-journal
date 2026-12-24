@@ -420,6 +420,9 @@ local trophyOrb = false -- Tofu (C8): the fake server's trophy slot for Orb of D
 local sent = {}
 local echoOnly = false -- a realm without the module: the whisper to yourself just comes back
 local servicesState -- the SVCS rows
+local patchGeneration = 1
+local patchRows = { "P,1,3.3.5 - 1.2.1,12/25/26,Bags", "P,2,3.3.5 - 1.2.0,12/24/26,Patch Notes", "P,3,3.3.5 - 1.1.x,Before patch notes,Old" } -- the PNTL rows
+local patchNews = {} -- the PNTN rows
 local emptyLibrary = false -- the J answer: no books read yet
 local function serve(msg)
 	if echoOnly then
@@ -440,6 +443,14 @@ local function serve(msg)
 		list("SVCS", req, servicesState and (#servicesState .. ":1") or "0:0", servicesState or {})
 	elseif cmd == "SVCX" then
 		list("SVCX", req, "0:1", {})
+	elseif cmd == "PNTL" then
+		list("PNTL", req, #patchRows .. ":" .. patchGeneration, patchRows)
+	elseif cmd == "PNTP" then
+		list("PNTP", req, "2:" .. patchGeneration, { "B," .. args[3] .. ",Added%3A bags%2C bigger", "B," .. args[3] .. ",Removed%3A rats" })
+	elseif cmd == "PNTN" then
+		list("PNTN", req, #patchNews .. ":" .. patchGeneration, patchNews)
+	elseif cmd == "PNTS" then
+		list("PNTS", req, "0:0", {})
 	elseif cmd == "D" then
 		list("D", req, "3", {
 			"I,6,36,0,0,15,25,19,6,Deadmines,Westfall",
@@ -1802,6 +1813,50 @@ step("character services: Unstuck is gray only on cooldown or while it is off", 
 	servicesState = nil
 	J.OpenSection("dungeons", true)
 	tick(0.5)
+end)
+
+step("patch notes: the tab, and the pop-up once per client", function ()
+	assert(sent[1]:match("^HELLO") and counts.PNTN == 1, "the pop-up wasn't asked for once at login: " .. tostring(counts.PNTN))
+	assert(not JournalPatchNotesFrame, "a pop-up with nothing new")
+	J.OpenSection("patches", true)
+	tick(1)
+	assert(textShown("^Bags$") and textShown("^3.3.5 %- 1.1.x  %-  Before patch notes$"), "the patch list")
+	assert(textShown("|cff40ff40Added:|r bags, bigger", true) and textShown("|cffff6060Removed:|r rats", true), "the newest patch's notes")
+	local asks = counts.PNTP
+	local row = find(function (f) return f.__kind == "Button" and rawget(f, "version") and f.version.__text == "3.3.5 - 1.2.0  -  12/24/26" and f:IsVisible() end)
+	row.__scripts.OnClick(row)
+	tick(1)
+	assert(counts.PNTP == asks + 1 and sent[#sent]:match("^PNTP:%d+:2$"), "the picked patch wasn't asked for")
+	-- The file was reloaded in between: the list is asked for again.
+	local lists = counts.PNTL
+	patchGeneration = 2
+	row = find(function (f) return f.__kind == "Button" and rawget(f, "version") and f.version.__text:match("1.1.x") and f:IsVisible() end)
+	row.__scripts.OnClick(row)
+	tick(1)
+	assert(counts.PNTL == lists + 1, "a reload wasn't noticed")
+	-- The pop-up: a fresh copy of the file, as at the next login, with a launcher id and in combat.
+	TOFU_CLIENT_ID = "0123456789abcdef0123"
+	patchNews = { "P,1,3.3.5 - 1.2.1,12/25/26,Bags", "B,1,Added%3A bags", "P,2,3.3.5 - 1.2.0,12/24/26,Patch Notes", "B,2,Added%3A this window" }
+	local fighting, was = true, InCombatLockdown
+	function InCombatLockdown() return fighting end
+	local register = Journal.TofuTab
+	Journal.TofuTab = function () end
+	assert(loadfile(dir .. "/TofuPatches.lua"))("Journal", {})
+	Journal.TofuTab = register
+	J.Fire("READY")
+	tick(3)
+	assert(sent[#sent]:match("^PNTN:%d+:0123456789abcdef0123$"), "the launcher's id wasn't sent: " .. sent[#sent])
+	assert(not JournalPatchNotesFrame, "the pop-up opened in combat")
+	fighting = false
+	fire("PLAYER_REGEN_ENABLED")
+	tick(1)
+	assert(JournalPatchNotesFrame and JournalPatchNotesFrame:IsShown() and textShown("|cff40ff40Added:|r this window", true), "the pop-up with both patches")
+	assert(sent[#sent]:match("^PNTS:%d+:1:0123456789abcdef0123$"), "the client's newest patch wasn't kept: " .. sent[#sent])
+	local all = find(function (f) return f.__kind == "Button" and f.__text == "All Patch Notes" end)
+	all.__scripts.OnClick(all)
+	tick(1)
+	assert(not JournalPatchNotesFrame:IsShown() and J.view.section == "patches", "All Patch Notes")
+	InCombatLockdown, TOFU_CLIENT_ID, patchNews = was, nil, {}
 end)
 
 step("lore tab: zones, entries, reading, discovery banner", function ()

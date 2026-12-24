@@ -30,5 +30,6 @@ void Addmod_forever_journalScripts()
     AddJournalTofuPvpRank();
     AddJournalTofuRedirect();
     AddJournalTofuServer();
+    AddJournalTofuPatches();
     AddJournalTofuCollections();
 }
