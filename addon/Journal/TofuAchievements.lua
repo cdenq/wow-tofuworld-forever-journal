@@ -9,24 +9,24 @@ local KEY = "achievements"
 local FEATS = 81
 local VIEW_BIT = { C = 1, A = 2, H = 4, E = 8 } -- the done mask of ACHC and ACHL
 local SYNC = J.SYNC_BAR_HEIGHT
-local SUMMARY = 86
+local SUMMARY = A.SUMMARY
 local TOP = SYNC + SUMMARY + 6
 local MOUNTS, PETS = 777, 778
 local FACTION_TEXT = { H = "|cffff5555Horde|r", A = "|cff6699ffAlliance|r" }
 
 -- Feats of Strength by the server's section letter (SectionOf in src/JournalTofuAchievements.cpp).
 local SECTIONS = {
-	{ id = "L", name = "Legendary Items" },
-	{ id = "M", name = "Rare Mounts" },
-	{ id = "P", name = "Promotions", tip = "Collector's Editions, BlizzCon, recruit-a-friend, and other promotions." },
-	{ id = "V", name = "Vintage Gifts", tip = "Holiday gifts of a single year." },
-	{ id = "H", name = "Honor Ranks" },
-	{ id = "G", name = "Arena Seasons" },
-	{ id = "F", name = "Realm Firsts", parts = { { "1", "Level 80" }, { "2", "Level 80 by Class" }, { "3", "Level 80 by Race" }, { "4", "Professions" }, { "5", "Raids and Reputation" } } },
-	{ id = "O", name = "Relics of the Past", tip = "What the world left behind as it moved on." },
-	{ id = "D", name = "Dedication" },
-	{ id = "C", name = "Challenge Runs" },
-	{ id = "X", name = "Other Feats" },
+	{ id = "L", name = "Legendary Items", icon = "Interface\\Icons\\INV_Hammer_Unique_Sulfuras" },
+	{ id = "M", name = "Rare Mounts", icon = "Interface\\Icons\\Ability_Mount_Drake_Twilight" },
+	{ id = "P", name = "Promotions", icon = "Interface\\Icons\\INV_Misc_Coin_17", tip = "Collector's Editions, BlizzCon, recruit-a-friend, and other promotions." },
+	{ id = "V", name = "Vintage Gifts", icon = "Interface\\Icons\\INV_Holiday_Christmas_Present_01", tip = "Holiday gifts of a single year." },
+	{ id = "H", name = "Honor Ranks", icon = "Interface\\Icons\\INV_BannerPVP_02" },
+	{ id = "G", name = "Arena Seasons", icon = "Interface\\Icons\\Achievement_FeatsOfStrength_Gladiator_08" },
+	{ id = "F", name = "Realm Firsts", icon = "Interface\\Icons\\INV_Crown_02", parts = { { "1", "Level 80" }, { "2", "Level 80 by Class" }, { "3", "Level 80 by Race" }, { "4", "Professions" }, { "5", "Raids and Reputation" } } },
+	{ id = "O", name = "Relics of the Past", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", tip = "What the world left behind as it moved on." },
+	{ id = "D", name = "Dedication", icon = "Interface\\Icons\\Achievement_Reputation_08" },
+	{ id = "C", name = "Challenge Runs", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
+	{ id = "X", name = "Other Feats", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
 }
 
 local function sectionOf(e)
@@ -199,57 +199,14 @@ local function build(panel)
 		tip:AddLine("Unique achievements: one earned on two characters counts once. Viewing Account, a PvP one counts once for each faction. Feats of Strength have no points and are not in the count.", 1, 1, 1, true)
 	end)
 
-	local recent = J.CreateInset(body)
+	local recent = A.CreateRecent(body)
 	recent:SetPoint("TOPLEFT", points, "TOPRIGHT", 6, 0)
 	recent:SetPoint("RIGHT", body, "RIGHT", 0, 0)
-	recent:SetHeight(SUMMARY)
-	local recentTitle = recent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	recentTitle:SetPoint("TOPLEFT", recent, "TOPLEFT", 10, -7)
-	recentTitle:SetText("Recently earned")
-	local recentNone = recent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	recentNone:SetPoint("CENTER", recent, "CENTER", 0, -6)
-	recentNone:SetText("Nothing earned yet.")
-	local tiles = {}
-	for i = 1, 5 do
-		local b = CreateFrame("Button", nil, recent)
-		b:SetHeight(SUMMARY - 28)
-		b:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, edgeSize = 10, tileSize = 16, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-		b:SetBackdropBorderColor(0.4, 0.4, 0.4)
-		b.icon = b:CreateTexture(nil, "ARTWORK")
-		b.icon:SetSize(24, 24)
-		b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 6, -6)
-		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		b.name:SetPoint("TOPLEFT", b.icon, "BOTTOMLEFT", 0, -3)
-		b.name:SetPoint("RIGHT", b, "RIGHT", -5, 0)
-		b.name:SetHeight(12)
-		b.name:SetJustifyH("LEFT")
-		b.who = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-		b.who:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -1)
-		b.who:SetPoint("RIGHT", b, "RIGHT", -5, 0)
-		b.who:SetHeight(12)
-		b.who:SetJustifyH("LEFT")
-		b:SetScript("OnClick", function (self) if self.id then open(self.id) end end)
-		J.SetTooltip(b, function (tip, self)
-			if not self.id then return end
-			local inf = A.Info(self.id)
-			tip:AddLine(inf.name)
-			tip:AddLine(inf.description, 1, 1, 1, true)
-		end)
-		tiles[i] = b
-	end
-	recent:SetScript("OnSizeChanged", function (self, w)
-		local width = math.floor(((w or self:GetWidth()) - 20 - 4 * 6) / 5)
-		for i, b in ipairs(tiles) do
-			b:SetWidth(width)
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", recent, "TOPLEFT", 10 + (i - 1) * (width + 6), -22)
-		end
-	end)
 
 	-----------------------------------------
 	-- tree, list, and detail
 
-	local rail = A.CreateRail(body, function (id) choose(id) end, { top = TOP, bars = true })
+	local rail = A.CreateRail(body, function (id) choose(id) end, { top = TOP })
 	local detail = A.CreateDetail(body, TOP)
 	local stage = A.CreateStage(body, rail, A.DETAIL_WIDTH + 4)
 	local header = CreateFrame("Frame", nil, stage)
@@ -714,7 +671,7 @@ local function build(panel)
 		local feats = byId[FEATS]
 		if not feats then return end
 		for _, s in ipairs(SECTIONS) do
-			local c = { id = "feat:" .. s.id, name = s.name, tip = s.tip, parts = s.parts, children = {}, list = {} }
+			local c = { id = "feat:" .. s.id, name = s.name, icon = s.icon, tip = s.tip, parts = s.parts, children = {}, list = {} }
 			for _, e in ipairs(feats.list) do if sectionOf(e) == c.id then table.insert(c.list, e) end end
 			if #c.list > 0 then
 				table.insert(feats.children, c)
@@ -744,18 +701,16 @@ local function build(panel)
 			if a.order ~= b.order then return a.order > b.order end
 			return a.e.id > b.e.id
 		end)
-		for i, b in ipairs(tiles) do
-			local d = dated[i]
-			J.SetShown(b, d ~= nil)
-			if d then
-				local inf = A.Info(d.e.id)
-				b.id = d.e.id
-				b.icon:SetTexture(inf.icon)
-				b.name:SetText(inf.name)
-				b.who:SetText(firstIn(d.e, v) or "")
-			end
+		local latest = {}
+		for i = 1, math.min(5, #dated) do
+			local e = dated[i].e
+			local inf = A.Info(e.id)
+			table.insert(latest, { name = inf.name, icon = inf.icon, who = firstIn(e, v), click = function () open(e.id) end, tip = function (tip)
+				tip:AddLine(inf.name)
+				tip:AddLine(inf.description, 1, 1, 1, true)
+			end })
 		end
-		J.SetShown(recentNone, #dated == 0)
+		recent:Set(latest)
 	end
 
 	render = function (keepScroll)

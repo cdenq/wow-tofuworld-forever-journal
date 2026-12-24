@@ -1704,3 +1704,131 @@ function J.HandleItemClick(entry, name, quality)
 	end
 	return false
 end
+
+-----------------------------------------
+-- the sidebar
+
+-- The one sidebar of every page that lists categories at its left (Chris, 2026-12-24; claude/cj/core.md, Sidebar): stock achievement buttons on parchment, one branch open at a time, an icon on every row, a green bar under each with its count on hover.
+--
+-- J.CreateRail(parent, onSelect, opts) fills the parent's left side; onSelect(id) runs at a click. opts: top (how far below the parent's top it starts, 0 by default), width (J.RAIL_WIDTH by default), icons (textures by row id, for rows that bring none).
+-- rail:Set(tree, selected): tree = { { id, name, icon, coords, color, done, total, tip, children = { the same } } }. A row without an icon has its parent's, else a question mark; one without a total has no bar. The branch that holds selected is open.
+J.RAIL_WIDTH = 196
+local RAIL_ROW = 30
+local RAIL_ART = "Interface\\AchievementFrame\\"
+local RAIL_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+
+function J.CreateRail(parent, onSelect, opts)
+	opts = opts or {}
+	local rail = J.CreateInset(parent)
+	rail:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(opts.top or 0))
+	rail:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
+	rail:SetWidth(opts.width or J.RAIL_WIDTH)
+	local paper = rail:CreateTexture(nil, "BORDER")
+	paper:SetTexture(RAIL_ART .. "UI-Achievement-Parchment")
+	paper:SetPoint("TOPLEFT", rail, "TOPLEFT", 4, -4)
+	paper:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -4, 4)
+
+	local area = J.CreateScrollArea(rail)
+	area:SetPoint("TOPLEFT", rail, "TOPLEFT", 6, -7)
+	area:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -8, 6)
+	local scrollBar = _G[area:GetName() .. "ScrollBar"]
+	if scrollBar then scrollBar:SetAlpha(0) scrollBar:EnableMouse(false) end -- the wheel scrolls it; the list is seldom longer than the pane
+
+	local rows = J.CreatePool(function ()
+		local b = CreateFrame("Button", nil, area.content)
+		b:SetHeight(RAIL_ROW)
+		b.progress = CreateFrame("StatusBar", nil, b)
+		b.progress:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+		b.progress:SetStatusBarColor(0.1, 0.6, 0.1)
+		b.progress:SetHeight(4)
+		b.progress:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 4)
+		b.progress:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 4)
+		local track = b.progress:CreateTexture(nil, "BACKGROUND")
+		track:SetAllPoints(b.progress)
+		track:SetTexture(0, 0, 0, 0.6)
+		b.bg = b:CreateTexture(nil, "BACKGROUND")
+		b.bg:SetTexture(RAIL_ART .. "UI-Achievement-Category-Background")
+		b.bg:SetTexCoord(0, 0.6640625, 0, 1)
+		b.bg:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+		b.bg:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+		b.bg:SetHeight(32)
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetSize(16, 16)
+		b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		b.label:SetHeight(14) -- one line; a name that does not fit ends in dots, and the hover has all of it
+		b.label:SetJustifyH("LEFT")
+		local hl = b:CreateTexture(nil, "HIGHLIGHT")
+		hl:SetTexture(RAIL_ART .. "UI-Achievement-Category-Highlight")
+		hl:SetTexCoord(0, 0.6640625, 0, 1)
+		hl:SetBlendMode("ADD")
+		hl:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+		hl:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, -7)
+		b.chosen = b:CreateTexture(nil, "ARTWORK")
+		b.chosen:SetTexture(RAIL_ART .. "UI-Achievement-Category-Highlight")
+		b.chosen:SetTexCoord(0, 0.6640625, 0, 1)
+		b.chosen:SetBlendMode("ADD")
+		b.chosen:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+		b.chosen:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, -7)
+		b:SetScript("OnClick", function (self)
+			PlaySound("igMainMenuOptionCheckBoxOn")
+			onSelect(self.category.id)
+		end)
+		J.SetTooltip(b, function (tip, self)
+			local c = self.category
+			if not c then return end
+			tip:AddLine(c.name)
+			if (c.total or 0) > 0 then tip:AddLine(J.Number(c.done or 0) .. " / " .. J.Number(c.total), 1, 1, 1) end
+			if c.tip then tip:AddLine(c.tip, 1, 1, 1, true) end
+		end)
+		return b
+	end)
+
+	local function holds(c, id)
+		if c.id == id then return true end
+		for _, child in ipairs(c.children or {}) do if holds(child, id) then return true end end
+		return false
+	end
+
+	function rail:Set(tree, selected)
+		rows:Reset()
+		local y = 0
+		local function add(c, depth, parentRow)
+			local b = rows:Get()
+			b.category = c
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", area.content, "TOPLEFT", depth * 14, -y)
+			b:SetPoint("RIGHT", area.content, "RIGHT", 0, 0)
+			y = y + RAIL_ROW
+			local shade = depth > 0 and 0.6 or 1
+			b.bg:SetVertexColor(shade, shade, shade)
+			b.label:SetFontObject(depth > 0 and GameFontHighlight or GameFontNormal)
+			if c.color then b.label:SetTextColor(c.color.r, c.color.g, c.color.b) end
+			local counted = (c.total or 0) > 0
+			local lift = counted and 3 or -1
+			b.icon:ClearAllPoints()
+			b.icon:SetPoint("LEFT", b, "LEFT", 9, lift)
+			b.label:ClearAllPoints()
+			b.label:SetPoint("LEFT", b, "LEFT", 29, lift)
+			b.label:SetPoint("RIGHT", b, "RIGHT", -9, lift)
+			b.label:SetText(c.name)
+			b.progress:SetMinMaxValues(0, math.max(1, c.total or 0))
+			b.progress:SetValue(c.done or 0)
+			J.SetShown(b.progress, counted)
+			local icon = c.icon or opts.icons and opts.icons[c.id]
+			if icon or not parentRow then
+				b.shownIcon, b.shownCoords = icon or RAIL_ICON, c.icon and c.coords or { 0.07, 0.93, 0.07, 0.93 }
+			else
+				b.shownIcon, b.shownCoords = parentRow.shownIcon, parentRow.shownCoords
+			end
+			b.icon:SetTexture(b.shownIcon)
+			b.icon:SetTexCoord(b.shownCoords[1], b.shownCoords[2], b.shownCoords[3], b.shownCoords[4])
+			J.SetShown(b.chosen, c.id == selected)
+			if holds(c, selected) then
+				for _, child in ipairs(c.children or {}) do add(child, depth + 1, b) end
+			end
+		end
+		for _, c in ipairs(tree) do add(c, 0) end
+		area:SetContentHeight(y + 8)
+	end
+	return rail
+end

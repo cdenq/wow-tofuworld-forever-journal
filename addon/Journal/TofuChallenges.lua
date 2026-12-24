@@ -118,7 +118,7 @@ end
 
 -- "All Classes", then each class with count(class id) = done, total. Returns the tree and the selected id, All Classes when the view lacks it.
 function A.ClassTree(view, selected, count)
-	local all = { id = A.ALL, name = "All Classes", done = 0, total = 0 }
+	local all = { id = A.ALL, name = "All Classes", icon = "Interface\\Icons\\INV_Misc_GroupLooking", done = 0, total = 0 }
 	local tree, found = { all }, selected == A.ALL
 	for _, c in ipairs(A.Classes(view)) do
 		c.done, c.total = count(c.id)

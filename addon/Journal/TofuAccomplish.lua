@@ -9,7 +9,8 @@
 --   entry.twin, A.VersionFor(e, side)   the other faction's version of a one-faction achievement; the version a faction can earn
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
 --   A.CreateTopBar(body, key, fn)    the row above a page (search, Filter); registers the four views with core's master view; bar.view() the view shown; fn() when the master view changes
---   A.CreateRail(parent, fn)         the category list at the left: rail:Set(tree, selected)
+--   A.CreateRail(parent, fn)         the category list at the left (core's J.CreateRail): rail:Set(tree, selected)
+--   A.CreateRecent(parent)           the Recently earned card: recent:Set(list)
 --   A.CreateList(parent, kinds)      a scrolling list that only draws what is visible: list:Set(items), items { kind, height, ... }
 --   A.CreatePlate, A.CreateMini      an achievement plate and the summary page's small one: plate:Fill(spec)
 --   A.CreateCell                     the Achievements list's card, border only, with a progress bar or an earned line
@@ -25,7 +26,6 @@ J.Accomplish = A
 
 A.FLAG_STATISTIC, A.FLAG_REALM_FIRST, A.FLAG_FEAT, A.FLAG_TOFU, A.FLAG_RETAIL = 0x01, 0x02, 0x04, 0x08, 0x10
 A.TOP = 30 -- height of the row with the view buttons, search, and filter
-A.RAIL_WIDTH = 196
 
 local ART = "Interface\\AchievementFrame\\"
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
@@ -357,128 +357,89 @@ function A.CreatePage(panel)
 end
 
 -----------------------------------------
--- the category list at the left: stock buttons on parchment, one branch open at a time
+-- the category list at the left
 
-local RAIL_ROW = 24
+-- Each category's icon in the sidebar, by the client's category id (Achievement_Category.dbc) or the Journal's own; a tree's own icon comes first, and one missing here gets its parent's. Every file is in the 3.3.5a client's SpellIcon.dbc.
+local CATEGORY_ICONS = {
+	[92] = "Achievement_General", [96] = "Achievement_Quests_Completed_08", [97] = "INV_Misc_Map02", [95] = "Achievement_BG_winWSG", [168] = "Achievement_Boss_LichKing", [169] = "Trade_BlackSmithing", [201] = "Achievement_Reputation_01", [155] = "Achievement_WorldEvent_Lunar", [81] = "Achievement_Level_80",
+	[14861] = "Achievement_Zone_EasternKingdoms_01", [14862] = "Achievement_Zone_Outland_01", [14863] = "Achievement_Zone_Northrend_01",
+	[14777] = "Achievement_Zone_EasternKingdoms_01", [14778] = "Achievement_Zone_Kalimdor_01", [14779] = "Achievement_Zone_Outland_01", [14780] = "Achievement_Zone_Northrend_01",
+	[165] = "Achievement_Arena_2v2_7", [14801] = "Achievement_BG_winAV", [14802] = "Achievement_BG_winAB", [14803] = "Achievement_BG_winEOS", [14804] = "Achievement_BG_winWSG", [14881] = "Achievement_BG_winSOA", [14901] = "Spell_Frost_ChillingBlast", [15003] = "INV_Shield_61",
+	[14808] = "Achievement_Boss_EdwinVancleef", [14805] = "Achievement_Boss_OmarTheUnscarred_01", [14806] = "Achievement_Dungeon_UtgardeKeep_Normal", [14921] = "Achievement_Dungeon_UtgardeKeep_Heroic", [14922] = "INV_Trinket_Naxxramas04", [14923] = "INV_Trinket_Naxxramas04",
+	[14961] = "Achievement_Dungeon_UlduarRaid_Archway_01", [14962] = "Achievement_Dungeon_UlduarRaid_Archway_01", [15001] = "Achievement_Reputation_ArgentChampion", [15002] = "Achievement_Reputation_ArgentChampion", [15041] = "achievement_dungeon_icecrown_icecrownentrance", [15042] = "achievement_dungeon_icecrown_icecrownentrance",
+	[170] = "INV_Misc_Food_15", [171] = "Trade_Fishing", [172] = "INV_Misc_Bandage_04", [14864] = "INV_Jewelry_Talisman_07", [14865] = "Spell_Fire_FelFireward", [14866] = "INV_Jewelry_Talisman_08",
+	[160] = "Achievement_WorldEvent_Lunar", [187] = "Achievement_WorldEvent_Valentine", [159] = "INV_Egg_09", [163] = "INV_Misc_Toy_04", [161] = "INV_SummerFest_Symbol_High", [162] = "INV_Drink_08", [158] = "Achievement_Halloween_Smiley_01", [14981] = "Achievement_Profession_ChefHat", [156] = "Achievement_WorldEvent_Reindeer", [14941] = "INV_Spear_05",
+	-- statistics
+	[130] = "Achievement_Character_Human_Male", [140] = "INV_Misc_Coin_01", [145] = "INV_Potion_54", [147] = "Achievement_Reputation_01", [191] = "INV_Chest_Plate16", [141] = "Ability_DualWield", [128] = "Ability_Rogue_FeignDeath", [135] = "Ability_Hunter_BeastCall02", [136] = "Achievement_PVP_P_01", [137] = "INV_Sword_39",
+	[122] = "INV_Misc_Bone_HumanSkull_01", [123] = "Achievement_Arena_2v2_7", [124] = "Achievement_BG_winWSG", [125] = "Achievement_Boss_EdwinVancleef", [126] = "INV_Misc_Map02", [127] = "Spell_Holy_Resurrection", [133] = "Achievement_Quests_Completed_08", [14807] = "Achievement_Boss_LichKing", [14821] = "Achievement_Boss_EdwinVancleef", [14822] = "Achievement_Boss_Illidan", [14823] = "INV_Trinket_Naxxramas04", [14963] = "Achievement_Dungeon_UlduarRaid_Archway_01", [15021] = "Achievement_Reputation_ArgentChampion", [15062] = "achievement_dungeon_icecrown_icecrownentrance",
+	[132] = "INV_Misc_Book_08", [178] = "Trade_Fishing", [173] = "Trade_BlackSmithing", [134] = "Ability_Mount_RidingHorse", [131] = "INV_Misc_GroupLooking", [21] = "Achievement_BG_winWSG", [152] = "Achievement_Arena_2v2_7", [153] = "Achievement_BG_winAB", [154] = "INV_BannerPVP_02",
+	-- the Journal's own statistics (TofuStatistics.lua)
+	objectives = "INV_BannerPVP_01", bounties = "Ability_Hunter_BeastCall02", collections = "Ability_Mount_RidingHorse",
+}
+for id, name in pairs(CATEGORY_ICONS) do CATEGORY_ICONS[id] = "Interface\\Icons\\" .. name end
 
--- opts.top: where it starts (A.TOP by default); opts.bars: a progress bar under each category instead of its count.
+-- Core's sidebar (J.CreateRail) under the search row, or from opts.top.
 function A.CreateRail(parent, onSelect, opts)
 	opts = opts or {}
-	local ROW = opts.bars and RAIL_ROW + 6 or RAIL_ROW
-	local rail = J.CreateInset(parent)
-	rail:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(opts.top or A.TOP))
-	rail:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
-	rail:SetWidth(A.RAIL_WIDTH)
-	local paper = rail:CreateTexture(nil, "BORDER")
-	paper:SetTexture(ART .. "UI-Achievement-Parchment")
-	paper:SetPoint("TOPLEFT", rail, "TOPLEFT", 4, -4)
-	paper:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -4, 4)
+	return J.CreateRail(parent, onSelect, { top = opts.top or A.TOP, icons = CATEGORY_ICONS })
+end
 
-	local area = J.CreateScrollArea(rail)
-	area:SetPoint("TOPLEFT", rail, "TOPLEFT", 6, -7)
-	area:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -8, 6)
-	local bar = _G[area:GetName() .. "ScrollBar"]
-	if bar then bar:SetAlpha(0) bar:EnableMouse(false) end -- the wheel scrolls it; the list is seldom longer than the pane
-
-	local rows = J.CreatePool(function ()
-		local b = CreateFrame("Button", nil, area.content)
-		b:SetHeight(ROW)
-		if opts.bars then
-			b.progress = CreateFrame("StatusBar", nil, b)
-			b.progress:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-			b.progress:SetStatusBarColor(0.1, 0.6, 0.1)
-			b.progress:SetHeight(4)
-			b.progress:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 4)
-			b.progress:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 4)
-			local track = b.progress:CreateTexture(nil, "BACKGROUND")
-			track:SetAllPoints(b.progress)
-			track:SetTexture(0, 0, 0, 0.6)
-		end
-		b.bg = b:CreateTexture(nil, "BACKGROUND")
-		b.bg:SetTexture(ART .. "UI-Achievement-Category-Background")
-		b.bg:SetTexCoord(0, 0.6640625, 0, 1)
-		b.bg:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-		b.bg:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
-		b.bg:SetHeight(32)
+-- The Recently earned card, A.SUMMARY high; the page places it. recent:Set(list) shows the first five of list, { name, icon, who, click, tip(tooltip) }.
+A.SUMMARY = 86
+function A.CreateRecent(parent)
+	local recent = J.CreateInset(parent)
+	recent:SetHeight(A.SUMMARY)
+	local title = recent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	title:SetPoint("TOPLEFT", recent, "TOPLEFT", 10, -7)
+	title:SetText("Recently earned")
+	local none = recent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	none:SetPoint("CENTER", recent, "CENTER", 0, -6)
+	none:SetText("Nothing earned yet.")
+	local tiles = {}
+	for i = 1, 5 do
+		local b = CreateFrame("Button", nil, recent)
+		b:SetHeight(A.SUMMARY - 28)
+		b:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, edgeSize = 10, tileSize = 16, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+		b:SetBackdropBorderColor(0.4, 0.4, 0.4)
 		b.icon = b:CreateTexture(nil, "ARTWORK")
-		b.icon:SetSize(16, 16)
-		b.icon:SetPoint("LEFT", b, "LEFT", 9, -1)
-		b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		b.count:SetPoint("RIGHT", b, "RIGHT", -9, -1)
-		b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		b.label:SetJustifyH("LEFT")
-		local hl = b:CreateTexture(nil, "HIGHLIGHT")
-		hl:SetTexture(ART .. "UI-Achievement-Category-Highlight")
-		hl:SetTexCoord(0, 0.6640625, 0, 1)
-		hl:SetBlendMode("ADD")
-		hl:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-		hl:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, -7)
-		b.chosen = b:CreateTexture(nil, "ARTWORK")
-		b.chosen:SetTexture(ART .. "UI-Achievement-Category-Highlight")
-		b.chosen:SetTexCoord(0, 0.6640625, 0, 1)
-		b.chosen:SetBlendMode("ADD")
-		b.chosen:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-		b.chosen:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, -7)
-		b:SetScript("OnClick", function (self)
-			PlaySound("igMainMenuOptionCheckBoxOn")
-			onSelect(self.category.id)
-		end)
-		J.SetTooltip(b, function (tip, self)
-			local c = self.category
-			if not c or not c.total or c.total == 0 then return end
-			tip:AddLine(c.name)
-			tip:AddLine(c.done .. " / " .. c.total, 1, 1, 1)
-			if c.tip then tip:AddLine(c.tip, 1, 1, 1, true) end
-		end)
-		return b
-	end)
-
-	local function holds(c, id)
-		if c.id == id then return true end
-		for _, child in ipairs(c.children or {}) do if holds(child, id) then return true end end
-		return false
+		b.icon:SetSize(24, 24)
+		b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 6, -6)
+		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		b.name:SetPoint("TOPLEFT", b.icon, "BOTTOMLEFT", 0, -3)
+		b.name:SetPoint("RIGHT", b, "RIGHT", -5, 0)
+		b.name:SetHeight(12)
+		b.name:SetJustifyH("LEFT")
+		b.who = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		b.who:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -1)
+		b.who:SetPoint("RIGHT", b, "RIGHT", -5, 0)
+		b.who:SetHeight(12)
+		b.who:SetJustifyH("LEFT")
+		b:SetScript("OnClick", function (self) if self.recent and self.recent.click then self.recent.click() end end)
+		J.SetTooltip(b, function (tip, self) if self.recent then self.recent.tip(tip) end end)
+		tiles[i] = b
 	end
-
-	-- tree: { { id, name, done, total, children, icon, coords, color } }
-	function rail:Set(tree, selected)
-		rows:Reset()
-		local y = 0
-		local function add(c, depth)
-			local b = rows:Get()
-			b.category = c
+	recent:SetScript("OnSizeChanged", function (self, w)
+		local width = math.floor(((w or self:GetWidth()) - 20 - 4 * 6) / 5)
+		for i, b in ipairs(tiles) do
+			b:SetWidth(width)
 			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", area.content, "TOPLEFT", depth * 14, -y)
-			b:SetPoint("RIGHT", area.content, "RIGHT", 0, 0)
-			y = y + ROW
-			local shade = depth > 0 and 0.6 or 1
-			b.bg:SetVertexColor(shade, shade, shade)
-			b.label:SetFontObject(depth > 0 and GameFontHighlight or GameFontNormal)
-			if c.color then b.label:SetTextColor(c.color.r, c.color.g, c.color.b) end
-			b.label:ClearAllPoints()
-			b.label:SetPoint("LEFT", b, "LEFT", c.icon and 29 or 14, opts.bars and 3 or -1)
-			b.label:SetPoint("RIGHT", b.count, "LEFT", -3, 0)
-			b.label:SetText(c.name)
-			b.count:SetText(not opts.bars and c.total and c.total > 0 and ("|cffb0b0b0" .. c.done .. "/" .. c.total .. "|r") or "")
-			if b.progress then
-				b.progress:SetMinMaxValues(0, math.max(1, c.total or 0))
-				b.progress:SetValue(c.done or 0)
-				J.SetShown(b.progress, (c.total or 0) > 0)
-			end
-			if c.icon then
-				b.icon:SetTexture(c.icon)
-				local t = c.coords or { 0.07, 0.93, 0.07, 0.93 }
-				b.icon:SetTexCoord(t[1], t[2], t[3], t[4])
-			end
-			setShown(b.icon, c.icon ~= nil)
-			setShown(b.chosen, c.id == selected)
-			if holds(c, selected) then
-				for _, child in ipairs(c.children or {}) do add(child, depth + 1) end
+			b:SetPoint("TOPLEFT", recent, "TOPLEFT", 10 + (i - 1) * (width + 6), -22)
+		end
+	end)
+	function recent:Set(list)
+		for i, b in ipairs(tiles) do
+			local item = list[i]
+			b.recent = item
+			setShown(b, item ~= nil)
+			if item then
+				b.icon:SetTexture(item.icon)
+				b.name:SetText(item.name)
+				b.who:SetText(item.who or "")
 			end
 		end
-		for _, c in ipairs(tree) do add(c, 0) end
-		area:SetContentHeight(y + 8)
+		setShown(none, #list == 0)
 	end
-	return rail
+	return recent
 end
 
 -- The pane right of the category list; right: the width to leave for a detail panel.
@@ -1345,7 +1306,7 @@ function A.Tree(stats, test)
 		local parent = c.parent and c.parent > 0 and byId[c.parent]
 		table.insert(parent and parent.children or top, c)
 	end
-	local other = { id = "other", name = "Other", children = {}, list = {} }
+	local other = { id = "other", name = "Other", icon = "Interface\\Icons\\INV_Misc_Bag_08", children = {}, list = {} }
 	for _, e in ipairs(A.entries or {}) do
 		if A.Has(e.flags, A.FLAG_STATISTIC) == stats and test(e) then
 			table.insert((byId[A.Info(e.id).category or 0] or other).list, e)
