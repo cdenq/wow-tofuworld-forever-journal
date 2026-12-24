@@ -59,6 +59,7 @@
 #include "JournalSources.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuPvpWire.h"
+#include "JournalTofuSeries.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
@@ -782,15 +783,21 @@ namespace Journal::PvpProgress
             {
                 if (b.tab == TAB_RANK)
                     continue;
-                for (uint32 id : b.ids)
-                    if (AchievementEntry const* a = sAchievementStore.LookupEntry(id))
-                        for (uint8 t = 0; t < 2; ++t)
+                // A series counts once, at its last step, as the addon's boxes list it (J.Series.Rows).
+                for (uint8 t = 0; t < 2; ++t)
+                {
+                    std::vector<uint32> ids;
+                    for (uint32 id : b.ids)
+                        if (AchievementEntry const* a = sAchievementStore.LookupEntry(id))
                             if (ForTeam(a, TeamId(t)))
-                            {
-                                ++counts[t][b.tab].total;
-                                if (DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, TeamId(t)))
-                                    ++counts[t][b.tab].done;
-                            }
+                                ids.push_back(id);
+                    for (uint32 id : Series::FinalSteps(ids))
+                    {
+                        ++counts[t][b.tab].total;
+                        if (DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, TeamId(t)))
+                            ++counts[t][b.tab].done;
+                    }
+                }
             }
 
             // World PvP objectives count only where they can be tracked.

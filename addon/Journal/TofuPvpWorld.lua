@@ -21,9 +21,8 @@ local GIVES = {
 	GH = "Holding Venture Bay gives a buff in the zone. Its quests pay Venture Coins.",
 }
 
--- The achievement box of each card that has one (server box keys), and what the objective count is called where it isn't "Captured".
+-- The achievement box of each card that has one (server box keys); what the objective count is called where it isn't "Captured".
 local BOX = { GURU = "GURU", GH = "GH" }
-local BOX_LABEL = { GH = "Venture Bay Achievements" }
 local COUNTED = { SI = "Turned In", GURU = "Looted" }
 -- What counts as done, for the count's hover; the capture points' is in objectiveRows. These two are recorded by a server without core patch 0010 too.
 local COUNTED_TIP = { SI = "Silithyst turned in at your faction's camp.", GURU = "The chest of a booty run opened by one of your characters. The first item taken from it counts it." }
@@ -268,7 +267,7 @@ local function build(panel)
 		pg.y = pg.y - 2
 		local done, total = objectiveRows(c.key, x, w)
 		if BOX[c.key] then
-			local box = pg:AchBox("pvpworld-" .. c.key, BOX_LABEL[c.key] or "Achievements", ach.entries(BOX[c.key]), ach.view, x, render, w)
+			local box = pg:AchBox("pvpworld-" .. c.key, "Achievements", ach.entries(BOX[c.key]), ach.view, x, render, w)
 			local d, t = box:GetCounts()
 			done, total = done + d, total + t
 		end

@@ -84,7 +84,7 @@ local function build(panel)
 			end },
 			tile("Honor Gained from Duels", "duelHonor", v, "Winning a duel pays honor on this server. The game keeps no total of it, so the Journal counts it, only from the day this page was added."),
 		})
-		pg:AchBox("pvpcombat-DUEL", "Dueling Achievements", ach.entries("DUEL"), ach.view, 0, render)
+		pg:AchBox("pvpcombat-DUEL", "Achievements", ach.entries("DUEL"), ach.view, 0, render)
 		pg:Box(start)
 	end
 
@@ -109,7 +109,7 @@ local function build(panel)
 			tile("Deaths to Other Players", DEATHS, v, "Deaths to other players anywhere, bots included."),
 			tile("Deaths to the Opposite Faction", P.OWN.FACTION_DEATHS, v, "Deaths to players of the other faction, bots included, in the world and in battlegrounds, not in arenas.", true),
 		})
-		pg:AchBox("pvpcombat-COMBAT", "General Achievements", combatEntries(), ach.view, 0, render)
+		pg:AchBox("pvpcombat-COMBAT", "Achievements", combatEntries(), ach.view, 0, render)
 		pg:Box(start)
 	end
 

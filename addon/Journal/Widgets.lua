@@ -1169,7 +1169,7 @@ function J.CreateSyncBar(parent, spec)
 end
 
 -----------------------------------------
--- Tofu (Shell, K6): the achievement box, one for the whole Journal (Chris, 2026-12-21). A header row (a caret, the label, "done / total", and a bar that fills the rest of the row), and under it, while open, the achievements in two columns. It counts by the view (J.CountIn, J.DoneIn): a faction view holds the neutral achievements plus that faction's own, the account view all of them, a neutral one (scope "faction") counted once per faction. A neutral achievement is never cloned per faction: the view decides whose characters count.
+-- Tofu (Shell, K6): the achievement box, one for the whole Journal (Chris, 2026-12-21). A header row (a caret, the label, "done / total", and a bar that fills the rest of the row), and under it, while open, the achievements in two columns, a series as one row (its last step, with the progress toward it; TofuSeries.lua). It counts by the view (J.CountIn, J.DoneIn): a faction view holds the neutral achievements plus that faction's own, the account view all of them, a neutral one (scope "faction") counted once per faction. A neutral achievement is never cloned per faction: the view decides whose characters count.
 --
 --   J.CreateAchievementBox(parent, opts)   a frame the page places itself (TOPLEFT and a width); opts.onResize(box) runs when its height changes (opened, closed, new data)
 --   box:SetData(key, label, entries, view)   key names the box (its open state is kept per character in JournalCharDB.achBoxOpen[key]); entries are core entries (Widgets.lua, Account-wide display) with an id, in the order to list them; view "E", "A", "H", or "C" (nil: "E")
@@ -1212,9 +1212,55 @@ local function achState(e, view)
 end
 J.AchievementState = achState
 
-local function achTooltip(tip, e, view, info)
+-- What a series' steps have in common before a colon ("Gladiator: "), left out of its hover's list.
+local function commonPrefix(names)
+	local prefix = names[1] and names[1]:match("^[^:]+: ")
+	for _, name in ipairs(names) do
+		if not prefix or name:sub(1, #prefix) ~= prefix then return "" end
+	end
+	return prefix or ""
+end
+
+-- The hover's lines for a series: the steps earned and the number so far, each step up to the next one, then how many are left.
+local function seriesLines(tip, row, view)
+	local steps, p, needs = row.steps, J.Series.Progress(row, view), J.Series.Needs(row.steps)
+	local line = "Step " .. p.done .. " of " .. p.total .. " earned"
+	if p.have then
+		line = line .. " · " .. J.Number(p.have) .. " / " .. J.Number(p.need)
+		local who = p.who and p.who > 0 and J.Account and J.Account.Name(p.who)
+		if who then line = line .. " (" .. who .. ")" end
+	end
+	tip:AddLine(line, 1, 1, 1, true)
+	local names, nextStep = {}, nil
+	for i, step in ipairs(steps) do
+		local info = achInfo(step.id)
+		names[i] = info and info.name or ("Achievement " .. step.id)
+	end
+	local skip = #commonPrefix(names)
+	for i, step in ipairs(steps) do
+		local done = J.CountIn(step, p.side) > 0
+		if done or not nextStep then
+			local name = names[i]:sub(skip + 1)
+			local need = needs and J.Number(needs[i])
+			if need and not name:find(tostring(needs[i]), 1, true) and not name:find(need, 1, true) then name = need .. " · " .. name end
+			if done then tip:AddLine(name, 0.25, 1, 0.25) else
+				nextStep = i
+				tip:AddLine(name .. " (next)", 1, 0.82, 0)
+			end
+		end
+	end
+	local left = #steps - p.done - 1
+	if left > 0 then
+		local range = needs and nextStep and needs[nextStep + 1] and (J.Number(needs[nextStep + 1]) .. (left > 1 and (" to " .. J.Number(needs[#needs])) or "") .. " · ") or ""
+		tip:AddLine(range .. left .. " more step" .. (left == 1 and "" or "s"), 0.6, 0.6, 0.6)
+	end
+end
+
+local function achTooltip(tip, row, view, info)
+	local e = row.entry
 	tip:AddLine(info and info.name or ("Achievement " .. e.id))
 	if info and info.description and info.description ~= "" then tip:AddLine(info.description, 1, 1, 1, true) end
+	if row.steps then seriesLines(tip, row, view) end
 	local state = achState(e, view)
 	if view == "C" then
 		if e.doneHere then tip:AddLine("Earned by this character.", 0.25, 1, 0.25) else tip:AddLine("Not earned by this character yet.", 0.6, 0.6, 0.6) end
@@ -1244,7 +1290,7 @@ function J.CreateAchievementBox(parent, opts)
 	local box = CreateFrame("Frame", nil, parent)
 	box:SetHeight(1)
 	local key, label, entries, view = nil, "", {}, "E"
-	local shown = {}  -- { entry, state } of the entries in the view
+	local shown = {}  -- { entry, steps, state }: the entries in the view, of a series its last step (J.Series.Rows)
 	local doneCount, totalCount = 0, 0
 	local lastHeight
 
@@ -1296,7 +1342,7 @@ function J.CreateAchievementBox(parent, opts)
 		b:SetScript("OnEnter", function (self)
 			if not self.entry then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			achTooltip(GameTooltip, self.entry, view, achInfo(self.entry.id))
+			achTooltip(GameTooltip, self.row, view, achInfo(self.entry.id))
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
@@ -1331,14 +1377,19 @@ function J.CreateAchievementBox(parent, opts)
 				local col = i <= half and 0 or 1
 				local row = col == 0 and i - 1 or i - half - 1
 				local b = rows:Get()
-				b.entry = s.entry
+				b.entry, b.row = s.entry, s
 				b:ClearAllPoints()
 				b:SetPoint("TOPLEFT", self, "TOPLEFT", 14 + col * colW, -J.ACH_BOX_HEADER - row * J.ACH_BOX_ROW)
 				b:SetWidth(colW - 8)
 				local info = achInfo(s.entry.id)
 				local name = info and info.name or ("Achievement " .. s.entry.id)
 				local color = (s.state == "done" and ACH_GREEN) or (s.state == "half" and ACH_GOLD) or ACH_GRAY
-				b.text:SetText("|cff" .. color .. name .. "|r")
+				local progress = ""
+				if s.steps and s.state ~= "done" then
+					local p = J.Series.Progress(s, view)
+					progress = "  |cffd8c8a0" .. J.Number(p.have or p.done) .. " / " .. J.Number(p.need or p.total) .. "|r"
+				end
+				b.text:SetText("|cff" .. color .. name .. "|r" .. progress)
 				if s.state == "locked" then b.lock:Show() else b.lock:Hide() end
 			end
 		end
@@ -1355,19 +1406,26 @@ function J.CreateAchievementBox(parent, opts)
 		if not key or not JournalCharDB then return end
 		JournalCharDB.achBoxOpen = JournalCharDB.achBoxOpen or {}
 		JournalCharDB.achBoxOpen[key] = on and true or nil
+		if on then
+			for _, row in ipairs(shown) do
+				if row.steps then J.Series.WantAmounts() break end
+			end
+		end
 		self:Layout()
 	end
 
 	function box:SetData(newKey, newLabel, newEntries, newView)
 		key, label, entries, view = newKey, newLabel or "", newEntries or {}, newView or "E"
 		shown, doneCount, totalCount = {}, 0, 0
-		for _, e in ipairs(entries) do
-			local done, total = J.CountIn(e, view)
-			if total > 0 then
-				doneCount, totalCount = doneCount + done, totalCount + total
-				table.insert(shown, { entry = e, state = achState(e, view) })
-			end
+		local series = false
+		for _, row in ipairs(J.Series.Rows(entries, view)) do
+			local done, total = J.CountIn(row.entry, view)
+			doneCount, totalCount = doneCount + done, totalCount + total
+			row.state = achState(row.entry, view)
+			series = series or row.steps ~= nil
+			table.insert(shown, row)
 		end
+		if series and self:IsOpen() then J.Series.WantAmounts() end
 		local full = totalCount > 0 and doneCount >= totalCount
 		text:SetText((full and "|cff" .. ACH_GREEN or "|cffd8c8a0") .. label .. " " .. doneCount .. " / " .. totalCount .. "|r")
 		bar:SetMinMaxValues(0, math.max(1, totalCount))
@@ -1376,11 +1434,19 @@ function J.CreateAchievementBox(parent, opts)
 		self:Layout()
 	end
 
+	-- The series or the numbers toward their last steps came in.
+	local function refresh()
+		if key and box:IsVisible() then box:SetData(key, label, entries, view) end
+	end
+	J.On("SERIES", refresh)
+	J.On("AMOUNTS", refresh)
+
 	header:SetScript("OnClick", function () box:SetOpen(not box:IsOpen()) end)
 	header:SetScript("OnEnter", function (self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(label)
 		GameTooltip:AddLine(string.format("%d of %d earned%s.", doneCount, totalCount, view == "E" and " (a neutral achievement counts once for each faction)" or ""), 1, 1, 1, true)
+		GameTooltip:AddLine("A series of achievements counts once, when its last one is earned.", 1, 1, 1, true)
 		GameTooltip:AddLine(box:IsOpen() and "Click to hide them." or "Click to show them.", 0.6, 0.6, 0.6)
 		GameTooltip:Show()
 	end)

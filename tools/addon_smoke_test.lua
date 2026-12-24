@@ -727,6 +727,8 @@ local function serve(msg)
 		else list("ACHC", req, args[3] .. ":1", { "71,12,12,12,80,80" }) end
 	elseif cmd == "ACHL" then
 		list("ACHL", req, args[3] .. ":2:2", { "Q,501,9,A,Grateful", "Q,502,0,-,Lost Boots" })
+	elseif cmd == "ACHN" then
+		list("ACHN", req, "2", { "6,7", "166,201" })
 	elseif cmd == "ACHA" then
 		list("ACHA", req, "5", { "6,1,1766102400,2,1766016000,1", "611,0,0,2,1766016000,0", "900,0,0,2,1766016000,0", "700,0,0,2,1766016000,0", "60001,3,1766016000,0,0,1" })
 	elseif cmd == "ACHF" then
@@ -2115,7 +2117,7 @@ end)
 
 step("Accomplishments: achievements, statistics, titles, challenges, progression, each by character, faction, and account", function ()
 	date = date or os.date
-	local names = { "GetAchievementInfo", "GetAchievementCategory", "GetCategoryList", "GetStatisticsCategoryList", "GetCategoryInfo", "GetCategoryNumAchievements", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "GetStatistic", "GetPreviousAchievement", "GetNextAchievement", "GetCurrentTitle", "SetCurrentTitle" }
+	local names = { "GetAchievementInfo", "GetAchievementCategory", "GetCategoryList", "GetStatisticsCategoryList", "GetCategoryInfo", "GetCategoryNumAchievements", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "GetStatistic", "GetCurrentTitle", "SetCurrentTitle" }
 	local saved = {}
 	for _, n in ipairs(names) do saved[n] = _G[n] or false end
 	local client = {
@@ -2138,8 +2140,6 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	GetAchievementNumCriteria = function (id) return (id == 7 or id == 1125) and 1 or 0 end
 	GetAchievementCriteriaInfo = function (id) if id == 1125 then return "Heavy Runecloth", 0, false, 0, 1, "", 0, 0, "", 501 end return "Reach level 20", 0, false, 12, 20, "", 0, 0, "12 / 20", 71 end
 	GetStatistic = function (id) return id == 60 and "7" or "--" end
-	GetPreviousAchievement = function (id) return id == 7 and 6 or nil end
-	GetNextAchievement = function (id) return id == 6 and 7 or nil end
 	local title = -1
 	GetCurrentTitle = function () return title end
 	SetCurrentTitle = function (bit_) title = bit_ end

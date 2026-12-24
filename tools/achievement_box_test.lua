@@ -66,6 +66,12 @@ Journal = {
 local J = Journal
 assert(loadfile(dir .. "/Widgets.lua"))()
 assert(loadfile(dir .. "/TofuAccount.lua"))()
+J.Number = J.Number or function (n)
+	local out = tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (out:gsub("^,", ""))
+end
+GetTime = GetTime or function () return 1000 end
+assert(loadfile(dir .. "/TofuSeries.lua"))()
 
 local errors = 0
 local function check(what, got, want)
@@ -163,6 +169,42 @@ check("closed state cleared", JournalCharDB.achBoxOpen.test, nil)
 box:SetData("empty", "Nothing", {}, "E")
 check("empty height", box:GetContentHeight(), 0)
 check("empty hides", box:IsShown(), false)
+
+-- series: 200, 201, and 202 neutral (100, 200, and 1,500 wins); 210 neutral, 211 (Alliance) and 212 (Horde), 213 neutral, 214 (Alliance) and 215 (Horde), as a battleground's victories
+J.Series.Set({ { 200, 201, 202 }, { 210, 211, 212, 213, 214, 215 } })
+local names = { [200] = "Gladiator: One", [201] = "Gladiator: Two", [202] = "Gladiator: Three" }
+local stockInfo = GetAchievementInfo
+GetAchievementInfo = function (id) if names[id] then return id, names[id], 10, false, nil, nil, nil, "Win battlegrounds." end return stockInfo(id) end
+local function amount(need, a, h) return { kind = "N", need = need, of = 1, best = { C = a, A = a, H = h, E = math.max(a, h) }, who = { A = 1, H = 2, E = a > h and 1 or 2 }, together = { C = a, A = a, H = h, E = math.max(a, h) } } end
+J.Series.amounts = { [200] = amount(100, 312, 40), [201] = amount(200, 312, 40), [202] = amount(1500, 312, 40) }
+local function side(ids, done)
+	local out = {}
+	for _, id in ipairs(ids) do table.insert(out, { id = id, done = done[id] or false, date = 1766102400, by = "Zhaal" }) end
+	return out
+end
+local function build(doneA, doneH) return J.AchievementEntriesFromFactions(side({ 200, 201, 202, 210, 211, 213, 214, 300 }, doneA), side({ 200, 201, 202, 210, 212, 213, 215, 300 }, doneH)) end
+entries = build({ [200] = true, [201] = true, [210] = true }, {})
+check("series: a faction view counts each once", counts("A"), "0/3")
+check("series: the account view counts the last steps", counts("E"), "0/6")
+box:SetOpen(true)
+box:SetData("test", "Achievements", entries, "E")
+check("series: rows on the account view", row(202) and row(214) and row(215) and row(300) and not row(200) and not row(211) and not row(213) and true, true)
+check("series: the row's progress", row(202).text:GetText(), "|cff8a8a8aGladiator: Three|r  |cffd8c8a0312 / 1,500|r")
+box:SetData("test", "Achievements", entries, "H")
+check("series: Horde rows", row(202) and row(215) and not row(214) and true, true)
+check("series: Horde progress", row(202).text:GetText(), "|cff8a8a8aGladiator: Three|r  |cffd8c8a040 / 1,500|r")
+check("series: steps without a number", row(215).text:GetText():match("|cffd8c8a0(.-)|r$"), "0 / 4")
+check("no progress on a lone one", row(300).text:GetText():find(" / ", 1, true), nil)
+box:SetData("test", "Achievements", entries, "A")
+tip.lines = {}
+row(202).__scripts.OnEnter(row(202))
+text = table.concat(tip.lines, "|")
+check("series hover: count", text:find("Step 2 of 3 earned · 312 / 1,500", 1, true) ~= nil, true)
+check("series hover: steps", text:find("100 · One|200 · Two|1,500 · Three (next)", 1, true) ~= nil, true)
+entries = build({ [202] = true }, {})
+box:SetData("test", "Achievements", entries, "E")
+check("series: last step of one faction is half, with the other's progress", row(202).text:GetText(), "|cffffd200Gladiator: Three|r  |cffd8c8a040 / 1,500|r")
+check("series: the last step counts", counts("A"), "1/3")
 
 print(errors == 0 and "achievement box test OK" or (errors .. " error(s)"))
 if errors > 0 then error("achievement box test failed") end

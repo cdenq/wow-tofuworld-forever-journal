@@ -280,7 +280,7 @@ local function build(panel)
 		pg.y = pg.y - 2
 		rewards(x, cw, true)
 		joinButtons(e, RANDOM, x, cw, e.canEnter ~= false)
-		pg:AchBox("pvpbg-CTA", "Call to Arms Achievements", boxes.entries("CTA"), boxes.view, x, render, cw)
+		pg:AchBox("pvpbg-CTA", "Achievements", boxes.entries("CTA"), boxes.view, x, render, cw)
 		return pg.y, false
 	end
 
@@ -414,7 +414,7 @@ local function build(panel)
 
 		-- the achievements of no single battleground
 		start = pg.y
-		pg:AchBox("pvpbg-ANYBG", "General Battleground Achievements", boxes.entries("ANYBG"), boxes.view, 0, render)
+		pg:AchBox("pvpbg-ANYBG", "Achievements", boxes.entries("ANYBG"), boxes.view, 0, render)
 		if pg.y ~= start then pg:Box(start) end
 
 		-- the cards: row 1 Call to Arms and Random, then the stock order without the Call to Arms one

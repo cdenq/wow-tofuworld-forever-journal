@@ -155,68 +155,27 @@ local function loadTexts(done)
 	done()
 end
 
--- Progress by view (src/JournalTofuProgress.cpp): { [achievement id] = { kind, need, of, best = { C, A, H, E }, who = { A, H, E } (guid of that best character), together = { C, A, H, E } } }. Best is the furthest single character, the only one that can complete it; together the union of what the view's characters have (mounts, quests, a list's criteria), a counter's best for a counter.
-A.amounts = {}
-local function loadAmounts(done)
-	J.Request("ACHP", nil, function (result)
-		if result then
-			local out = {}
-			for _, r in ipairs(result.rows) do
-				local n = function (i) return tonumber(r[i]) or 0 end
-				out[n(1)] = { kind = tostring(r[2] or "N"), need = math.max(1, n(3)), of = math.max(1, n(4)),
-					best = { C = n(5), A = n(6), H = n(8), E = n(10) }, who = { A = n(7), H = n(9), E = n(11) },
-					together = { C = n(5), A = n(12), H = n(13), E = n(14) } }
-			end
-			A.amounts = out
-		end
-		done()
-	end)
-end
-
--- have, need, kind, of, who, together: the furthest character's progress in the view (have capped at need), its guid (0 for the viewer's own), and the view's characters together.
+-- Progress by view: core's (TofuSeries.lua).
 function A.AmountIn(e, view)
-	local a = A.amounts[e.id]
-	if not a then return nil end
-	local who = view ~= "C" and a.who[view] or 0
-	return math.min(a.best[view] or 0, a.need), a.need, a.kind, a.of, who, a.together[view] or 0
+	return J.Series.AmountIn(e.id, view)
 end
 
 function A.AmountText(value, kind)
 	return kind == "G" and J.Money(value) or J.Number(value)
 end
 
--- The stock window's series, from the client's own links: Level 10 to 80, the mount counts. A step both factions have a version of puts both in the same place.
+-- The server's series (TofuSeries.lua) as this tab's entries: Level 10 to 80, the mount counts. A step both factions have a version of has both side by side.
 A.series = {}
 local function buildSeries()
 	A.series = {}
-	local previous = {}
-	for _, e in ipairs(A.entries) do
-		if not A.Has(e.flags, A.FLAG_STATISTIC) then
-			local ok, other = pcall(GetPreviousAchievement, e.id)
-			if ok and other and A.byId[other] then previous[e.id] = other end
+	for _, ids in ipairs(J.Series.lists) do
+		local s = { list = {} }
+		for _, id in ipairs(ids) do
+			if A.byId[id] then table.insert(s.list, A.byId[id]) end
 		end
-	end
-	local byRoot = {}
-	for _, e in ipairs(A.entries) do
-		local root, depth = e.id, 0
-		while previous[root] and depth < 50 do root, depth = previous[root], depth + 1 end
-		if depth > 0 then
-			local s = byRoot[root]
-			if not s then
-				s = { root = root, list = { { e = A.byId[root], depth = 0 } } }
-				byRoot[root] = s
-			end
-			table.insert(s.list, { e = e, depth = depth })
-		end
-	end
-	for _, s in pairs(byRoot) do
-		table.sort(s.list, function (a, b)
-			if a.depth ~= b.depth then return a.depth < b.depth end
-			return a.e.id < b.e.id
-		end)
-		for i, step in ipairs(s.list) do
-			s.list[i] = step.e
-			A.series[step.e.id] = s
+		if #s.list > 1 then
+			s.root = s.list[1].id
+			for _, e in ipairs(s.list) do A.series[e.id] = s end
 		end
 	end
 end
@@ -240,8 +199,11 @@ function A.Load(done)
 				J.Request("ACHA", nil, function (result)
 					if not A.entries then finish(false) return end -- the cache was reset meanwhile
 					fillAccount(result and result.rows)
-					buildSeries()
-					loadAmounts(function () finish(true) end)
+					J.Series.Load(function ()
+						if not A.entries then finish(false) return end
+						buildSeries()
+						J.Series.LoadAmounts(function () finish(true) end)
+					end)
 				end)
 			end)
 		end)
