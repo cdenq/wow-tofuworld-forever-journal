@@ -22,7 +22,7 @@ local SECTIONS = {
 	{ id = "V", name = "Vintage Gifts", icon = "Interface\\Icons\\INV_Holiday_Christmas_Present_01", tip = "Holiday gifts of a single year." },
 	{ id = "H", name = "Honor Ranks", icon = "Interface\\Icons\\INV_BannerPVP_02" },
 	{ id = "G", name = "Arena Seasons", icon = "Interface\\Icons\\Achievement_FeatsOfStrength_Gladiator_08" },
-	{ id = "F", name = "Realm Firsts", icon = "Interface\\Icons\\INV_Crown_02", parts = { { "1", "Level 80" }, { "2", "Level 80 by Class" }, { "3", "Level 80 by Race" }, { "4", "Professions" }, { "5", "Raids and Reputation" } } },
+	{ id = "F", name = "Realm Firsts", icon = "Interface\\Icons\\INV_Crown_02", groups = A.RealmFirstGroups("feat:") },
 	{ id = "O", name = "Relics of the Past", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", tip = "What the world left behind as it moved on." },
 	{ id = "D", name = "Dedication", icon = "Interface\\Icons\\Achievement_Reputation_08" },
 	{ id = "C", name = "Challenge Runs", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
@@ -30,7 +30,6 @@ local SECTIONS = {
 }
 
 local function sectionOf(e)
-	if tonumber(e.section) then return "feat:F" end
 	return "feat:" .. ((e.section or "-") == "-" and "X" or e.section)
 end
 
@@ -158,7 +157,7 @@ local function build(panel)
 		blocked = function ()
 			local v = view()
 			if (v == "A" or v == "H") and v ~= J.OwnFaction() then return "This is the other faction's view; Sync copies only from your own faction." end
-			return "Not built yet: Sync for Feats of Strength and titles comes with the Journal's sync framework."
+			return "Not built yet: Sync for achievements, with their titles, comes with the Journal's sync framework."
 		end,
 		run = function () end,
 		auto = { get = function () return true end, set = function () end, tip = "Runs the same Sync at every login." },
@@ -223,7 +222,7 @@ local function build(panel)
 	local listHost = CreateFrame("Frame", nil, stage)
 	listHost:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, -26)
 	listHost:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
-	local list = A.CreateList(listHost, { cell = A.CELL, header = A.HEADER, note = A.NOTE, bars = A.BARS })
+	local list = A.CreateList(listHost, { cell = A.CELL, note = A.NOTE, bars = A.BARS })
 
 	-----------------------------------------
 	-- one achievement as a card
@@ -667,13 +666,27 @@ local function build(panel)
 
 	-----------------------------------------
 
+	local function section(row, entries)
+		local c = { id = row.id, name = row.name, icon = row.icon, tip = row.tip, children = {}, list = {} }
+		for _, e in ipairs(entries) do if sectionOf(e) == c.id then table.insert(c.list, e) end end
+		return c
+	end
+
+	-- Feats of Strength by section. One with subcategories (listsAll) lists everything under them.
 	local function splitFeats(byId)
 		local feats = byId[FEATS]
 		if not feats then return end
 		for _, s in ipairs(SECTIONS) do
-			local c = { id = "feat:" .. s.id, name = s.name, icon = s.icon, tip = s.tip, parts = s.parts, children = {}, list = {} }
-			for _, e in ipairs(feats.list) do if sectionOf(e) == c.id then table.insert(c.list, e) end end
-			if #c.list > 0 then
+			local c = section({ id = "feat:" .. s.id, name = s.name, icon = s.icon, tip = s.tip }, feats.list)
+			for _, g in ipairs(s.groups or {}) do
+				local child = section(g, feats.list)
+				if #child.list > 0 then
+					table.insert(c.children, child)
+					byId[child.id] = child
+				end
+			end
+			c.listsAll = s.groups ~= nil
+			if #c.list > 0 or #c.children > 0 then
 				table.insert(feats.children, c)
 				byId[c.id] = c
 			end
@@ -734,19 +747,10 @@ local function build(panel)
 		local items = {}
 		local c = selected and byId[selected]
 		if c then
-			if c.parts then
-				for _, part in ipairs(c.parts) do
-					local entries, found = {}, {}
-					for _, e in ipairs(c.list) do if e.section == part[1] then table.insert(entries, e) end end
-					cardItems(entries, shown, v, found)
-					if #found > 0 then table.insert(items, { kind = "header", height = 26, text = part[2], gap = 4 }) end
-					for _, item in ipairs(found) do table.insert(items, item) end
-				end
-			else
-				cardItems(c.list, shown, v, items)
-			end
+			local entries = c.listsAll and A.Everything(c) or c.list
+			cardItems(entries, shown, v, items)
 			-- A category with only sub-categories opens on their bars.
-			if #c.list == 0 then
+			if #entries == 0 then
 				local bars = {}
 				for _, child in ipairs(c.children) do table.insert(bars, { text = child.name, done = child.done, total = child.total, tip = child.tip, click = function () choose(child.id) end }) end
 				items = A.BarItems(bars, true)

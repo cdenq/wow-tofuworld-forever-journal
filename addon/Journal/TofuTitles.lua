@@ -17,13 +17,7 @@ local GROUPS = {
 		{ id = "PH", name = "Honor Ranks", icon = ICONS .. "INV_BannerPVP_02", tip = "From lifetime honorable kills." },
 		{ id = "PB", name = "Battlegrounds and Combat", icon = ICONS .. "Achievement_BG_winAB" },
 	} },
-	{ id = "F", name = "Realm Firsts", icon = ICONS .. "INV_Crown_02", tip = "Every character that meets one earns it, not only the realm's first.", children = {
-		{ id = "F1", name = "Level 80", icon = ICONS .. "Achievement_Level_80" },
-		{ id = "F2", name = "Classes", icon = ICONS .. "INV_Chest_Plate16", tip = "Level 80 with each class." },
-		{ id = "F3", name = "Races", icon = ICONS .. "Achievement_Character_Human_Male", tip = "Level 80 with each race." },
-		{ id = "F4", name = "Professions", icon = ICONS .. "Trade_BlackSmithing" },
-		{ id = "F5", name = "Raids and Reputation", icon = ICONS .. "INV_Trinket_Naxxramas04" },
-	} },
+	{ id = "F", name = "Realm Firsts", icon = ICONS .. "INV_Crown_02", tip = "Every character that meets one earns it, not only the realm's first.", children = A.RealmFirstGroups("F") },
 	{ id = "W", name = "World Events", icon = ICONS .. "Achievement_WorldEvent_Lunar", children = {
 		{ id = "WH", name = "Holidays", icon = ICONS .. "INV_Holiday_Christmas_Present_01" },
 		{ id = "WA", name = "Argent Tournament", icon = ICONS .. "INV_Spear_05" },

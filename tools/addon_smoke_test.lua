@@ -2345,7 +2345,13 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	-- Feats of Strength in subsections
 	Journal.OpenAchievement(701)
 	tick(1)
-	assert(rail("Realm Firsts") and rail("Rare Mounts") and textShown("^Professions$") and textShown("^Realm First! Miner$"), "Feats of Strength subsections")
+	assert(rail("Realm Firsts") and rail("Rare Mounts") and rail("Professions") and textShown("^Realm First! Miner$"), "Feats of Strength subsections")
+	-- a Realm First opens its subcategory; Realm Firsts itself lists every one, without headings
+	assert(JournalCharDB.tofuAchievements.category == "feat:4", "a Realm First didn't open its subcategory: " .. tostring(JournalCharDB.tofuAchievements.category))
+	local firsts = rail("Realm Firsts")
+	firsts.__scripts.OnClick(firsts)
+	tick(1)
+	assert(JournalCharDB.tofuAchievements.category == "feat:F" and textShown("^Realm First! Miner$"), "Realm Firsts doesn't list everything under it")
 	-- the Filter, and OpenAchievement through it
 	J.SetFilterShown("achievements", "earned", false)
 	Journal.OpenAchievement(900)

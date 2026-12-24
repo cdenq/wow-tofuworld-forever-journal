@@ -1331,6 +1331,18 @@ function A.Tree(stats, test)
 	return top, byId
 end
 
+-- The subcategories of Realm Firsts, on Achievements and Titles alike; a row's id is prefix with the server's section (SectionOf in src/JournalTofuAchievements.cpp).
+function A.RealmFirstGroups(prefix)
+	local icons = "Interface\\Icons\\"
+	return {
+		{ id = prefix .. "1", name = "Level 80", icon = icons .. "Achievement_Level_80" },
+		{ id = prefix .. "2", name = "Classes", icon = icons .. "INV_Chest_Plate16", tip = "Level 80 with each class." },
+		{ id = prefix .. "3", name = "Races", icon = icons .. "Achievement_Character_Human_Male", tip = "Level 80 with each race." },
+		{ id = prefix .. "4", name = "Professions", icon = icons .. "Trade_BlackSmithing" },
+		{ id = prefix .. "5", name = "Raids and Reputation", icon = icons .. "INV_Trinket_Naxxramas04" },
+	}
+end
+
 -- Every entry of a category and its children.
 function A.Everything(c, out)
 	out = out or {}
