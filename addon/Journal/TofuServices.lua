@@ -547,7 +547,31 @@ local function buildIdentity(v)
 	xp.text:Hide()
 	xp.button:SetText("Reset")
 	xp.button:SetScript("OnClick", function () act("xpreset") end)
-	J.SetTooltip(xp.button, "Back to the realm's own rate.")
+	xp.button:ClearAllPoints()
+	xp.button:SetPoint("BOTTOMLEFT", xp, "BOTTOMLEFT", 11, 11)
+	xp.button:SetPoint("BOTTOMRIGHT", xp, "BOTTOM", -3, 11)
+	xp.pause = button(xp, "Pause", 100, 26, function ()
+		local pause = not on("xpPaused")
+		local price = costText(S("xpPauseCost"))
+		local ask = pause and "Pause experience? This character stays at level " .. (UnitLevel("player") or "?") .. " until you resume it." or "Resume experience? This character will level again."
+		confirm(ask .. (price ~= "" and ("\n\nCost: " .. price) or ""), pause and "Pause" or "Resume", function () act("xppause", pause and 1 or 0) end)
+	end)
+	xp.pause:SetPoint("BOTTOMLEFT", xp, "BOTTOM", 3, 11)
+	xp.pause:SetPoint("BOTTOMRIGHT", xp, "BOTTOMRIGHT", -11, 11)
+	-- A hover of the card: what the control does, then in red why it is off (the server's reason under key).
+	local function xpTip(title, text, key)
+		return function (tip)
+			tip:SetText(type(title) == "function" and title() or title, 1, 1, 1)
+			tip:AddLine(type(text) == "function" and text() or text, 1, 0.82, 0, true)
+			local why = S(key)
+			if num(S("xp") or -1) < 0 or why == nil then why = "Not offered on this server right now." end
+			if why ~= "" then tip:AddLine(why, 1, 0.33, 0.33, true) end
+		end
+	end
+	J.SetTooltip(xp.button, xpTip("Reset", "Back to the realm's own rate.", "xpNo"))
+	J.SetTooltip(xp.pause, xpTip(function () return on("xpPaused") and "Resume" or "Pause" end, function ()
+		return on("xpPaused") and "Resume experience gain for this character." or "Stop experience gain for this character to, for instance, stay at level 19 for the twinking bracket."
+	end, "xpPauseNo"))
 	local slider = CreateFrame("Slider", "JournalServicesXpSlider", xp, "OptionsSliderTemplate")
 	slider:SetPoint("LEFT", xp, "LEFT", 16, -6)
 	slider:SetPoint("RIGHT", xp, "RIGHT", -16, -6)
@@ -564,6 +588,14 @@ local function buildIdentity(v)
 	end)
 	-- The wheel would change the rate without the mouse button that sends it.
 	slider:EnableMouseWheel(false)
+	local slideTip = xpTip("Experience Rate", "Drag to pick how fast this character gains experience.", "xpNo")
+	J.SetTooltip(slider, slideTip)
+	-- Lies over the slider while it is off: takes the mouse, and still says why.
+	local cover = CreateFrame("Frame", nil, xp)
+	cover:SetAllPoints(slider)
+	cover:SetFrameLevel(slider:GetFrameLevel() + 5)
+	cover:EnableMouse(true)
+	J.SetTooltip(cover, slideTip)
 
 	local function layout(_, w, h)
 		w, h = w or v:GetWidth(), h or v:GetHeight()
@@ -620,10 +652,15 @@ local function buildIdentity(v)
 		slider.setting = false
 		_G["JournalServicesXpSliderLow"]:SetText("1x")
 		_G["JournalServicesXpSliderHigh"]:SetText(rateText(max))
-		xp.value:SetText(rate >= 0 and rateText(rate) or "")
+		local paused = on("xpPaused")
+		local free = rate >= 0 and S("xpNo") == ""
+		xp.value:SetText(rate < 0 and "" or paused and "|cffff8a70Paused|r" or rateText(rate))
 		setShown(slider, rate >= 0)
-		xp.button:SetText(rate >= 0 and "Reset" or "Not offered now")
-		J.SetEnabled(xp.button, rate >= 0)
+		slider:SetAlpha(free and 1 or 0.4)
+		setShown(cover, rate >= 0 and not free)
+		J.SetEnabled(xp.button, free)
+		xp.pause:SetText(paused and "Resume" or "Pause")
+		J.SetEnabled(xp.pause, rate >= 0 and S("xpPauseNo") == "")
 	end
 end
 

@@ -1,15 +1,13 @@
--- Tofu Worldview fork: the PvP top tab's Honor Rank sub-tab (key pvp; PvP silo V6, faction split in build 1, views in the Honor Rank rework). Shared code: TofuPvp.lua. Server: PVPK, PVPS, and PVPX (src/JournalTofuPvp.cpp).
+-- Tofu Worldview fork: the PvP top tab's Honor Rank sub-tab (key pvp; PvP silo V6, faction split in build 1, views in the Honor Rank rework). Shared code: TofuPvp.lua. Server: PVPK and PVPS (src/JournalTofuPvp.cpp).
 --
 -- Views (the master view, P.RankView): Account, Horde, or Alliance; no Character view. The rank is always a faction's: the summed lifetime honorable kills of the account's characters of that faction, against the Journal's rank thresholds (Journal::PvpRank); the account view shows both side by side, Horde first.
--- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view) with the Pause XP or Resume XP button at its right; the rank of the view's faction, or both (icon, "Rank N: <title>", the bar "<faction>: n / m kills"); four cards (the view's total, this character, today, and yesterday); the Rank Ladder (both factions' icons and titles on the account view); and Contributions, the view's characters.
+-- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view); the rank of the view's faction, or both (icon, "Rank N: <title>", the bar "<faction>: n / m kills"); four cards (the view's total, this character, today, and yesterday); the Rank Ladder (both factions' icons and titles on the account view); and Contributions, the view's characters.
 -- Sync (the row at the top of the page) gives this character its own faction's rank titles and rank achievements in every view but the other faction's; its Auto-sync is on by default.
 
 local J = Journal
 local P = J.Pvp
 
--- The width of the Pause XP / Resume XP button at the right of the achievements.
-local XP_WIDTH = 100
--- The width of the ladder's and Contributions' buttons, flush with the right edge like the experience button.
+-- The width of the ladder's and Contributions' buttons, flush with the right edge.
 local MORE_WIDTH = 110
 
 -- The rank bars' colors.
@@ -22,19 +20,6 @@ local CREST, CREST_COORDS = J.FACTION_CREST, J.FACTION_CREST_COORDS
 local CREST_ICON = { H = "Interface\\Icons\\Achievement_PVP_H_H", A = "Interface\\Icons\\Achievement_PVP_A_A" }
 -- The picture behind each faction's rank: the loading screen of its officers' hall.
 local HALL = { H = "Interface\\Glues\\LoadingScreens\\LoadScreenHallofLegends", A = "Interface\\Glues\\LoadingScreens\\LoadScreenChampionsHall" }
-
-StaticPopupDialogs["JOURNAL_XP_PAUSE"] = {
-	text = "%s",
-	button1 = YES,
-	button2 = NO,
-	OnAccept = function (self, data)
-		data = data or (self and self.data)
-		if data then data.run() end
-	end,
-	timeout = 0,
-	whileDead = 1,
-	hideOnEscape = 1,
-}
 
 local function build(panel)
 	local pg = P.Page(panel)
@@ -102,36 +87,6 @@ local function build(panel)
 	})
 	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT)
 
-	local function setXp(paused)
-		P.SetXpPaused(paused, function (result, now)
-			if result == nil then
-				J.Print("The server didn't answer. Try again in a moment.")
-			elseif result == 1 then
-				J.Print("Your challenge keeps your experience running. You can pause it once the challenge is done.")
-			elseif result == 2 then
-				J.Print("You don't have enough money for that.")
-			else
-				J.Print(now and "Experience paused. This character stays at its level until you resume it here." or "Experience resumed. This character levels again.")
-			end
-			if now ~= nil and rk and rk.xp then rk.xp.paused = now end
-			render()
-		end)
-	end
-
-	-- This character's experience pause: one button at the right of the achievements, its hover saying what it does (Chris, 2026-12-21).
-	local function drawXp(top)
-		local xp = rk.xp
-		local tip = xp.refused and "This feature is not enabled for Challenge Mode characters. See your [Accomplishments > Challenges] tab."
-			or xp.paused and "Resume experience gain for this character."
-			or "Stop experience gain for this character to, for instance, stay at level 19 for the twinking bracket."
-		pg:Button(xp.paused and "Resume XP" or "Pause XP", pg.width - XP_WIDTH, top, XP_WIDTH, function ()
-			local pause = not xp.paused
-			local cost = xp.cost > 0 and (" This costs " .. J.Money(xp.cost) .. ".") or ""
-			local ask = pause and "Pause experience? This character stays at level " .. (UnitLevel("player") or "?") .. " until you resume it." or "Resume experience? This character will level again."
-			StaticPopup_Show("JOURNAL_XP_PAUSE", ask .. cost, nil, { run = function () setXp(pause) end })
-		end, tip, not xp.refused)
-	end
-
 	-- One faction's rank in a card at x, w wide: the framed icon, the crest with "Rank N: <title>", and the bar toward the next rank, all centered between the card's top and bottom edges (Chris, 2026-12-23).
 	local function drawRank(team, start, x, w)
 		local f = rk.factions[team] or { rank = 0, kills = 0 }
@@ -164,14 +119,10 @@ local function build(panel)
 		local teams = view == "E" and { "H", "A" } or { view }
 		local gap = 12
 
-		-- the rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view; the experience button at their right
+		-- the rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view
 		local start = pg.y
 		if ach then
-			pg:AchBox("pvp-RANK", "Achievements", ach.entries("RANK"), view, 0, render, rk.xp and (w - XP_WIDTH - 10) or w)
-		end
-		if rk.xp then
-			drawXp(start)
-			pg.y = math.min(pg.y, start - 22)
+			pg:AchBox("pvp-RANK", "Achievements", ach.entries("RANK"), view, 0, render, w)
 		end
 		if pg.y ~= start then pg:Box(start) end
 

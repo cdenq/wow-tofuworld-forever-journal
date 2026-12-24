@@ -25,8 +25,7 @@
  *       I,<item>,<rank>                                                                                    an item Buffian sells and the rank it needs
  *       P,<guid>,<level>,<class>,<kills>,<honor>,<own rank>,<viewer 0/1>,<name>,<team A|H>,<race>,<gender>  a character of the account in the view
  *
- *       The K row ends with the experience pause of the asking character: <paused 0/1>,<refused for a challenge character 0/1>,<cost in copper>, then both factions: <Horde rank>,<Horde kills>,<Alliance rank>,<Alliance kills>,<ranked team A|H> (the view's; on E the player's own)
- *   PVPX:<req>:<pause 0/1> -> PVPXR:<req>:<result>:<paused 0/1>, PVPXE: pauses or resumes this character's experience, as the stock Experience Eliminators do (ToggleXP.Cost, PLAYER_FLAGS_NO_XP_GAIN); result 0 done, 1 refused for a challenge character, 2 not enough money
+ *       The K row ends with both factions: <Horde rank>,<Horde kills>,<Alliance rank>,<Alliance kills>,<ranked team A|H> (the view's; on E the player's own)
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
  *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, Bounties, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
@@ -499,42 +498,6 @@ namespace
         });
     }
 
-    // mod-challenge-modes player settings that make a challenge character: Hardcore 0, Self Crafted 2, Green Quality 3, Quest Only 6, One Rate 9 (Progression 10 may pause).
-    constexpr uint32 XP_CHALLENGE_INDEXES[] = { 0, 2, 3, 6, 9 };
-
-    bool XpPauseRefused(Player* player)
-    {
-        for (uint32 index : XP_CHALLENGE_INDEXES)
-            if (player->GetPlayerSetting("mod-challenge-modes", index).value)
-                return true;
-        return false;
-    }
-
-    void HandleXpPause(Player* player, std::string const& req, std::vector<std::string_view> const& args)
-    {
-        uint32 result = 0;
-        bool const paused = player->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN);
-        char const wanted = PvpWire::Pause(args);
-        if (wanted && (wanted == '1') != paused)
-        {
-            uint32 const cost = sWorld->getIntConfig(CONFIG_TOGGLE_XP_COST);
-            if (XpPauseRefused(player))
-                result = 1;
-            else if (!player->HasEnoughMoney(cost))
-                result = 2;
-            else
-            {
-                player->ModifyMoney(-int32(cost));
-                if (paused)
-                    player->RemovePlayerFlag(PLAYER_FLAGS_NO_XP_GAIN);
-                else
-                    player->SetPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN);
-            }
-        }
-        Send(player, "PVPXR:" + req + ":" + std::to_string(result) + ":" + (player->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN) ? "1" : "0"));
-        Send(player, "PVPXE:" + req);
-    }
-
     // PVPK:<req>:<view>: E the whole account, A or H one faction (left out: the player's own). The rank and titles are that faction's (on E the player's own; the K and R rows carry the other faction's too); the sums, today, and yesterday cover the view's characters.
     void HandleRank(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
@@ -582,7 +545,6 @@ namespace
                 + "," + std::to_string(mine.kills) + "," + std::to_string(mine.honor) + "," + std::to_string(sWorld->getIntConfig(CONFIG_MAX_HONOR_POINTS))
                 + "," + std::to_string(sum.todayKills) + "," + std::to_string(sum.todayHonor) + "," + std::to_string(sum.yesterdayKills) + "," + std::to_string(sum.yesterdayHonor)
                 + "," + std::to_string(PvpRank::Held(viewer)) + "," + (AutoSync(viewer) ? "1" : "0") + "," + (unlocks ? "1" : "0")
-                + "," + (viewer->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN) ? "1" : "0") + "," + (XpPauseRefused(viewer) ? "1" : "0") + "," + std::to_string(sWorld->getIntConfig(CONFIG_TOGGLE_XP_COST))
                 + "," + std::to_string(PvpRank::For(horde.kills)) + "," + std::to_string(horde.kills) + "," + std::to_string(PvpRank::For(alliance.kills)) + "," + std::to_string(alliance.kills)
                 + "," + (rankTeam == TEAM_HORDE ? "H" : "A"));
             auto const rankAchievement = [](uint32 title)
@@ -688,11 +650,6 @@ namespace
         if (command == "PVPT")
         {
             PvpArena::HandleRecord(player, req);
-            return;
-        }
-        if (command == "PVPX")
-        {
-            HandleXpPause(player, req, args);
             return;
         }
         if (command == "PVPS")
@@ -884,7 +841,7 @@ namespace
 
 void AddJournalTofuPvp()
 {
-    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPG, PVPK, PVPL, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPX, PVPY), read live each time a sub-tab opens.
+    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPG, PVPK, PVPL, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPY), read live each time a sub-tab opens.
     Journal::RegisterCommand("PVP", HandlePvp, 2.0f);
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();

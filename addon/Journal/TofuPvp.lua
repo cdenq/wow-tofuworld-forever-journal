@@ -4,7 +4,7 @@
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). Which views a sub-tab has: J.RegisterViews below and in its own file. Horde and Alliance never mix.
 --   Sync: each sub-tab with achievements has a Sync row at its top (core's J.CreateSyncBar) with its own Sync (P.TabSyncSpec, or Honor Rank's P.SyncRank) and Auto-sync (P.LoadAutoSync, PVPU), both grayed out while the other faction is shown. A sub-tab calls P.OnShow(key) and P.OnHide(key).
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count, both factions' on the account view (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
---   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, PVPG, PVPL, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkCounts), the tab's icons (P.ICON, P.Icon), and the Buffian tooltip lines.
+--   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPY, PVPG, PVPL, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkCounts), the tab's icons (P.ICON, P.Icon), and the Buffian tooltip lines.
 
 local J = Journal
 local P = {}
@@ -135,12 +135,10 @@ function P.LoadRank(view, done)
 				out.ownKills, out.ownHonor, out.honorCap = n(r[6]), n(r[7]), n(r[8])
 				out.todayKills, out.todayHonor, out.yesterdayKills, out.yesterdayHonor = n(r[9]), n(r[10]), n(r[11]), n(r[12])
 				out.held, out.auto, out.hasUnlocks = n(r[13]), n(r[14]) == 1, n(r[15]) == 1
-				-- this character's experience pause (nil from an older server, which has no PVPX)
-				if r[16] ~= nil then out.xp = { paused = n(r[16]) == 1, refused = n(r[17]) == 1, cost = n(r[18]) } end
 				-- both factions' ranks and kills, and the faction the titles are (the view's; on the account view the player's own) (an older server sends only the viewed faction's)
-				if r[23] ~= nil then
-					out.factions = { H = { rank = n(r[19]), kills = n(r[20]) }, A = { rank = n(r[21]), kills = n(r[22]) } }
-					out.rankTeam = tostring(r[23])
+				if r[20] ~= nil then
+					out.factions = { H = { rank = n(r[16]), kills = n(r[17]) }, A = { rank = n(r[18]), kills = n(r[19]) } }
+					out.rankTeam = tostring(r[20])
 				end
 			elseif kind == "R" then
 				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")), achievement = n(r[6]), otherName = r[7] and J.Unescape(tostring(r[7])) or nil, otherAchievement = n(r[8]) }
@@ -170,14 +168,6 @@ function P.SyncRank(grant, auto, done)
 	J.Request("PVPS", { grant and "1" or "0", autoField }, function (result)
 		if not result then done(nil) return end
 		done(n(result.meta[1]), n(result.meta[2]), n(result.meta[3]) == 1)
-	end)
-end
-
--- Pauses (true) or resumes (false) this character's experience. done(result, paused): result 0 done, 1 refused for a challenge character, 2 not enough money; done(nil) without an answer.
-function P.SetXpPaused(paused, done)
-	J.Request("PVPX", { paused and "1" or "0" }, function (result)
-		if not result then done(nil) return end
-		done(n(result.meta[1]), n(result.meta[2]) == 1)
 	end)
 end
 

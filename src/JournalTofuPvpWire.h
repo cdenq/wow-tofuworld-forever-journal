@@ -57,12 +57,6 @@ namespace Journal::PvpWire
         return { Letter(args, 0, "01") == '1', Letter(args, 1, "01-") };
     }
 
-    // PVPX: 1 pauses, 0 resumes; 0 (the null character) when missing.
-    inline char Pause(Args const& args)
-    {
-        return Letter(args, 0, "01");
-    }
-
     // PVPY: the sub-tab to sync.
     inline std::string_view Tab(Args const& args)
     {
