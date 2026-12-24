@@ -2390,6 +2390,10 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	rail("Player vs. Player").__scripts.OnClick(rail("Player vs. Player"))
 	tick(1)
 	assert(cell("Scout Tester").spec.status == "On another character", "a title another character has")
+	-- one flat list: the subcategory's name is only in the sidebar
+	local named = 0
+	find(function (f) if f.__kind == "FontString" and f:IsVisible() and f:GetText() == "Honor Ranks" then named = named + 1 end end)
+	assert(rail("Honor Ranks") and named <= 1, "a subcategory heading in the list: " .. named)
 	cell("Private Tester").__scripts.OnClick(cell("Private Tester"))
 	tick(1)
 	assert(title == 1 and textShown("Equipped") and textShown("^Private Tester$") and buttonShown("Remove"), "putting a title on")

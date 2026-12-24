@@ -225,7 +225,7 @@ local function build(panel)
 	local listHost = CreateFrame("Frame", nil, stage)
 	listHost:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, -26)
 	listHost:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
-	local list = A.CreateList(listHost, { title = { make = createCard, fill = function (f, i) f:Fill(i.spec) end }, header = A.HEADER, note = A.NOTE })
+	local list = A.CreateList(listHost, { title = { make = createCard, fill = function (f, i) f:Fill(i.spec) end }, note = A.NOTE })
 
 	local function sourceText(t)
 		if t.kind == "A" then
@@ -350,27 +350,27 @@ local function build(panel)
 		end
 		local selected = byId[db.group or ""] or tree[1]
 
-		local items = {}
-		local function add(leaf, heading)
-			local shown = {}
-			for _, t in ipairs(J.FilterEntries(byGroup[leaf.id], KEY, cats, v)) do
-				if text == "" or t.text:lower():find(text, 1, true) or t.sourceName:lower():find(text, 1, true) then table.insert(shown, item(t, v)) end
-			end
-			if #shown == 0 then return end
-			if heading then table.insert(items, { kind = "header", height = 26, text = heading, gap = 4 }) end
-			for _, i in ipairs(shown) do table.insert(items, i) end
+		-- One list by name, without headings: a category has everything under it, a subcategory only its own, a search every category.
+		local pool = {}
+		local function add(leaves)
+			for _, leaf in ipairs(leaves) do for _, t in ipairs(byGroup[leaf.id]) do table.insert(pool, t) end end
 		end
 		if text ~= "" then
-			-- The search covers every category.
-			for _, node in ipairs(tree) do
-				for _, leaf in ipairs(node.leaves) do add(leaf, node.name .. (node.children and (": " .. leaf.name) or "")) end
-			end
+			for _, node in ipairs(tree) do add(node.leaves) end
 			headerName:SetText("Search")
 			headerCount:SetText("")
 		elseif selected then
-			for _, leaf in ipairs(selected.leaves) do add(leaf, selected.children and leaf.name or nil) end
+			add(selected.leaves)
 			headerName:SetText(selected.name)
 			headerCount:SetText(J.Number(selected.done) .. " / " .. J.Number(selected.total))
+		end
+		table.sort(pool, function (a, b)
+			if a.sort ~= b.sort then return a.sort < b.sort end
+			return a.id < b.id
+		end)
+		local items = {}
+		for _, t in ipairs(J.FilterEntries(pool, KEY, cats, v)) do
+			if text == "" or t.text:lower():find(text, 1, true) or t.sourceName:lower():find(text, 1, true) then table.insert(items, item(t, v)) end
 		end
 		if #items == 0 then table.insert(items, { kind = "note", height = 40, text = "No titles match." }) end
 		rail:Set(tree, text == "" and selected and selected.id or nil)
