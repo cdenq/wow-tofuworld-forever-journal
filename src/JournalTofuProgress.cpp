@@ -13,6 +13,8 @@
  *
  * Only one character's own progress can complete an achievement, so the bars show the furthest single character of the view (best). "Together" is the union of what the view's characters have: mounts, pets, recipes, quests, and the criteria of a list (Call to Arms!) count once however many characters have them; a counter (kills, honor, gold) is not a set, so together is the best character's too. Together can reach the number before any single character has; the addon says so and does not count it as earned.
  *
+ * Two things the counters alone get wrong (JournalTofuProgressRules.h): the core deletes an achievement's progress once it is earned, so a character that has it counts as having the whole number; and an achievement of one faction counts only that faction's characters.
+ *
  * Released under the MIT License.
  */
 
@@ -20,6 +22,7 @@
 #include "Journal.h"
 #include "JournalAccount.h"
 #include "JournalTofuCounters.h"
+#include "JournalTofuProgressRules.h"
 #include "AchievementMgr.h"
 #include "DBCStores.h"
 #include "ObjectMgr.h"
@@ -43,7 +46,8 @@ namespace
 
     constexpr std::size_t MAX_ELIGIBLE = 400;
 
-    using Values = std::array<uint64, Counters::SIDES>;
+    using Values = Progress::Rules::Values;
+    static_assert(uint8(Progress::Rules::OWN) == Counters::SIDE_OWN && uint8(Progress::Rules::ALLIANCE) == Counters::SIDE_ALLIANCE && uint8(Progress::Rules::HORDE) == Counters::SIDE_HORDE && uint8(Progress::Rules::ALL) == Counters::SIDE_ALL && uint8(Progress::Rules::SIDES) == Counters::SIDES);
     using PerCharacter = std::unordered_map<uint32, uint64>; // by character guid
 
     // By Counters::Side.
@@ -70,12 +74,9 @@ namespace
         }
     }
 
-    // How much a criterion asks for (AchievementMgr::IsCompletedCriteria).
     uint32 Need(AchievementCriteriaEntry const* c)
     {
-        if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_LEARN_SKILL_LEVEL)
-            return c->learn_skill_level.skillLevel * 75;
-        return std::max<uint32>(1, c->raw.count);
+        return Progress::Rules::Need(c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_LEARN_SKILL_LEVEL, c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_EARN_ACHIEVEMENT_POINTS, c->raw.count);
     }
 
     // The core's test for a quest that counts toward its zone's achievement.
@@ -87,7 +88,7 @@ namespace
     struct Data
     {
         Counters::Table counters;
-        Account::Snapshot snap;                      // KIND_SPELL and KIND_QUEST
+        Account::Snapshot snap;                      // KIND_ACHIEVEMENT, KIND_SPELL, and KIND_QUEST
         std::map<uint32, std::set<uint32>> spells;   // by skill line
         std::map<uint32, Values> known;              // unique spells known, by skill line
         std::map<uint32, Values> zones;              // unique quests done, by zone
@@ -96,6 +97,21 @@ namespace
         std::map<uint32, PerCharacter> zonesBy;      // quests done by each character, by zone
         PerCharacter questsBy;                       // quests done by each character
     };
+
+    uint32 DoneMask(Account::Snapshot const& snap, Account::Kind kind, uint32 id)
+    {
+        uint32 mask = 0;
+        for (uint8 side = 0; side < Counters::SIDES; ++side)
+            if (snap.Has(kind, id, VIEWS[side]))
+                mask |= 1u << side;
+        return mask;
+    }
+
+    bool ViewerIsHorde(Account::Snapshot const& snap)
+    {
+        Account::Character const* viewer = snap.Find(snap.viewer);
+        return viewer && viewer->team == TEAM_HORDE;
+    }
 
     void AddTo(Values& values, Account::Snapshot const& snap, Account::Kind kind, uint32 id)
     {
@@ -211,6 +227,7 @@ namespace
                     }
 
         Account::Request request;
+        request.push_back({ Account::KIND_ACHIEVEMENT, achievement ? std::vector<uint32>{ achievement } : std::vector<uint32>{} });
         if (!ids.empty())
             request.push_back({ Account::KIND_SPELL, std::vector<uint32>(ids.begin(), ids.end()) });
         if (quests)
@@ -290,6 +307,14 @@ namespace
                         ++each[guid];
             }
         }
+        Progress::Rules::KeepFaction(values, ach->requiredFaction, ViewerIsHorde(data.snap));
+        for (Account::Character const& ch : data.snap.characters)
+            if (!Progress::Rules::CanEarn(ach->requiredFaction, ch.team == TEAM_HORDE))
+                each.erase(ch.guid);
+        Progress::Rules::MarkEarned(values, DoneMask(data.snap, Account::KIND_ACHIEVEMENT, ach->ID), need);
+        if (std::vector<Account::Done> const* who = data.snap.Who(Account::KIND_ACHIEVEMENT, ach->ID))
+            for (Account::Done const& d : *who)
+                each[d.guid] = std::max<uint64>(each[d.guid], need);
         return need > 1;
     }
 
@@ -297,15 +322,6 @@ namespace
     {
         AchievementCriteriaEntryList const* criteria = CriteriaOf(ach);
         return criteria && criteria->size() == 1 && (criteria->front()->flags & ACHIEVEMENT_CRITERIA_FLAG_MONEY_COUNTER);
-    }
-
-    uint32 DoneMask(Account::Snapshot const& snap, Account::Kind kind, uint32 id)
-    {
-        uint32 mask = 0;
-        for (uint8 side = 0; side < Counters::SIDES; ++side)
-            if (snap.Has(kind, id, VIEWS[side]))
-                mask |= 1u << side;
-        return mask;
     }
 
     constexpr uint32 RACES_ALLIANCE = 1101;
@@ -373,9 +389,15 @@ namespace Journal::Progress
                 }
             }
             if (AchievementCriteriaEntryList const* criteria = CriteriaOf(ach))
+            {
+                bool const horde = ViewerIsHorde(data.snap);
+                bool const all = !(ach->flags & ACHIEVEMENT_FLAG_SUMM) && Rules::EarnedNeedsAll(ach->count, uint32(criteria->size()));
+                uint32 const earned = all ? DoneMask(data.snap, Account::KIND_ACHIEVEMENT, achievement) : 0;
                 for (AchievementCriteriaEntry const* c : *criteria)
                 {
-                    Values const v = ValuesOf(data, c);
+                    Values v = ValuesOf(data, c);
+                    Rules::KeepFaction(v, ach->requiredFaction, horde);
+                    Rules::MarkEarned(v, earned, Need(c));
                     uint32 mask = summ;
                     if (!(ach->flags & ACHIEVEMENT_FLAG_SUMM))
                         for (uint8 side = 0; side < Counters::SIDES; ++side)
@@ -383,6 +405,7 @@ namespace Journal::Progress
                                 mask |= 1u << side;
                     rows.push_back(Acore::StringFormat("{},{},{},{},{},{}", c->ID, mask, v[0], v[1], v[2], v[3]));
                 }
+            }
             Send(viewer, "ACHCR:" + req + ":" + std::to_string(achievement) + ":" + std::to_string(rows.size()));
             SendRows(viewer, "ACHCD:" + req, rows);
             Send(viewer, "ACHCE:" + req);
@@ -400,7 +423,12 @@ namespace Journal::Progress
         }
         Load(player, achievement, [req, achievement](Player* viewer, Data const& data)
         {
-            AchievementCriteriaEntry const* c = CriteriaOf(sAchievementStore.LookupEntry(achievement))->front();
+            AchievementEntry const* ach = sAchievementStore.LookupEntry(achievement);
+            AchievementCriteriaEntry const* c = CriteriaOf(ach)->front();
+            bool const horde = ViewerIsHorde(data.snap);
+            // What only the other faction can do doesn't count toward an achievement of one faction.
+            char const other = ach->requiredFaction == 0 ? 'A' : ach->requiredFaction == 1 ? 'H' : 0;
+            auto done = [&](Account::Kind kind, uint32 id) { return Rules::KeepFaction(DoneMask(data.snap, kind, id), ach->requiredFaction, horde); };
             std::vector<std::pair<std::string, std::string>> found; // name, row
             if (uint32 skill = SkillLineOf(c))
             {
@@ -409,13 +437,13 @@ namespace Journal::Progress
                         if (SpellInfo const* info = sSpellMgr->GetSpellInfo(spell))
                         {
                             std::string const name = DbcString(info->SpellName);
-                            found.emplace_back(name, Acore::StringFormat("S,{},{},-,{}", spell, DoneMask(data.snap, Account::KIND_SPELL, spell), Escape(name, 60)));
+                            found.emplace_back(name, Acore::StringFormat("S,{},{},-,{}", spell, done(Account::KIND_SPELL, spell), Escape(name, 60)));
                         }
             }
             else if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUESTS_IN_ZONE)
                 for (auto const& [id, quest] : sObjectMgr->GetQuestTemplates())
-                    if (CountsForZone(quest) && uint32(quest->GetZoneOrSort()) == c->complete_quests_in_zone.zoneID && !quest->GetTitle().empty())
-                        found.emplace_back(quest->GetTitle(), Acore::StringFormat("Q,{},{},{},{}", id, DoneMask(data.snap, Account::KIND_QUEST, id), QuestFaction(quest), Escape(quest->GetTitle(), 60)));
+                    if (CountsForZone(quest) && uint32(quest->GetZoneOrSort()) == c->complete_quests_in_zone.zoneID && !quest->GetTitle().empty() && QuestFaction(quest) != other)
+                        found.emplace_back(quest->GetTitle(), Acore::StringFormat("Q,{},{},{},{}", id, done(Account::KIND_QUEST, id), QuestFaction(quest), Escape(quest->GetTitle(), 60)));
             std::sort(found.begin(), found.end());
             std::vector<std::string> rows;
             for (auto const& [name, row] : found)
