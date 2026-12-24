@@ -772,7 +772,7 @@ local function layoutSubs(top)
 	end
 end
 
-local labelSub, titleText -- defined below, after the sections table is filled
+local labelSub, titleText, askProgress -- defined below, after the sections table is filled
 local function updateTabs()
 	local current = sections[J.view.section]
 	local currentTop = current and topByKey[current.top]
@@ -905,7 +905,7 @@ local function setTabText(tab, text)
 	end
 end
 
--- "Name (pct%)", or "Name (done/total)" on the sub-tab that is shown; green once complete. A tab that set its own label (Journal.SetTabProgress's fifth field) shows "Name <label>" instead, label.shown on the shown sub-tab and label.other on the others, with only the name green once complete.
+-- "Name (pct%)", or "Name (done/total, pct%)" on the sub-tab that is shown; green once complete. A tab that set its own label (Journal.SetTabProgress's fifth field) shows "Name <label>" instead, label.shown on the shown sub-tab and label.other on the others, with only the name green once complete.
 function labelSub(s, selected)
 	local p = s.progress
 	local text = s.name
@@ -914,7 +914,8 @@ function labelSub(s, selected)
 		local name = (p.total and p.total > 0 and p.done >= p.total) and ("|cff40ff40" .. s.name .. "|r") or s.name
 		text = (label and label ~= "") and (name .. " " .. label) or name
 	elseif p and p.total and p.total > 0 then
-		local count = selected and (p.done .. "/" .. p.total) or (math.floor(100 * p.done / p.total) .. "%")
+		local count = math.floor(100 * p.done / p.total) .. "%"
+		if selected then count = J.Number(p.done) .. "/" .. J.Number(p.total) .. ", " .. count end
 		text = text .. " (" .. count .. ")"
 		if p.done >= p.total then text = "|cff40ff40" .. text .. "|r" end
 	end
@@ -958,6 +959,7 @@ local function showSection()
 	if s.onShow and not was then pcall(s.onShow, s.panel) end
 	J.RefreshTitleSync()
 	updateTabs()
+	askProgress(s.top)
 end
 
 local function refresh()
@@ -1144,7 +1146,46 @@ end)
 -----------------------------------------
 -- completion in the title and on the tabs (Tofu Worldview fork, Shell; PvP silo build 1)
 
--- Journal.SetTabProgress(key, done, total, tip, label): the sub-tab shows "(pct%)", or "(done/total)" while it is shown, green once done >= total; hovering it shows tip. label replaces that text: a string for every state, or { shown = text, other = text } (PvP's colored per-faction counts). nil done clears it.
+-- Top tabs whose title is the average of their sub-tabs' percentages, set here; Accomplishments and PvP report their own (Journal.SetTopProgress).
+local AVERAGED = { world = true, collections = true, professions = true }
+local function averageTop(top)
+	local sum, count, complete = 0, 0, true
+	for _, s in ipairs(top.subs) do
+		local p = s.progress
+		if p and p.total > 0 then
+			sum, count = sum + math.min(100, 100 * p.done / p.total), count + 1
+			if p.done < p.total then complete = false end
+		end
+	end
+	if count == 0 then Journal.SetTopProgress(top.key, nil) return end
+	Journal.SetTopProgress(top.key, string.format("%.1f%%", math.floor(sum / count * 10) / 10), complete)
+end
+
+-- J.ProvideProgress(key, fn): fn(fresh) works out a sub-tab's count without its page and passes it to Journal.SetTabProgress, so the labels of a top tab fill in when it opens. fresh is false when only the master view changed since the last time: what was loaded then will do. The page that is shown reports its own count when it draws.
+local PROGRESS_FRESH, PROGRESS_GAP = 30, 0.3 -- seconds between two askings of a top tab, and between its sub-tabs' (the server's request budget)
+local providers, asked = {}, {}
+function J.ProvideProgress(key, fn) providers[key] = fn end
+
+askProgress = function (topKey)
+	local top = topByKey[topKey]
+	if not top or not J.serverReady or not frame:IsShown() then return end
+	local last, view, now = asked[topKey], J.MasterView(), GetTime()
+	local fresh = not last or now - last.at >= PROGRESS_FRESH
+	if not fresh and last.view == view then return end
+	asked[topKey] = { at = fresh and now or last.at, view = view }
+	local wait = 0
+	for _, s in ipairs(top.subs) do
+		local fn = providers[s.key]
+		if fn and s ~= shownSection then
+			wait = wait + PROGRESS_GAP
+			J.After(wait, function () fn(fresh) end)
+		end
+	end
+end
+J.On("MASTER_VIEW", function () if shownSection then askProgress(shownSection.top) end end)
+J.On("CACHE_RESET", function () asked = {} end)
+
+-- Journal.SetTabProgress(key, done, total, tip, label): the sub-tab shows "(pct%)", or "(done/total, pct%)" while it is shown, green once done >= total; hovering it shows tip. label replaces that text: a string for every state, or { shown = text, other = text } (PvP's colored per-faction counts). nil done clears it.
 function Journal.SetTabProgress(key, done, total, tip, label)
 	local s = sections[key]
 	if not s then return false end
@@ -1154,6 +1195,7 @@ function Journal.SetTabProgress(key, done, total, tip, label)
 	labelSub(s, J.view.section == key)
 	local top = topByKey[s.top]
 	if top and frame:IsShown() and sections[J.view.section] and sections[J.view.section].top == s.top then layoutSubs(top) end
+	if top and AVERAGED[top.key] then averageTop(top) end
 	return true
 end
 

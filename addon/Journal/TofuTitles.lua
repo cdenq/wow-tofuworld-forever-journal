@@ -41,12 +41,32 @@ local function loadTitles(done)
 	end)
 end
 
+local data -- the last answer
+
+-- The groups that count, and their label.
+local function report()
+	local counted, view = {}, J.ViewFor(KEY)
+	for _, g in ipairs(GROUPS) do
+		if g.counted then for _, t in ipairs(data.list) do if t.kind == g.id then table.insert(counted, t) end end end
+	end
+	local done, total = A.Count(counted, view)
+	Journal.SetTabProgress(KEY, done, total, "Obtainable titles held.")
+	return done, total
+end
+
+J.ProvideProgress(KEY, function (fresh)
+	if data and not fresh then report() return end
+	loadTitles(function (d)
+		if d then data = d end
+		if data then report() end
+	end)
+end)
+
 local function build(panel)
 	local db = JournalCharDB.tofuTitles or {}
 	JournalCharDB.tofuTitles = db
 	local page = A.CreatePage(panel)
 	local body = page.body
-	local data
 	local render, load
 
 	local bar = A.CreateTopBar(body, KEY, function () render() end)
@@ -110,14 +130,13 @@ local function build(panel)
 		bar.Update()
 		local view = bar.view()
 		local text = (search:GetText() or ""):lower()
-		local tree, items, counted = { { id = "all", name = "All Titles" } }, {}, {}
+		local tree, items = { { id = "all", name = "All Titles" } }, {}
 		local selected = db.group or "all"
 		for _, g in ipairs(GROUPS) do
 			local all = {}
 			for _, t in ipairs(data.list) do if t.kind == g.id then table.insert(all, t) end end
 			local done, total = A.Count(all, view)
 			if #all > 0 then table.insert(tree, { id = g.id, name = g.name, icon = g.icon, done = done, total = total, tip = g.tip }) end
-			if g.counted then for _, t in ipairs(all) do table.insert(counted, t) end end
 			if selected == "all" or selected == g.id then
 				local shown = {}
 				for _, t in ipairs(J.FilterEntries(all, KEY, cats, view)) do
@@ -130,12 +149,11 @@ local function build(panel)
 			end
 		end
 		if #items == 0 then table.insert(items, { kind = "note", height = 40, text = "No titles match." }) end
-		local done, total = A.Count(counted, view)
+		local done, total = report()
 		tree[1].done, tree[1].total = done, total
 		tree[1].tip = "Without unobtainable titles and titles nothing gives."
 		rail:Set(tree, selected)
 		list:Set(items, keepScroll)
-		Journal.SetTabProgress(KEY, done, total, "Obtainable titles held.")
 	end
 
 	load = function ()

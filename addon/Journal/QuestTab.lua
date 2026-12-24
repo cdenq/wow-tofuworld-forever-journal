@@ -46,6 +46,21 @@ local function territoryOf(h) return TERRITORY[h.territory] or (SANCTUARY[h.id] 
 J.RegisterViews("quests", { E = true, A = true, H = true, C = true })
 local function viewNow() return J.ViewFor("quests") end
 
+-- Tofu: the sub-tab's label, every heading's count together.
+local function report(headings)
+	local done, countable = 0, 0
+	for _, h in ipairs(headings.list) do
+		done, countable = done + h.done, countable + h.countable
+	end
+	Journal.SetTabProgress("quests", done, countable, "Quests done, in the view shown. Repeatable quests count once they've been turned in.")
+	return done, countable
+end
+
+J.ProvideProgress("quests", function ()
+	local view, order = viewNow(), JournalCharDB.questTab and ORDERS[JournalCharDB.questTab.order] and JournalCharDB.questTab.order or "Z"
+	J.LoadQuestHeadings(function (out) if out and view == viewNow() then report(out) end end, false, view, order)
+end)
+
 local function levelText(h)
 	if not h.low or h.low == 0 then return "" end
 	if h.low == h.high then return tostring(h.low) end
@@ -371,10 +386,7 @@ local function build(panel)
 	renderList = function ()
 		if not state.headings then return end
 		state.entries = buildEntries()
-		local done, countable = 0, 0
-		for _, h in ipairs(state.headings.list) do
-			done, countable = done + h.done, countable + h.countable
-		end
+		local done, countable = report(state.headings)
 		count:SetText(string.format("Quests done: |cffffffff%s|r / %s", J.Number(done), J.Number(countable)))
 		renderRows()
 	end

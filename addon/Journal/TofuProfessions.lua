@@ -1145,6 +1145,9 @@ local function build(panel)
 		end
 		status:Hide()
 		body:Show()
+		local known, total = 0, 0
+		for _, s in ipairs(P.skills) do known, total = known + s.known, total + s.total end
+		if total > 0 then Journal.SetTabProgress(KEY, known, total, "Recipes this character knows, across its professions.") else Journal.SetTabProgress(KEY, nil) end
 		renderSkills()
 		renderList()
 		renderDetail()

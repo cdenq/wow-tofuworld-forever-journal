@@ -588,6 +588,29 @@ local function withOwned(kind, catalog)
 	return list or catalog.list
 end
 
+-- Whether an entry is on the page, before the filters and the search, and whether it is collected.
+local function onPage(kind, e, view, showUnobtainable)
+	local mine = J.Owned(kind, e)
+	-- Nothing gives it and the character hasn't got it: left out of the list and the count unless asked for, so a new player sees what they can go and get.
+	if not mine and not showUnobtainable and band(e.flags, J.ENTRY.UNOBTAINABLE) ~= 0 then return false, mine end
+	-- What this character has shows in its own view even when its faction or class can't use it.
+	return J.InView(e, view) or (view == "C" and mine), mine
+end
+
+-- Collected and total as J.FilteredEntries counts them, without asking the client for the item names.
+function J.CollectionCount(kind, catalog)
+	local view, showUnobtainable = J.ViewFor(kind), J.FilterShown(kind, "unobtainable")
+	local have, total = 0, 0
+	for _, e in ipairs(withOwned(kind, catalog)) do
+		local listed, mine = onPage(kind, e, view, showUnobtainable)
+		if listed and (J.KINDS[kind].item or J.EntryName(kind, e)) then
+			total = total + 1
+			if mine then have = have + 1 end
+		end
+	end
+	return have, total
+end
+
 -- The catalog's entries the view, the filters, and the search text let through, collected ones first,
 -- then by name (or by when they were first had, as the page's Sort button asks). Entries the
 -- client can't name (spells it doesn't have) are left out.
@@ -599,13 +622,8 @@ function J.FilteredEntries(kind, catalog, text)
 	text = text and text ~= "" and text:lower() or nil
 	for _, e in ipairs(withOwned(kind, catalog)) do
 		local name = J.EntryName(kind, e)
-		local mine = J.Owned(kind, e)
-		-- Nothing gives it and the character hasn't got it: left out of the list and the count
-		-- unless asked for, so a new player sees what they can go and get.
-		local hidden = not mine and not showUnobtainable and band(e.flags, J.ENTRY.UNOBTAINABLE) ~= 0
-		-- What this character has shows in its own view even when its faction or class can't use it.
-		local listed = J.InView(e, view) or (view == "C" and mine)
-		if (name or J.KINDS[kind].item) and listed and not hidden then
+		local listed, mine = onPage(kind, e, view, showUnobtainable)
+		if (name or J.KINDS[kind].item) and listed then
 			total = total + 1
 			if mine then have = have + 1 end
 			local ok = passes(e)

@@ -48,6 +48,20 @@ function A.LoadChallenges(done)
 	end)
 end
 
+-- The same answer for the labels of Challenges and Progression, which ask one after the other: at most a few seconds old when fresh, else the last one.
+local shared, sharedAt, sharedWaiting
+function A.SharedChallenges(fresh, done)
+	if shared and (not fresh or GetTime() - sharedAt < 5) then done(shared) return end
+	if sharedWaiting then table.insert(sharedWaiting, done) return end
+	sharedWaiting = { done }
+	A.LoadChallenges(function (d)
+		if d then shared, sharedAt = d, GetTime() end
+		local list = sharedWaiting
+		sharedWaiting = nil
+		for _, fn in ipairs(list) do fn(shared) end
+	end)
+end
+
 -- The characters a view counts, of one class (nil: every class). The viewer is the first row.
 function A.CharactersOf(data, view, class)
 	local out = {}
@@ -182,6 +196,21 @@ local CLASS_ROW = {
 
 -----------------------------------------
 
+-- Every class with how many of its challenges are done, and the label from it.
+local function classTree(data, view, selected)
+	local tree, picked = A.ClassTree(view, selected, function (class)
+		local done = 0
+		for _, c in ipairs(data.list) do if stateOf(data, view, class, c.index) == "done" then done = done + 1 end end
+		return done, #data.list
+	end)
+	Journal.SetTabProgress(KEY, tree[1].done, tree[1].total, "Challenges completed" .. (view == "C" and "." or ", each class with its own set."))
+	return tree, picked
+end
+
+J.ProvideProgress(KEY, function (fresh)
+	A.SharedChallenges(fresh, function (d) if d and d.on and #d.list > 0 then classTree(d, J.ViewFor(KEY), A.ALL) end end)
+end)
+
 local function build(panel)
 	local db = JournalCharDB.tofuChallenges or {}
 	JournalCharDB.tofuChallenges = db
@@ -220,11 +249,7 @@ local function build(panel)
 		page.Show()
 		bar.Update()
 		local view = bar.view()
-		local tree, selected = A.ClassTree(view, db.class or A.ALL, function (class)
-			local done = 0
-			for _, c in ipairs(data.list) do if stateOf(data, view, class, c.index) == "done" then done = done + 1 end end
-			return done, #data.list
-		end)
+		local tree, selected = classTree(data, view, db.class or A.ALL)
 		local items = {}
 		if selected == A.ALL then
 			table.insert(items, { kind = "header", height = 26, text = "Challenges by Class", gap = 4 })
@@ -252,7 +277,6 @@ local function build(panel)
 		end
 		rail:Set(tree, selected)
 		list:Set(items, keepScroll)
-		Journal.SetTabProgress(KEY, tree[1].done, tree[1].total, "Challenges completed" .. (view == "C" and "." or ", each class with its own set."))
 	end
 
 	panel.Load = function ()

@@ -244,6 +244,31 @@ end
 -----------------------------------------
 -- one tab
 
+-- Tofu: the sub-tab's label. The trophy kinds count for the account, the rest for this character in every view.
+local function reportProgress(kind, have, total)
+	local info = J.KINDS[kind]
+	Journal.SetTabProgress(kind, have, total, (info.have or "Collected") .. (info.trophy and " on the account: in their trophy slots." or " by this character."))
+end
+
+-- The same without the page: the catalog, then what is owned.
+local function provideProgress(kind)
+	local info = J.KINDS[kind]
+	J.ProvideProgress(kind, function (fresh)
+		if not J.Has(J.HELLO_COLLECTIONS) then return end
+		J.LoadCatalog(kind, function (catalog)
+			if not catalog then return end
+			local function count() reportProgress(kind, J.CollectionCount(kind, catalog)) end
+			if not fresh then count() return end
+			if info.trophy then J.RefreshTrophies(count)
+			elseif info.item then J.RefreshToys(count)
+			else
+				if kind == "mounts" then J.Fire("COMPANIONS") end
+				count()
+			end
+		end)
+	end)
+end
+
 local function buildTab(kind, panel)
 	local info = J.KINDS[kind]
 	local state = { selected = nil, entries = {}, catalog = nil }
@@ -1182,6 +1207,7 @@ local function buildTab(kind, panel)
 		-- The trophy kinds count for the account; the rest is this character's in every view, and says so.
 		local label = (info.trophy or J.ViewFor(kind) == "C") and (info.have or "Collected") or "This character"
 		count:SetText(string.format("%s: |cffffffff%d|r / %d", label, have, total))
+		reportProgress(kind, have, total)
 		if not state.selected and JournalCharDB.collectionSelected then
 			state.selected = entryById(JournalCharDB.collectionSelected[kind] or -1)
 		end
@@ -1347,4 +1373,5 @@ for _, def in ipairs({
 		build = function (panel) load = buildTab(def.key, panel) end,
 		onShow = function () if load then load() end end,
 	})
+	provideProgress(def.key)
 end

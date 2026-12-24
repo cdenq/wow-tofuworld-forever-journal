@@ -150,6 +150,15 @@ end
 -----------------------------------------
 -- the tab
 
+-- The sub-tab's label: rares, world bosses, and faction leaders killed, and critters loved.
+local function report(t)
+	Journal.SetTabProgress("bounty", t.R.killed + t.W.killed + t.L.killed + t.C.loved, t.R.total + t.W.total + t.L.total + t.C.total, "Rares, world bosses, and faction leaders this character has killed, and critters it has loved.")
+end
+
+J.ProvideProgress("bounty", function (fresh)
+	if fresh then loadOverview(function (overview) if overview then report(overview.totals) end end) end
+end)
+
 local function build(panel)
 	local db = JournalCharDB.tofuBounty or {}
 	JournalCharDB.tofuBounty = db
@@ -638,6 +647,7 @@ local function build(panel)
 	local function renderTotals()
 		local t = state.overview and state.overview.totals
 		if not t then totals:SetText("") return end
+		report(t)
 		if db.section == "C" then
 			totals:SetText(string.format("Loved %d/%d   Killed %d/%d", t.C.loved, t.C.total, t.C.killed, t.C.total))
 		else

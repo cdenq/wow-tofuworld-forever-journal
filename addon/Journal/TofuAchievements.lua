@@ -112,6 +112,18 @@ local CATS = {
 	{ key = "otherFaction", text = "Other faction", test = function (e, view) return (view == "E" or view == nil) and J.OtherFaction(e) end }, -- a faction view holds only its own faction's
 }
 
+-- The sub-tab's label and the window title.
+local function report()
+	local done, total = A.Count(A.Counted(), J.ViewFor(KEY))
+	Journal.SetTabProgress(KEY, done, total, "Achievements earned, each once however many characters have it. Feats of Strength are not counted.")
+	A.ReportTop()
+	return done, total
+end
+
+J.ProvideProgress(KEY, function ()
+	if A.entries then report() else A.Load(function (ok) if ok and A.entries then report() end end) end
+end)
+
 local wanted, wantedFrom -- an achievement Journal.OpenAchievement asked for, and the section it came from
 
 local function build(panel)
@@ -673,15 +685,13 @@ local function build(panel)
 	end
 
 	local function drawSummary(v)
-		local done, total = A.Count(A.Counted(), v)
+		local done, total = report()
 		local sum = 0
 		for _, e in ipairs(A.Counted()) do if J.DoneIn(e, v) then sum = sum + A.Info(e.id).points end end
 		pointsText:SetText(J.Number(sum))
 		earnedText:SetText(J.Number(done) .. " / " .. J.Number(total))
 		earnedBar:SetMinMaxValues(0, math.max(1, total))
 		earnedBar:SetValue(done)
-		Journal.SetTabProgress(KEY, done, total, "Achievements earned, each once however many characters have it. Feats of Strength are not counted.")
-		A.ReportTop()
 
 		local dated = {}
 		for _, e in ipairs(A.entries) do

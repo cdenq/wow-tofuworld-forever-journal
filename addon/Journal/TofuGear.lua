@@ -177,6 +177,23 @@ function J.LoadGearCatalog(done)
 	end)
 end
 
+-- The sub-tab's label: the view's sets of every group.
+local function report()
+	local done, total = 0, 0
+	for _, c in ipairs(catalog.cards) do
+		if J.InView(c, J.ViewFor(KEY)) then
+			total = total + 1
+			if complete(c) then done = done + 1 end
+		end
+	end
+	Journal.SetTabProgress(KEY, done, total, "Sets and legendaries this character has every piece of, in all four groups.")
+end
+
+J.ProvideProgress(KEY, function (fresh)
+	if catalog and not fresh then report() return end
+	J.LoadGearCatalog(function (result) if result then report() end end)
+end)
+
 local function loadCard(id, done)
 	J.Request("GEARC", { tostring(id) }, function (result)
 		if not result then done(nil) return end
@@ -852,6 +869,7 @@ local function build(panel)
 
 	local function renderTotals()
 		if not catalog then totals:SetText("") return end
+		report()
 		local total, done = 0, 0
 		for _, c in ipairs(catalog.cards) do
 			if cardListed(c) then

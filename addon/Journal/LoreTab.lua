@@ -31,6 +31,13 @@ local function eraLocked(era)
 	return J.Has(J.HELLO_PROGRESSION) and (era or 0) > (J.state or 18)
 end
 
+-- Tofu: the sub-tab's label.
+local function report(zones)
+	Journal.SetTabProgress("lore", zones.known, zones.total, "Lore entries this character has found. The Library is not counted.")
+end
+
+J.ProvideProgress("lore", function () J.LoadLoreZones(function (out) if out then report(out) end end) end)
+
 local function progressText(known, total)
 	if not total or total == 0 then return "" end
 	if known >= total then return "|cff40ff40" .. known .. "/" .. total .. "|r" end
@@ -294,6 +301,7 @@ local function build(panel)
 			end
 		end
 		zones.entries = out
+		report(state.zones)
 		count:SetText(string.format("Lore found: |cffffffff%s|r / %s", J.Number(state.zones.known), J.Number(state.zones.total)))
 		zones:Render()
 	end

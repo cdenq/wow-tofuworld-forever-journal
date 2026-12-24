@@ -7,6 +7,33 @@ local A = J.Accomplish
 
 local KEY = "progression"
 
+-- The furthest character of a class on Progression in a view, or nil.
+local function best(data, view, class)
+	local out
+	for _, c in ipairs(A.CharactersOf(data, view, class)) do
+		if c.tier >= 0 and (not out or c.tier > out.tier) then out = c end
+	end
+	return out
+end
+
+-- The steps, every tier but the start; every class with how many it reached; and the label from it.
+local function classTree(data, view, selected)
+	local steps = {}
+	for _, t in ipairs(data.tiers) do if t.tier > 0 then table.insert(steps, t) end end
+	local tree, picked = A.ClassTree(view, selected, function (class)
+		local c = best(data, view, class)
+		local done = 0
+		for _, t in ipairs(steps) do if c and t.tier <= c.tier then done = done + 1 end end
+		return done, #steps
+	end)
+	Journal.SetTabProgress(KEY, tree[1].done, tree[1].total, "Progression tiers reached" .. (view == "C" and "." or ", the furthest character of each class."))
+	return tree, picked, steps
+end
+
+J.ProvideProgress(KEY, function (fresh)
+	A.SharedChallenges(fresh, function (d) if d and d.on and d.byIndex[A.PROGRESSION] then classTree(d, J.ViewFor(KEY), A.ALL) end end)
+end)
+
 local function build(panel)
 	local db = JournalCharDB.tofuProgression or {}
 	JournalCharDB.tofuProgression = db
@@ -22,15 +49,6 @@ local function build(panel)
 	local stage = A.CreateStage(body, rail)
 	local list = A.CreateList(stage, { plate = A.PLATE, mini = A.MINI, header = A.HEADER, bars = A.BARS, note = A.NOTE })
 
-	-- The furthest character of a class on Progression in a view, or nil.
-	local function best(view, class)
-		local out
-		for _, c in ipairs(A.CharactersOf(data, view, class)) do
-			if c.tier >= 0 and (not out or c.tier > out.tier) then out = c end
-		end
-		return out
-	end
-
 	local function tierName(tier)
 		local name = ""
 		for _, t in ipairs(data.tiers) do if t.tier <= tier then name = t.name end end
@@ -45,21 +63,13 @@ local function build(panel)
 		page.Show()
 		bar.Update()
 		local view = bar.view()
-		-- The steps: every tier but the start.
-		local steps = {}
-		for _, t in ipairs(data.tiers) do if t.tier > 0 then table.insert(steps, t) end end
-		local tree, selected = A.ClassTree(view, db.class or A.ALL, function (class)
-			local c = best(view, class)
-			local done = 0
-			for _, t in ipairs(steps) do if c and t.tier <= c.tier then done = done + 1 end end
-			return done, #steps
-		end)
+		local tree, selected, steps = classTree(data, view, db.class or A.ALL)
 		local items = {}
 		if selected == A.ALL then
 			table.insert(items, { kind = "header", height = 26, text = "Progression by Class", gap = 4 })
 			for i = 2, #tree do
 				local class = tree[i]
-				local c = best(view, class.id)
+				local c = best(data, view, class.id)
 				table.insert(items, { kind = "mini", height = 48, gap = 2, spec = {
 					name = class.name, description = c and (c.name .. ": " .. tierName(c.tier)) or "No character on Progression", icon = class.icon, iconCoords = class.coords, noShield = true,
 					done = class.total > 0 and class.done == class.total, tag = c and (class.done .. " / " .. class.total) or "",
@@ -70,7 +80,7 @@ local function build(panel)
 				} })
 			end
 		else
-			local c = best(view, selected)
+			local c = best(data, view, selected)
 			local state = c and (c.dead and "dead" or "active") or nil
 			local spec = A.ChallengeSpec(data, mode, state, c and { c } or {})
 			table.insert(items, { kind = "plate", spec = spec, height = A.PlateHeight(spec, list.Width()), gap = 4 })
@@ -90,7 +100,6 @@ local function build(panel)
 		end
 		rail:Set(tree, selected)
 		list:Set(items, keepScroll)
-		Journal.SetTabProgress(KEY, tree[1].done, tree[1].total, "Progression tiers reached" .. (view == "C" and "." or ", the furthest character of each class."))
 	end
 
 	panel.Load = function ()
