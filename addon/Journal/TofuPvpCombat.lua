@@ -2,7 +2,7 @@
 --
 -- Views (the master view), all four: Character this character's own figures, Horde and Alliance the faction's characters added up, Account both factions added up (P.Figure). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each neutral achievement once per faction.
 -- From the top: the Sync row (core's J.CreateSyncBar), then two cards, Duels and General, each with its figures and its achievements. The page lists no other statistic: each is on the page it is about.
--- Honor from duels, and the figures of P.OWN (killing blows on players, honor earned, and deaths to the opposite faction), are counted from the day the server began to: the game keeps no total of them.
+-- Honor from duels, and the figures of P.OWN (honorable killing blows, honor earned, and deaths to the opposite faction), are counted from the day the server began to: the game keeps no total of them.
 
 local J = Journal
 local P = J.Pvp
@@ -101,12 +101,12 @@ local function build(panel)
 		local start = pg.y
 		title("General")
 		tiles({
-			tile("World Honorable Kills", WORLD_KILLS, v, "Honorable kills out in the world: not in battlegrounds or arenas."),
-			tile("World Killing Blows on Players", P.OWN.WORLD_BLOWS, v, "Players this character killed itself out in the world, bots and Wintergrasp included. Battlegrounds and Arena show their own.", true),
+			tile("World Honorable Kills", WORLD_KILLS, v, "Enemy players and bots worth honor killed out in the world by you, or by your group near you. Wintergrasp counts, battlegrounds and arenas don't."),
+			tile("World Killing Blows", P.OWN.WORLD_BLOWS, v, "Honorable kills out in the world where you landed the killing blow. Players, bots, and Wintergrasp count. NPCs, pets, and enemies too low to give honor don't.", true),
 			tile("Lifetime Honor Earned", P.OWN.HONOR_EARNED, v, "Every point of honor earned, spent or not: kills, battlegrounds, quests, and duels. Other characters' as of their last save.", true),
 		})
 		tiles({
-			tile("Deaths to Other Players", DEATHS, v, "Deaths to other players anywhere, bots included."),
+			tile("Deaths to Other Players", DEATHS, v, "Times another player or bot of either faction killed you, anywhere: the world, battlegrounds, and arenas. Being killed by a pet doesn't count."),
 			tile("Deaths to the Opposite Faction", P.OWN.FACTION_DEATHS, v, "Deaths to players of the other faction, bots included, in the world and in battlegrounds, not in arenas.", true),
 		})
 		pg:AchBox("pvpcombat-COMBAT", "Achievements", combatEntries(), ach.view, 0, render)

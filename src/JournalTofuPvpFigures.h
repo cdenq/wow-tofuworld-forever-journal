@@ -21,10 +21,11 @@ namespace Journal::PvpFigures
         HONOR_EARNED       = 2,     // honor earned
         WORKSHOPS          = 3,     // Wintergrasp workshops captured
         TOWERS             = 4,     // Wintergrasp towers destroyed
-        WORLD_BLOWS        = 5,     // killing blows on players in the world, Wintergrasp included
-        BATTLEGROUND_BLOWS = 100,   // + battleground type: killing blows on players there
-        ARENA_BLOWS        = 200,   // + team size: killing blows on players in arenas
+        WORLD_BLOWS        = 5,     // honorable killing blows in the world, Wintergrasp included
+        BATTLEGROUND_BLOWS = 100,   // + battleground type: honorable killing blows there
+        ARENA_BLOWS        = 200,   // + team size: killing blows on enemy players in arenas
         ARENA_KILLS        = 300,   // + team size: honorable kills in arenas
+        BATTLEGROUND_DEATHS = 400,  // + battleground type: deaths to enemy players there
     };
 
     // A player killed another, itself or through a pet: the killing blow, arena honorable kills, and the victim's death to the opposite faction. Map threads.

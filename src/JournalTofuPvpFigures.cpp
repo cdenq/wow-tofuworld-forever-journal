@@ -11,7 +11,8 @@
  * Honor from duels: the core pays the winner HonorPointsAfterDuel times Rate.Honor (Player::DuelComplete, Player::RewardHonor) and keeps no total, so it is recorded here from the day this was built, in core's shared record table (KIND_DUEL_HONOR, id 0). OnPlayerDuelEnd runs just before the honor is paid, so the amount is worked out as RewardHonor does. A duel whose loser fled pays nothing and is in neither duel statistic.
  *
  * The Journal's own counts (KIND_PVP_FIGURE, from the day they were built, 2026-12-23; random and addclass bots are never recorded, and count as players killed and killing):
- *   killing blows on players and deaths to the opposite faction: RecordKill, from JournalTofuPvp.cpp's kill hooks. A faction is the character's own, also in a cross-faction battleground. Killing blows of every creature are the game's statistics.
+ *   killing blows, by place: only honorable ones (Chris, 2026-12-24: PvP counts honorable kills only). One counts when the core credited the killer with an honorable kill for that same death (Credit, below), so its rules are the core's own: an enemy player or bot, not gray to the killer, the killer alive. Arenas have no honor, so there it is any enemy player. The game's own killing blow statistics count every creature and are not shown.
+ *   deaths in battlegrounds and to the opposite faction: only to players, bots included, from RecordKill, by JournalTofuPvp.cpp's kill hooks. The game's own battleground deaths count NPCs and falls too and are not shown. A faction is the character's own, also in a cross-faction battleground.
  *   arena honorable kills: the core rewards none in an arena (Player::RewardHonor). The killer and each team mate near enough to share it (IsAtGroupRewardDistance), as Battleground::HandleKillPlayer keeps the scoreboard.
  *   honor earned: the core has no hook and no total, but adds every honor gain to the character's honor of today (PLAYER_FIELD_TODAY_CONTRIBUTION), also past the honor cap. What it rose by since the last look is recorded at each save, so the count is exactly as durable as the honor itself; what the asking character earned since its save is added to the answer.
  *   Wintergrasp workshops and towers: JournalTofuPvpWintergrasp.cpp.
@@ -25,6 +26,7 @@
 #include "Battleground.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
+#include "GameTime.h"
 #include "Journal.h"
 #include "JournalAccount.h"
 #include "Log.h"
@@ -44,18 +46,18 @@ namespace
 {
     using namespace Journal;
 
-    // The statistics the PvP pages show (achievement IDs; which page shows which: claude/cj/pvp.md). Left out on purpose, with the Journal's own count in their place: 318 (deaths to the opposite faction, in which the core counts every death), 383 and 1109 to 1111 (arena honorable kills, which the core never counts), and 1487 and 1488 (killing blows on any creature).
+    // The statistics the PvP pages show (achievement IDs; which page shows which: claude/cj/pvp.md). Left out on purpose, with the Journal's own count in their place: 318 (deaths to the opposite faction, in which the core counts every death), 383 and 1109 to 1111 (arena honorable kills, which the core never counts), 1487, 1488, and 1491 to 1499 with 4777 (killing blows, which count every creature), and 56, 57, 59, 1106, and 1500 (battleground deaths, which count NPCs and falls).
     constexpr uint32 STATISTICS[] =
     {
         319, 320, 381, 1501,                                                    // duels won and lost, world honorable kills, deaths from other players
-        839, 840, 382, 1491,                                                    // all battlegrounds: played, won, honorable kills, killing blows
-        52, 105, 1115, 1497, 56, 395, 586,                                      // Warsong Gulch: played, won, honorable kills, killing blows, deaths, flags captured, flags returned
-        55, 51, 1114, 1496, 59,                                                 // Arathi Basin: played, won, honorable kills, killing blows, deaths
-        53, 49, 1113, 1495, 57, 394, 393,                                       // Alterac Valley: the same five, towers captured, towers defended
-        54, 50, 1112, 1498, 1106, 585,                                          // Eye of the Storm: the same five, flags captured
-        1549, 1550, 1486, 1499, 1500,                                           // Strand of the Ancients: the same five
-        4096, 4097, 4779, 4777,                                                 // Isle of Conquest: played, won, honorable kills, killing blows (the game counts no deaths there)
-        1492, 1493, 1494, 1057, 1107, 1108,                                     // arena, 2v2, 3v3, and 5v5: killing blows, then deaths
+        839, 840, 382,                                                          // all battlegrounds: played, won, honorable kills
+        52, 105, 1115, 395, 586,                                                // Warsong Gulch: played, won, honorable kills, flags captured, flags returned
+        55, 51, 1114,                                                           // Arathi Basin: played, won, honorable kills
+        53, 49, 1113, 394, 393,                                                 // Alterac Valley: the same three, towers assaulted, towers defended
+        54, 50, 1112, 585,                                                      // Eye of the Storm: the same three, flags captured
+        1549, 1550, 1486,                                                       // Strand of the Ancients: the same three
+        4096, 4097, 4779,                                                       // Isle of Conquest: the same three
+        1057, 1107, 1108,                                                       // arena, 2v2, 3v3, and 5v5: deaths
     };
 
     // Whose figure: the asking character's, or a faction's.
@@ -176,6 +178,44 @@ namespace
         }
     };
 
+    // ---- honorable kills ----
+
+    // Who the core credited with an honorable kill for the last such death on this map thread. Unit::Kill gives the credit (Player::RewardHonor) and then calls the kill hooks for the same death, on the same thread and in the same world update, so RecordKill can ask whether the killing blow was honorable without copying the core's rules (by then the victim's auras are gone, and one of them decides it).
+    struct Credit
+    {
+        ObjectGuid victim;
+        Milliseconds at{0};
+        std::vector<ObjectGuid> players;
+    };
+    thread_local Credit tCredit;
+
+    bool Honorable(Player* killer, Player* victim)
+    {
+        return tCredit.victim == victim->GetGUID() && tCredit.at == GameTime::GetGameTimeMS()
+            && std::find(tCredit.players.begin(), tCredit.players.end(), killer->GetGUID()) != tCredit.players.end();
+    }
+
+    class JournalTofuPvpCredit : public PlayerScript
+    {
+    public:
+        JournalTofuPvpCredit() : PlayerScript("JournalTofuPvpCredit", { PLAYERHOOK_ON_VICTIM_REWARD_AFTER }) { }
+
+        // Runs for every player credited, after the core counted the kill; never in an arena.
+        void OnPlayerVictimRewardAfter(Player* player, Player* victim, uint32& /*killerTitle*/, int32& /*victimRank*/, float& /*honor*/) override
+        {
+            if (!player || !victim)
+                return;
+            Milliseconds const now = GameTime::GetGameTimeMS();
+            if (tCredit.victim != victim->GetGUID() || tCredit.at != now)
+            {
+                tCredit.victim = victim->GetGUID();
+                tCredit.at = now;
+                tCredit.players.clear();
+            }
+            tCredit.players.push_back(player->GetGUID());
+        }
+    };
+
     // ---- honor earned ----
 
     // The core's honor of today and of yesterday as last looked at, by online character.
@@ -254,15 +294,19 @@ namespace Journal::PvpFigures
             Account::Record(victim, Account::KIND_PVP_FIGURE, FACTION_DEATHS);
         if (!bg)
         {
-            Account::Record(killer, Account::KIND_PVP_FIGURE, WORLD_BLOWS);
+            if (Honorable(killer, victim))
+                Account::Record(killer, Account::KIND_PVP_FIGURE, WORLD_BLOWS);
             return;
         }
-        if (bg->GetStatus() != STATUS_IN_PROGRESS)
+        if (bg->GetStatus() != STATUS_IN_PROGRESS || killer->GetBgTeamId() == victim->GetBgTeamId())
             return;
         if (!arena)
         {
             // the battleground itself, also when it was joined as a random one
-            Account::Record(killer, Account::KIND_PVP_FIGURE, BATTLEGROUND_BLOWS + uint32(bg->GetBgTypeID(true)));
+            uint32 const type = uint32(bg->GetBgTypeID(true));
+            Account::Record(victim, Account::KIND_PVP_FIGURE, BATTLEGROUND_DEATHS + type);
+            if (Honorable(killer, victim))
+                Account::Record(killer, Account::KIND_PVP_FIGURE, BATTLEGROUND_BLOWS + type);
             return;
         }
         Account::Record(killer, Account::KIND_PVP_FIGURE, ARENA_BLOWS + bg->GetArenaType());
@@ -342,6 +386,7 @@ namespace Journal::PvpFigures
     void AddScripts()
     {
         new JournalTofuPvpDuels();
+        new JournalTofuPvpCredit();
         new JournalTofuPvpHonor();
     }
 }

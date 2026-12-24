@@ -2,7 +2,7 @@
 --
 -- Views (the master view), all four. PVPT brings the whole account's record once, and the page picks from it: Character shows this character's own teams, peaks, and results; Horde, Alliance, and Account show, for each team size, the highest rated team any of the view's characters is on, with those characters' names, and their results added up (a match two of them played on the same side counts once, by the server's repeats). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each achievement once per faction. Every arena achievement is neutral.
 -- From the top: the Sync row (core's J.CreateSyncBar); all the arena achievements; this character's arena points with Nearest Arena Organizer; a box per team size with its own queue buttons, the members, that size's figures and achievements; and the results by arena.
--- A box's figures cover all the view's characters, not only the team's: all rated games (the Journal's own record) and killing blows and deaths (the game's statistics, which count skirmishes and games from before that record too, as their hover says), and honorable kills and killing blows on players (P.OwnArenaKills and P.OwnArenaBlows, the Journal's own). A size without a team also shows the best ratings those characters reached.
+-- A box's figures cover all the view's characters, not only the team's: all rated games (the Journal's own record) and deaths (the game's statistic, which counts skirmishes and games from before that record too, as its hover says), and honorable kills and killing blows on players (P.OwnArenaKills and P.OwnArenaBlows, the Journal's own). A size without a team also shows the best ratings those characters reached.
 -- The queue buttons belong to the character played: they are gray on a team it isn't on (Chris: the skirmishes too). Without a team a skirmish still works. The server joins the queue, so no arena battlemaster is needed; entering a ready game stays with the game's own pop-up and minimap icon.
 
 local J = Journal
@@ -14,7 +14,6 @@ J.RegisterViews("pvparena", { E = true, H = true, A = true, C = true })
 local SIZES = { 2, 3, 5 }
 
 -- The game's statistics by team size (PVPG). They count every arena game of the size, skirmishes too.
-local BLOWS = { [2] = 1492, [3] = 1493, [5] = 1494 }
 local DEATHS = { [2] = 1057, [3] = 1107, [5] = 1108 }
 
 -- The arenas' loading screens (LoadingScreens.dbc), by map.
@@ -350,7 +349,7 @@ local function build(panel)
 		end)
 		local function figure(id, view) return figures and J.Number(P.Figure(figures, id, view)) or "-" end
 		local function combat(view)
-			return "Honorable Kills " .. figure(P.OwnArenaKills(size), view) .. " · Killing Blows " .. figure(BLOWS[size], view) .. " (" .. figure(P.OwnArenaBlows(size), view) .. " on players) · Deaths " .. figure(DEATHS[size], view)
+			return "Honorable Kills " .. figure(P.OwnArenaKills(size), view) .. " · Killing Blows " .. figure(P.OwnArenaBlows(size), view) .. " · Deaths " .. figure(DEATHS[size], view)
 		end
 		line(combat(v), function (tip)
 			tip:AddLine("Kills and Deaths, " .. name)
@@ -358,8 +357,8 @@ local function build(panel)
 				tip:AddLine("The game's statistics aren't loaded.", 1, 1, 1, true)
 				return
 			end
-			tip:AddLine("Every " .. name .. " arena game counts: rated games, skirmishes, and games from before the Journal kept a record. Killing blows on pets count too.", 1, 1, 1, true)
-			tip:AddLine("Honorable kills (yours and your team mates' near you) and killing blows on players are the Journal's: the game keeps no such count, so they start on the day they were added.", 1, 1, 1, true)
+			tip:AddLine("Rated games and skirmishes both count, with players and bots as enemies. Pets don't. Honorable kills are yours and your team mates' near you, killing blows only yours.", 1, 1, 1, true)
+			tip:AddLine("Deaths are the game's count, from your first arena game. The game keeps no such count of kills, so those start on the day the Journal added them.", 1, 1, 1, true)
 			if v ~= "E" then return end
 			for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. combat(f), 1, 1, 1) end
 		end)
