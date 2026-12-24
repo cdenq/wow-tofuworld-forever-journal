@@ -334,35 +334,36 @@ local function build(panel)
 		end
 	end
 
-	-- A box's two lines of figures from y down: before (this team's records or, without a team, the peak ratings) with all rated games, then honorable kills, killing blows, and deaths. explain(tip) says what before is. Returns the y under them.
+	-- A box's two lines of figures from y down: before (this team's records or, without a team, the peak ratings) with all rated games, then honorable kills, killing blows, and deaths as icons and numbers. explain(tip) says what before is. Returns the y under them.
 	local function figureLines(size, v, y, before, explain)
 		local w, name, sum = pg.width - TEXT_X, bracketName(size), totalsOf(size, v)
-		local function line(text, tip)
-			-- the color is in the text: the links are pooled and pg:Link never resets a color set on one
-			y = y - pg:Link("|cffccbf99" .. text .. "|r", nil, nil, tip, { TEXT_X, y, w }):GetHeight() - 1
-		end
-		line(before .. " · All Rated " .. name .. " Games " .. rate(sum.wins, sum.games), function (tip)
+		-- the color is in the text: the links are pooled and pg:Link never resets a color set on one
+		y = y - pg:Link("|cffccbf99" .. before .. " · " .. P.Icon("wins", 14) .. " All Rated " .. rate(sum.wins, sum.games) .. "|r", nil, nil, function (tip)
 			explain(tip)
 			tip:AddLine("All Rated " .. name .. " Games")
 			tellResults(tip, sum, v, "No rated " .. name .. " game of " .. whose(v) .. " yet.")
 			tip:AddLine("With any team, counted since the Journal began to. Skirmishes don't count.", 0.7, 0.7, 0.7, true)
-		end)
+		end, { TEXT_X, y, w }):GetHeight() - 3
 		local function figure(id, view) return figures and J.Number(P.Figure(figures, id, view)) or "-" end
-		local function combat(view)
-			return "Honorable Kills " .. figure(P.OwnArenaKills(size), view) .. " · Killing Blows " .. figure(P.OwnArenaBlows(size), view) .. " · Deaths " .. figure(DEATHS[size], view)
+		local function combat(icon, label, id, text)
+			return { icon, figure(id, v), function (tip)
+				tip:AddLine(label .. ", " .. name)
+				if not figures then
+					tip:AddLine("The game's statistics aren't loaded.", 1, 1, 1, true)
+					return
+				end
+				tip:AddLine(text .. " Rated games and skirmishes both count, with players and bots as enemies.", 1, 1, 1, true)
+				if v ~= "E" then return end
+				for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. figure(id, f), 1, 1, 1) end
+			end }
 		end
-		line(combat(v), function (tip)
-			tip:AddLine("Kills and Deaths, " .. name)
-			if not figures then
-				tip:AddLine("The game's statistics aren't loaded.", 1, 1, 1, true)
-				return
-			end
-			tip:AddLine("Rated games and skirmishes both count, with players and bots as enemies. Pets don't. Honorable kills are yours and your team mates' near you, killing blows only yours.", 1, 1, 1, true)
-			tip:AddLine("Deaths are the game's count, from your first arena game. The game keeps no such count of kills, so those start on the day the Journal added them.", 1, 1, 1, true)
-			if v ~= "E" then return end
-			for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. combat(f), 1, 1, 1) end
-		end)
-		return y
+		pg.y = y
+		pg:Stats({
+			combat("kills", "Honorable Kills", P.OwnArenaKills(size), "Enemies killed by you or by a team mate near you. Pets don't count. The game keeps no such count, so it starts on the day the Journal added it."),
+			combat("blows", "Killing Blows", P.OwnArenaBlows(size), "Enemies you landed the killing blow on. Pets don't count. The game keeps no such count, so it starts on the day the Journal added it."),
+			combat("deaths", "Deaths", DEATHS[size], "The game's own count, from your first arena game."),
+		}, TEXT_X, w)
+		return pg.y
 	end
 
 	local function memberTable(t)
@@ -410,17 +411,17 @@ local function build(panel)
 				title = title .. " (" .. table.concat(names, ", ") .. ")"
 				if v == "E" then
 					local tags = {}
-					for _, f in ipairs({ "H", "A" }) do if factions[f] then table.insert(tags, P.FactionText(f)) end end
-					title = title .. "  " .. table.concat(tags, " | ")
+					for _, f in ipairs({ "H", "A" }) do if factions[f] then table.insert(tags, P.Crest(f, 18)) end end
+					title = title .. "  " .. table.concat(tags, " ")
 				end
 			end
 			local y = start - 4
 			y = y - pg:Cell(title, TEXT_X, y, titleW, GameFontNormalLarge, 1, 1, 1) - 5
 			local peak, _, rank = peaksOf(size, owners)
-			local l = pg:Link(string.format("Rating %s (Peak: %s) · Rank %s (Peak: %s)", J.Number(t.rating), peak.value > 0 and J.Number(peak.value) or "-", t.rank > 0 and J.Number(t.rank) or "-", rank and J.Number(rank.rank) or "-"),
+			local l = pg:Link(string.format(P.Icon("Interface\\Icons\\Achievement_Arena_" .. bracketName(size) .. "_7", 14) .. " Rating %s (Peak: %s) · " .. P.Icon("wins", 14) .. " Rank %s (Peak: %s)", J.Number(t.rating), peak.value > 0 and J.Number(peak.value) or "-", t.rank > 0 and J.Number(t.rank) or "-", rank and J.Number(rank.rank) or "-"),
 				nil, nil, ratingTip(t, owners), { TEXT_X, y, titleW })
 			y = y - l:GetHeight() - 3
-			y = figureLines(size, v, y, "This Week " .. rate(t.weekWins, t.weekGames) .. " · Season " .. rate(t.seasonWins, t.seasonGames), function (tip)
+			y = figureLines(size, v, y, P.Icon("today", 14) .. " This Week " .. rate(t.weekWins, t.weekGames) .. " · Season " .. rate(t.seasonWins, t.seasonGames), function (tip)
 				tip:AddLine("This Week and Season")
 				tip:AddLine("Rated games of " .. t.name .. ", whoever of its members played.", 1, 1, 1, true)
 			end)
@@ -462,9 +463,9 @@ local function build(panel)
 	-- This character's arena points, in every view, and the organizer who sells team charters.
 	local function pointsBox()
 		local start = pg.y
-		pg:Texture("Interface\\PVPFrame\\PVP-ArenaPoints-Icon", 4, start - 2, 52, 52)
-		pg:Cell("Arena Points", 68, start - 6, 200, GameFontNormalSmall, 0.8, 0.75, 0.6)
-		local h, fs = pg:Cell(J.Number(data.arenaPoints), 68, start - 24, 300, GameFontNormalHuge or GameFontNormalLarge, 1, 0.82, 0)
+		pg:FramedIcon("arena", 12, start - 9, 38)
+		pg:Cell("Arena Points", 68, start - 6, 200, GameFontNormal, 1, 0.82, 0)
+		local h, fs = pg:Cell(J.Number(data.arenaPoints), 68, start - 24, 300, GameFontNormalHuge or GameFontNormalLarge, 1, 1, 1)
 		local w = fs:GetStringWidth() or 60
 		pg:Cell("/ " .. J.Number(data.arenaCap), 68 + w + 8, start - 24 - math.max(0, h - 14), 150, GameFontHighlight, 0.8, 0.75, 0.6)
 		local open = pg:Link("", nil, P.OpenCurrency, "View in Currency tab.", { 0, start, 60 })
@@ -474,7 +475,8 @@ local function build(panel)
 		b:SetHeight(26)
 		pg.y = start - 60
 		if data.arena.locked then pg:Line(P.LockText(data.arena.era), GameFontHighlightSmall, 4) end
-		pg:Box(start, { tint = { 0.6, 0.5, 0.1, 0.18 } })
+		local high = start - pg.y + 6
+		pg:Screens(pg:Box(start), { ART[559] }, pg.width + 12, high)
 	end
 
 	local function resultsTip(a, size, sum, v)
@@ -486,24 +488,26 @@ local function build(panel)
 
 	local function resultsBox(v)
 		local start = pg.y
-		pg:Heading("Results by Arena")
-		local gap, count = 10, math.max(1, #record.arenas)
-		local cardW = math.floor((pg.width - gap * (count - 1)) / count)
+		pg:Header("Results by Arena", "arena", 0, 300)
+		pg.y = pg.y - 6
+		local gap, count = 18, math.max(1, #record.arenas)
+		local cardW = math.floor((pg.width - 12 - gap * (count - 1)) / count)
 		local artH = math.floor(cardW * 0.36)
 		local top = pg.y
 		for i, a in ipairs(record.arenas) do
-			local x = (i - 1) * (cardW + gap)
+			local x = 6 + (i - 1) * (cardW + gap)
 			-- A band from the middle of the loading screen.
-			if ART[a.map] then pg:Texture(ART[a.map], x, top, cardW, artH, { 0, 1, 0.36, 0.66 }) end
+			if ART[a.map] then pg:Texture(ART[a.map], x - 2, top + 2, cardW + 4, artH, { 0, 1, 0.36, 0.66 }) end
 			pg:Cell(a.name, x, top - artH - 5, cardW, GameFontNormalSmall, 1, 0.82, 0)
 			for k, s in ipairs(SIZES) do
 				local y = top - artH - 24 - (k - 1) * 16
 				local sum = resultsOf(a.map, s, v)
 				pg:Cell("|cffc9b88f" .. bracketName(s) .. "|r", x, y, 30)
-				pg:Link(rate(sum.wins, sum.games), nil, nil, resultsTip(a, s, sum, v), { x + 40, y, cardW - 40 })
+				pg:Link(rate(sum.wins, sum.games), nil, nil, resultsTip(a, s, sum, v), { x + 32, y, cardW - 32 })
 			end
+			pg:CellCard(x - 6, top + 6, cardW + 12, artH + 24 + #SIZES * 16 + 12)
 		end
-		pg.y = top - artH - 24 - #SIZES * 16 - 2
+		pg.y = top - artH - 24 - #SIZES * 16 - 14
 		pg:Box(start)
 	end
 

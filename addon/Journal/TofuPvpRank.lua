@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's Honor Rank sub-tab (key pvp; PvP silo V6, faction split in build 1, views in the Honor Rank rework). Shared code: TofuPvp.lua. Server: PVPK, PVPS, and PVPX (src/JournalTofuPvp.cpp).
 --
 -- Views (the master view, P.RankView): Account, Horde, or Alliance; no Character view. The rank is always a faction's: the summed lifetime honorable kills of the account's characters of that faction, against the Journal's rank thresholds (Journal::PvpRank); the account view shows both side by side, Horde first.
--- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view) with the Pause XP or Resume XP button at its right; the rank of the view's faction, or both (icon, "Rank N: <title>", the bar "<faction>: n / m kills"); four boxes (the view's total, this character, today, and yesterday); the Rank Ladder (both factions' icons and titles on the account view); and Contributions, the view's characters.
+-- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view) with the Pause XP or Resume XP button at its right; the rank of the view's faction, or both (icon, "Rank N: <title>", the bar "<faction>: n / m kills"); four cards (the view's total, this character, today, and yesterday); the Rank Ladder (both factions' icons and titles on the account view); and Contributions, the view's characters.
 -- Sync (the row at the top of the page) gives this character its own faction's rank titles and rank achievements in every view but the other faction's; its Auto-sync is on by default.
 
 local J = Journal
@@ -17,6 +17,11 @@ local BAR = { H = { 0.6, 0.12, 0.08 }, A = { 0.12, 0.3, 0.62 } }
 
 -- The faction crests in the Contributions list (the game's PvP flag icons; the crest fills the top left of the texture).
 local CREST, CREST_COORDS = J.FACTION_CREST, J.FACTION_CREST_COORDS
+
+-- The framed icon of a faction's total.
+local CREST_ICON = { H = "Interface\\Icons\\Achievement_PVP_H_H", A = "Interface\\Icons\\Achievement_PVP_A_A" }
+-- The picture behind each faction's rank: the loading screen of its officers' hall.
+local HALL = { H = "Interface\\Glues\\LoadingScreens\\LoadScreenHallofLegends", A = "Interface\\Glues\\LoadingScreens\\LoadScreenChampionsHall" }
 
 StaticPopupDialogs["JOURNAL_XP_PAUSE"] = {
 	text = "%s",
@@ -97,10 +102,6 @@ local function build(panel)
 	})
 	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT)
 
-	local function honorLink(text, x, at)
-		return pg:Link(text, x, P.OpenCurrency, "View in Currency tab.", at)
-	end
-
 	local function setXp(paused)
 		P.SetXpPaused(paused, function (result, now)
 			if result == nil then
@@ -131,42 +132,28 @@ local function build(panel)
 		end, tip, not xp.refused)
 	end
 
-	-- One faction's rank in a card at x, w wide: the icon, "Rank N: <title>", and the bar toward the next rank, all centered between the card's top and bottom edges (Chris, 2026-12-23).
+	-- One faction's rank in a card at x, w wide: the framed icon, the crest with "Rank N: <title>", and the bar toward the next rank, all centered between the card's top and bottom edges (Chris, 2026-12-23).
 	local function drawRank(team, start, x, w)
 		local f = rk.factions[team] or { rank = 0, kills = 0 }
 		-- the card reaches from start + 6 to start - 62
 		local middle = start - 28
-		pg:Texture("Interface\\Buttons\\UI-EmptySlot-Disabled", x, middle + 37, 76, 76)
-		local icon = rankIcon(f.rank, team)
-		if icon then pg:Texture(icon, x + 15, middle + 23, 46, 46) end
-		local left = x + 72
-		local textW = w - 76
-		local h, title = pg:Cell(f.rank > 0 and string.format("Rank %d: %s", f.rank, rankName(f.rank, team)) or "No rank yet", left, middle, textW, GameFontNormalLarge, 1, 0.82, 0)
+		pg:FramedIcon(rankIcon(f.rank, team) or CREST[team], x + 16, middle + 20, 40)
+		local left = x + 76
+		local textW = w - 88
+		local h, title = pg:Cell(P.Crest(team, 18) .. " " .. (f.rank > 0 and string.format("Rank %d: %s", f.rank, rankName(f.rank, team)) or "No Rank Yet"), left, middle, textW, GameFontNormalLarge, 1, 0.82, 0)
 		-- title, 6 px, and the bar's 14 px
 		local top = middle + math.floor((h + 20) / 2)
 		title:ClearAllPoints()
 		title:SetPoint("TOPLEFT", pg.content, "TOPLEFT", left, top)
 		local nextRank = rk.ranks[f.rank + 1]
 		local base = f.rank > 0 and rk.ranks[f.rank] and rk.ranks[f.rank].need or 0
-		local text = P.NAME[team] .. ": " .. J.Number(f.kills) .. (nextRank and (" / " .. J.Number(nextRank.need)) or "") .. " kills"
+		local text = P.Icon("kills", 12) .. " " .. J.Number(f.kills) .. (nextRank and (" / " .. J.Number(nextRank.need)) or "")
 		local color = BAR[team]
 		local s = pg:Bar(nextRank and f.kills - base or 1, nextRank and nextRank.need - base or 1, text, left, color[1], color[2], color[3], textW, top - h - 6)
 		s:EnableMouse(true)
 		local name = P.NAME[team]
 		local nextText = nextRank and string.format(" %s more for Rank %d.", J.Number(math.max(0, nextRank.need - f.kills)), f.rank + 1) or ""
-		J.SetTooltip(s, "Your " .. name .. " rank: the kills of all your " .. name .. " characters, added up. Every kill counts, bots included." .. nextText)
-	end
-
-	-- Boxes side by side from the top start: each { x, width }; the page's Box card moved and narrowed to each.
-	local function boxes(start, spans)
-		for _, span in ipairs(spans) do
-			local f = pg:Box(start)
-			pg.y = pg.y + 14
-			f:ClearAllPoints()
-			f:SetPoint("TOPLEFT", pg.content, "TOPLEFT", span[1] - 6, start + 6)
-			f:SetWidth(span[2] + 12)
-		end
-		pg.y = pg.y - 14
+		J.SetTooltip(s, "Your " .. name .. " rank: the honorable kills of all your " .. name .. " characters, added up. Every kill counts, bots included." .. nextText)
 	end
 
 	local function draw()
@@ -195,41 +182,41 @@ local function build(panel)
 		for i, team in ipairs(teams) do
 			local x = (i - 1) * (rankW + gap)
 			drawRank(team, start, x, rankW)
-			pg:Card(start, x, rankW)
+			pg:Screens(pg:Card(start, x, rankW), { HALL[team] }, rankW + 12, 68)
 		end
 		pg.y = pg.y - 14
 
-		-- four boxes: the view's total, this character, today, and yesterday (the view's characters)
+		-- four cards: the view's total, this character, today, and yesterday (the view's characters), each its kills and its honor
 		start = pg.y
 		local col = math.floor((w - 3 * gap) / 4)
-		local spans = {}
-		local tall = 0
-		local function tile(i, label, kills, honor, honorText, link)
+		local function card(i, label, icon, kills, honor, cap)
 			local x = (i - 1) * (col + gap)
-			table.insert(spans, { x, col })
-			local h = pg:Cell(label, x, pg.y, col, GameFontNormalSmall, 0.7, 0.7, 0.7)
-			h = h + 2 + pg:Cell(J.Number(kills) .. " kills", x, pg.y - h - 2, col, GameFontHighlight)
-			if link then
-				local l = honorLink(honorText, x, { x, pg.y - h - 2, col })
-				h = h + 2 + l:GetHeight()
-			else
-				h = h + 2 + pg:Cell(honorText, x, pg.y - h - 2, col, GameFontHighlightSmall)
-			end
-			tall = math.max(tall, h)
+			pg:FramedIcon(icon, x + 8, start - 7, 32)
+			pg:Cell(label, x + 54, start - 1, col - 54, GameFontNormal, 1, 0.82, 0)
+			pg.y = start - 19
+			pg:Stats({ { "kills", J.Number(kills), function (tip)
+				tip:AddLine("Honorable Kills")
+				tip:AddLine(label .. ".", 1, 1, 1)
+			end } }, x + 54, col - 54, 14)
+			pg.y = start - 35
+			pg:Stats({ { "honor", J.Number(honor) .. (cap and " / " .. J.Number(cap) or ""), function (tip)
+				tip:AddLine(i > 2 and "Honor Gained" or "Honor")
+				if i > 2 then tip:AddLine(label .. ".", 1, 1, 1) else tip:AddLine("View in Currency tab.", 1, 1, 1) end
+			end, i <= 2 and P.OpenCurrency or nil } }, x + 54, col - 54, 14)
+			pg.y = start - 54
+			pg:Card(start, x, col)
 		end
-		tile(1, view == "E" and "Account" or P.NAME[view], rk.kills, rk.honor, J.Number(rk.honor) .. " Honor", true)
-		tile(2, "Character", rk.ownKills, rk.ownHonor, J.Number(rk.ownHonor) .. " / " .. J.Number(rk.honorCap) .. " Honor", true)
-		tile(3, "Today", rk.todayKills, rk.todayHonor, J.Number(rk.todayHonor) .. " Honor")
-		tile(4, "Yesterday", rk.yesterdayKills, rk.yesterdayHonor, J.Number(rk.yesterdayHonor) .. " Honor")
-		pg.y = pg.y - tall - 4
-		boxes(start, spans)
+		card(1, view == "E" and "Account" or P.NAME[view], view == "E" and "account" or CREST_ICON[view], rk.kills, rk.honor)
+		card(2, "Character", "Interface\\Icons\\" .. (P.Own() == "H" and "INV_BannerPVP_01" or "INV_BannerPVP_02"), rk.ownKills, rk.ownHonor, rk.honorCap)
+		card(3, "Today", "today", rk.todayKills, rk.todayHonor)
+		card(4, "Yesterday", "yesterday", rk.yesterdayKills, rk.yesterdayHonor)
+		pg.y = start - 68
 
 		-- the ladder: from two ranks below the lowest rank shown to two above the highest, or all 14
 		start = pg.y
-		pg:Cell("Rank Ladder", 0, pg.y, w - MORE_WIDTH - 10, GameFontNormalLarge, 1, 0.82, 0)
-		pg:Button(ladderAll and "Collapse" or "Expand", w - MORE_WIDTH, pg.y + 2, MORE_WIDTH, function () ladderAll = not ladderAll render() end,
+		pg:Header("Rank Ladder", rankIcon(14, teams[1]) or "wins", 0, w - MORE_WIDTH - 10)
+		pg:Button(ladderAll and "Collapse" or "Expand", w - MORE_WIDTH, start - 2, MORE_WIDTH, function () ladderAll = not ladderAll render() end,
 			ladderAll and "Show only the ranks around the current one." or "Show all 14 ranks.")
-		pg.y = pg.y - 24
 		local both = #teams > 1
 		-- each faction's icon and title from TITLE_X on, then Kills and Unlocks
 		local TITLE_X, ICON_W, TITLE_W = 46, 24, both and 150 or 176
@@ -238,13 +225,13 @@ local function build(panel)
 		local headers = { { "Rank", 0, 44 } }
 		local lowest, highest = 14, 0
 		for i, team in ipairs(teams) do
-			table.insert(headers, { both and P.FactionText(team) or "Title", TITLE_X + (i - 1) * (ICON_W + TITLE_W) + ICON_W, TITLE_W - 4 })
+			table.insert(headers, { both and P.Crest(team, 14) .. " " .. P.FactionText(team) or "Title", TITLE_X + (i - 1) * (ICON_W + TITLE_W) + ICON_W, TITLE_W - 4 })
 			local r = rk.factions[team] and rk.factions[team].rank or 0
 			lowest, highest = math.min(lowest, r), math.max(highest, r)
 		end
-		table.insert(headers, { "Kills", killsX, unlocksX - killsX - 4 })
 		if rk.hasUnlocks then table.insert(headers, { "Unlocks", unlocksX, w - unlocksX }) end
-		pg:Row(headers, GameFontNormalSmall, 0.7, 0.7, 0.7)
+		local headTop = pg:Row(headers, GameFontNormalSmall, 0.7, 0.7, 0.7)
+		pg:Link(P.Icon("kills", 14), nil, nil, "Honorable kills the rank needs.", { killsX, headTop + 2, 30 })
 		local lo, hi = 1, 14
 		if not ladderAll then
 			lo = math.max(1, lowest - 2)
@@ -288,13 +275,12 @@ local function build(panel)
 			if a.kills ~= b.kills then return a.kills > b.kills end
 			return a.name < b.name
 		end)
-		pg:Cell("Contributions", 0, pg.y, 300, GameFontNormalLarge, 1, 0.82, 0)
+		pg:Header("Contributions", "account", 0, 300)
 		local whose = view == "E" and "character on your account" or (P.NAME[view] .. " character on your account")
 		if #list > 3 then
-			pg:Button(accountAll and "Show top 3" or string.format("Show all (%d)", #list), w - MORE_WIDTH, pg.y + 2, MORE_WIDTH, function () accountAll = not accountAll render() end,
+			pg:Button(accountAll and "Show Top 3" or string.format("Show All (%d)", #list), w - MORE_WIDTH, start - 2, MORE_WIDTH, function () accountAll = not accountAll render() end,
 				"Every " .. whose .. " and its share of the kills.")
 		end
-		pg.y = pg.y - 24
 		-- the columns' shares of the full width; c the left edges, cw the widths
 		local c, cw, x = {}, {}, 0
 		for i, share in ipairs({ 0.04, 0.07, 0.23, 0.09, 0.12, 0.13, 0.25, 0.07 }) do
@@ -302,7 +288,9 @@ local function build(panel)
 			x = x + share
 		end
 		local top = pg.y
-		pg:Row({ { "#", c[1], cw[1] }, { "Character", c[3], cw[3] }, { "Faction", c[4], cw[4] }, { "Kills", c[5], cw[5] }, { "Honor", c[6], cw[6] }, { "%", c[8], cw[8] } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
+		pg:Row({ { "#", c[1], cw[1] }, { "Character", c[3], cw[3] }, { "Faction", c[4], cw[4] }, { "%", c[8], cw[8] } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
+		pg:Link(P.Icon("kills", 14), nil, nil, "Honorable kills.", { c[5], top + 2, cw[5] })
+		pg:Link(P.Icon("honor", 14), nil, nil, "Honor held.", { c[6], top + 2, cw[6] })
 		pg:Link("|cffb3b3b3Personal Rank|r", nil, nil, "Kill-to-rank equivalency.", { c[7], top, cw[7] })
 		if #list == 0 then
 			pg:Line(view == "E" and "No characters on this account." or ("No " .. P.NAME[view] .. " characters on this account."), GameFontHighlightSmall, 0, 0.6, 0.6, 0.6)

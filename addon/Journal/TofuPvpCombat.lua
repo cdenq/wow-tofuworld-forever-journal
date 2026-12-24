@@ -12,7 +12,7 @@ J.RegisterViews("pvpcombat", { E = true, H = true, A = true, C = true })
 -- The game's statistics shown here.
 local DUELS_WON, DUELS_LOST, WORLD_KILLS, DEATHS = 319, 320, 381, 1501
 
-local TILE_GAP, TILE_HEIGHT = 18, 54
+local TILE_GAP = 10
 
 local function build(panel)
 	local pg = P.Page(panel)
@@ -27,44 +27,29 @@ local function build(panel)
 		for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. text(f), 1, 1, 1) end
 	end
 
-	-- A card's title. It never says whose figures follow: the "Viewing" button does (Chris, 2026-12-23).
-	local function title(text)
-		local top = pg.y
-		pg:Cell(text, 0, top, 200, GameFontNormalLarge, 1, 0.82, 0)
-		pg.y = top - 22
-	end
-
-	-- Figures side by side: { label, value, hover(tip), gold }.
+	-- Figures side by side: { label, value, hover(tip), icon }.
 	local function tiles(list)
-		local top = pg.y - 6
-		local w = math.floor((pg.width - 12 - TILE_GAP * (#list - 1)) / #list)
-		for i, t in ipairs(list) do
-			local x = 6 + (i - 1) * (w + TILE_GAP)
-			pg:Cell(t[1], x + 4, top - 1, w - 8, GameFontHighlightSmall, 0.8, 0.75, 0.6)
-			local l = pg:Link("", nil, nil, t[3], { x, top, w })
-			l:SetWidth(w)
-			l:SetHeight(TILE_HEIGHT - 12)
-			pg:Cell(t[2], x + 4, top - 16, w - 8, GameFontNormalHuge or GameFontNormalLarge, 1, t[4] and 0.82 or 1, t[4] and 0 or 1)
-			pg.y = top - TILE_HEIGHT + 12
-			pg:Card(top, x, w)
-		end
-		pg.y = top - TILE_HEIGHT - 2
+		local top = pg.y
+		local w = math.floor((pg.width - TILE_GAP * (#list - 1)) / #list)
+		for i, t in ipairs(list) do pg:Tile(t[4], t[2], t[1], t[3], (i - 1) * (w + TILE_GAP), top, w) end
+		pg.y = top - pg.TILE_HEIGHT - 8
 	end
 
-	-- A tile of one figure: its label, id, view, and hover text; own: it is the Journal's own count (P.OWN).
-	local function tile(label, id, v, text, own)
-		local function value(view) return J.Number(P.Figure(figures, id, view)) end
+	-- A tile of one figure: its label, icon, id, view, and hover text; own: it is the Journal's own count (P.OWN); plus: another figure's id added to it.
+	local function tile(label, icon, id, v, text, own, plus)
+		local function value(view) return J.Number(P.Figure(figures, id, view) + (plus and P.Figure(figures, plus, view) or 0)) end
 		return { label, value(v), function (tip)
 			tip:AddLine(label)
 			tip:AddLine(text, 1, 1, 1, true)
 			split(tip, v, value)
 			if own then tip:AddLine(P.OWN_SINCE, 0.7, 0.7, 0.7, true) end
-		end }
+		end, icon }
 	end
 
 	local function duels(v)
 		local start = pg.y
-		title("Duels")
+		-- a title never says whose figures follow: the "Viewing" button does (Chris, 2026-12-23)
+		pg:Header("Duels", "duels")
 		local function fought(view) return P.Figure(figures, DUELS_WON, view) + P.Figure(figures, DUELS_LOST, view) end
 		local function percent(view)
 			local all = fought(view)
@@ -75,14 +60,14 @@ local function build(panel)
 				tip:AddLine("Duels Won, Percent")
 				tip:AddLine("Duels won of duels fought. A duel that ends because someone fled counts for neither side, as in the game's own statistics.", 1, 1, 1, true)
 				split(tip, v, percent)
-			end, true },
-			tile("Duels Won", DUELS_WON, v, "Duels against bots count."),
+			end, "wins" },
+			tile("Duels Won", "duelsWon", DUELS_WON, v, "Duels against bots count."),
 			{ "Duels Fought", J.Number(fought(v)), function (tip)
 				tip:AddLine("Duels Fought")
 				tip:AddLine("Duels won and duels lost.", 1, 1, 1, true)
 				split(tip, v, function (view) return J.Number(fought(view)) end)
-			end },
-			tile("Honor Gained from Duels", "duelHonor", v, "Winning a duel pays honor on this server. The game keeps no total of it, so the Journal counts it, only from the day this page was added."),
+			end, "kills" },
+			tile("Honor Gained from Duels", "honor", "duelHonor", v, "Winning a duel pays honor on this server. The game keeps no total of it, so the Journal counts it, only from the day this page was added."),
 		})
 		pg:AchBox("pvpcombat-DUEL", "Achievements", ach.entries("DUEL"), ach.view, 0, render)
 		pg:Box(start)
@@ -99,15 +84,15 @@ local function build(panel)
 
 	local function general(v)
 		local start = pg.y
-		title("General")
+		pg:Header("General", "world")
 		tiles({
-			tile("World Honorable Kills", WORLD_KILLS, v, "Enemy players and bots worth honor killed out in the world by you, or by your group near you. Wintergrasp counts, battlegrounds and arenas don't."),
-			tile("World Killing Blows", P.OWN.WORLD_BLOWS, v, "Honorable kills out in the world where you landed the killing blow. Players, bots, and Wintergrasp count. NPCs, pets, and enemies too low to give honor don't.", true),
-			tile("Lifetime Honor Earned", P.OWN.HONOR_EARNED, v, "Every point of honor earned, spent or not: kills, battlegrounds, quests, and duels. Other characters' as of their last save.", true),
+			tile("World Honorable Kills", "kills", WORLD_KILLS, v, "Enemy players and bots worth honor killed out in the world by you, or by your group near you. Wintergrasp counts, battlegrounds and arenas don't."),
+			tile("World Killing Blows", "blows", P.OWN.WORLD_BLOWS, v, "Honorable kills out in the world where you landed the killing blow. Players, bots, and Wintergrasp count. NPCs, pets, and enemies too low to give honor don't.", true),
+			tile("Lifetime Honor Earned", "honor", P.OWN.HONOR_EARNED, v, "Every point of honor earned, spent or not: kills, battlegrounds, quests, and duels. Other characters' as of their last save.", true),
 		})
 		tiles({
-			tile("Deaths to Other Players", DEATHS, v, "Times another player or bot of either faction killed you, anywhere: the world, battlegrounds, and arenas. Being killed by a pet doesn't count."),
-			tile("Deaths to the Opposite Faction", P.OWN.FACTION_DEATHS, v, "Deaths to players of the other faction, bots included, in the world and in battlegrounds, not in arenas.", true),
+			tile("Deaths to Other Players", "deaths", DEATHS, v, "Times another player or bot of either faction killed you, anywhere: the world, battlegrounds, and arenas. Deaths to their pets count from the day the Journal added them.", false, P.OWN.PET_DEATHS),
+			tile("Deaths to the Opposite Faction", "factionDeaths", P.OWN.FACTION_DEATHS, v, "Deaths to players of the other faction, bots included, in the world and in battlegrounds, not in arenas. Deaths to their pets count.", true),
 		})
 		pg:AchBox("pvpcombat-COMBAT", "Achievements", combatEntries(), ach.view, 0, render)
 		pg:Box(start)

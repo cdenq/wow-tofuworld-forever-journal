@@ -15,9 +15,9 @@ local ROW_HEIGHT = 20
 local CREST, CREST_COORDS = J.FACTION_CREST, J.FACTION_CREST_COORDS
 
 local GROUPS = {
-	{ tier = "M", title = "Gankers", guild = "Clanker Gankers" },
-	{ tier = "A", title = "Assassins", guild = "The Dark Brotherhood" },
-	{ tier = "E", title = "Elites", guild = "Method" },
+	{ tier = "M", title = "Gankers", icon = "gankers", guild = "Clanker Gankers" },
+	{ tier = "A", title = "Assassins", icon = "assassins", guild = "The Dark Brotherhood" },
+	{ tier = "E", title = "Elites", icon = "elites", guild = "Method" },
 }
 
 -- The Filter button's categories (title bar). Whose enemies are listed is the view's, so none is about faction.
@@ -30,33 +30,20 @@ J.RegisterFilter(KEY, {
 	{ key = "team", section = "Team", text = "In a team", test = function (t) return t.team ~= nil end },
 })
 
--- The table's columns: heading, share of the width (together 1), and side. The race and class icons have no heading and sit against the name.
+-- The table's columns: heading (or an icon with a hover), share of the width (together 1), and side. The race and class icons have no heading and sit against the name.
 local COLUMNS = {
-	{ key = "rank", head = "\nGuild Rank", share = 0.13 },
+	{ key = "rank", head = "Guild Rank", share = 0.13 },
 	{ key = "icons", head = "", share = 0.05 },
-	{ key = "name", head = "\nCharacter", share = 0.13 },
-	{ key = "faction", head = "\nFaction", share = 0.07, center = true },
-	{ key = "level", head = "\nLevel", share = 0.06, center = true },
-	{ key = "gear", head = "\niLevel", share = 0.06, center = true },
-	{ key = "team", head = "\nTeam", share = 0.07 },
-	{ key = "deaths", head = "Times\nKilled You", share = 0.09, center = true },
-	{ key = "kills", head = "Times\nKilled", share = 0.07, center = true },
-	{ key = "first", head = "\nFirst Killed", share = 0.10 },
-	{ key = "status", head = "\nStatus", share = 0.17 },
+	{ key = "name", head = "Character", share = 0.13 },
+	{ key = "faction", head = "Faction", share = 0.07, center = true },
+	{ key = "level", head = "Level", share = 0.06, center = true },
+	{ key = "gear", head = "iLevel", share = 0.06, center = true },
+	{ key = "team", head = "Team", share = 0.07 },
+	{ key = "deaths", icon = "deaths", tip = "How often this enemy killed you.", share = 0.09, center = true },
+	{ key = "kills", icon = "kills", tip = "How often you killed this enemy.", share = 0.07, center = true },
+	{ key = "first", head = "First Killed", share = 0.10 },
+	{ key = "status", head = "Status", share = 0.17 },
 }
-
--- A heading font of its own size: the game's largest gold font is smaller than the guild headings Chris asked for.
-local function headingFont(name, size)
-	if not CreateFont then return GameFontNormalHuge or GameFontNormalLarge end   -- the smoke test's client
-	local font = CreateFont(name)
-	font:SetFont((GameFontNormal:GetFont()), size)
-	font:SetShadowColor(0, 0, 0, 1)
-	font:SetShadowOffset(1, -1)
-	return font
-end
-local TITLE_FONT = headingFont("JournalBountyTitleFont", 26)
-local GUILD_FONT = headingFont("JournalBountyGuildFont", 19)
-local COUNT_FONT = headingFont("JournalBountyCountFont", 16)
 
 local function before(a, b)
 	if a.hunting ~= b.hunting then return a.hunting end
@@ -151,17 +138,24 @@ local function build(panel)
 			end
 		end
 		local open = not collapsed[g.tier]
-		pg:Button(open and "-" or "+", 0, start - 5, 22, function () collapsed[g.tier] = open render() end, open and "Collapse this group." or "Expand this group.")
-		local _, title = cell(g.title, 32, start - 1, 220, TITLE_FONT, 1, 0.82, 0)
-		cell("<" .. (guild or g.guild) .. ">", 32 + title:GetStringWidth() + 12, start - 6, 300, GUILD_FONT, 0.9, 0.84, 0.67)
+		pg:Button(open and "-" or "+", 0, start - 2, 22, function () collapsed[g.tier] = open render() end, open and "Collapse this group." or "Expand this group.")
+		local title, titleX = pg:Header(g.title, g.icon, 28, 260)
+		title:SetJustifyH("LEFT")
+		title:SetHeight(0)
+		cell("<" .. (guild or g.guild) .. ">", titleX + title:GetStringWidth() + 8, start - 5, 260, GameFontHighlight, 0.9, 0.84, 0.67)
 		local full = #all > 0 and done == #all
 		local count = string.format("%d / %d", done, #all)
 		if J.ViewFor(KEY) == "E" then
 			local function part(f) return string.format("|cff%s%d / %d|r", P.COLOR[f], by[f][1], by[f][2]) end
 			count = part("H") .. " | " .. part("A")
 		end
-		cell("Killed " .. count, w - 300, start - 8, 300, COUNT_FONT, full and 0.25 or 1, 1, full and 0.25 or 1, "RIGHT")
-		pg.y = start - 36
+		-- the same width as its text, so it ends at the right edge
+		local l = pg:Link(P.Icon("kills") .. (full and " |cff40ff40" or " |cffffffff") .. count .. "|r", nil, nil, function (tip)
+			tip:AddLine("Killed")
+			tip:AddLine("Targets killed at least once, of all in the guild." .. (J.ViewFor(KEY) == "E" and " Red is what your Horde characters killed, blue your Alliance ones." or ""), 1, 1, 1, true)
+		end, { w - 260, start - 4, 260 })
+		l:ClearAllPoints()
+		l:SetPoint("TOPRIGHT", pg.content, "TOPLEFT", w, start - 4)
 		if open then
 			local rows = J.FilterEntries(all, KEY)
 			if #rows == 0 then
@@ -172,9 +166,13 @@ local function build(panel)
 				for _, c in ipairs(COLUMNS) do
 					at[c.key], wide[c.key] = math.floor(x * w), math.floor(c.share * w) - 4
 					x = x + c.share
-					cell(c.head, at[c.key], pg.y, wide[c.key], GameFontNormalSmall, 0.85, 0.77, 0.56, c.center and "CENTER" or "LEFT")
+					if c.icon then
+						pg:Link(P.Icon(c.icon), nil, nil, c.tip, { at[c.key] + math.floor((wide[c.key] - 16) / 2), pg.y + 2, 22 })
+					else
+						cell(c.head, at[c.key], pg.y, wide[c.key], GameFontNormalSmall, 0.85, 0.77, 0.56, c.center and "CENTER" or "LEFT")
+					end
 				end
-				pg.y = pg.y - 28
+				pg.y = pg.y - 18
 				for _, t in ipairs(rows) do row(t, at, wide) end
 			end
 		end

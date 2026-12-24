@@ -64,8 +64,9 @@ local function clientList()
 	return out
 end
 
--- One brightness for every card's picture.
-local ART_SHADE = 0.42
+-- Each battleground's own icon, its victory achievement's.
+local ICON = {}
+for t, name in pairs({ [1] = "winAV", [2] = "winWSG", [3] = "winAB", [7] = "winEOS", [9] = "winSOA", [30] = "masterofallBGs" }) do ICON[t] = "Interface\\Icons\\Achievement_BG_" .. name end
 -- A card's text stays this far inside its picture: the sides, the top and bottom, and further in for the description and the rewards (Chris, 2026-12-24).
 local PAD_SIDE, PAD_TOP, PAD_TEXT = 18, 12, 24
 local JOIN_WIDTH, GROUP_WIDTH, BUTTON_GAP = 60, 88, 6
@@ -89,25 +90,25 @@ local function groupSize()
 	return (GetNumPartyMembers and GetNumPartyMembers() or 0) + 1
 end
 
--- Results by Battleground: each battleground's statistics after its win rate (label, the statistic or the Journal's own count, hover text). Its played and won statistics come with its B row. Killing blows and deaths are the Journal's own counts, because the game's count NPCs (Chris, 2026-12-24: only honorable kills, by or of players and bots).
+-- Results by Battleground: each battleground's statistics after its win rate (label, the statistic or the Journal's own count, hover text, icon). Its played and won statistics come with its B row. Killing blows and deaths are the Journal's own counts, because the game's count NPCs (Chris, 2026-12-24: only honorable kills, by or of players and bots).
 local KILLS = "Enemy players and bots worth honor killed in %s by you, or by your group near you."
 local BLOWS = "Honorable kills in %s where you landed the killing blow. Players and bots count. NPCs, pets, and enemies too low to give honor don't. " .. P.OWN_SINCE
 local DEATHS = "Times an enemy player or bot killed you in %s. Falls and NPCs don't count. " .. P.OWN_SINCE
 local WINS = "Games won of games finished in %s. A game you left early doesn't count."
 local function figuresOf(battleground, kills, ...)
-	return { { "Honorable Kills", kills, KILLS }, { "Killing Blows", P.OwnBattlegroundBlows(battleground), BLOWS }, { "Deaths", P.OwnBattlegroundDeaths(battleground), DEATHS }, ... }
+	return { { "Honorable Kills", kills, KILLS, "kills" }, { "Killing Blows", P.OwnBattlegroundBlows(battleground), BLOWS, "blows" }, { "Deaths", P.OwnBattlegroundDeaths(battleground), DEATHS, "deaths" }, ... }
 end
 local FIGURES = {
-	[2] = figuresOf(2, 1115, { "Flags Captured", 395, "Flags you captured in %s." }, { "Flags Returned", 586, "Flags of your side you returned in %s." }),
+	[2] = figuresOf(2, 1115, { "Flags Captured", 395, "Flags you captured in %s.", "flags" }, { "Flags Returned", 586, "Flags of your side you returned in %s.", "flagsReturned" }),
 	[3] = figuresOf(3, 1114),
-	[1] = figuresOf(1, 1113, { "Towers Assaulted", 394, "Enemy towers and bunkers whose banner you took in %s, burned down later or not." }, { "Towers Defended", 393, "Towers and bunkers of your side you took back in %s before they burned." }),
-	[7] = figuresOf(7, 1112, { "Flags Captured", 585, "Flags you captured in %s." }),
+	[1] = figuresOf(1, 1113, { "Towers Assaulted", 394, "Enemy towers and bunkers whose banner you took in %s, burned down later or not.", "towers" }, { "Towers Defended", 393, "Towers and bunkers of your side you took back in %s before they burned.", "towersDefended" }),
+	[7] = figuresOf(7, 1112, { "Flags Captured", 585, "Flags you captured in %s.", "flagsEye" }),
 	[9] = figuresOf(9, 1486),
 	[30] = figuresOf(30, 4779),
 }
 -- The figures of all battlegrounds: played, won, and honorable kills; killing blows are the six added up.
 local ALL_PLAYED, ALL_WON, ALL_KILLS = 839, 840, 382
-local BAND_HEIGHT, FIGURE_HEIGHT, VALUE_WIDTH = 44, 15, 46
+local BAND_HEIGHT, FIGURE_HEIGHT, VALUE_WIDTH = 44, 18, 70
 local NONE = "|cff9d9d9d-|r"
 
 local function build(panel)
@@ -194,9 +195,11 @@ local function build(panel)
 		end, tip, enabled and size > 1 and canGroup and true or false)
 	end
 
-	-- A card's first line: its name, the levels beside it (under it when they don't fit), a "?" with help(x, y), and the buttons at the right.
-	local function titleLine(text, levels, help, x, cw)
+	-- A card's first line: its framed icon, its name, the levels beside it (under it when they don't fit), a "?" with help(x, y), and the buttons at the right.
+	local function titleLine(icon, text, levels, help, x, cw)
 		local top = pg.y
+		pg:FramedIcon(icon, x + 2, top + 1, 22)
+		x, cw = x + 34, cw - 34
 		local w = cw - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10
 		local h, fs = pg:Cell(text, x, top, w, GameFontNormalLarge, 1, 0.82, 0)
 		local after = fs:GetStringWidth() or 0
@@ -209,7 +212,7 @@ local function build(panel)
 			ex = ex + 52
 		end
 		if help then help(ex, ey) end
-		pg.y = math.min(top - h - (under and 16 or 0), top - 20) - 4
+		pg.y = math.min(top - h - (under and 16 or 0), top - 26) - 4
 	end
 
 	local function markLink(bg, x, cw)
@@ -239,7 +242,7 @@ local function build(panel)
 	-- The win and loss rewards as the stock window draws them: icons and amounts.
 	local function rewards(b, x, cw)
 		if not b then return end
-		local honorIcon = "Interface\\PVPFrame\\PVP-Currency-" .. ((UnitFactionGroup and UnitFactionGroup("player")) or "Alliance")
+		local honorIcon = P.HonorIcon()
 		local rate = data.honorRate or 1
 		for i, row in ipairs(REWARD_ROWS) do
 			-- the server multiplies honor by Rate.Honor (Player::RewardHonor, cut to a whole number); arena points are paid as shown
@@ -254,7 +257,7 @@ local function build(panel)
 				ax = ax + 110
 			end
 			if (arena or 0) > 0 then
-				pg:Texture("Interface\\PVPFrame\\PVP-ArenaPoints-Icon", ax, top - 1, 22, 22)
+				pg:Texture(P.ICON.arena, ax, top - 1, 22, 22)
 				pg:Cell(J.Number(arena), ax + 26, top - 6, 60, GameFontHighlight)
 			end
 			pg.y = top - 26
@@ -286,7 +289,7 @@ local function build(panel)
 			lockLine = string.format("|cffff5555Opens at level %d (you are %d).|r", bg.minLevel, level)
 		end
 		joinButtons(e, bg.type, x, cw, top, e and e.canEnter ~= false and not lockLine)
-		titleLine((cta == "now" and "Call to Arms: " or cta == "next" and "Next Call to Arms: " or "") .. bg.name, string.format("(%d-%d)", bg.minLevel, bg.maxLevel), cta and ctaHelp, x, cw)
+		titleLine(ICON[bg.type] or "battlegrounds", (cta == "now" and "Call to Arms: " or cta == "next" and "Next Call to Arms: " or "") .. bg.name, string.format("(%d-%d)", bg.minLevel, bg.maxLevel), cta and ctaHelp, x, cw)
 		markLink(bg, x, cw)
 		local bonus = cta == "now" and bonuses(false)
 		firstWin(bonus, x, cw)
@@ -315,7 +318,7 @@ local function build(panel)
 	local function randomCard(e, x, cw, top)
 		pg.y = top
 		joinButtons(e, RANDOM, x, cw, top, e.canEnter ~= false)
-		titleLine(e.name or "Random Battleground", nil, nil, x, cw)
+		titleLine("battlegrounds", e.name or "Random Battleground", nil, nil, x, cw)
 		local bonus = bonuses(true)
 		firstWin(bonus, x, cw)
 		pg.y = pg.y - 6
@@ -374,9 +377,8 @@ local function build(panel)
 		local start = pg.y
 		local v = J.ViewFor("pvpbg")
 		local top = pg.y
-		pg:Cell("Results by Battleground", 0, top, 260, GameFontNormalLarge, 1, 0.82, 0)
+		pg:Header("Results by Battleground", "battlegrounds", 0, 260)
 		if not figures then
-			pg.y = top - 24
 			pg:Line(figuresFailed and "The results couldn't be loaded. Open this page again in a moment." or "Loading the results...", GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
 			pg:Box(start)
 			return
@@ -384,20 +386,20 @@ local function build(panel)
 
 		-- all battlegrounds, from the right edge of the heading's line leftward
 		local right = pg.width
-		local function total(label, what, text)
-			local l = pg:Link("|cffccbf99" .. label .. "|r  " .. text(v), nil, nil, figureTip(label, what, v, text), { 0, top - 3, 260 })
+		local function total(label, icon, what, text)
+			local l = pg:Link(P.Icon(icon, 18) .. " " .. text(v), nil, nil, figureTip(label, what, v, text), { 0, top - 3, 260 })
 			right = right - l:GetWidth()
 			l:ClearAllPoints()
 			l:SetPoint("TOPLEFT", pg.content, "TOPLEFT", right, top - 3)
-			right = right - 16
+			right = right - 20
 		end
-		total("Killing Blows", BLOWS:format("all battlegrounds"), function (view)
+		total("Killing Blows", "blows", BLOWS:format("all battlegrounds"), function (view)
 			local sum = 0
 			for _, t in ipairs(ORDER) do sum = sum + P.Figure(figures, P.OwnBattlegroundBlows(t), view) end
 			return sum <= 0 and P.Figure(figures, ALL_PLAYED, view) <= 0 and NONE or J.Number(sum)
 		end)
-		total("Honorable Kills", KILLS:format("all battlegrounds"), function (view) return figure(ALL_KILLS, ALL_PLAYED, view) end)
-		total("All Battlegrounds", WINS:format("all battlegrounds"), function (view) return rate(ALL_WON, ALL_PLAYED, view) end)
+		total("Honorable Kills", "kills", KILLS:format("all battlegrounds"), function (view) return figure(ALL_KILLS, ALL_PLAYED, view) end)
+		total("Win Rate, All Battlegrounds", "wins", WINS:format("all battlegrounds"), function (view) return rate(ALL_WON, ALL_PLAYED, view) end)
 
 		-- a card per battleground in one row; a card reaches 6 past its text on both sides
 		local list, most = {}, 0
@@ -409,36 +411,35 @@ local function build(panel)
 		end
 		local gap = 18
 		local w = math.floor((pg.width - 12 - gap * (#list - 1)) / math.max(1, #list))
-		top = top - 32
-		local bandW = w + 6
+		top = top - 36
+		local bandW = w + 4
 		local coords = P.ScreenCrop(bandW, BAND_HEIGHT)
 		local nameTop, nameH = top - BAND_HEIGHT - 2, 0
 		for i, bg in ipairs(list) do
 			local x = 6 + (i - 1) * (w + gap)
-			pg:Texture(ART[bg.type], x - 3, top + 3, bandW, BAND_HEIGHT, coords)
-			nameH = math.max(nameH, (pg:Cell(bg.name, x, nameTop, w, GameFontNormalSmall, 1, 0.82, 0)))
+			pg:Texture(ART[bg.type], x - 2, top + 2, bandW, BAND_HEIGHT, coords)
+			nameH = math.max(nameH, (pg:Cell(bg.name, x + 2, nameTop, w - 4, GameFontNormalSmall, 1, 0.82, 0)))
 		end
 		local rateTop = nameTop - nameH - 3
-		local bottom = rateTop - 18 - most * FIGURE_HEIGHT
+		local bottom = rateTop - 20 - most * FIGURE_HEIGHT
 		for i, bg in ipairs(list) do
 			local x = 6 + (i - 1) * (w + gap)
 			local function winRate(view) return rate(bg.won, bg.played, view) end
-			pg:Link(winRate(v), nil, nil, figureTip(bg.name .. ", Win Rate", WINS:format(bg.name), v, winRate), { x, rateTop, w })
+			pg:Link(P.Icon("wins") .. " " .. winRate(v), nil, nil, figureTip(bg.name .. ", Win Rate", WINS:format(bg.name), v, winRate), { x + 2, rateTop, w - 4 })
 			for k, f in ipairs(FIGURES[bg.type]) do
-				local y = rateTop - 18 - (k - 1) * FIGURE_HEIGHT
+				local y = rateTop - 20 - (k - 1) * FIGURE_HEIGHT
 				local function value(view) return figure(f[2], bg.played, view) end
-				pg:Cell(f[1], x, y, w, GameFontHighlightSmall, 0.8, 0.75, 0.6)
-				local _, fs = pg:Cell(value(v), x + w - VALUE_WIDTH, y, VALUE_WIDTH, GameFontHighlightSmall)
+				pg:Cell(P.Icon(f[4]), x + 2, y, 24)
+				local _, fs = pg:Cell(value(v), x + w - VALUE_WIDTH - 2, y - 2, VALUE_WIDTH, GameFontHighlightSmall)
 				fs:SetJustifyH("RIGHT")
 				table.insert(rightAligned, fs)
 				local l = pg:Link("", nil, nil, figureTip(bg.name .. ", " .. f[1], f[3]:format(bg.name), v, value), { x, y, w })
 				l:SetWidth(w)
 				l:SetHeight(FIGURE_HEIGHT)
 			end
-			pg.y = bottom
-			pg:Card(top, x, w)
+			pg:CellCard(x - 6, top + 6, w + 12, top - bottom + 12)
 		end
-		pg.y = bottom - 8
+		pg.y = bottom - 14
 		pg:Box(start)
 	end
 
@@ -504,10 +505,8 @@ local function build(panel)
 			end
 			pg.y = bottom
 			for _, fr in ipairs(frames) do
-				local tint
-				if fr.complete then tint = { 0.1, 0.6, 0.1, 0.25 } elseif fr.cta then tint = { 0.6, 0.5, 0.1, 0.15 } end
-				local f = pg:Card(top, fr.x, cw, { tint = tint })
-				pg:Screens(f, fr.screens, cw + 12, top - bottom + 6, ART_SHADE)
+				local f = pg:Card(top, fr.x, cw, { complete = fr.complete, tint = not fr.complete and fr.cta and { 0.6, 0.5, 0.1, 0.15 } or nil })
+				pg:Screens(f, fr.screens, cw + 12, top - bottom + 6)
 			end
 			pg.y = bottom - 20
 		end

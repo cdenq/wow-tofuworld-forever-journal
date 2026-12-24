@@ -4,7 +4,7 @@
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). Which views a sub-tab has: J.RegisterViews below and in its own file. Horde and Alliance never mix.
 --   Sync: each sub-tab with achievements has a Sync row at its top (core's J.CreateSyncBar) with its own Sync (P.TabSyncSpec, or Honor Rank's P.SyncRank) and Auto-sync (P.LoadAutoSync, PVPU), both grayed out while the other faction is shown. A sub-tab calls P.OnShow(key) and P.OnHide(key).
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count, both factions' on the account view (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
---   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, PVPG, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkText), and the Buffian tooltip lines.
+--   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPX, PVPY, PVPG, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkCounts), the tab's icons (P.ICON, P.Icon), and the Buffian tooltip lines.
 
 local J = Journal
 local P = {}
@@ -182,7 +182,7 @@ function P.SetXpPaused(paused, done)
 end
 
 -- The counts the Journal keeps because the game has none, by their key in P.Figure (Figure in JournalTofuPvpFigures.h); the battleground ones by battleground type, the arena ones by team size.
-P.OWN = { FACTION_DEATHS = "J1", HONOR_EARNED = "J2", WORKSHOPS = "J3", TOWERS = "J4", WORLD_BLOWS = "J5" }
+P.OWN = { FACTION_DEATHS = "J1", HONOR_EARNED = "J2", WORKSHOPS = "J3", TOWERS = "J4", WORLD_BLOWS = "J5", PET_DEATHS = "J6" }
 function P.OwnBattlegroundBlows(battleground) return "J" .. (100 + battleground) end
 function P.OwnBattlegroundDeaths(battleground) return "J" .. (400 + battleground) end
 function P.OwnArenaBlows(size) return "J" .. (200 + size) end
@@ -564,6 +564,45 @@ end
 
 P.ICONS_WIDTH = 38
 
+-- The tab's icons, by what they stand for (Chris, 2026-12-24: icons instead of words wherever one can say it; a hover always names them). Every file is in the client's SpellIcon.dbc.
+local ICONS = "Interface\\Icons\\"
+P.ICON = {
+	arena = "Interface\\PVPFrame\\PVP-ArenaPoints-Icon",
+	kills = ICONS .. "Ability_DualWield", blows = ICONS .. "Ability_Rogue_Eviscerate", deaths = ICONS .. "INV_Misc_Bone_HumanSkull_01", factionDeaths = ICONS .. "Ability_Creature_Cursed_02",
+	wins = ICONS .. "INV_BannerPVP_03", duels = ICONS .. "Ability_Warrior_Challange", duelsWon = ICONS .. "Ability_Warrior_DecisiveStrike",
+	flags = ICONS .. "Achievement_BG_captureflag_WSG", flagsEye = ICONS .. "Achievement_BG_captureflag_EOS", flagsReturned = ICONS .. "Achievement_BG_returnXflags_def_WSG",
+	towers = ICONS .. "Spell_Fire_SelfDestruct", towersDefended = ICONS .. "Achievement_BG_DefendXtowers_AV", workshops = ICONS .. "INV_Misc_Gear_01",
+	account = ICONS .. "INV_Misc_GroupLooking", today = ICONS .. "INV_Misc_PocketWatch_01", yesterday = ICONS .. "INV_Misc_PocketWatch_02",
+	battlegrounds = ICONS .. "Achievement_BG_masterofallBGs", wintergrasp = ICONS .. "INV_EssenceOfWintergrasp", world = ICONS .. "INV_BannerPVP_03",
+	gankers = ICONS .. "Ability_Rogue_Ambush", assassins = ICONS .. "Ability_Stealth", elites = ICONS .. "Ability_Hunter_MarkedForDeath",
+}
+
+-- The honor icon of a faction (H or A; the player's own without one).
+function P.HonorIcon(team)
+	return "Interface\\PVPFrame\\PVP-Currency-" .. P.NAME[team or P.Own()]
+end
+
+function P.IconPath(icon)
+	return icon == "honor" and P.HonorIcon() or P.ICON[icon] or icon
+end
+
+-- An icon as text: a key of P.ICON, "honor", or a path; the Icons folder's gray rim is cut off.
+function P.Icon(icon, size)
+	size = size or 16
+	local path = P.IconPath(icon)
+	return string.format(path:find("Icons\\", 1, true) and "|T%s:%d:%d:0:0:64:64:5:59:5:59|t" or "|T%s:%d:%d|t", path, size, size)
+end
+
+-- A faction's crest as text, or "" for neither faction.
+function P.Crest(team, size)
+	size = size or 16
+	return J.FACTION_CREST[team] and string.format("|T%s:%d:%d:0:0:64:64:0:40:0:40|t", J.FACTION_CREST[team], size, size) or ""
+end
+
+-- The look of Character Services' cards: a dark fill and a gold border. A cell, a small card on another one, has the Achievements list's border: thinner, gray, and green once all of it is earned.
+local WHITE, BORDER = "Interface\\Buttons\\WHITE8X8", "Interface\\Tooltips\\UI-Tooltip-Border"
+local GOLD, GRAY, GREEN = { 0.75, 0.62, 0.35 }, { 0.42, 0.4, 0.36 }, { 0.25, 0.75, 0.25 }
+
 -- The part of a loading screen that fills w x h without stretching it: texture coordinates { left, right, top, bottom }. A loading screen file holds a 4:3 picture; its top and bottom are left out (the logo and the loading bar, as on Character Services).
 function P.ScreenCrop(w, h)
 	local TOP, BOTTOM, SHAPE = 0.2, 0.78, 4 / 3
@@ -591,6 +630,9 @@ function P.Page(panel)
 	-- Everything is placed on an inner frame PAD_X and PAD_Y inside the scroll child, so the cards (pg:Box, which reach 6 past the text on every side) are not clipped at the scroll area's edges. Levels, for the mouse, are set again at every draw and on every pooled frame as it is used: cards at the scroll child + 1, the text frame at + 4, links and bars at the text frame + 1, buttons and achievement boxes at + 2. What is drawn on top is textOnTop's business, below.
 	local PAD_X, PAD_Y = 8, 8
 	local cards = area.content
+	-- what lies on a card but under the text: maps and cells
+	local front = CreateFrame("Frame", nil, cards)
+	front:SetAllPoints(cards)
 	local content = CreateFrame("Frame", nil, cards)
 	content:SetPoint("TOPLEFT", cards, "TOPLEFT", PAD_X, -PAD_Y)
 	content:SetPoint("TOPRIGHT", cards, "TOPRIGHT", -PAD_X, -PAD_Y)
@@ -598,11 +640,14 @@ function P.Page(panel)
 	local function levelContent() content:SetFrameLevel(cards:GetFrameLevel() + 4) end
 	levelContent()
 	pg.content = content
-	-- Inside a scroll area the 3.3.5a client draws frames in the order they were attached to the scroll child, whatever their levels (levels only decide who gets the mouse). The cards and pictures are made after the text frame, so they covered every text and button (Chris's test in game, 2026-12-24: attaching the text frame again brought them all back). So whenever a draw made a new card or picture frame, the text frame is attached again, last.
+	-- Inside a scroll area the 3.3.5a client draws frames in the order they were attached to the scroll child, whatever their levels (levels only decide who gets the mouse). The cards and pictures are made after the text frame, so they covered every text and button (Chris's test in game, 2026-12-24: attaching the text frame again brought them all back). So whenever a draw made a new card, cell, or map, the front frame and then the text frame are attached again, last. The cards have a fill, so a cell attached before its card would be hidden by it.
 	local newBehind = false
 	local function textOnTop()
 		if not newBehind then return end
 		newBehind = false
+		front:SetParent(UIParent)
+		front:SetParent(cards)
+		front:SetFrameLevel(cards:GetFrameLevel() + 2)
 		content:SetParent(UIParent)
 		content:SetParent(cards)
 		levelContent()
@@ -628,25 +673,36 @@ function P.Page(panel)
 		local s = CreateFrame("StatusBar", nil, content)
 		s:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
 		s:SetHeight(14)
-		s.bg = s:CreateTexture(nil, "BACKGROUND")
+		-- the border and dark track of the achievement bars
+		s.edge = s:CreateTexture(nil, "BACKGROUND")
+		s.edge:SetPoint("TOPLEFT", s, "TOPLEFT", -1, 1)
+		s.edge:SetPoint("BOTTOMRIGHT", s, "BOTTOMRIGHT", 1, -1)
+		s.edge:SetTexture(0.5, 0.45, 0.35, 1)
+		s.bg = s:CreateTexture(nil, "BORDER")
 		s.bg:SetAllPoints(s)
-		s.bg:SetTexture(0, 0, 0, 0.5)
+		s.bg:SetTexture(0.06, 0.05, 0.04, 1)
 		s.text = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		s.text:SetPoint("CENTER", s, "CENTER", 0, 0)
 		return s
 	end)
-	local insets = J.CreatePool(function ()
-		newBehind = true
-		local f = J.CreateInset(cards)
-		-- a layer above the picture: 3.3.5a has no sublevels
-		f.tint = f:CreateTexture(nil, "BORDER")
-		f.tint:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3)
-		f.tint:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
-		f.art = f:CreateTexture(nil, "BACKGROUND")
-		f.art:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3)
-		f.art:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
-		return f
-	end)
+	-- A card (or a cell) with its picture on BORDER, the shade over it on ARTWORK, and a tint over both on OVERLAY: 3.3.5a has no sublevels.
+	local function cardPool(parent, edge)
+		return J.CreatePool(function ()
+			newBehind = true
+			local f = CreateFrame("Frame", nil, parent)
+			f:SetBackdrop({ bgFile = WHITE, edgeFile = BORDER, edgeSize = edge, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+			local function layer(name)
+				local t = f:CreateTexture(nil, name)
+				t:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
+				t:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
+				t:SetTexture(WHITE)
+				return t
+			end
+			f.shade, f.tint = layer("ARTWORK"), layer("OVERLAY")
+			return f
+		end)
+	end
+	local insets, cells = cardPool(cards, 14), cardPool(front, 12)
 	local textures = J.CreatePool(function ()
 		return content:CreateTexture(nil, "ARTWORK")
 	end)
@@ -657,8 +713,13 @@ function P.Page(panel)
 	end)
 	local maps = J.CreatePool(function ()
 		newBehind = true
-		local f = CreateFrame("Frame", nil, cards)
+		local f = CreateFrame("Frame", nil, front)
 		f.pieces = J.CreatePool(function () return f:CreateTexture(nil, "BACKGROUND") end)
+		-- darker toward the bottom, as on Character Services
+		f.shade = f:CreateTexture(nil, "ARTWORK")
+		f.shade:SetAllPoints(f)
+		f.shade:SetTexture(WHITE)
+		f.shade:SetGradientAlpha("VERTICAL", 0, 0, 0, 0.72, 0, 0, 0, 0.2)
 		f.glow = f:CreateTexture(nil, "OVERLAY")
 		f.glow:SetAllPoints(f)
 		f.glow:SetTexture(0.1, 0.6, 0.1, 0.25)
@@ -670,7 +731,7 @@ function P.Page(panel)
 	end)
 
 	function pg:Begin()
-		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset() achBoxes:Reset() maps:Reset()
+		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset() achBoxes:Reset() maps:Reset() cells:Reset()
 		levelContent()
 		self.y = 0
 		self.width = math.max(400, (area:GetWidth() or 640) - 2 * PAD_X - 8)
@@ -780,31 +841,36 @@ function P.Page(panel)
 		return s
 	end
 
-	-- A card behind everything placed since startY. opts: tint = { r, g, b, a }, art = texture path (a battleground's picture), dim = true.
+	-- Sets a card's or a cell's place and look: gold or gray border, green once complete; tint = { r, g, b, a }.
+	local function dress(f, x, top, w, h, opts, border)
+		f:ClearAllPoints()
+		f:SetPoint("TOPLEFT", content, "TOPLEFT", x, top)
+		f:SetSize(w, h)
+		if f.strip then f.strip:Reset() end
+		f.shade:Hide()
+		local c = opts and opts.complete and GREEN or border
+		f:SetBackdropColor(0, 0, 0, 0.6)
+		f:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+		local tint = opts and (opts.tint or opts.complete and { 0.1, 0.6, 0.1, 0.18 })
+		if tint then f.tint:SetVertexColor(tint[1], tint[2], tint[3], tint[4] or 0.3) end
+		J.SetShown(f.tint, tint)
+		return f
+	end
+
+	-- A card behind everything placed since startY. opts: tint = { r, g, b, a }, complete = true (green).
 	function pg:Box(startY, opts)
 		local f = insets:Get()
-		J.LevelInset(f, cards:GetFrameLevel() + 1)
-		f:ClearAllPoints()
-		f:SetPoint("TOPLEFT", content, "TOPLEFT", -6, startY + 6)
-		f:SetWidth(self.width + 12)
-		f:SetHeight(startY - self.y + 6)
-		if f.strip then f.strip:Reset() end
-		if opts and opts.tint then
-			f.tint:SetTexture(opts.tint[1], opts.tint[2], opts.tint[3], opts.tint[4] or 0.3)
-			f.tint:Show()
-		else
-			f.tint:Hide()
-		end
-		if opts and opts.art then
-			f.art:SetTexture(opts.art)
-			f.art:SetTexCoord(0, 1, 0, 0.58)
-			f.art:SetVertexColor(opts.dim and 0.25 or 0.55, opts.dim and 0.25 or 0.55, opts.dim and 0.25 or 0.55)
-			f.art:Show()
-		else
-			f.art:Hide()
-		end
+		f:SetFrameLevel(cards:GetFrameLevel() + 1)
+		dress(f, -6, startY + 6, self.width + 12, startY - self.y + 6, opts, GOLD)
 		self.y = self.y - 14
 		return f
+	end
+
+	-- A cell on a card: a small card from top, h high, opts as pg:Box's. Doesn't move down.
+	function pg:CellCard(x, top, w, h, opts)
+		local f = cells:Get()
+		f:SetFrameLevel(cards:GetFrameLevel() + 3)
+		return dress(f, x, top, w, h, opts, GRAY)
 	end
 
 	-- core's achievement box at x on this line, entries counted in view (E, A, H); redraw draws the page again when it opens or closes. Returns the box (box:GetCounts()), which hides when nothing is in the view.
@@ -824,7 +890,7 @@ function P.Page(panel)
 		return box
 	end
 
-	-- A card at x, w wide, behind everything placed since startY down to the current line, without moving down (cards side by side; the caller moves on). Returns the frame (.art the picture texture).
+	-- A card at x, w wide, behind everything placed since startY down to the current line, without moving down (cards side by side; the caller moves on). Returns the frame.
 	function pg:Card(startY, x, w, opts)
 		local y = self.y
 		local f = self:Box(startY, opts)
@@ -835,30 +901,33 @@ function P.Page(panel)
 		return f
 	end
 
-	-- Puts loading screens behind the text of a card (a pg:Card's frame, w wide and h high), side by side in equal parts when there are several, each cut to its part's shape (P.ScreenCrop), at one brightness.
-	function pg:Screens(card, paths, w, h, shade)
-		card.strip = card.strip or J.CreatePool(function () return card:CreateTexture(nil, "BACKGROUND") end)
+	-- Puts loading screens behind the text of a card (a pg:Card's frame, w wide and h high), side by side in equal parts when there are several, each cut to its part's shape (P.ScreenCrop). bright: the pictures' brightness (SCREEN_BRIGHT); a shade over them darkens toward the bottom, as on Character Services.
+	local SCREEN_BRIGHT = 0.72
+	function pg:Screens(card, paths, w, h, bright)
+		bright = bright or SCREEN_BRIGHT
+		card.strip = card.strip or J.CreatePool(function () return card:CreateTexture(nil, "BORDER") end)
 		card.strip:Reset()
-		w, h = w - 6, math.max(1, h - 6)
+		card.shade:SetGradientAlpha("VERTICAL", 0, 0, 0, 0.86, 0, 0, 0, 0.42)
+		card.shade:Show()
+		w, h = w - 8, math.max(1, h - 8)
 		local part = w / #paths
 		local coords = P.ScreenCrop(part, h)
 		for i, path in ipairs(paths) do
 			local t = card.strip:Get()
 			t:ClearAllPoints()
-			t:SetPoint("TOPLEFT", card, "TOPLEFT", 3 + (i - 1) * part, -3)
+			t:SetPoint("TOPLEFT", card, "TOPLEFT", 4 + (i - 1) * part, -4)
 			t:SetSize(part, h)
 			t:SetTexture(path)
 			t:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-			t:SetVertexColor(shade, shade, shade)
+			t:SetVertexColor(bright, bright, bright)
 		end
 	end
 
 	-- Draws a zone's world map behind the text of a card (a pg:Card's frame, w wide and h high), cut to its shape and dark enough to read on; complete adds the green of a finished card. m = { map = its folder in Interface\\WorldMap, x, y = the map pixel (of 1002 x 668) in the middle, w = map pixels across the card, overlays = { { texture, width, height, x, y }, ... } the explored areas }. Frames can't clip in 3.3.5a, so every piece is cut with its texture coordinates. From World Objectives (CJ - PvP World, 2026-12-23).
 	function pg:Map(card, m, w, h, complete)
-		-- SHADE: dark enough to read the text over (Chris, 2026-12-24: darker than the 0.38 before)
-		local MAP_WIDTH, MAP_HEIGHT, TILE, SHADE = 1002, 668, 256, 0.24
+		-- SHADE, under the frame's own shade: dark enough to read the text over (Chris, 2026-12-24: darker than an even 0.38)
+		local MAP_WIDTH, MAP_HEIGHT, TILE, SHADE = 1002, 668, 256, 0.42
 		local f = maps:Get()
-		-- between the card (scroll child + 1) and the text (+ 4)
 		f:SetFrameLevel(cards:GetFrameLevel() + 2)
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", card, "TOPLEFT", 4, -4)
@@ -930,6 +999,56 @@ function P.Page(panel)
 		return t
 	end
 
+	-- An icon in the Achievements page's frame, size across; path a key of P.ICON, "honor", or a texture.
+	function pg:FramedIcon(path, x, top, size)
+		local t = self:Texture(P.IconPath(path), x, top, size, size, { 0.07, 0.93, 0.07, 0.93 })
+		-- the stock frame is 43 wide around an icon of 30, its middle 1 left of and 1 above the icon's
+		local k = size / 30
+		self:Texture("Interface\\AchievementFrame\\UI-Achievement-IconFrame", x - 7.5 * k, top + 7.5 * k, 43 * k, 43 * k, { 0, 0.5625, 0, 0.5625 }):SetDrawLayer("OVERLAY")
+		return t
+	end
+
+	-- A card's title with its framed icon at the left; w the width left for both. Moves down past it. Returns the title's text and where the text starts.
+	function pg:Header(str, icon, x, w)
+		x = x or 0
+		local top = self.y
+		self:FramedIcon(icon, x + 2, top - 1, 20)
+		local _, fs = self:Cell(str, x + 32, top - 3, (w or self.width) - 32, GameFontNormalLarge, 1, 0.82, 0)
+		self.y = top - 30
+		return fs, x + 32
+	end
+
+	-- Figures side by side from x, w wide, on the next line when one doesn't fit: { icon, text, hover, onClick }. The icon says what a figure is and the hover names it. Moves down past them.
+	function pg:Stats(list, x, w, size)
+		local GAP, LINE = 16, 20
+		local cx = x
+		for _, s in ipairs(list) do
+			-- the color is in the text: the links are pooled and pg:Link never resets a color set on one
+			local l = self:Link(P.Icon(s[1], size or 16) .. " |cffffffff" .. s[2] .. "|r", nil, s[4], s[3], { cx, self.y, w })
+			local wide = l:GetWidth()
+			if cx > x and cx + wide > x + w then
+				self.y = self.y - LINE
+				cx = x
+				l:ClearAllPoints()
+				l:SetPoint("TOPLEFT", content, "TOPLEFT", cx, self.y)
+			end
+			cx = cx + wide + GAP
+		end
+		if #list > 0 then self.y = self.y - LINE end
+	end
+
+	-- A figure in a cell of its own: a framed icon, the number large, and what it is under it; the whole cell has the hover.
+	pg.TILE_HEIGHT = 50
+	function pg:Tile(icon, value, label, tip, x, top, w)
+		self:CellCard(x, top, w, self.TILE_HEIGHT)
+		self:FramedIcon(icon, x + 13, top - 11, 28)
+		self:Cell(value, x + 54, top - 9, w - 60, GameFontNormalLarge, 1, 1, 1)
+		self:Cell(label, x + 54, top - 28, w - 60, GameFontHighlightSmall, 0.8, 0.75, 0.6)
+		local l = self:Link("", nil, nil, tip, { x + 4, top - 4, w - 8 })
+		l:SetWidth(w - 8)
+		l:SetHeight(self.TILE_HEIGHT - 8)
+	end
+
 	-- A button placed at an exact spot.
 	function pg:Button(text, x, top, w, onClick, tip, enabled)
 		local b = buttons:Get()
@@ -955,8 +1074,7 @@ P.WINTERGRASP_SCREEN = "Interface\\Glues\\LoadingScreens\\LoadScreenWintergrasp"
 
 function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view)
 	local wg = data.wg or {}
-	local h = pg:Cell("Wintergrasp", x, pg.y, w, GameFontNormalLarge, 1, 0.82, 0)
-	pg.y = pg.y - h - 4
+	pg:Header("Wintergrasp", "wintergrasp", x, w)
 	local cx = x
 	for _, c in ipairs(data.currencies) do
 		if c.group == "WG" then
@@ -976,7 +1094,7 @@ function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view)
 	if not wg.loaded then
 		pg:Line("Off on this server.", GameFontHighlightSmall, x, 0.8, 0.8, 0.8, w)
 	else
-		pg:Line("Held by " .. P.FactionText(wg.defender) .. (wg.war and (". The battle is on: " .. J.Duration(wg.seconds) .. " left.") or (". Next battle in " .. J.Duration(wg.seconds) .. ".")), GameFontHighlight, x, nil, nil, nil, w)
+		pg:Line("Held by " .. P.Crest(wg.defender) .. " " .. P.FactionText(wg.defender) .. (wg.war and (". The battle is on: " .. J.Duration(wg.seconds) .. " left.") or (". Next battle in " .. J.Duration(wg.seconds) .. ".")), GameFontHighlight, x, nil, nil, nil, w)
 		-- the character's own faction, whatever the view: it is who can enter
 		local text = "|cffff5555Vault of Archavon: closed to your faction until it takes Wintergrasp.|r"
 		if wg.war then
@@ -988,20 +1106,21 @@ function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view)
 	end
 	if wg.locked then pg:Line(P.LockText(wg.era), GameFontHighlightSmall, x, nil, nil, nil, w) end
 	pg:Line("Holding Wintergrasp opens the Vault of Archavon and the fortress vendors.", GameFontHighlightSmall, x, 0.92, 0.88, 0.78, w)
-	local function captures(v)
-		local function figure(id) return figures and J.Number(P.Figure(figures, id, v)) or "-" end
-		return "Workshops Captured " .. figure(P.OWN.WORKSHOPS) .. " · Towers Destroyed " .. figure(P.OWN.TOWERS)
+	local function capture(icon, id, label, text)
+		local function value(v) return figures and J.Number(P.Figure(figures, id, v)) or "-" end
+		return { icon, value(view), function (tip)
+			tip:AddLine(label)
+			tip:AddLine(text, 1, 1, 1, true)
+			if view == "E" then
+				for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. value(f), 1, 1, 1) end
+			end
+			tip:AddLine(P.OWN_SINCE, 0.7, 0.7, 0.7, true)
+		end }
 	end
-	-- the color is in the text: the links are pooled and pg:Link never resets a color set on one
-	pg:Link("|cffccbf99" .. captures(view) .. "|r", nil, nil, function (tip)
-		tip:AddLine("Workshops Captured and Towers Destroyed")
-		tip:AddLine("A workshop counts for every character standing at it when it turns to their side during a battle. A tower counts for whoever lands the last hit, siege engines included.", 1, 1, 1, true)
-		if view == "E" then
-			for _, f in ipairs({ "H", "A" }) do tip:AddLine(P.FactionText(f) .. "  " .. captures(f), 1, 1, 1) end
-		end
-		tip:AddLine(P.OWN_SINCE, 0.7, 0.7, 0.7, true)
-	end, { x, pg.y, w })
-	pg.y = pg.y - 18
+	pg:Stats({
+		capture("workshops", P.OWN.WORKSHOPS, "Workshops Captured", "A workshop counts for every character standing at it when it turns to their side during a battle."),
+		capture("towers", P.OWN.TOWERS, "Towers Destroyed", "A tower counts for whoever lands the last hit, siege engines included."),
+	}, x, w)
 	local box = pg:AchBox("pvpbg-WG", "Achievements", ach.entries("WG"), ach.view, x, redraw, w)
 	local done, total = box:GetCounts()
 	return total > 0 and done >= total
@@ -1041,17 +1160,6 @@ function P.AchievementInfo(id)
 	return { name = name, points = points, description = description, icon = icon }
 end
 
-
--- A mark or token chip: "<icon> <name> <this character> (<Faction> <account total>)"; the account total is the viewed faction's, and this character's count shows only on its own faction.
-function P.MarkText(item, name, mark, label)
-	local icon = GetItemIcon and GetItemIcon(item)
-	local view = P.View()
-	local own = view == P.Own() and mark and mark.own or nil
-	local total = mark and mark.total or 0
-	local text = (icon and ("|T" .. icon .. ":14:14|t ") or "") .. "|cffd8c8a0" .. (label or name) .. "|r "
-	if own then text = text .. own .. " " end
-	return text .. "|cff9d9d9d(|r|cff" .. P.COLOR[view] .. P.NAME[view] .. " " .. J.Number(total) .. "|r|cff9d9d9d)|r"
-end
 
 -- A battleground mark's text (Chris, 2026-12-24): its icon alone, how many this character has in white, and in parentheses the faction totals, Horde | Alliance on the account view, one faction's on the others (the character's own on Character). c a currency of P.LoadPvp's; marks { H = , A = }, P.LoadMarks's answers; view E, H, A, or C.
 function P.MarkCounts(c, marks, view)

@@ -42,6 +42,10 @@ local MAPS = {
 	GH = { map = "GrizzlyHills", x = 146, y = 579, w = 560, overlays = { { "ConquestHold", 332, 294, 17, 307 }, { "DrakTheronKeep", 382, 285, 0, 46 }, { "DunArgol", 455, 400, 547, 257 }, { "GraniteSprings", 356, 224, 7, 207 }, { "GrizzleMaw", 294, 227, 358, 187 }, { "RageFangShrine", 475, 362, 312, 294 }, { "ThorModan", 329, 246, 509, 0 }, { "VentureBay", 274, 207, 18, 461 }, { "Voldrune", 283, 247, 176, 421 }, { "AmberpineLodge", 278, 290, 217, 244 }, { "BlueSkyLoggingGrounds", 249, 235, 232, 129 }, { "CampOneqwah", 324, 265, 548, 137 }, { "UrsocsDen", 328, 260, 331, 32 } } },
 }
 
+-- Each card's icon.
+local ICON = {}
+for key, name in pairs({ GURU = "Achievement_Zone_Stranglethorn_01", HP = "Achievement_Zone_HellfirePeninsula_01", ZM = "Achievement_Zone_Zangarmarsh", TF = "INV_BannerPVP_03", NA = "Achievement_Zone_Nagrand_01", EP = "Achievement_Zone_EasternPlaguelands", SI = "Achievement_Zone_Silithus_01", GH = "Achievement_Zone_GrizzlyHills_01" }) do ICON[key] = "Interface\\Icons\\" .. name end
+
 local GAP = 18
 -- A card's text stays this far inside its map: the sides, and the top and bottom (Chris, 2026-12-24).
 local PAD_SIDE, PAD_TOP = 18, 12
@@ -101,19 +105,25 @@ local function build(panel)
 		pg.y = pg.y - BAR_HEIGHT - 2
 	end
 
-	-- A token's text: the shared chip on a faction view; on the account view both factions' totals, Horde first.
+	-- A token's text: its icon, on the character's own faction's view how many it has, and in parentheses the factions' totals, Horde first on the account view. The hover names it.
 	local function tokenText(c)
-		local short = c.name:gsub("^Halaa ", "")
-		if view() ~= "E" then return P.MarkText(c.item, c.name, marks[view()] and marks[view()][c.item], short) end
-		local icon = GetItemIcon and GetItemIcon(c.item)
-		local parts = {}
+		local parts, own = {}, ""
 		for _, f in ipairs(factions()) do
 			if not TOKEN_FACTION[c.item] or TOKEN_FACTION[c.item] == f then
 				local m = marks[f] and marks[f][c.item]
+				if view() == P.Own() then own = "|cffffffff" .. J.Number(m and m.own or 0) .. "|r " end
 				table.insert(parts, "|cff" .. P.COLOR[f] .. J.Number(m and m.total or 0) .. "|r")
 			end
 		end
-		return (icon and ("|T" .. icon .. ":14:14|t ") or "") .. "|cffd8c8a0" .. short .. "|r " .. table.concat(parts, " | ")
+		local icon = GetItemIcon and GetItemIcon(c.item)
+		return (icon and P.Icon(icon) or c.name) .. " " .. own .. "|cff9d9d9d(|r" .. table.concat(parts, "|cff9d9d9d | |r") .. "|cff9d9d9d)|r"
+	end
+
+	local function tokenTip(name)
+		return function (tip)
+			tip:AddLine(name)
+			tip:AddLine("View in Currency tab.", 1, 1, 1, true)
+		end
 	end
 
 	local function tokens(key, x, w)
@@ -121,7 +131,7 @@ local function build(panel)
 		for _, c in ipairs(data.currencies) do
 			local only = TOKEN_FACTION[c.item]
 			if c.group == key and (view() == "E" or not only or only == view()) then
-				local l = pg:Link(tokenText(c), nil, P.OpenCurrency, P.MarkTip(c.name), { cx, pg.y, w })
+				local l = pg:Link(tokenText(c), nil, P.OpenCurrency, tokenTip(c.name), { cx, pg.y, w })
 				local tw = l.text:GetStringWidth() + 14
 				-- the next line when it doesn't fit beside the one before
 				if cx > x and cx + tw > x + w then
@@ -186,7 +196,7 @@ local function build(panel)
 		local first = math.floor(w * 0.36)
 		local cw = math.floor((w - first) / #shown)
 		if #shown == 2 then
-			for i, f in ipairs(shown) do pg:Cell(P.FactionText(f), x + first + (i - 1) * cw, pg.y, cw - 6, GameFontHighlightSmall) end
+			for i, f in ipairs(shown) do pg:Cell(P.Crest(f, 14) .. " " .. P.FactionText(f), x + first + (i - 1) * cw, pg.y, cw - 6, GameFontHighlightSmall) end
 			pg.y = pg.y - 14
 		end
 		for _, r in ipairs(rows) do
@@ -197,7 +207,7 @@ local function build(panel)
 				if o and o.done then
 					n = n + 1
 					local when = P.Date(o.date)
-					text = "|cff" .. DONE .. (when and when .. " " or "") .. o.by .. "|r"
+					text = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t |cff" .. DONE .. (when and when .. " " or "") .. o.by .. "|r"
 				end
 				h = math.max(h, (pg:Cell(text, x + first + (i - 1) * cw, pg.y, cw - 6, GameFontHighlightSmall)))
 			end
@@ -226,8 +236,8 @@ local function build(panel)
 	-- Who holds a zone, from the server: what each card says of it.
 	local function holderText(key, h)
 		local held = h.team == "H" or h.team == "A"
-		local by = P.FactionText(h.team)
-		local function parts(what) return string.format("%s: %s %d, %s %d, of %d.", what, P.FactionText("H"), h.H, P.FactionText("A"), h.A, h.of) end
+		local by = P.Crest(h.team) .. " " .. P.FactionText(h.team)
+		local function parts(what) return string.format("%s: %s %d  %s %d  of %d.", what, P.Crest("H"), h.H, P.Crest("A"), h.A, h.of) end
 		if key == "SI" then return parts("Silithyst turned in") end
 		if key == "GH" then return held and "Venture Bay is held by " .. by .. "." or "Nobody has taken Venture Bay since the server started." end
 		if key == "NA" then return held and string.format("Halaa is held by %s, %d of %d guards left.", by, h[h.team], h.of) or "Nobody holds Halaa." end
@@ -262,8 +272,7 @@ local function build(panel)
 
 	-- One card's content at x, w wide; c = { key, name, loaded, locked, era, state }. Returns whether everything on it is done.
 	local function zoneCard(c, x, w)
-		local h = pg:Cell(c.name, x, pg.y, w, GameFontNormalLarge, 1, 0.82, 0)
-		pg.y = pg.y - h - 4
+		pg:Header(c.name, ICON[c.key] or "world", x, w)
 		tokens(c.key, x, w)
 		if c.loaded then c.state(x, w) else pg:Line("Off on this server.", GameFontHighlightSmall, x, 0.8, 0.8, 0.8, w) end
 		if c.locked then pg:Line(P.LockText(c.era), GameFontHighlightSmall, x, nil, nil, nil, w) end
@@ -309,7 +318,7 @@ local function build(panel)
 			-- both cards as tall as the taller
 			pg.y = bottom
 			for _, r in ipairs(row) do
-				local card = pg:Card(top, r.x, cw)
+				local card = pg:Card(top, r.x, cw, { complete = r.complete })
 				if MAPS[r.key] then pg:Map(card, MAPS[r.key], cw + 12, top - bottom + 6, r.complete) end
 			end
 			pg.y = bottom - 20
