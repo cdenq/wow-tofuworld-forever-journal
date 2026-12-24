@@ -420,6 +420,7 @@ local trophyOrb = false -- Tofu (C8): the fake server's trophy slot for Orb of D
 local sent = {}
 -- Sync's fake server state (TofuSync.lua), and the game's pop-up frame it mutes
 local syncAuto, syncMissing = true, 0
+local overhaul -- the rows a step answers in place of the fake server's own, by command
 AlertFrame = { events = { ACHIEVEMENT_EARNED = true }, RegisterEvent = function (f, e) f.events[e] = true end, UnregisterEvent = function (f, e) f.events[e] = nil end }
 local echoOnly = false -- a realm without the module: the whisper to yourself just comes back
 local servicesState -- the SVCS rows
@@ -727,6 +728,9 @@ local function serve(msg)
 	-- Accomplishments (field order as src/JournalTofuAchievements.cpp, JournalTofuStatistics.cpp, and JournalTofuChallenges.cpp send it).
 	elseif cmd == "ACCT" then
 		list("ACCT", req, "3", { "C,1,Tester,1,1,0,34,0,3,1", "C,2,Zhaal,2,2,0,80,1,18,0", "C,3,Brannoc,3,2,0,20,0,0,0" })
+	elseif cmd == "ACHI" and not (overhaul and overhaul.ACHI) then -- an older server: no answer
+	elseif overhaul and overhaul[cmd] then
+		list(cmd, req, (cmd == "ACHW" or cmd == "ACHC") and (args[3] .. ":1") or tostring(#overhaul[cmd]), overhaul[cmd])
 	elseif cmd == "ACH" then
 		list("ACH", req, "10", { "60000-60005,12,-,0,C", "6-7,0,-,0,-", "610,0,A,0,-", "611,0,H,0,-", "700,4,-,0,M", "701,6,-,0,4", "900,0,-,9,-", "1020,0,-,0,-", "60,1,-,0,-", "328,1,-,0,-", "1125,1,-,0,-", "908,0,A,0,-", "909,0,H,0,-", "166,0,-,0,-", "1786,0,-,0,-" })
 	elseif cmd == "ACHT" then
@@ -2472,6 +2476,115 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	assert(rail("Warrior").category.done == 0, "a character that is not on Progression counted")
 	for _, n in ipairs(names) do _G[n] = saved[n] or nil end
 	backgroundProgress = false
+end)
+
+step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges and Progression", function ()
+	local names = { "GetAchievementInfo", "GetAchievementCategory", "GetCategoryList", "GetStatisticsCategoryList", "GetCategoryInfo", "GetCategoryNumAchievements", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo" }
+	local saved = {}
+	for _, n in ipairs(names) do saved[n] = _G[n] or false end
+	local client = {
+		[6] = { "Level 10", 10, "Reach level 10.", 92, "" }, [2143] = { "Leading the Cavalry", 10, "Obtain 50 mounts.", 92, "Reward: Albino Drake" }, [60007] = { "Warrior at 80", 10, "Reach level 80 as a warrior.", 92, "" },
+		[60010] = { "First Stripes", 10, "Be a Sergeant.", 95, "" }, [60011] = { "First Stripes", 10, "Be a Sergeant.", 95, "" }, [60023] = { "The Full Flagg", 10, "Use any 2 of the 3 lists.", 95, "" }, [399] = { "Unsorted PvP", 10, "Fight.", 95, "" }, [60019] = { "Nineteen Flags", 10, "Capture 19 flags.", 14804, "" },
+		[60166] = { "Azeroth Reclaimed: Warrior", 10, "Clear Azeroth.", 15207, "" }, [60266] = { "Azeroth Reclaimed: Warrior", 10, "Clear Azeroth.", 15207, "" }, [60176] = { "Azeroth Reclaimed", 50, "Every class.", 15207, "" }, [60276] = { "Azeroth Reclaimed", 50, "Every class.", 15207, "" },
+		[60100] = { "The Unfallen: Warrior", 10, "Hardcore.", 15201, "" }, [60299] = { "Making the Impossible Possible", 100, "Everything at once.", 15200, "" },
+	}
+	local categories = { [92] = { "General", -1 }, [95] = { "Player vs. Player", -1 }, [14804] = { "Warsong Gulch", 95 }, [15200] = { "Challenges and Progression", -1 }, [15201] = { "Hardcore", 15200 }, [15207] = { "Progression", 15200 } }
+	local listed = { [15207] = { 60176, 60166 } }
+	GetAchievementInfo = function (id, i)
+		if i then id = listed[id] and listed[id][i] end
+		local a = client[id]
+		if a then return id, a[1], a[2], false, nil, nil, nil, a[3], 0, "Interface\\Icons\\A", a[5] end
+	end
+	GetAchievementCategory = function (id) return client[id] and client[id][4] end
+	GetCategoryList = function () return { 92, 95, 14804, 15200, 15201, 15207 } end
+	GetStatisticsCategoryList = function () return {} end
+	GetCategoryInfo = function (id) return categories[id][1], categories[id][2], 0 end
+	GetCategoryNumAchievements = function (id) return listed[id] and #listed[id] or 0 end
+	GetAchievementNumCriteria = function (id) return id == 60023 and 3 or 0 end
+	GetAchievementCriteriaInfo = function (id, i) return ({ "Scrolls", "Potions", "Runes" })[i], 0, false, 0, 1, "", 0, 0, "", 60022 + i end
+	local A = J.Accomplish
+	overhaul = {
+		ACH = { "6,0,-,0,-", "2143,0,-,0,U", "60007,0,-,0,E", "60010,0,A,0,R", "60011,0,H,0,R", "60023,0,-,0,N", "399,0,-,0,-", "60019,0,A,0,-", "60100,8,A,0,-", "60166,8,A,0,-", "60266,8,H,0,-", "60176,8,A,0,-", "60276,8,H,0,-", "60299,8,-,0,-" },
+		ACHT = { "60010,60011", "60166,60266", "60176,60276" }, ACHN = {}, ACHP = { "60023,N,2,3,1,1,1,0,0,1,1,1,0,1" }, ACHA = { "60266,0,0,2,1766016000,0", "60276,0,0,2,1766016000,0" },
+		ACHW = { "60023,0,U,16060023,1,1,Some Creature,No fixed spawn: summoned or scripted,-", "60024,0,U,16060024,1,0,-,No fixed spawn: summoned or scripted,-", "60025,0,U,639,1,1,Edwin,Westfall,-" }, ACHC = { "60023,1,0,0,0,0" },
+	}
+	J.SetMasterView("E")
+	J.ShowAll("achievements", {})
+	J.Fire("CACHE_RESET")
+	JournalDB.cache.accomplishments = nil
+	Journal.OpenAchievement(2143)
+	tick(2)
+	local function rail(name) return find(function (f) return f.__kind == "Button" and rawget(f, "category") and f.category.name == name and f:IsVisible() end) end
+	local function cells(name) local n, last = 0, nil find(function (f) if f.__kind == "Button" and rawget(f, "spec") and f.spec.name == name and f:IsVisible() then n, last = n + 1, f end end) return n, last end
+	local function row(test) return find(function (f) return rawget(f, "block") and f.block.kind == "row" and f:IsVisible() and test(f.block) end) end
+	local function press(f) f.__scripts.OnClick(f) tick(1) end
+
+	-- an older server doesn't know the command: the client's own text, in the same section
+	assert(A.RewardOf(2143) == nil and textShown("^REWARDS$") and textShown("^Reward: Albino Drake$"), "the client's reward text")
+	Journal.OpenAchievement(6)
+	tick(1)
+	assert(not textShown("^REWARDS$"), "REWARDS without a reward")
+
+	-- the server's: a title and an item, each a row
+	tick(33) -- the unanswered request is dropped
+	overhaul.ACHI = { "2143,44178,4,0,0,Reins of the Albino Drake,-", "60299,402569,5,187,1,Crown%2C Ruined,%25s%2C Emperor of the Great Beyond" }
+	J.Fire("CACHE_RESET")
+	Journal.OpenAchievement(60299)
+	tick(2)
+	assert(textShown("^REWARDS$") and textShown("^Tester, Emperor of the Great Beyond$"), "the title's row")
+	local item = row(function (b) return b.item == 402569 end)
+	assert(item and item.block.icon and item.check:GetTexture() == item.block.icon and item.text:GetText():find("Crown, Ruined", 1, true), "the item's row")
+	item.__scripts.OnEnter(item)
+	assert(tipLines[#tipLines] == "Sent by mail, once per account", "the mail line: " .. tostring(tipLines[#tipLines]))
+	inserted = nil
+	modified.CHATLINK = true
+	item.__scripts.OnClick(item)
+	modified.CHATLINK = nil
+	assert(inserted and inserted:find("item:402569"), "a click didn't link the item")
+	Journal.OpenAchievement(2143)
+	tick(1)
+	item = row(function (b) return b.item == 44178 end)
+	item.__scripts.OnEnter(item)
+	assert(tipLines[#tipLines] == "Sent by mail" and not textShown("^Reward: Albino Drake$") and not row(function (b) return b.tip == "Title reward." end), "an item alone")
+
+	-- General: a mount count opens its subcategory; what fits no section stays in the category
+	assert(JournalCharDB.tofuAchievements.category == "general:U" and rail("Mount Collection").shownIcon and rail("Mount Collection").progress:IsShown() and rail("Level 80 by Class"), "General's sections")
+	press(rail("General"))
+	assert(cells("Level 10") == 1 and cells("Leading the Cavalry") == 0 and rail("General").category.total == 3, "General's own list")
+	-- Player vs. Player: beside the client's subcategories, a section with nothing in it left out
+	press(rail("Player vs. Player"))
+	assert(rail("Warsong Gulch") and rail("Honor Ranks") and rail("Level 19 Bracket") and not rail("Bounties"), "PvP's sections")
+	assert(cells("Unsorted PvP") == 1 and cells("First Stripes") == 0, "PvP's own list")
+	-- a faction pair counts once each, one both can earn once for each faction
+	assert(rail("Honor Ranks").category.total == 2 and rail("Level 19 Bracket").category.total == 2 and rail("Player vs. Player").category.total == 7, "PvP's totals: " .. rail("Player vs. Player").category.total)
+	press(rail("Honor Ranks"))
+	assert(cells("First Stripes") == 1, "an honor rank's pair on one card")
+
+	-- made-up creature criteria: the criterion's own words, never a creature, a place, or a map flag
+	Journal.OpenAchievement(60023)
+	tick(1)
+	press(find(function (f) return f.__kind == "Button" and rawget(f, "block") and f.block.toggle and f:IsVisible() end))
+	assert(textShown("^Scrolls$") and textShown("^Potions$") and not textShown("Some Creature") and not textShown("No fixed spawn") and not textShown("Kill") and textShown("^Edwin$"), "made-up creature criteria")
+
+	-- Challenges and Progression, from the client's own categories
+	press(rail("Challenges and Progression"))
+	assert(cells("Making the Impossible Possible") == 1 and rail("Hardcore") and rail("Progression") and rail("Hardcore").shownIcon ~= rail("Progression").shownIcon, "the category and its icons")
+	assert(rail("Challenges and Progression").category.total == 6 and rail("Challenges and Progression").category.done == 2, "its totals")
+	press(rail("Progression"))
+	local n, card = cells("Azeroth Reclaimed: Warrior")
+	local m, meta = cells("Azeroth Reclaimed")
+	assert(n == 1 and m == 1 and card.spec.state == "started" and meta.spec.points == 50 and not A.byId[60166].scope, "a class goal and the goal's own, each one card for both factions")
+	assert(textShown("^60$"), "points: the Horde's 10 and 50")
+	Journal.OpenAchievement(60166)
+	tick(1)
+	local footer = find(function (f) return rawget(f, "tip") == "Achievement ID: Tofu Worldview" end)
+	assert(footer and textShown("^60166$"), "the ID's hover")
+
+	overhaul = nil
+	J.Fire("CACHE_RESET")
+	JournalDB.cache.accomplishments = nil
+	for _, name in ipairs(names) do _G[name] = saved[name] or nil end
+	JournalCharDB.tofuAchievements.category = nil
 end)
 
 step("sub-tab labels and averaged titles fill in when a top tab opens", function ()

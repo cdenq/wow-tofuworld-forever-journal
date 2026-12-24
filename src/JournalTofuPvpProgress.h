@@ -66,6 +66,12 @@ namespace Journal::PvpProgress
     // PVPM:<req>:<team>: the player's count and the team's account total of each mark and token in items.
     void HandleMarks(Player* player, std::string const& req, std::vector<std::string_view> const& args, std::vector<uint32> const& items);
 
+    // A bounty target's tier: M map ganker, A assassin, E elite, 0 for everyone else. Any thread.
+    char BountyTier(Player* player);
+
+    // The tier the members of a guild have as bounty targets, 0 for every other guild; for characters that are offline.
+    char BountyTierOfGuild(uint32 guildId);
+
     // Whether a kill of this player, or a death to it, counts on Bounties: a random bot of the two ganker guilds (while gankers are on) or of the elite guild. Autonomous alts with the gank role are left out. Any thread.
     bool IsBountyTarget(Player* player);
 

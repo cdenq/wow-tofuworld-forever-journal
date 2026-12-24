@@ -4,6 +4,7 @@
  * Workshops captured (PvpFigures::WORKSHOPS): the core has no hook and no public accessor for a workshop's capture, but it publishes each workshop's holder as a world state (Battlefield::FillInitialWorldStates). During a battle those are read every second, after the maps and the battlefield have updated. When one of the four workshops that can change hands turns to a faction, each of its fighters in the battle within the capture radius of that workshop's banner who could contest it (Player::IsOutdoorPvPActive, the core's own rule) has captured it. The first read of a battle only learns who starts with what.
  * Towers destroyed (PvpFigures::TOWERS): the player who brought down a tower of the other side, siege engines included (AllGameObjectScript::OnGameObjectDestroyed names the player behind the last hit): the fortress towers for attackers, the three southern ones for defenders.
  * Leaning Tower (achievement 1727, changed on this server; Chris, 2026-12-23): stock credits it only to the defenders, when a southern tower falls (BattlefieldWG::UpdatedDestroyedTowerCount). When a fortress tower falls, the attackers in the battle get the same credit here. Its text says so since sql/db_world/tofu_2026_11_19_08_challenge_achievements.sql (internal repo).
+ * Both counts also go to Siege Engineer (Goals::OnFigure, JournalTofuGoals.cpp).
  *
  * Released under the MIT License.
  */
@@ -16,6 +17,7 @@
 #include "GameObject.h"
 #include "Journal.h"
 #include "JournalAccount.h"
+#include "JournalTofuGoals.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "WorldScript.h"
@@ -53,6 +55,12 @@ namespace
         return out;
     }
 
+    void Count(Player* player, PvpFigures::Figure figure)
+    {
+        if (Account::Record(player, Account::KIND_PVP_FIGURE, figure))
+            Goals::OnFigure(player, figure);
+    }
+
     void CreditWorkshop(Battlefield* wg, std::size_t workshop, TeamId team)
     {
         for (ObjectGuid const& guid : wg->GetPlayersInWarSet(team))
@@ -60,7 +68,7 @@ namespace
                 if (player->IsOutdoorPvPActive())
                     if (GameObject* banner = ObjectAccessor::GetGameObject(*player, ObjectGuid(sBanners[workshop].load())))
                         if (banner->GetGoType() == GAMEOBJECT_TYPE_CAPTURE_POINT && banner->IsWithinDistInMap(player, float(banner->GetGOInfo()->capturePoint.radius)))
-                            Account::Record(player, Account::KIND_PVP_FIGURE, PvpFigures::WORKSHOPS);
+                            Count(player, PvpFigures::WORKSHOPS);
     }
 
     class JournalTofuPvpWintergraspWorld : public WorldScript
@@ -135,7 +143,7 @@ namespace
                 return;
             TeamId const winners = fortress ? wg->GetAttackerTeam() : wg->GetDefenderTeam();
             if (player && player->GetTeamId() == winners)
-                Account::Record(player, Account::KIND_PVP_FIGURE, PvpFigures::TOWERS);
+                Count(player, PvpFigures::TOWERS);
             // Leaning Tower for the attackers, as the core gives it to the defenders.
             if (fortress)
                 for (ObjectGuid const& guid : wg->GetPlayersInWarSet(winners))

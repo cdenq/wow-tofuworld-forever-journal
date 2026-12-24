@@ -1,0 +1,152 @@
+// The ID table of the server's own achievements (src/JournalTofuGoals.h). Only the core's headers are needed. Run, with CORE the core's folder: g++ -std=c++20 -Wall -Wextra -Isrc -I$CORE/src/common -I$CORE/src/common/Utilities -I$CORE/src/server/shared -I$CORE/src/server/shared/DataStores tools/goals_test.cpp -o /tmp/goals_test && /tmp/goals_test
+// With the generated tables as arguments (achievements.tsv, criteria.tsv: id, achievement, type, asset, quantity, description, flags, data, goal), it also checks every ID against them.
+#include "JournalTofuGoals.h"
+#include <cstdio>
+#include <fstream>
+#include <map>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using namespace Journal::Goals;
+
+static int failed = 0;
+#define CHECK(x) do { if (!(x)) { std::printf("FAILED line %d: %s\n", __LINE__, #x); ++failed; } } while (0)
+
+static_assert(Id(GOAL_HARDCORE, 1, TEAM_ALLIANCE) == 60100 && Id(GOAL_NORTHREND, ALL_CLASSES, TEAM_HORDE) == LAST_CLASS_GOAL);
+static_assert(Id(GOAL_CLASSIC, DEATH_KNIGHT, TEAM_ALLIANCE) == 0 && Id(GOAL_CLASSIC, DEATH_KNIGHT, TEAM_HORDE) == 0);
+static_assert(CriterionOf(GOAL_HARDCORE, 1, TEAM_ALLIANCE) == 60300 && FULL_RUN_ASSET == 16060656);
+
+using Row = std::vector<std::string>;
+
+static std::vector<Row> Read(char const* path)
+{
+    std::vector<Row> rows;
+    std::ifstream in(path);
+    CHECK(in.good());
+    std::string line;
+    std::getline(in, line);
+    while (std::getline(in, line))
+    {
+        Row row;
+        std::istringstream fields(line);
+        for (std::string field; std::getline(fields, field, '\t');)
+            row.push_back(field);
+        row.resize(14);
+        rows.push_back(row);
+    }
+    return rows;
+}
+
+static void CheckTables(char const* achievements, char const* criteria)
+{
+    std::map<uint32, Row> ach;
+    for (Row const& r : Read(achievements))
+        ach[uint32(std::stoul(r[0]))] = r;
+    std::set<uint32> ours;
+    for (uint32 id = 60000; id <= 60400; ++id)
+        if (IsPvp(id) || IsClassGoal(id))
+            ours.insert(id);
+    CHECK(ours.size() == ach.size());
+    for (uint32 id : ours)
+        CHECK(ach.count(id));
+    for (auto const& [id, r] : ach)
+        if (Place const p = PlaceOf(id))
+        {
+            CHECK(r[2] == (p.team == TEAM_HORDE ? "H" : "A"));
+            CHECK(r[3] == std::to_string(p.goal <= GOAL_ALL_CHALLENGES ? 15201 + p.goal : 15207));
+        }
+
+    std::map<uint32, uint32> next;   // the next criterion of an all-classes achievement
+    std::size_t seen = 0;
+    for (Row const& r : Read(criteria))
+    {
+        uint32 const id = uint32(std::stoul(r[0])), of = uint32(std::stoul(r[1])), type = uint32(std::stoul(r[2])), asset = uint32(std::stoul(r[3]));
+        std::string const& goal = r[8];
+        auto starts = [&goal](char const* text) { return goal.rfind(text, 0) == 0; };
+        auto number = [&goal] { return uint32(std::stoul(goal.substr(goal.find(':') + 1))); };
+        Place const p = PlaceOf(of);
+        if (IsMadeUpAsset(asset))
+            CHECK(asset == MadeUpAsset(id));
+        ++seen;
+        if (goal == "ALLCLASS")
+        {
+            CHECK(p.IsAllClasses() && type == 8);
+            auto [itr, added] = next.try_emplace(of, CriterionOf(p.goal, ALL_CLASSES, p.team));
+            CHECK(itr->second++ == id);
+            Place const part = PlaceOf(asset);
+            CHECK(part.goal == p.goal && part.team == p.team && !part.IsAllClasses());
+        }
+        else if (starts("CLASS:"))
+            CHECK(p.classId == number() && type == 8 && asset == ChallengeOf(p.goal) && id == CriterionOf(p.goal, p.classId, p.team));
+        else if (starts("STAGE:"))
+            CHECK(p.classId == std::stoul(goal.substr(goal.rfind(':') + 1)) && StageOf(p.goal) == number() && asset == MadeUpAsset(id) && id == CriterionOf(p.goal, p.classId, p.team));
+        else if (goal == "FULLRUN")
+            CHECK(id == FULL_RUN_CRITERION && of == FULL_RUN && asset == FULL_RUN_ASSET);
+        else if (starts("VENDOR_LIST:"))
+            CHECK(of == FULL_FLAGG && number() <= VENDOR_LISTS && id == FIRST_VENDOR_LIST_CRITERION + number() - 1);
+        else if (starts("OBJECTIVE:"))
+            CHECK((of == EVERY_BANNER_A || of == EVERY_BANNER_H) && id == ObjectiveCriterion(number(), of == EVERY_BANNER_H ? TEAM_HORDE : TEAM_ALLIANCE));
+        else if (starts("FIGURE:"))
+            CHECK((of == SIEGE_ENGINEER_A || of == SIEGE_ENGINEER_H) && id == FigureCriterion(number(), of == SIEGE_ENGINEER_H ? TEAM_HORDE : TEAM_ALLIANCE));
+        else if (starts("BOUNTY:"))
+        {
+            bool found = false;
+            for (BountyGoal const& b : BOUNTIES)
+                found |= b.criterion == id && b.achievement == of && "MAE"[b.kind] == goal.back();
+            CHECK(found);
+        }
+        else if (goal == "LEVEL19")
+            CHECK(IsLevel19(of));
+        else
+            CHECK(goal.empty() && !IsMadeUpAsset(asset) && !p);
+        if (goal != "LEVEL19")
+            CHECK(!IsLevel19(of));
+    }
+    std::printf("%zu achievements and %zu criteria checked\n", ach.size(), seen);
+}
+
+int main(int argc, char** argv)
+{
+    // Id and PlaceOf undo each other, no two places share an ID, and nothing else in the range has a place.
+    std::set<uint32> ids;
+    std::set<uint32> criteria;
+    for (TeamId team : { TEAM_ALLIANCE, TEAM_HORDE })
+        for (uint8 g = 0; g < GOAL_COUNT; ++g)
+        {
+            Goal const goal = Goal(g);
+            for (uint8 cls = 0; cls <= 12; ++cls)
+            {
+                uint32 const id = Id(goal, cls, team);
+                bool const real = cls == ALL_CLASSES || (cls <= 11 && cls != 10 && !(goal == GOAL_CLASSIC && cls == DEATH_KNIGHT));
+                CHECK((id != 0) == real);
+                CHECK((CriterionOf(goal, cls, team) != 0) == real);
+                if (!id)
+                    continue;
+                CHECK(ids.insert(id).second);
+                CHECK(criteria.insert(CriterionOf(goal, cls, team)).second);
+                Place const place = PlaceOf(id);
+                CHECK(place && place.goal == goal && place.classId == cls && place.team == team && place.IsAllClasses() == (cls == ALL_CLASSES));
+                CHECK(IsOurs(id) && IsClassGoal(id) && IsChallenge(id) && !IsPvp(id) && !IsServiceRecord(id) && !IsLevel19(id));
+            }
+            CHECK((ChallengeOf(goal) != 0) != (StageOf(goal) != 0));
+        }
+    CHECK(ids.size() == 2 * (9 * 11 - 1));
+    for (uint32 id = 0; id <= 65535; ++id)
+        CHECK(bool(PlaceOf(id)) == (ids.count(id) != 0));
+    CHECK(!PlaceOf(60171) && !PlaceOf(60271) && !PlaceOf(60199) && !PlaceOf(FULL_RUN));
+    CHECK(Id(GOAL_COUNT, 1, TEAM_ALLIANCE) == 0 && Id(GOAL_HARDCORE, 10, TEAM_ALLIANCE) == 0 && Id(GOAL_HARDCORE, 1, TEAM_NEUTRAL) == 0);
+
+    // The range tests.
+    CHECK(IsChallenge(60000) && IsChallenge(60005) && !IsChallenge(60006) && !IsChallenge(60010) && !IsChallenge(60046) && IsChallenge(FULL_RUN) && !IsChallenge(60300) && !IsChallenge(9300));
+    CHECK(!IsOurs(60005) && IsOurs(60010) && IsOurs(60046) && !IsOurs(60047) && !IsOurs(60099) && IsOurs(FULL_RUN) && !IsOurs(60300));
+    CHECK(!IsMadeUpAsset(7937) && !IsMadeUpAsset(900044) && IsMadeUpAsset(FULL_RUN_ASSET));
+    CHECK(ObjectiveCriterion(SILITHYST_A, TEAM_ALLIANCE) == 60075 && ObjectiveCriterion(SILITHYST_H, TEAM_HORDE) == 60093 && ObjectiveCriterion(SILITHYST_H, TEAM_ALLIANCE) == 0 && ObjectiveCriterion(0, TEAM_HORDE) == 0);
+    CHECK(FigureCriterion(2, TEAM_ALLIANCE) == 0 && FigureCriterion(5, TEAM_HORDE) == 0);
+
+    if (argc > 2)
+        CheckTables(argv[1], argv[2]);
+    std::printf(failed ? "%d checks FAILED\n" : "goals_test: all checks passed\n", failed);
+    return failed ? 1 : 0;
+}

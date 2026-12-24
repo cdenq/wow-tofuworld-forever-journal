@@ -20,6 +20,7 @@
 #include "JournalSources.h"
 #include "JournalTofu.h"
 #include "JournalTofuAchievements.h"
+#include "JournalTofuGoals.h"
 #include "Log.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -41,7 +42,6 @@ namespace
     constexpr uint32 AUTO_ACHIEVEMENTS = 1;
 
     constexpr uint32 CATEGORY_PVP = 95;
-    constexpr uint32 FIRST_TOFU_ACHIEVEMENT = 60000;
 
     // The session a grant is running for, on this thread; the packets it sends out are filtered while it is set.
     thread_local WorldSession const* sGranting = nullptr;
@@ -68,7 +68,7 @@ namespace
     // Whether an achievement is ever copied, whoever asks.
     bool Copyable(AchievementEntry const* ach)
     {
-        if (!ach || ach->ID >= FIRST_TOFU_ACHIEVEMENT || (ach->flags & (ACHIEVEMENT_FLAG_COUNTER | ACHIEVEMENT_FLAG_HIDDEN | ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL)))
+        if (!ach || Goals::IsChallenge(ach->ID) || Goals::IsServiceRecord(ach->ID) || (ach->flags & (ACHIEVEMENT_FLAG_COUNTER | ACHIEVEMENT_FLAG_HIDDEN | ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL)))
             return false;
         if (AchievementCriteriaEntryList const* criteria = sAchievementMgr->GetAchievementCriteriaByAchievement(ach->refAchievement ? ach->refAchievement : ach->ID))
             for (AchievementCriteriaEntry const* c : *criteria)
@@ -261,9 +261,14 @@ namespace
     };
 }
 
+bool Journal::Sync::IsGranting(Player* player)
+{
+    return sGranting && player && player->GetSession() == sGranting;
+}
+
 bool Journal::Sync::Grant(Player* player, AchievementEntry const* ach)
 {
-    if (!player || !ach || player->HasAchieved(ach->ID))
+    if (!player || !ach || player->HasAchieved(ach->ID) || Goals::IsChallenge(ach->ID))
         return false;
     sGranting = player->GetSession();
     player->CompletedAchievement(ach);

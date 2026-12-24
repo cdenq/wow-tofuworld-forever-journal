@@ -23,6 +23,7 @@ local GIVES = {
 
 -- The achievement box of each card that has one (server box keys); what the objective count is called where it isn't "Captured".
 local BOX = { GURU = "GURU", GH = "GH" }
+local EVERY_ZONE = "WORLD"   -- the box of achievements that take every zone
 local COUNTED = { SI = "Turned In", GURU = "Looted" }
 -- What counts as done, for the count's hover; the capture points' is in objectiveRows. These two are recorded by a server without core patch 0010 too.
 local COUNTED_TIP = { SI = "Silithyst turned in at your faction's camp.", GURU = "The chest of a booty run opened by one of your characters. The first item taken from it counts it." }
@@ -302,6 +303,11 @@ local function build(panel)
 		for i, c in ipairs(cards) do c.order = (rank[c.key] or #NEWEST_FIRST + 1) * 100 + i end
 		table.sort(cards, function (a, b) return a.order < b.order end)
 
+		-- the achievement of no single zone (Every Banner on the Map)
+		local start = pg.y
+		pg:AchBox("pvpworld-WORLD", "Achievements", ach.entries(EVERY_ZONE), ach.view, 0, render)
+		if pg.y ~= start then pg:Box(start) end
+
 		local cw = math.floor((pg.width - GAP) / 2)
 		for i = 1, #cards, 2 do
 			local top, bottom, row = pg.y, pg.y, {}
@@ -332,11 +338,13 @@ local function build(panel)
 		notice = function ()
 			if not ach or P.View() ~= P.Own() then return end
 			local open = {}
-			for _, key in pairs(BOX) do
+			local function take(key)
 				for _, e in ipairs(ach.entries(key)) do
 					if not J.StageLocked(e.era) then table.insert(open, e) end
 				end
 			end
+			for _, key in pairs(BOX) do take(key) end
+			take(EVERY_ZONE)
 			local missing = P.MissingHere({ open })
 			if missing > 0 then
 				return string.format("This character is missing %d achievement%s your %s characters have; sync to get %s.", missing, missing == 1 and "" or "s", P.NAME[P.Own()], missing == 1 and "it" or "them")

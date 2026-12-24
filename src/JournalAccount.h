@@ -59,6 +59,7 @@ namespace Journal::Account
         KIND_DUEL_HONOR   = 16, // honor gained from duels won, id 0; date: first such duel
         KIND_PVP_FIGURE   = 17, // a PvP count the game keeps no statistic of, by Journal::PvpFigures::Figure (JournalTofuPvpFigures.h); date: first
         KIND_SYNCED_ACHIEVEMENT = 18, // achievement id Sync copied to the character (Journal::Sync, JournalTofuSync.h); date: the copy
+        KIND_BOUNTY_TARGET = 19, // bounty target killed, by its character * 4 + Journal::Goals::Bounty, the kind it was when killed (JournalTofuGoals.cpp); date: the first such kill
         KIND_COUNT
     };
 
@@ -175,7 +176,7 @@ namespace Journal::Account
     char ViewLetter(View view);
     View ViewFromLetter(char letter, View fallback);
 
-    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V Y), and back; KIND_COUNT for an unknown letter.
+    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V Y I), and back; KIND_COUNT for an unknown letter.
     char KindLetter(Kind kind);
     Kind KindFromLetter(char letter);
 }

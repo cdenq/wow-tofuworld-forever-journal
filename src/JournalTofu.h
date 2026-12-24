@@ -20,6 +20,7 @@
  *   PNT       JournalTofuPatches.cpp        patch notes and their login pop-up
  *   ACCT      JournalAccount.cpp            account-wide progress (not a tab)
  *   SYNC      JournalTofuSync.cpp           Sync, from the account to the character (not a tab)
+ *   none      JournalTofuGoals.cpp          the server's own achievements, 60010 to 60299 (no commands)
  *
  * Wire format as upstream's: "<COMMAND>:<request id>:<field>...", at most 8 fields in all
  * (Journal.cpp drops longer messages). A registered prefix owns every command that starts with

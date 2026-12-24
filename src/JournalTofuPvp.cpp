@@ -34,7 +34,7 @@
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
- * Bounties' kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds and of the elite guild (PvpProgress::IsBountyTarget). A kill counts when one side is a real player and the other such a bot, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit.
+ * Bounties' kills: mod_forever_journal_tofu_pvp_kills counts, from install, each character's kills of and deaths to the random bots of mod-autonomous-altbots' two ganker guilds and of the elite guild (PvpProgress::IsBountyTarget). A kill counts when one side is a real player and the other such a bot, killer and victim themselves; a pet's or totem's kill counts for its owner. No group credit. The bounty achievements count different targets by kind (JournalTofuGoals.cpp).
  * The Gurubashi Arena chest: game event 16 starts every 180 minutes; Short John Mithril's SmartAI walks his path and summons the Arena Treasure Chest (gameobject 179697) at waypoint 19. The chests in the world are counted as they are added and removed.
  * Who holds a world PvP zone: each zone's script keeps it to itself (OPvPCapturePoint, protected), but fills in the world states a player entering the zone is sent (OutdoorPvP::FillInitialWorldStates, public), and those are read here. Venture Bay sends none; its holder is which of its two defense game events runs (65 Alliance, 66 Horde), none until its first capture after a server start.
  *
@@ -79,6 +79,7 @@
 
 #include "JournalAccount.h"
 
+#include "JournalTofuGoals.h"
 #include "JournalTofuPvpArena.h"
 #include "JournalTofuPvpBosses.h"
 #include "JournalTofuPvpFigures.h"
@@ -785,6 +786,7 @@ namespace
             if (!Journal::GetConfig().enabled)
                 return;
             RecordPvpKill(killer, killed);
+            Journal::Goals::OnBountyKill(killer, killed);
             Journal::PvpFigures::RecordKill(killer, killed, false);
         }
 
@@ -797,6 +799,7 @@ namespace
             if (!owner || owner == killed)
                 return;
             RecordPvpKill(owner, killed);
+            Journal::Goals::OnBountyKill(owner, killed);
             Journal::PvpFigures::RecordKill(owner, killed, true);
         }
 

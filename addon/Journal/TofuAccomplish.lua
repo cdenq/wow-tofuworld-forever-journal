@@ -7,6 +7,7 @@
 --   A.DateIn(entry, view)            "MM/DD/YY" and a sortable number, for the view's first earner
 --   A.AmountIn(entry, view)          have, need, kind, of: progress toward an achievement that asks for more than one of something
 --   entry.twin, A.VersionFor(e, side)   the other faction's version of a one-faction achievement; the version a faction can earn
+--   A.LoadRewards(done)              asks once per session for what every achievement gives; A.RewardOf(id): nil until the server answered (an older one never does), false for none, else { item, quality, itemName, once, title }
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
 --   A.CreateTopBar(body, key, fn)    the row above a page (search, Filter); registers the four views with core's master view; bar.view() the view shown; fn() when the master view changes
 --   A.CreateRail(parent, fn)         the category list at the left (core's J.CreateRail): rail:Set(tree, selected)
@@ -201,6 +202,34 @@ local function buildSeries()
 	end
 end
 
+-- What each achievement gives, by the server's own tables, for this character's faction and gender.
+local rewards, rewardsWaiting
+function A.LoadRewards(done)
+	if rewards then done() return end
+	if rewardsWaiting then table.insert(rewardsWaiting, done) return end
+	rewardsWaiting = { done }
+	J.Request("ACHI", nil, function (result)
+		if result then
+			rewards = {}
+			for _, r in ipairs(result.rows) do
+				local item, title = tonumber(r[2]) or 0, J.Unescape(tostring(r[7] or "-"))
+				rewards[tonumber(r[1]) or 0] = {
+					item = item > 0 and item or nil, quality = tonumber(r[3]) or 1, itemName = J.Unescape(tostring(r[6] or "-")), once = tonumber(r[5]) == 1,
+					title = (tonumber(r[4]) or 0) > 0 and title ~= "" and title or nil,
+				}
+			end
+		end
+		local list = rewardsWaiting or {}
+		rewardsWaiting = nil
+		for _, fn in ipairs(list) do fn() end
+	end)
+end
+
+function A.RewardOf(id)
+	if not rewards then return nil end
+	return rewards[id] or false
+end
+
 -- PvP is not the same for both factions, so an achievement of it both can earn counts once for each (core's "faction" scope): on the account view it is done when both have it. Everything else both can earn counts once for the account. The three world event ones are earned by fighting players.
 local PVP_CATEGORY = 95
 local PVP_ELSEWHERE = { [252] = true, [1261] = true, [1786] = true }
@@ -252,7 +281,7 @@ function A.Load(done)
 end
 
 J.On("CACHE_RESET", function ()
-	A.entries, A.byId, pairsAsked = nil, nil, nil
+	A.entries, A.byId, pairsAsked, rewards = nil, nil, nil, nil
 	infos = {}
 end)
 
@@ -369,6 +398,8 @@ local CATEGORY_ICONS = {
 	[14961] = "Achievement_Dungeon_UlduarRaid_Archway_01", [14962] = "Achievement_Dungeon_UlduarRaid_Archway_01", [15001] = "Achievement_Reputation_ArgentChampion", [15002] = "Achievement_Reputation_ArgentChampion", [15041] = "achievement_dungeon_icecrown_icecrownentrance", [15042] = "achievement_dungeon_icecrown_icecrownentrance",
 	[170] = "INV_Misc_Food_15", [171] = "Trade_Fishing", [172] = "INV_Misc_Bandage_04", [14864] = "INV_Jewelry_Talisman_07", [14865] = "Spell_Fire_FelFireward", [14866] = "INV_Jewelry_Talisman_08",
 	[160] = "Achievement_WorldEvent_Lunar", [187] = "Achievement_WorldEvent_Valentine", [159] = "INV_Egg_09", [163] = "INV_Misc_Toy_04", [161] = "INV_SummerFest_Symbol_High", [162] = "INV_Drink_08", [158] = "Achievement_Halloween_Smiley_01", [14981] = "Achievement_Profession_ChefHat", [156] = "Achievement_WorldEvent_Reindeer", [14941] = "INV_Spear_05",
+	-- Challenges and Progression, this server's own rows of Achievement_Category.dbc
+	[15200] = "Achievement_Boss_Kiljaedan", [15201] = "INV_Misc_Bone_HumanSkull_01", [15202] = "Trade_BlackSmithing", [15203] = "INV_Misc_Gem_Emerald_02", [15204] = "INV_Misc_PocketWatch_01", [15205] = "Achievement_Quests_Completed_08", [15206] = "INV_Crown_02", [15207] = "Achievement_Boss_LichKing",
 	-- statistics
 	[130] = "Achievement_Character_Human_Male", [140] = "INV_Misc_Coin_01", [145] = "INV_Potion_54", [147] = "Achievement_Reputation_01", [191] = "INV_Chest_Plate16", [141] = "Ability_DualWield", [128] = "Ability_Rogue_FeignDeath", [135] = "Ability_Hunter_BeastCall02", [136] = "Achievement_PVP_P_01", [137] = "INV_Sword_39",
 	[122] = "INV_Misc_Bone_HumanSkull_01", [123] = "Achievement_Arena_2v2_7", [124] = "Achievement_BG_winWSG", [125] = "Achievement_Boss_EdwinVancleef", [126] = "INV_Misc_Map02", [127] = "Spell_Holy_Resurrection", [133] = "Achievement_Quests_Completed_08", [14807] = "Achievement_Boss_LichKing", [14821] = "Achievement_Boss_EdwinVancleef", [14822] = "Achievement_Boss_Illidan", [14823] = "INV_Trinket_Naxxramas04", [14963] = "Achievement_Dungeon_UlduarRaid_Archway_01", [15021] = "Achievement_Reputation_ArgentChampion", [15062] = "achievement_dungeon_icecrown_icecrownentrance",
@@ -988,6 +1019,7 @@ A.DETAIL_WIDTH = 258
 --   { kind = "bar", have, need, text, toggle = { open, click } }   a status bar; toggle: a caret after it that opens or closes a list
 --   { kind = "row", text, sub, done, check, tip, click, item } a line with a check mark; sub: a gray second line; check = false: no mark
 --   { kind = "button", text, click }
+-- A row: text, done, sub, tip, click, item (its tooltip on hover) with note (a line under that tooltip), and icon (in place of the check mark; check = false for neither).
 function A.CreateDetail(body, top)
 	local pane = J.CreateInset(body)
 	pane:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -(top or A.TOP))
@@ -1056,7 +1088,14 @@ function A.CreateDetail(body, top)
 		hl:SetBlendMode("ADD")
 		b:SetScript("OnEnter", function (self)
 			local r = self.block
-			if r.item then J.ShowItemTooltip(self, r.item) return end
+			if r.item then
+				J.ShowItemTooltip(self, r.item)
+				if r.note then
+					GameTooltip:AddLine(r.note, 0.5, 0.85, 1, true)
+					GameTooltip:Show()
+				end
+				return
+			end
 			if not r.tip then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetText(r.text, 1, 0.82, 0, 1, true)
@@ -1155,7 +1194,7 @@ function A.CreateDetail(body, top)
 				local f = rows:Get()
 				f.block = b
 				place(f)
-				local x = b.check == false and 0 or 18
+				local x = b.icon and 20 or b.check == false and 0 or 18
 				f:SetWidth(WIDTH)
 				f.text:ClearAllPoints()
 				f.text:SetPoint("TOPLEFT", f, "TOPLEFT", x, -1)
@@ -1163,11 +1202,13 @@ function A.CreateDetail(body, top)
 				f.text:SetText(b.text)
 				if b.done then f.text:SetTextColor(0.4, 1, 0.4) else f.text:SetTextColor(0.85, 0.85, 0.85) end
 				setShown(f.check, x > 0)
-				f.check:SetTexture(b.done and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\Buttons\\UI-CheckBox-Up")
+				f.check:SetTexture(b.icon or b.done and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\Buttons\\UI-CheckBox-Up")
+				f.check:SetSize(b.icon and 16 or 14, b.icon and 16 or 14)
+				if b.icon then f.check:SetTexCoord(0.07, 0.93, 0.07, 0.93) else f.check:SetTexCoord(0, 1, 0, 1) end
 				f.sub:SetWidth(WIDTH - x)
 				f.sub:SetText(b.sub or "")
 				local h = f.text:GetStringHeight() + ((b.sub or "") ~= "" and (f.sub:GetStringHeight() + 1) or 0) + 4
-				h = math.max(16, h)
+				h = math.max(b.icon and 19 or 16, h)
 				f:SetHeight(h)
 				y = y + h
 			end

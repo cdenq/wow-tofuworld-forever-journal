@@ -25,7 +25,7 @@
 
 namespace
 {
-    // Whole series, first step to last. A series here replaces every linked one it shares a step with, so it names all of that one's steps. 9300 and up: mod-retail-achievements; an id the server doesn't have is left out.
+    // Whole series, first step to last. A series here replaces every linked one it shares a step with, so it names all of that one's steps. 9300 to 9799: mod-retail-achievements; 60010 and up: JournalTofuGoals.h (the progression steps are no series: each is an achievement of its own); an id the server doesn't have is left out.
     std::vector<std::vector<uint32>> const EXTRA =
     {
         // Battlegrounds won, each battleground: Victory 1, Combatant 50 (Alliance, Horde), Veteran 100, Combatant 150 (Alliance, Horde)
@@ -40,6 +40,10 @@ namespace
         { 408, 1162 },                             // Hot Streak, Hotter Streak
         { 2090, 2093, 2092, 2091 },                // Challenger, Rival, Duelist, Gladiator
         { 389, 396 },                              // Gurubashi Arena Master, Grand Master
+        { 60010, 60012, 60014, 60016 },            // Service Record, Alliance
+        { 60011, 60013, 60015, 60017 },            // Service Record, Horde
+        { 60024, 60025 },                          // The Clanker's Dozen, Out of Order
+        { 60039, 60040 },                          // Ten Paces, Turn, and Ten Paces, Draw
         { 116, 731, 732, 733, 734, 735 },          // Professional Journeyman to Grand Master, Working Day and Night
     };
 

@@ -71,9 +71,9 @@ namespace Journal::Index
         constexpr uint32 MAX_SUMMONS_SHOWN = 8;
         constexpr uint8 BIT_NONE = 255;
 
-        // Bumped when rows the addon keeps under the stamp (instances, bosses, loot) change shape,
+        // Bumped when rows the addon keeps under the stamp (instances, bosses, loot, the ACH list) change shape,
         // so it asks for them again.
-        constexpr uint32 DATA_REVISION = 4;
+        constexpr uint32 DATA_REVISION = 5;
 
         // mod-individual-progression states (IndividualProgression.h)
         constexpr uint8 IP_BLACKWING_LAIR = 1;   // passed Molten Core

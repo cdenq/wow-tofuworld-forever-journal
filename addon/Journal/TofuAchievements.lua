@@ -1,17 +1,18 @@
 -- Tofu Worldview fork: the Achievements sub-tab of Accomplishments (claude/cj/achievements.md, Decisions): the one home of every achievement. Shared parts: TofuAccomplish.lua. Server prefix ACH (src/JournalTofuAchievements.cpp, src/JournalTofuProgress.cpp).
 --
--- Top to bottom: core's Sync row; the points card and the Recently earned card; then the category tree with bars, the list of cards with its Filter, and the detail panel (PROGRESS, CRITERIA, SERIES, WHERE). Whose progress counts is core's master view; every count is over distinct achievements, never a sum over characters.
+-- Top to bottom: core's Sync row; the points card and the Recently earned card; then the category tree with bars, the list of cards with its Filter, and the detail panel (PROGRESS, CRITERIA, REWARDS, SERIES, WHERE). Whose progress counts is core's master view; every count is over distinct achievements, never a sum over characters.
 
 local J = Journal
 local A = J.Accomplish
 
 local KEY = "achievements"
-local FEATS = 81
 local VIEW_BIT = { C = 1, A = 2, H = 4, E = 8 } -- the done mask of ACHC and ACHL
 local SYNC = J.SYNC_BAR_HEIGHT
 local SUMMARY = A.SUMMARY
 local TOP = SYNC + SUMMARY + 6
 local MOUNTS, PETS = 777, 778
+local MADE_UP_CREATURE = 16000000 -- creature ids from here on exist only in our own kill-creature criteria, which a module advances
+local TITLE_ICON = "Interface\\Icons\\INV_Scroll_11"
 local FACTION_TEXT = { H = "|cffff5555Horde|r", A = "|cff6699ffAlliance|r" }
 
 -- Feats of Strength by the server's section letter (SectionOf in src/JournalTofuAchievements.cpp).
@@ -29,25 +30,61 @@ local SECTIONS = {
 	{ id = "X", name = "Other Feats", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
 }
 
-local function sectionOf(e)
-	return "feat:" .. ((e.section or "-") == "-" and "X" or e.section)
+local ICONS = "Interface\\Icons\\"
+-- General and Player vs. Player by the same letters; no letter is used twice.
+local GENERAL_SECTIONS = {
+	{ id = "U", name = "Mount Collection", icon = ICONS .. "Ability_Mount_RidingHorse" },
+	{ id = "E", name = "Level 80 by Class", icon = ICONS .. "Achievement_Level_80" },
+}
+local PVP_SECTIONS = {
+	{ id = "K", name = "Honorable Kills", icon = ICONS .. "Achievement_PVP_P_01" },
+	{ id = "R", name = "Honor Ranks", icon = ICONS .. "Achievement_PVP_P_14" },
+	{ id = "A", name = "All Battlegrounds", icon = ICONS .. "Achievement_BG_masterofallBGs" },
+	{ id = "Y", name = "City Raids and Defense", icon = ICONS .. "Achievement_Leader_King_Varian_Wrynn" },
+	{ id = "B", name = "Bounties", icon = ICONS .. "Ability_Hunter_BeastCall02" },
+	{ id = "N", name = "Level 19 Bracket", icon = ICONS .. "Achievement_BG_3flagcap_nodeaths" },
+	{ id = "W", name = "World and Dueling", icon = ICONS .. "INV_BannerPVP_01" },
+}
+
+-- The client categories the sidebar splits by section; prefix keeps their subcategories' ids apart. rest: the section of what fits none; without it, that stays in the category's own list.
+local SPLITS = {
+	[92] = { prefix = "general:", sections = GENERAL_SECTIONS },
+	[95] = { prefix = "pvp:", sections = PVP_SECTIONS },
+	[81] = { prefix = "feat:", sections = SECTIONS, rest = "X" },
+}
+for _, split in pairs(SPLITS) do
+	split.known = {}
+	for _, s in ipairs(split.sections) do
+		split.known[split.prefix .. s.id] = true
+		for _, g in ipairs(s.groups or {}) do split.known[g.id] = true end
+	end
+end
+
+-- The id of an achievement's subcategory within a client category, or nil.
+local function sectionOf(e, category)
+	local split = SPLITS[category or 0]
+	if not split then return nil end
+	local id = split.prefix .. (e.section or "-")
+	return split.known[id] and id or split.rest and (split.prefix .. split.rest) or nil
 end
 
 local function idTip(id)
-	if id >= 60000 then return "Achievement ID: Tofu Worldview's challenges" end
-	if id >= 9300 and id <= 9799 then return "Achievement ID: mod-retail-achievements" end
-	if id >= 9200 and id < 9300 then return "Achievement ID: mod-retail-pets" end
+	if id >= 60000 then return "Achievement ID: Tofu Worldview" end
+	if id >= 9200 and id <= 9799 then return "Achievement ID: the retail modules" end
 	return "Achievement ID"
 end
 
 local function loadHowTo(id, done)
 	J.Request("ACHW", { tostring(id) }, function (result)
 		local out = { ordered = {} }
+		local described = {}
+		for _, c in ipairs(A.Criteria(id)) do if c.id then described[c.id] = c.description end end
 		for _, r in ipairs(result and result.rows or {}) do
 			local row = {
 				criterion = tonumber(r[1]) or 0, type = tonumber(r[2]) or 0, kind = tostring(r[3] or "-"), id = tonumber(r[4]) or 0, count = tonumber(r[5]) or 0, pin = tonumber(r[6]) == 1,
 				name = J.Unescape(tostring(r[7] or "-")), where = J.Unescape(tostring(r[8] or "-")), conditions = J.Unescape(tostring(r[9] or "-")),
 			}
+			if row.kind == "U" and row.id >= MADE_UP_CREATURE then row.kind, row.id, row.pin, row.name, row.where = "-", 0, false, described[row.criterion] or "", "" end
 			out[row.criterion] = row
 			table.insert(out.ordered, row)
 		end
@@ -154,7 +191,7 @@ local function build(panel)
 	sync = J.CreateSyncBar(body, {
 		notice = function () if syncState and syncState.missing > 0 and not J.Sync.Running("ach") then return "Your character is out of sync with the journal. Sync?" end end,
 		tip = function ()
-			local text = "Copies the achievements your account has to this character, with their titles and reward mail: every one it could earn itself, up to its progression stage. PvP achievements come only from characters of its own faction. Realm Firsts, honor ranks, and challenge runs are never copied."
+			local text = "Copies the achievements your account has to this character, with their titles and reward mail: every one it could earn itself, up to its progression stage. PvP achievements come only from characters of its own faction. Realm Firsts, honor ranks, and challenge and progression achievements are never copied."
 			if syncState then
 				text = text .. "\n\nMissing here: " .. J.Number(syncState.missing) .. "."
 				if syncState.held > 0 then text = text .. " Waiting for a later progression stage: " .. J.Number(syncState.held) .. "." end
@@ -605,6 +642,29 @@ local function build(panel)
 		end
 	end
 
+	-- What it gives, by the server; an older server doesn't say, then the client's own line.
+	local function rewardBlocks(e, blocks)
+		local reward = A.RewardOf(e.id)
+		if reward == nil then
+			local text = A.Info(e.id).reward
+			if text == "" then return end
+			table.insert(blocks, { kind = "title", text = "REWARDS" })
+			table.insert(blocks, { kind = "text", text = text })
+			return
+		end
+		if not reward or not (reward.title or reward.item) then return end
+		table.insert(blocks, { kind = "title", text = "REWARDS" })
+		if reward.title then
+			local me = UnitName("player") or ""
+			table.insert(blocks, { kind = "row", icon = TITLE_ICON, text = (reward.title:gsub("%%s", function () return me end)), tip = "Title reward." })
+		end
+		if reward.item then
+			local _, _, _, hex = J.QualityColor(reward.quality)
+			table.insert(blocks, { kind = "row", icon = J.ItemIcon(reward.item), text = hex .. reward.itemName .. "|r", item = reward.item, note = reward.once and "Sent by mail, once per account" or "Sent by mail",
+				click = function () J.HandleItemClick(reward.item, reward.itemName, reward.quality) end })
+		end
+	end
+
 	local function whereBlocks(e, v, blocks)
 		if J.DoneIn(e, v) then return end
 		local how, criteria = state.howTo[e.id], state.criteria[e.id] or {}
@@ -643,11 +703,11 @@ local function build(panel)
 		local blocks = { { kind = "head", name = inf.name, icon = inf.icon, done = J.DoneIn(e, v) } }
 		if inf.points > 0 then table.insert(blocks, { kind = "text", text = inf.points .. " points", color = { 1, 0.82, 0 } }) end
 		table.insert(blocks, { kind = "text", text = inf.description, font = GameFontHighlight })
-		if inf.reward ~= "" then table.insert(blocks, { kind = "text", text = inf.reward, color = { 1, 0.82, 0 } }) end
 		if J.StageLocked(e.era) and not J.DoneIn(e, v) then table.insert(blocks, { kind = "text", text = J.LockLine(e.era), color = J.LOCK_LINE_COLOR }) end
 		progressBlocks(e, v, blocks)
 		local f = focus(e, v)
 		criteriaBlocks(e, f, blocks, v == "E" and (f ~= v and f or e.twin and e.faction) or nil)
+		rewardBlocks(e, blocks)
 		local s = A.series[e.id]
 		if s then
 			table.insert(blocks, { kind = "title", text = "SERIES" })
@@ -686,20 +746,20 @@ local function build(panel)
 
 	-----------------------------------------
 
-	local function section(row, entries)
+	local function section(row, entries, category)
 		local c = { id = row.id, name = row.name, icon = row.icon, tip = row.tip, children = {}, list = {} }
-		for _, e in ipairs(entries) do if sectionOf(e) == c.id then table.insert(c.list, e) end end
+		for _, e in ipairs(entries) do if sectionOf(e, category) == c.id then table.insert(c.list, e) end end
 		return c
 	end
 
-	-- Feats of Strength by section. One with subcategories (listsAll) lists everything under them.
-	local function splitFeats(byId)
-		local feats = byId[FEATS]
-		if not feats then return end
-		for _, s in ipairs(SECTIONS) do
-			local c = section({ id = "feat:" .. s.id, name = s.name, icon = s.icon, tip = s.tip }, feats.list)
+	-- Feats of Strength, General, and Player vs. Player by section, after the client's own subcategories. One with subcategories (listsAll) lists everything under them.
+	local function splitCategory(byId, category)
+		local parent, split = byId[category], SPLITS[category]
+		if not parent then return end
+		for _, s in ipairs(split.sections) do
+			local c = section({ id = split.prefix .. s.id, name = s.name, icon = s.icon, tip = s.tip }, parent.list, category)
 			for _, g in ipairs(s.groups or {}) do
-				local child = section(g, feats.list)
+				local child = section(g, parent.list, category)
 				if #child.list > 0 then
 					table.insert(c.children, child)
 					byId[child.id] = child
@@ -707,11 +767,13 @@ local function build(panel)
 			end
 			c.listsAll = s.groups ~= nil
 			if #c.list > 0 or #c.children > 0 then
-				table.insert(feats.children, c)
+				table.insert(parent.children, c)
 				byId[c.id] = c
 			end
 		end
-		feats.list = {}
+		local left = {}
+		for _, e in ipairs(parent.list) do if not sectionOf(e, category) then table.insert(left, e) end end
+		parent.list = left
 	end
 
 	local function drawSummary(v)
@@ -754,7 +816,7 @@ local function build(panel)
 		local shown = {}
 		for _, e in ipairs(J.FilterEntries(A.entries, KEY, CATS, v)) do shown[e.id] = true end
 		local top, byId = A.Tree(false, function (e) return select(2, J.CountIn(e, v)) > 0 end)
-		splitFeats(byId)
+		for category in pairs(SPLITS) do splitCategory(byId, category) end
 		local function count(c)
 			c.done, c.total = A.Count(A.Everything(c), v)
 			for _, child in ipairs(c.children) do count(child) end
@@ -799,7 +861,7 @@ local function build(panel)
 		if select(2, J.CountIn(e, view())) == 0 then J.SetMasterView("E", KEY) end
 		if #J.FilterEntries({ e }, KEY, CATS, view()) == 0 then J.ShowAll(KEY, CATS) end
 		db.category = A.Info(id).category or "other"
-		if db.category == FEATS then db.category = sectionOf(e) end
+		db.category = sectionOf(e, db.category) or db.category
 		if state.selected ~= id then state.open = false end
 		state.selected, state.from = id, from
 		local series = A.series[id]
@@ -820,6 +882,7 @@ local function build(panel)
 			state.criteria, state.howTo, state.eligible = {}, {}, {}
 			if not panel:IsVisible() then return end
 			loadSync()
+			A.LoadRewards(function () if state.selected and panel:IsVisible() then drawDetail(true) end end)
 			local id, from = wanted, wantedFrom
 			wanted, wantedFrom = nil, nil
 			if id then open(id, from) else

@@ -79,6 +79,7 @@
 
 #include "Journal.h"
 #include "JournalSources.h"
+#include "JournalTofuGoals.h"
 #include "AchievementMgr.h"
 #include "Config.h"
 #include "CreatureData.h"
@@ -1482,12 +1483,16 @@ namespace Journal::Collections
                 case 1998: case 1999: case 2000: case 2001: case 2002: case 3296:                       // Dalaran cooking
                 case 1958: case 3217: case 3218:                                // Dalaran fishing and turtles
                 case 2016: case 2017:                                           // Grizzled Veteran
+                case Journal::Goals::EVERY_BANNER_A: case Journal::Goals::EVERY_BANNER_H: // Every Banner on the Map: Venture Bay
                 case 2018: case 2019: case 4784: case 4785:                     // Timear Foresees, Proof of Demise, Emblematic
                 case 3838: case 3839: case 3840: case 3841: case 3842: case 3843: case 3844: case 3876: case 4316: // Dungeon and raid emblems
                     return IP_WOTLK;
                 default:
-                    return 0;
+                    break;
             }
+            // Outland Reclaimed and Northrend Reclaimed open with the first stage of their expansion.
+            Journal::Goals::Goal const goal = Journal::Goals::PlaceOf(id).goal;
+            return goal == Journal::Goals::GOAL_OUTLAND ? IP_TBC : goal == Journal::Goals::GOAL_NORTHREND ? IP_WOTLK : uint8(0);
         }
 
         // The era a reputation can be raised to its end at: its raid's, else its expansion's (the group it stands under in the reputation list).

@@ -19,10 +19,10 @@
  * Achievement boxes (built at the first request): the game's PvP achievement categories (from recall, each checked to be a child of Player vs. Player, 95, with a log error when not):
  * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
  * split into the general box and one box per team size by the highest team or personal rating criterion's team type. Named boxes (achievements matched by their English name
- * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. Faction Leaders also takes every achievement for killing the faction bosses, found by its criteria (JournalTofuPvpBosses.h). Combat: every other achievement filed
- * directly under Player vs. Player, except those earned only by winning or playing battlegrounds (the retail Gladiator ones), which are Any Battleground's. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
+ * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. The server's own achievements go in by ID (OWN_BOXES), after the box's others: Service Record in Honor Rank's, the level 19 ones, All Fronts, and Total War in Any Battleground, Every Banner on the Map in Objectives, the city ones in Faction Leaders, and the duel ones in Dueling; Nineteen Flags and Siege Engineer come with their categories, and the bounty ones are Combat's, as every other achievement filed under Player vs. Player. Faction Leaders also takes every achievement for killing the faction bosses, found by its criteria (JournalTofuPvpBosses.h). Combat: every other achievement filed
+ * directly under Player vs. Player, except those earned only by winning or playing battlegrounds, which are Any Battleground's. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
- * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena and Venture Bay, plus the world PvP objectives;
+ * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena, Venture Bay, and Objectives (WORLD), plus the world PvP objectives;
  * combat = Dueling and Combat; bosses = Faction Leaders. Bounties has no achievements and no Sync.
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
@@ -57,6 +57,7 @@
 #include "Journal.h"
 #include "JournalAccount.h"
 #include "JournalSources.h"
+#include "JournalTofuGoals.h"
 #include "JournalTofuPvpBosses.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuPvpWire.h"
@@ -133,6 +134,17 @@ namespace
         { "GH", TAB_WORLD, { "Grizzled Veteran" } },   // Venture Bay, Grizzly Hills: its PvP dailies; the key is the objective zone's
         { "LEADERS", TAB_BOSSES, { "For The Horde!", "For The Alliance!" } },   // and every achievement for killing the faction bosses (BuildNow)
         { "DUEL", TAB_COMBAT, { "Duel-icious", "Tilted!" } },
+        { "WORLD", TAB_WORLD, {} },
+    };
+
+    // The server's own achievements that belong in a box their category or criteria don't say (IDs: JournalTofuGoals.h), in the order the box shows them.
+    struct OwnBox { char const* key; std::vector<uint32> ids; };
+    std::vector<OwnBox> const OWN_BOXES =
+    {
+        { "ANYBG", { Goals::NINETEEN_WINS, Goals::BIG_FISH_A, Goals::BIG_FISH_H, Goals::FULL_FLAGG, Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H, Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H, Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } },
+        { "LEADERS", { Goals::HOLD_THE_GATES_A, Goals::HOLD_THE_GATES_H, Goals::NO_CROWN_A, Goals::NO_CROWN_H } },
+        { "DUEL", { Goals::TEN_PACES_TURN, Goals::TEN_PACES_DRAW } },
+        { "WORLD", { Goals::EVERY_BANNER_A, Goals::EVERY_BANNER_H } },
     };
 
     // World PvP objectives: capture points by their gameobject entry (from the core's OutdoorPvP scripts), Silithyst by its turn-in area trigger, per team, and the Gurubashi Arena chest by its gameobject entry.
@@ -198,6 +210,7 @@ namespace
         uint32 now = uint32(GameTime::GetGameTime().count());
         CharacterDatabase.Execute("INSERT INTO `mod_forever_journal_tofu_pvp_objectives` (`guid`, `objective`, `captures`, `first_time`, `last_time`) VALUES ({}, {}, 1, {}, {}) "
             "ON DUPLICATE KEY UPDATE `captures` = `captures` + 1, `last_time` = VALUES(`last_time`)", player->GetGUID().GetCounter(), id, now, now);
+        Goals::OnObjective(player, id);
     }
 
     // Each objective a team's characters have, with the earliest time and who.
@@ -307,6 +320,11 @@ namespace
                         own.push_back(id);
                 box.ids.insert(box.ids.begin(), own.begin(), own.end());
             }
+            for (OwnBox const& own : OWN_BOXES)
+                if (box.key == own.key)
+                    for (uint32 id : own.ids)
+                        if (Countable(sAchievementStore.LookupEntry(id)) && claimed.insert(id).second)
+                            box.ids.push_back(id);
             sBoxes.push_back(box);
         }
 
@@ -329,7 +347,7 @@ namespace
         std::size_t const anyBattleground = std::size_t(std::find_if(sBoxes.begin(), sBoxes.end(), [](Box const& b) { return b.key == "ANYBG"; }) - sBoxes.begin());
         sBoxes.push_back(Box{ "COMBAT", TAB_COMBAT, {} });
 
-        // RANK: the 28 rank Feats of Strength (one per rank title and faction; their criterion is ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK with the rank as its asset), rank 1 to 14, Horde before Alliance. Honor Rank shows them; they stay out of the completion count and of every achievement Sync, because they come only with the faction's rank (PvpRank::Grant).
+        // RANK: the 28 rank Feats of Strength (one per rank title and faction; their criterion is ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK with the rank as its asset), rank 1 to 14, Horde before Alliance, and Service Record. Honor Rank shows them; they stay out of the completion count and of every achievement Sync, because they come only with the faction's rank (PvpRank::Grant).
         {
             std::vector<std::pair<uint32, uint32>> ranks;   // (rank * 2 + Alliance, achievement)
             for (uint32 id = 0; id < sAchievementCriteriaStore.GetNumRows(); ++id)
@@ -345,6 +363,10 @@ namespace
             Box box{ "RANK", TAB_RANK, {} };
             for (auto const& [order, id] : ranks)
                 box.ids.push_back(id);
+            // Service Record, which follows them.
+            for (uint32 id = Goals::SERVICE_RECORD_FIRST; id <= Goals::SERVICE_RECORD_LAST; ++id)
+                if (Countable(sAchievementStore.LookupEntry(id)) && claimed.insert(id).second)
+                    box.ids.push_back(id);
             sBoxes.push_back(box);
         }
 
@@ -459,27 +481,35 @@ namespace
     }
 #endif
 
+    // The guilds whose members are bounty targets, by tier: map gankers, assassins, and elites. A guild with the elites' name led by a player is no role guild (IsRoleGuild) and is left out.
+    std::vector<std::pair<char, uint32>> BountyGuilds()
+    {
+        std::vector<std::pair<char, uint32>> out;
+#ifdef TOFU_PVPP_HAS_GANKERS
+        TofuAutonomousAlt::GankSettings const settings = TofuAutonomousAlt::GetGankSettings();
+        for (auto const& [tier, id] : { std::pair<char, uint32>{ 'M', settings.mapGankerGuildId }, { 'A', settings.assassinGuildId } })
+            if (id)
+                out.emplace_back(tier, id);
+#ifdef TOFU_PVPP_HAS_ELITES
+        if (!EliteGuildName().empty())
+            if (Guild* elite = sGuildMgr->GetGuildByName(EliteGuildName()))
+                if (TofuPopulation::IsRoleGuild(elite->GetId()))
+                    out.emplace_back('E', elite->GetId());
+#endif
+#endif
+        return out;
+    }
+
     std::vector<Ganker> LoadGankers(bool& on, std::vector<std::pair<char, std::string>>& guilds)
     {
         std::vector<Ganker> out;
         on = false;
 #ifdef TOFU_PVPP_HAS_GANKERS
-        TofuAutonomousAlt::GankSettings settings = TofuAutonomousAlt::GetGankSettings();
-        on = settings.enable;
-        std::vector<std::pair<char, uint32>> sources = { { 'M', settings.mapGankerGuildId }, { 'A', settings.assassinGuildId } };
-#ifdef TOFU_PVPP_HAS_ELITES
-        // A guild of that name led by a player is no role guild (IsRoleGuild).
-        if (!EliteGuildName().empty())
-            if (Guild* elite = sGuildMgr->GetGuildByName(EliteGuildName()))
-                if (TofuPopulation::IsRoleGuild(elite->GetId()))
-                    sources.emplace_back('E', elite->GetId());
-#endif
+        on = TofuAutonomousAlt::GetGankSettings().enable;
         std::string ids;
         std::unordered_map<uint32, char> tiers;
-        for (auto const& [tier, id] : sources)
+        for (auto const& [tier, id] : BountyGuilds())
         {
-            if (!id)
-                continue;
             if (Guild* guild = sGuildMgr->GetGuildById(id))
                 guilds.emplace_back(tier, guild->GetName());
             tiers[id] = tier;
@@ -1012,24 +1042,40 @@ namespace Journal::PvpProgress
         });
     }
 
-    bool IsBountyTarget(Player* player)
+    char BountyTier(Player* player)
     {
 #ifdef TOFU_PVPP_HAS_GANKERS
         if (!player)
-            return false;
+            return 0;
         TofuAutonomousAlt::GankTier tier = TofuAutonomousAlt::GetGankTier(player);
-        if (tier == TofuAutonomousAlt::GankTier::MAP || tier == TofuAutonomousAlt::GankTier::ASSASSIN)
-            return true;
+        if (tier == TofuAutonomousAlt::GankTier::MAP)
+            return 'M';
+        if (tier == TofuAutonomousAlt::GankTier::ASSASSIN)
+            return 'A';
 #ifdef TOFU_PVPP_HAS_ELITES
         uint32 guildId = player->GetGuildId();
         if (guildId && TofuPopulation::IsRoleGuild(guildId) && sRandomPlayerbotMgr.IsRandomBot(player))
             if (Guild* guild = sGuildMgr->GetGuildById(guildId))
-                return guild->GetName() == EliteGuildName();
+                if (guild->GetName() == EliteGuildName())
+                    return 'E';
 #endif
 #else
         (void)player;
 #endif
-        return false;
+        return 0;
+    }
+
+    char BountyTierOfGuild(uint32 guildId)
+    {
+        for (auto const& [tier, id] : BountyGuilds())
+            if (id == guildId)
+                return tier;
+        return 0;
+    }
+
+    bool IsBountyTarget(Player* player)
+    {
+        return BountyTier(player) != 0;
     }
 
     void HandleBounty(Player* player, std::string const& req, std::vector<std::string_view> const& args)
