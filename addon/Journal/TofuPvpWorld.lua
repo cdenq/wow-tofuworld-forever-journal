@@ -43,6 +43,10 @@ local MAPS = {
 }
 
 local GAP = 18
+-- A card's text stays this far inside its map: the sides, and the top and bottom (Chris, 2026-12-24).
+local PAD_SIDE, PAD_TOP = 18, 12
+-- The cards, from the newest objective to the oldest (Chris, 2026-12-24): Wrath of the Lich King (Venture Bay), The Burning Crusade, patch 1.12 (Eastern Plaguelands and Silithus), then Gurubashi Arena.
+local NEWEST_FIRST = { "GH", "HP", "ZM", "TF", "NA", "EP", "SI", "GURU" }
 local BAR_HEIGHT = 18
 local DONE, HALF, OPEN = "40ff40", "ffd200", "b8b0a0"
 
@@ -283,6 +287,12 @@ local function build(panel)
 			table.insert(cards, { key = z.key, name = z.name, loaded = z.loaded, locked = z.locked, era = z.era, state = function (x, w) zoneState(z, x, w) end })
 		end
 
+		local rank = {}
+		for i, key in ipairs(NEWEST_FIRST) do rank[key] = i end
+		-- a zone not in the list goes last; order keeps equal ones as the server sent them
+		for i, c in ipairs(cards) do c.order = (rank[c.key] or #NEWEST_FIRST + 1) * 100 + i end
+		table.sort(cards, function (a, b) return a.order < b.order end)
+
 		local cw = math.floor((pg.width - GAP) / 2)
 		for i = 1, #cards, 2 do
 			local top, bottom, row = pg.y, pg.y, {}
@@ -290,9 +300,9 @@ local function build(panel)
 				local c = cards[i + j]
 				if c then
 					local x = j * (cw + GAP)
-					pg.y = top
-					local complete = zoneCard(c, x, cw)
-					bottom = math.min(bottom, pg.y)
+					pg.y = top - PAD_TOP
+					local complete = zoneCard(c, x + PAD_SIDE, cw - 2 * PAD_SIDE)
+					bottom = math.min(bottom, pg.y - PAD_TOP)
 					table.insert(row, { key = c.key, x = x, complete = complete })
 				end
 			end
