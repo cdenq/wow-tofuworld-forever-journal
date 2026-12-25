@@ -1916,6 +1916,29 @@ step("character services: Unstuck is gray only on cooldown or while it is off", 
 	tick(0.5)
 end)
 
+step("character services: the settings card", function ()
+	local function open(rows) servicesState = rows J.OpenSection("dungeons", true) tick(0.5) J.OpenSection("services") tick(1.5) end
+	local function lastSent(p) for i = #sent, 1, -1 do if sent[i]:find(p) then return true end end end
+	local function boxes(text) local out = {} for _, f in ipairs(allFrames) do if f.__kind == "CheckButton" and f:IsVisible() and type(rawget(f, "label")) == "table" and f.label.__text == text then table.insert(out, f) end end return out end
+	local function hover(b) tipLines = {} GameTooltip.__text = "" b.__scripts.OnEnter(b) return table.concat(tipLines, " / ") end
+	open({ "account,T", "unstuck,1", "unstuckLeft,0", "unstuckNo,-", "aoe,1", "realm,0", "xp,5", "xpMax,20", "xpNo,-", "xpPaused,0", "xpPauseNo,-", "xpPauseCost,0",
+		"trackHerbs,1", "trackHerbsNo,-", "trackOre,1", "trackOreNo,You need Mining.", "trackFish,0", "trackFishNo,-", "glowHerbs,1", "glowHerbsNo,-", "glowOre,1", "glowOreNo,-", "glowQuest,1", "glowQuestNo,-" })
+	assert(textShown("Character Commands") and textShown("Character Settings"), "titles")
+	assert(textShown("1 of 2 On"), "count") assert(textShown("All On"), "all on")
+	assert(buttonShown("Turn Off") and buttonShown("Turn On") and buttonShown("All On") and buttonShown("All Off"), "buttons")
+	local h, o, f, q = boxes("Herbs"), boxes("Ore"), boxes("Fish"), boxes("Quest")
+	assert(#h == 2 and #o == 2 and #f == 1 and #q == 1, "boxes " .. #h .. #o .. #f .. #q)
+	assert(h[1]:GetChecked() and not o[1]:GetChecked() and not o[1]:IsEnabled() and o[2]:GetChecked() and not f[1]:GetChecked() and f[1]:IsEnabled(), "states")
+	assert(hover(o[1]):find("You need Mining"), "why")
+	f[1]:SetChecked(true) f[1].__scripts.OnClick(f[1]) tick(0.5) assert(lastSent("^SVCX:%d+:track:fish:1"), "fish")
+	q[1]:SetChecked(false) q[1].__scripts.OnClick(q[1]) tick(0.5) assert(lastSent("^SVCX:%d+:glow:quest:0"), "quest")
+	local b = buttonShown("All On") b.__scripts.OnClick(b) tick(0.5) assert(lastSent("^SVCX:%d+:track:all:1"), "all")
+	b = buttonShown("All Off") b.__scripts.OnClick(b) tick(0.5) assert(lastSent("^SVCX:%d+:glow:all:0"), "all off")
+	open({ "account,T", "unstuck,1", "unstuckNo,-", "xp,5", "xpMax,20" })
+	assert(not boxes("Herbs")[1]:IsEnabled() and textShown("Not available"), "old server")
+	servicesState = nil J.OpenSection("dungeons", true) tick(0.5)
+end)
+
 step("wiki: categories, a page's markup, links, search, and a reload", function ()
 	local function button(text) return find(function (f) return f.__kind == "Button" and f:IsVisible() and (type(rawget(f, "label")) == "table" and f.label.__text == text or type(rawget(f, "text")) == "table" and f.text.__text == text) end) end
 	local function click(text) local b = assert(button(text), "no button " .. text) b.__scripts.OnClick(b) tick(1) end
