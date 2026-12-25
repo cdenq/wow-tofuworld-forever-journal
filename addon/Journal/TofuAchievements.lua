@@ -651,7 +651,7 @@ local function build(panel)
 			table.insert(blocks, { kind = "text", text = text })
 			return
 		end
-		if not reward or not (reward.title or reward.item) then return end
+		if not reward or not (reward.title or reward.item or reward.buff) then return end
 		table.insert(blocks, { kind = "title", text = "REWARDS" })
 		if reward.title then
 			local me = UnitName("player") or ""
@@ -661,6 +661,10 @@ local function build(panel)
 			local _, _, _, hex = J.QualityColor(reward.quality)
 			table.insert(blocks, { kind = "row", icon = J.ItemIcon(reward.item), text = hex .. reward.itemName .. "|r", item = reward.item, note = reward.once and "Sent by mail, once per account" or "Sent by mail",
 				click = function () J.HandleItemClick(reward.item, reward.itemName, reward.quality) end })
+		end
+		if reward.buff then
+			local name, _, icon = GetSpellInfo(reward.buff)
+			table.insert(blocks, { kind = "row", icon = icon or TITLE_ICON, text = name or reward.buffName, note = "Permanent buff", tip = "A permanent buff that everyone can see on this character." })
 		end
 	end
 

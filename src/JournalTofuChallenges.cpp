@@ -3,7 +3,7 @@
  *
  * Everything shown is read from the server: the challenges, their rules text, and their rewards from mod-challenge-modes (ChallengeModes.h, as loaded from challenge_modes.conf), the tier names from mod-individual-progression-announce, and what each character did from its player settings (character_settings, source mod-challenge-modes) and rewarded quests.
  *
- *   CHL:<req>  -> CHLR:<req>:<rows>:<module on 0/1>:<master achievement>:<master gold copper>:<reward mail sender's name>, CHLD rows, CHLE
+ *   CHL:<req>  -> CHLR:<req>:<rows>:<module on 0/1>:<master achievement>:<master gold copper>:<reward mail sender's name>:<this character can take challenges now 0/1>, CHLD rows, CHLE
  *       C,<index>,<end level>,<talent points>,<gold copper>,<achievement>,<title bit index>,<name>,<title name>
  *           index   mod-challenge-modes' setting index (0 Hardcore, 2 Self Crafted, 3 Green Quality, 6 Quest Only, 9 One Rate, 10 Progression)
  *           end level 0: it never ends (Progression); rewards are summed over every level; title bit index -1 when there is none
@@ -13,6 +13,9 @@
  *       T,<tier>,<name>,<next>    a progression tier, its name, and the next gate
  *       S,<guid>,<name>,<team 0 Alliance, 1 Horde>,<class>,<level>,<active>,<completed>,<dead 0/1>,<master 0/1>,<tier>
  *           one per character of the account, the viewer first. active and completed are masks, bit 1 << index; dead: a Hardcore character that died; master: it has the master achievement; tier: its progression tier, only for a character on Progression, else -1
+ *
+ *   CHLT:<req>:<index>  -> CHLTR:<req>:<ok|no>:<reason>, CHLTE   takes a challenge for good; the reason is a sentence for the player, - when it was taken
+ *   CHLB:<req>:<player guid>  -> CHLBR:<req>:<rows>, CHLBD rows, CHLBE   the lines of an online player's status buff (ChallengeModes::statusLines), one L,<text> each; none when it has no such buff
  *
  * The addon counts from the S rows by character, faction, account, and class. The viewer's state comes from memory, every other character's from the database, so an online altbot lags until its next save.
  *
@@ -25,6 +28,7 @@
 #include "AchievementMgr.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
+#include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "PlayerSettings.h"
@@ -225,20 +229,56 @@ namespace
             rows.push_back(Acore::StringFormat("S,{},{},{},{},{},{},{},{},{},{}", c.guid, Escape(c.name), c.team, c.cls, c.level, s.active, s.completed, s.dead ? 1 : 0, master ? 1 : 0, tier));
         }
         CreatureTemplate const* sender = cm->rewardMailSender ? sObjectMgr->GetCreatureTemplate(cm->rewardMailSender) : nullptr;
-        Send(player, "CHLR:" + req + ":" + std::to_string(rows.size()) + ":1:" + std::to_string(cm->masterAchievementId) + ":" + std::to_string(cm->masterGoldReward) + ":" + Escape(sender ? sender->Name : ""));
+        Send(player, "CHLR:" + req + ":" + std::to_string(rows.size()) + ":1:" + std::to_string(cm->masterAchievementId) + ":" + std::to_string(cm->masterGoldReward) + ":" + Escape(sender ? sender->Name : "") + ":" + (cm->canTakeChallenges(player) ? "1" : "0"));
         SendRows(player, "CHLD:" + req, rows);
         Send(player, "CHLE:" + req);
+    }
+
+    void TakeChallenge(Player* player, std::string const& req, uint32 index)
+    {
+        std::string reason;
+        bool const offered = std::any_of(std::begin(CHALLENGES), std::end(CHALLENGES), [index](ChallengeModeSettings setting) { return uint32(setting) == index; });
+        bool const taken = offered && sChallengeModes->takeChallenge(player, ChallengeModeSettings(index), &reason);
+        if (!taken && reason.empty())
+            reason = "This character cannot take that challenge.";
+        Send(player, "CHLTR:" + req + ":" + (taken ? "ok" : "no") + ":" + Escape(taken ? "" : reason, 180));
+        Send(player, "CHLTE:" + req);
+    }
+
+    void SendStatusLines(Player* player, std::string const& req, uint32 guid)
+    {
+        std::vector<std::string> rows;
+        if (Player* target = ObjectAccessor::FindPlayerByLowGUID(guid))
+            if (sChallengeModes->statusBuffFor(target) == CHALLENGE_BUFF_ACTIVE)
+                for (std::string const& line : sChallengeModes->statusLines(target))
+                    rows.push_back("L," + Escape(line, 90));
+        Send(player, "CHLBR:" + req + ":" + std::to_string(rows.size()));
+        SendRows(player, "CHLBD:" + req, rows);
+        Send(player, "CHLBE:" + req);
     }
 #endif
 
     void SendOff(Player* player, std::string const& req)
     {
-        Send(player, "CHLR:" + req + ":0:0:0:0:-");
+        Send(player, "CHLR:" + req + ":0:0:0:0:-:0");
         Send(player, "CHLE:" + req);
     }
 
-    void HandleChallenges(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& /*args*/)
+    void HandleChallenges(Player* player, std::string_view command, std::string const& req, [[maybe_unused]] std::vector<std::string_view> const& args)
     {
+#ifdef TOFU_JOURNAL_HAS_CHALLENGES
+        uint32 number = 0;
+        if (command == "CHLT" || command == "CHLB")
+        {
+            if (args.size() < 3 || !ParseUInt(args[2], number))
+                SendError(player, req, "bad");
+            else if (command == "CHLT")
+                TakeChallenge(player, req, number);
+            else
+                SendStatusLines(player, req, number);
+            return;
+        }
+#endif
         if (command != "CHL")
         {
             SendError(player, req, "unknown");

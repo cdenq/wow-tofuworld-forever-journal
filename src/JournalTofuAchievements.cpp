@@ -16,8 +16,9 @@
  *   ACHF:<req>                  -> ACHFR:<req>:<rows>, ACHFD rows, ACHFE   the faction achievements' texts, for a client that doesn't give the other faction's
  *       row  <id>,<category>,<points>,<name>
  *   ACHI:<req>                  -> ACHIR:<req>:<rows>, ACHID rows, ACHIE   what each achievement rewards, for those with an item or a title
- *       row  <achievement>,<item>,<quality>,<title id>,<once 0/1>,<item name>,<title name>
+ *       row  <achievement>,<item>,<quality>,<title id>,<once 0/1>,<item name>,<title name>,<buff spell>,<buff name>
  *            item    the item its letter brings, 0 for none; title id: CharTitles.dbc, 0 for none, of the achievement's faction, or the character's for one both can earn; the title name in the character's gender, with its %s
+ *            buff    the permanent buff of mod-challenge-modes that finishing it brings, 0 for none
  *            once    1 when the letter comes once per account (JournalTofuGoals.cpp)
  *   ACHW:<req>:<achievement>    -> ACHWR:<req>:<achievement>:<rows>, ACHWD rows, ACHWE   how to do each criterion
  *       row  <criterion>,<type>,<kind>,<id>,<count>,<pin>,<name>,<where>,<conditions>
@@ -72,6 +73,11 @@
 #if __has_include("RealmFirstTitles.h")
 #include "RealmFirstTitles.h"
 #define TOFU_JOURNAL_HAS_REALM_FIRST_TITLES 1
+#endif
+
+#if __has_include("ChallengeModes.h")
+#include "ChallengeModes.h"
+#define TOFU_JOURNAL_HAS_CHALLENGES 1
 #endif
 
 namespace
@@ -1017,6 +1023,28 @@ namespace
     }
 
     // The item and title of every achievement that has one.
+    // The permanent buff an achievement stands for: all challenges, Progression through its last raid, or both. 0 while the buffs are off.
+    uint32 StatusBuffOf([[maybe_unused]] uint32 achievement)
+    {
+#ifdef TOFU_JOURNAL_HAS_CHALLENGES
+        if (!sChallengeModes->enabled() || !sChallengeModes->statusBuffEnabled)
+            return 0;
+        if (achievement == Goals::FULL_RUN)
+            return CHALLENGE_BUFF_BOTH;
+        if (sChallengeModes->masterAchievementId && achievement == sChallengeModes->masterAchievementId)
+            return CHALLENGE_BUFF_CHALLENGES;
+        Goals::Place const place = Goals::PlaceOf(achievement);
+        if (place && !place.IsAllClasses())
+        {
+            if (place.goal == Goals::GOAL_ALL_CHALLENGES)
+                return CHALLENGE_BUFF_CHALLENGES;
+            if (place.goal == Goals::GOAL_NORTHREND)
+                return CHALLENGE_BUFF_PROGRESSION;
+        }
+#endif
+        return 0;
+    }
+
     void HandleRewards(Player* player, std::string const& req)
     {
         std::string const header = "ACHID:" + req;
@@ -1039,15 +1067,17 @@ namespace
             CharTitlesEntry const* title = titleId ? sCharTitlesStore.LookupEntry(titleId) : nullptr;
             // Without a sender the core mails nothing.
             ItemTemplate const* item = reward && reward->sender && reward->itemId ? sObjectMgr->GetItemTemplate(reward->itemId) : nullptr;
-            if (!title && !item)
+            SpellInfo const* buff = sSpellMgr->GetSpellInfo(StatusBuffOf(id));
+            if (!title && !item && !buff)
                 continue;
+            std::string const buffTail = buff ? "," + std::to_string(buff->Id) + "," + Escape(DbcString(buff->SpellName), 40) : ",0,-";
             std::string titleName = title ? DbcString(player->getGender() == GENDER_FEMALE ? title->nameFemale : title->nameMale) : "";
             if (title && titleName.empty())
                 titleName = DbcString(title->nameMale);
             std::string const head = std::to_string(id) + "," + std::to_string(item ? item->ItemId : 0) + "," + std::to_string(item ? item->Quality : 0) + "," + std::to_string(title ? title->ID : 0) + "," + (item && Goals::LetterOncePerAccount(id) ? "1" : "0") + ",";
-            std::string row = head + "-,-";
+            std::string row = head + "-,-" + buffTail;
             for (std::size_t cap : { std::size_t(60), std::size_t(30) })
-                if (std::string const full = head + Escape(item ? item->Name1 : "", cap) + "," + Escape(titleName, cap); full.size() <= budget)
+                if (std::string const full = head + Escape(item ? item->Name1 : "", cap) + "," + Escape(titleName, cap) + buffTail; full.size() <= budget)
                 {
                     row = full;
                     break;

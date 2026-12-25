@@ -65,6 +65,7 @@ local function build(panel)
 		local view = bar.view()
 		local tree, selected, steps = classTree(data, view, db.class or A.ALL)
 		local items = {}
+		A.AddTakeRows(items, data, { mode }, function () panel.Load() end)
 		if selected == A.ALL then
 			table.insert(items, { kind = "header", height = 26, text = "Progression by Class", gap = 4 })
 			for i = 2, #tree do

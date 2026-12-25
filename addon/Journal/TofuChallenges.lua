@@ -21,7 +21,7 @@ function A.LoadChallenges(done)
 	J.Request("CHL", nil, function (result)
 		if not result then done(nil) return end
 		local meta = result.meta
-		local out = { on = tonumber(meta[2]) == 1, master = tonumber(meta[3]) or 0, masterGold = tonumber(meta[4]) or 0, sender = J.Unescape(tostring(meta[5] or "-")),
+		local out = { on = tonumber(meta[2]) == 1, master = tonumber(meta[3]) or 0, masterGold = tonumber(meta[4]) or 0, sender = J.Unescape(tostring(meta[5] or "-")), canTake = tonumber(meta[6]) == 1,
 			list = {}, byIndex = {}, tiers = {}, characters = {} }
 		for _, r in ipairs(result.rows) do
 			local kind, index = r[1], tonumber(r[2]) or -1
@@ -155,6 +155,94 @@ function A.ChallengeSpec(data, c, state, characters)
 	}
 end
 
+-----------------------------------------
+-- taking a challenge: the Shrine of Challenge only points here
+
+StaticPopupDialogs["JOURNAL_TAKE_CHALLENGE"] = {
+	text = "%s",
+	button1 = ACCEPT,
+	button2 = CANCEL,
+	OnAccept = function (self, data) if data then data() end end,
+	timeout = 0,
+	whileDead = 1,
+	hideOnEscape = 1,
+	showAlert = 1,
+}
+
+local function take(c, reload)
+	J.Request("CHLT", { c.index }, function (result)
+		local answer = result and tostring(result.meta[1] or "")
+		if answer ~= "ok" then
+			local reason = result and J.Unescape(tostring(result.meta[2] or "-")) or ""
+			UIErrorsFrame:AddMessage(reason ~= "" and reason or "The challenge couldn't be taken. Try again in a moment.", 1, 0.1, 0.1)
+		end
+		reload()
+	end)
+end
+
+-- The rows that offer challenges to this character, for the top of a page: every one of `offered` that it doesn't hold, with a Take button. Nothing once the character is past the level for it.
+function A.AddTakeRows(items, data, offered, reload)
+	local me = data.characters[1]
+	if not data.canTake or not me then return end
+	local first = true
+	for _, c in ipairs(offered) do
+		if not has(me.active, c.index) then
+			if first then table.insert(items, { kind = "header", height = 26, text = "Swear an Oath", gap = 4 }) end
+			first = false
+			local inf = c.achievement > 0 and A.Info(c.achievement) or nil
+			table.insert(items, { kind = "mini", height = 48, gap = 2, spec = {
+				name = c.name, description = c.rules, icon = inf and inf.icon or "Interface\\Icons\\Achievement_Zone_Northrend_01", noShield = true, done = false,
+				button = { text = "Take", click = function ()
+					StaticPopup_Show("JOURNAL_TAKE_CHALLENGE", "|cffffd200" .. c.name .. "|r\n\n" .. c.rules .. "\n\n" .. UnitName("player") .. " takes this for good. It cannot be undone.", nil, function () take(c, reload) end)
+				end },
+				tip = function (tip)
+					tip:AddLine(c.name, 1, 0.82, 0)
+					tip:AddLine(c.rules, 1, 1, 1, true)
+					tip:AddLine("Its rewards are on its card, under your class.", 0.7, 0.7, 0.7, true)
+				end,
+			} })
+		end
+	end
+	if not first then items[#items].gap = 10 end
+end
+
+-----------------------------------------
+-- the status buff (mod-challenge-modes, spell 900080): its tooltip gets the list of what that character is on, on anyone's buff bar or target frame. The client can't fill a buff's text from the server by itself.
+
+local STATUS_BUFF = 900080
+local STATUS_FRESH = 15 -- seconds an answer is used
+local statusOf, shownBuff = {}, nil
+
+local function addStatusLines(tip, unit, index, filter)
+	local spell = select(11, UnitAura(unit, index, filter))
+	if spell ~= STATUS_BUFF then return end
+	local id = UnitGUID(unit)
+	local guid = id and tonumber(id:sub(-8), 16)
+	if not guid then return end
+	shownBuff = { tip = tip, owner = tip:GetOwner(), unit = unit, index = index, filter = filter, guid = guid }
+	local known = statusOf[guid]
+	if known and known.lines then
+		for _, line in ipairs(known.lines) do tip:AddLine("> " .. line, 1, 1, 1) end
+		tip:Show()
+	end
+	if known and GetTime() - known.at < STATUS_FRESH then return end
+	statusOf[guid] = { at = GetTime(), lines = known and known.lines }
+	J.Request("CHLB", { guid }, function (result)
+		if not result then return end
+		local lines = {}
+		for _, r in ipairs(result.rows) do table.insert(lines, J.Unescape(tostring(r[2] or "-"))) end
+		statusOf[guid] = { at = GetTime(), lines = lines }
+		local s = shownBuff
+		if s and s.guid == guid and s.tip:IsShown() and s.owner and s.tip:IsOwned(s.owner) then s.tip:SetUnitAura(s.unit, s.index, s.filter) end
+	end)
+end
+
+if hooksecurefunc then
+	hooksecurefunc(GameTooltip, "SetUnitAura", addStatusLines)
+	hooksecurefunc(GameTooltip, "SetUnitBuff", function (tip, unit, index, filter) addStatusLines(tip, unit, index, filter and ("HELPFUL|" .. filter) or "HELPFUL") end)
+	GameTooltip:HookScript("OnTooltipCleared", function () shownBuff = nil end)
+end
+
 -- One class in the All Classes page: icon, name, and a small icon per challenge.
 local CLASS_ROW = {
 	make = function (parent)
@@ -224,7 +312,7 @@ local function build(panel)
 		render()
 	end)
 	local stage = A.CreateStage(body, rail)
-	local list = A.CreateList(stage, { plate = A.PLATE, class = CLASS_ROW, header = A.HEADER, bars = A.BARS, note = A.NOTE })
+	local list = A.CreateList(stage, { plate = A.PLATE, mini = A.MINI, class = CLASS_ROW, header = A.HEADER, bars = A.BARS, note = A.NOTE })
 
 	-- The master achievement asks for every challenge on one character: the best character of the class.
 	local function masterBar(view, class)
@@ -251,6 +339,7 @@ local function build(panel)
 		local view = bar.view()
 		local tree, selected = classTree(data, view, db.class or A.ALL)
 		local items = {}
+		A.AddTakeRows(items, data, data.list, function () panel.Load() end)
 		if selected == A.ALL then
 			table.insert(items, { kind = "header", height = 26, text = "Challenges by Class", gap = 4 })
 			for i = 2, #tree do

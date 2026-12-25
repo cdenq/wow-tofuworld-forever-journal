@@ -7,7 +7,7 @@
 --   A.DateIn(entry, view)            "MM/DD/YY" and a sortable number, for the view's first earner
 --   A.AmountIn(entry, view)          have, need, kind, of: progress toward an achievement that asks for more than one of something
 --   entry.twin, A.VersionFor(e, side)   the other faction's version of a one-faction achievement; the version a faction can earn
---   A.LoadRewards(done)              asks once per session for what every achievement gives; A.RewardOf(id): nil until the server answered (an older one never does), false for none, else { item, quality, itemName, once, title }
+--   A.LoadRewards(done)              asks once per session for what every achievement gives; A.RewardOf(id): nil until the server answered (an older one never does), false for none, else { item, quality, itemName, once, title, buff, buffName }
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
 --   A.CreateTopBar(body, key, fn)    the row above a page (search, Filter); registers the four views with core's master view; bar.view() the view shown; fn() when the master view changes
 --   A.CreateRail(parent, fn)         the category list at the left (core's J.CreateRail): rail:Set(tree, selected)
@@ -216,6 +216,7 @@ function A.LoadRewards(done)
 				rewards[tonumber(r[1]) or 0] = {
 					item = item > 0 and item or nil, quality = tonumber(r[3]) or 1, itemName = J.Unescape(tostring(r[6] or "-")), once = tonumber(r[5]) == 1,
 					title = (tonumber(r[4]) or 0) > 0 and title ~= "" and title or nil,
+					buff = (tonumber(r[8]) or 0) > 0 and tonumber(r[8]) or nil, buffName = J.Unescape(tostring(r[9] or "-")),
 				}
 			end
 		end
