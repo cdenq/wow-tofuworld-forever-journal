@@ -23,7 +23,7 @@ J.TOP_TABS = {
 	{ key = "pvp", name = "PvP", subs = { "pvp", "pvpbg", "pvparena", "pvpworld", "pvpbounty", "pvpcombat", "pvpbosses" } },
 	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "appearance", "gear" } },
 	{ key = "professions", name = "Professions", subs = { "professions" } },
-	{ key = "info", name = "Server", subs = { "services", "patches", "server", "directory" } },
+	{ key = "info", name = "Server", subs = { "services", "server", "patches", "directory" } },
 }
 J.TOP_TAB_DEFAULT = "info"
 
