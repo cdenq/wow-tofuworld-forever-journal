@@ -816,7 +816,7 @@ local function serve(msg)
 		reply("PVPFR:" .. req .. ":1:Bip Nigstrom%2C 40 yards away")
 		reply("PVPFE:" .. req)
 	elseif cmd == "PVPY" then
-		reply("PVPYR:" .. req .. ":1:" .. (args[3] == "bg" and "1" or "0") .. ":2")
+		reply("PVPYR:" .. req .. ":1:2")
 		reply("PVPYE:" .. req)
 	-- Gear, Bounty, and Professions (field order as src/JournalTofuGear.cpp, JournalTofuBounty.cpp, and JournalTofuProfessions.cpp send it).
 	elseif cmd == "GEAR" then
@@ -2213,7 +2213,7 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 	tick(1)
 	assert(textShown("Brannoc"), "ganker row missing")
 	local synced
-	J.Pvp.SyncTab("bg", function (granted, raised, held) synced = granted == 1 and raised == 1 and held == 2 end)
+	J.Pvp.SyncTab("bg", function (granted, held) synced = granted == 1 and held == 2 end)
 	tick(1)
 	assert(synced, "PVPY answer not read")
 	-- Rank Sync, and the Auto-sync setting both ways.

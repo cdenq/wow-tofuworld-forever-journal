@@ -684,7 +684,7 @@ local function build(panel)
 		render()
 	end
 	-- The Sync row, as on every PvP page.
-	local sync = P.TabSyncSpec("bg", "battleground achievement and reputation", "", function () panel.Render() end)
+	local sync = P.TabSyncSpec("bg", "battleground achievement", "", function () panel.Render() end)
 	J.CreateSyncBar(panel, {
 		-- achievements the player's faction has that this character lacks and its stage allows (not on the other faction's view, where Sync is off)
 		notice = function ()
@@ -709,10 +709,10 @@ local function build(panel)
 		auto = {
 			get = function () return P.auto and P.auto.bg end,
 			set = function (on) P.LoadAutoSync("bg", on) end,
-			tip = "When on, this character gets these achievements and reputations from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, the achievements up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
+			tip = "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
 		},
 		tip = function ()
-			return "Gives this character the battleground, Call to Arms, and Wintergrasp achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them), and raises each battleground reputation to your best " .. P.NAME[P.Own()] .. " character's standing: " .. (P.Own() == "H" and "Warsong Outriders, The Defilers, and Frostwolf Clan" or "Silverwing Sentinels, The League of Arathor, and Stormpike Guard") .. ". Nothing is taken away."
+			return "Gives this character the battleground, Call to Arms, and Wintergrasp achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles and rewards come with them). Reputations, marks, and honor stay with each character. Nothing is taken away."
 		end,
 		run = sync.run,
 	})

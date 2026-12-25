@@ -8,7 +8,7 @@
  *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010: then only SI and GURU are recorded)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
  *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, combat, bosses
- *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, bounty, combat, or bosses)
+ *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, bounty, combat, or bosses)
  *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>:<combat>:<bosses>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, bounty, combat, or bosses), then answers each one's, 1 on
  *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
  *       M,<item>,<this character's count>,<the team's account total>
@@ -35,8 +35,7 @@
  * and mailed item rewards come with it), except those past the player's own progression stage: an achievement's stage is the later of Era::Achievement's and its box's (BoxStage),
  * because arena and some battleground and Wintergrasp criteria name no map. Auto-sync (one switch per sub-tab and character, on by default; Chris, 2026-12-21): at login, the same
  * Sync for each achievement sub-tab whose switch is on, in one account read, silent apart from the player's own achievement pop-ups and the reward mail, skipped in GM mode and for
- * bots (Journal::IsBot, altbots included); Rank's Auto-sync is JournalTofuPvp.cpp's. The battleground Sync also raises each battleground reputation (Warsong Outriders or Silverwing Sentinels, The Defilers or
- * The League of Arathor, Frostwolf Clan or Stormpike Guard) to the team's best standing, never lowering one and with no spillover.
+ * bots (Journal::IsBot, altbots included); Rank's Auto-sync is JournalTofuPvp.cpp's. Reputations, marks, and honor never sync.
  *
  * Released under the MIT License.
  */
@@ -68,7 +67,6 @@
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "PlayerScript.h"
-#include "ReputationMgr.h"
 #include "WorldScript.h"
 #include <algorithm>
 #include <array>
@@ -237,18 +235,8 @@ namespace
         return out;
     }
 
-    // The battleground reputations, by English faction name, per team.
-    struct Reputation { char const* alliance; char const* horde; };
-    Reputation const BG_REPUTATIONS[] =
-    {
-        { "Silverwing Sentinels", "Warsong Outriders" },
-        { "The League of Arathor", "The Defilers" },
-        { "Stormpike Guard", "Frostwolf Clan" },
-    };
-
     std::once_flag sBuildOnce;
     std::vector<Box> sBoxes;
-    std::array<FactionEntry const*, 6> sReputations{};   // Alliance 0 to 2, Horde 3 to 5
 
     bool Countable(AchievementEntry const* a)
     {
@@ -390,21 +378,6 @@ namespace
         for (Box const& b : sBoxes)
             summary += (summary.empty() ? "" : ", ") + b.key + " " + std::to_string(b.ids.size());
         LOG_INFO("module", "mod-forever-journal: PvP tab: achievement boxes {}", summary);
-
-        for (std::size_t i = 0; i < std::size(BG_REPUTATIONS); ++i)
-            for (uint8 t = 0; t < 2; ++t)
-            {
-                std::string want = Lower(t == 0 ? BG_REPUTATIONS[i].alliance : BG_REPUTATIONS[i].horde);
-                for (uint32 id = 0; id < sFactionStore.GetNumRows(); ++id)
-                    if (FactionEntry const* f = sFactionStore.LookupEntry(id))
-                        if (f->CanHaveReputation() && Lower(DbcString(f->name)) == want)
-                        {
-                            sReputations[t * 3 + i] = f;
-                            break;
-                        }
-                if (!sReputations[t * 3 + i])
-                    LOG_ERROR("module", "mod-forever-journal: PvP tab: no reputation faction named \"{}\"; the battleground Sync leaves it out", t == 0 ? BG_REPUTATIONS[i].alliance : BG_REPUTATIONS[i].horde);
-            }
     }
 
     void Build()
@@ -592,85 +565,6 @@ namespace
         for (auto const& [guid, s] : sums)
             out[guid] = s.second ? s.first / s.second : 0;
         return out;
-    }
-
-    // ---- reputation (battleground Sync) ----
-
-    int32 BaseReputationOf(FactionEntry const* f, uint8 race, uint8 cls)
-    {
-        uint32 raceMask = race ? (1 << (race - 1)) : 0;
-        uint32 classMask = cls ? (1 << (cls - 1)) : 0;
-        for (int i = 0; i < 4; ++i)
-            if ((f->BaseRepRaceMask[i] & raceMask || (f->BaseRepRaceMask[i] == 0 && f->BaseRepClassMask[i] != 0))
-                && (f->BaseRepClassMask[i] & classMask || f->BaseRepClassMask[i] == 0))
-                return f->BaseRepValue[i];
-        return 0;
-    }
-
-    // Raises the viewer's battleground reputations to its team's best standing; returns how many rose.
-    uint32 SyncReputations(Player* viewer, Snapshot const& snap)
-    {
-        TeamId team = viewer->GetTeamId(true);
-        std::vector<FactionEntry const*> factions;
-        for (std::size_t i = 0; i < std::size(BG_REPUTATIONS); ++i)
-            if (FactionEntry const* f = sReputations[(team == TEAM_HORDE ? 3 : 0) + i])
-                factions.push_back(f);
-        if (factions.empty())
-            return 0;
-
-        std::unordered_map<uint32, int32> best;   // faction id -> total standing
-        std::string offline;
-        for (Account::Character const& c : snap.characters)
-        {
-            if (CharacterTeam(&c) != team || c.guid == snap.viewer)
-                continue;
-            Player* other = ObjectAccessor::FindPlayerByLowGUID(c.guid);
-            if (other && other->IsInWorld())
-            {
-                for (FactionEntry const* f : factions)
-                {
-                    int32 v = other->GetReputationMgr().GetReputation(f);
-                    auto itr = best.find(f->ID);
-                    if (itr == best.end() || v > itr->second)
-                        best[f->ID] = v;
-                }
-            }
-            else
-                offline += (offline.empty() ? "" : ",") + std::to_string(c.guid);
-        }
-        if (!offline.empty())
-        {
-            std::string ids;
-            for (FactionEntry const* f : factions)
-                ids += (ids.empty() ? "" : ",") + std::to_string(f->ID);
-            if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `faction`, `standing` FROM `character_reputation` WHERE `guid` IN ({}) AND `faction` IN ({})", offline, ids))
-                do
-                {
-                    Field* fld = result->Fetch();
-                    Account::Character const* c = snap.Find(fld[0].Get<uint32>());
-                    FactionEntry const* f = sFactionStore.LookupEntry(fld[1].Get<uint32>());
-                    if (!c || !f)
-                        continue;
-                    int32 v = BaseReputationOf(f, c->race, c->cls) + fld[2].Get<int32>();
-                    auto itr = best.find(f->ID);
-                    if (itr == best.end() || v > itr->second)
-                        best[f->ID] = v;
-                } while (result->NextRow());
-        }
-
-        uint32 raised = 0;
-        ReputationMgr& mgr = viewer->GetReputationMgr();
-        for (FactionEntry const* f : factions)
-        {
-            auto itr = best.find(f->ID);
-            if (itr == best.end() || itr->second <= mgr.GetReputation(f))
-                continue;
-            if (mgr.SetOneFactionReputation(f, float(itr->second), false))
-                ++raised;
-        }
-        if (raised)
-            mgr.SendStates();
-        return raised;
     }
 
     constexpr uint32 ARENA_MAP = 559;   // Nagrand Arena: the arena brackets open with it (as the Arena sub-tab's lock)
@@ -887,8 +781,8 @@ namespace Journal::PvpProgress
         });
     }
 
-    // One sub-tab's Sync on a loaded snapshot (Sync now and Auto-sync): the achievements of its boxes the player's own team has and the player lacks, up to the player's stage, and for bg the battleground reputations. The caller checks GM mode first.
-    struct Pulled { uint32 granted = 0; uint32 raised = 0; uint32 heldBack = 0; };
+    // One sub-tab's Sync on a loaded snapshot (Sync now and Auto-sync): the achievements of its boxes the player's own team has and the player lacks, up to the player's stage. The caller checks GM mode first.
+    struct Pulled { uint32 granted = 0; uint32 heldBack = 0; };
 
     Pulled PullTab(Player* viewer, Snapshot const& snap, Tab tab, char const* how)
     {
@@ -912,9 +806,8 @@ namespace Journal::PvpProgress
                     ++out.granted;
             }
         }
-        out.raised = tab == TAB_BG ? SyncReputations(viewer, snap) : 0;
-        if (out.granted || out.raised)
-            LOG_INFO("module", "mod-forever-journal: PvP {} ({}): {} got {} achievement(s) and {} reputation(s) from its account", how, TAB_KEYS[tab], viewer->GetName(), out.granted, out.raised);
+        if (out.granted)
+            LOG_INFO("module", "mod-forever-journal: PvP {} ({}): {} got {} achievement(s) from its account", how, TAB_KEYS[tab], viewer->GetName(), out.granted);
         return out;
     }
 
@@ -935,12 +828,12 @@ namespace Journal::PvpProgress
             if (viewer->IsGameMaster())
             {
                 ChatHandler(viewer->GetSession()).SendSysMessage("Sync gives no achievements in GM mode. Type .gm off, then Sync again.");
-                Send(viewer, "PVPYR:" + req + ":0:0:0");
+                Send(viewer, "PVPYR:" + req + ":0:0");
                 Send(viewer, "PVPYE:" + req);
                 return;
             }
             Pulled const p = PullTab(viewer, snap, tab, "Sync");
-            Send(viewer, "PVPYR:" + req + ":" + std::to_string(p.granted) + ":" + std::to_string(p.raised) + ":" + std::to_string(p.heldBack));
+            Send(viewer, "PVPYR:" + req + ":" + std::to_string(p.granted) + ":" + std::to_string(p.heldBack));
             Send(viewer, "PVPYE:" + req);
         });
     }

@@ -48,7 +48,7 @@ namespace Journal::PvpProgress
     // PVPC:<req>: done and total of each PvP sub-tab, for both teams.
     void HandleCompletion(Player* player, std::string const& req);
 
-    // PVPY:<req>:<tab>: Sync of a sub-tab's achievements (and, for battlegrounds, their reputations) from the player's own team, up to the player's progression stage.
+    // PVPY:<req>:<tab>: Sync of a sub-tab's achievements from the player's own team, up to the player's progression stage.
     void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
     // Auto-sync, one switch per sub-tab and character, on by default (Chris, 2026-12-21): player setting AUTO_SYNC_SETTING, index AutoSyncIndex(tab) holds 1 when the character turned it off.
