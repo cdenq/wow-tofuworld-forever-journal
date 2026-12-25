@@ -383,15 +383,21 @@ function P.LoadBounty(team, done)
 	end)
 end
 
--- Cities for a faction (PVPL): the enemy city leaders it hunts, in the order the page shows them. first and firstBy: its first kill (first 0 without a known date); most and mostBy: the most kills one of its characters has, 0 when only an achievement proves the kill.
+-- Cities for a faction (PVPL): the enemy city leaders it hunts, in the order the page shows them. first and firstBy: its first kill (first 0 without a known date); most and mostBy: the most kills one of its characters has, 0 when only an achievement proves the kill. melee: { level, health, min, max, speed in ms }, nil from an older server; spells: what it casts in combat.
 function P.LoadBosses(team, done)
 	J.Request("PVPL", { team }, function (result)
 		if not result then done(nil) return end
 		local function text(v) return v ~= nil and J.Unescape(tostring(v)) or "-" end
-		local out = {}
+		local out, byEntry = {}, {}
 		for _, r in ipairs(result.rows) do
-			if r[1] == "L" then
-				table.insert(out, { entry = n(r[2]), killed = n(r[3]) == 1, first = n(r[4]), firstBy = text(r[5]), most = n(r[6]), mostBy = text(r[7]), stage = n(r[8]), zone = text(r[9]), name = text(r[10]) })
+			local boss = byEntry[n(r[2])]
+			if r[1] == "M" and boss then
+				boss.melee = { level = n(r[3]), health = n(r[4]), min = n(r[5]), max = n(r[6]), speed = n(r[7]) }
+			elseif r[1] == "S" and boss then
+				table.insert(boss.spells, n(r[3]))
+			elseif r[1] == "L" then
+				table.insert(out, { spells = {}, entry = n(r[2]), killed = n(r[3]) == 1, first = n(r[4]), firstBy = text(r[5]), most = n(r[6]), mostBy = text(r[7]), stage = n(r[8]), zone = text(r[9]), name = text(r[10]) })
+				byEntry[n(r[2])] = out[#out]
 			end
 		end
 		done(out)
@@ -1162,13 +1168,11 @@ function P.Page(panel)
 		return not (closed and closed[key])
 	end
 
-	-- pg:Header with the Journal's arrow before it, for a card that opens and closes; the whole line up to w is the button, tip its hover's first line. Returns pg:Header's values and whether the card is open.
+	-- The Journal's arrow at x from top and the button that opens and closes the card named key, w wide over the title line; str is its hover's title, tip the line under it. The title starts pg.FOLD_WIDTH right of x. Returns whether the card is open.
 	pg.FOLD_WIDTH = J.CARET_SIZE + 8
-	function pg:FoldHeader(key, str, icon, redraw, tip, w)
-		local top, open = self.y, self:IsOpen(key)
-		w = w or self.width
-		J.SetCaret(self:Texture(nil, 0, top - 5, J.CARET_SIZE, J.CARET_SIZE), open)
-		local fs, x = self:Header(str, icon, self.FOLD_WIDTH, w - self.FOLD_WIDTH)
+	function pg:Fold(key, str, x, top, w, redraw, tip)
+		local open = self:IsOpen(key)
+		J.SetCaret(self:Texture(nil, x, top - 5, J.CARET_SIZE, J.CARET_SIZE), open)
 		local b = self:Link("", nil, function ()
 			if not JournalCharDB then return end
 			JournalCharDB.pvpClosed = JournalCharDB.pvpClosed or {}
@@ -1178,11 +1182,30 @@ function P.Page(panel)
 			t:AddLine(str)
 			if tip then t:AddLine(tip, 1, 1, 1, true) end
 			t:AddLine(open and "Click to hide it." or "Click to show it.", 0.6, 0.6, 0.6)
-		end, { 0, top + 2, w })
+		end, { x, top + 2, w })
 		b:SetWidth(w)
 		b:SetHeight(26)
 		b.fold = key   -- for tools/addon_smoke_test.lua
-		return fs, x, open
+		return open
+	end
+
+	-- pg:Header with pg:Fold's arrow before it, at x (0 when left out), w wide. Returns pg:Header's values and whether the card is open.
+	function pg:FoldHeader(key, str, icon, redraw, tip, w, x)
+		x, w = x or 0, w or self.width
+		local open = self:Fold(key, str, x, self.y, w, redraw, tip)
+		local fs, textX = self:Header(str, icon, x + self.FOLD_WIDTH, w - self.FOLD_WIDTH)
+		return fs, textX, open
+	end
+
+	-- Two cards of one row: the end of each, given { low = the end of its contents, open }. A closed card beside an open one keeps its own height, else both are as tall as the taller. Returns the row's end.
+	function pg:RowEnds(row)
+		local bottom, any = math.huge, false
+		for _, c in ipairs(row) do
+			bottom = math.min(bottom, c.low)
+			any = any or c.open
+		end
+		for _, c in ipairs(row) do c.bottom = (c.open or not any) and bottom or c.low end
+		return bottom
 	end
 
 	-- Figures side by side from x, w wide, on the next line when one doesn't fit: { icon, text, hover, onClick }. The icon says what a figure is and the hover names it. Moves down past them.
@@ -1333,12 +1356,27 @@ end
 -----------------------------------------
 -- queues and statistics
 
--- Wintergrasp's card, for the Battlegrounds page (Chris, 2026-12-23: it is no world objective). Draws at x from pg.y down, w wide, and moves pg.y: its marks, who holds it, the battle timer, the Vault of Archavon, the workshops captured and towers destroyed (the Journal's own counts), and its achievements (box WG). data: P.LoadPvp's answer; marks: { H = , A = }, P.LoadMarks's answers; ach: P.LoadAchievements's; redraw: draws the page again when the box opens or closes; figures, view: P.LoadFigures's answer (nil while it loads) and the view they are shown for. head(x, w): draws the title in place of the plain one and moves down past it (the page's Join buttons). Returns whether every achievement is earned. The page then makes the card frame (pg:Card) and puts pg:Screens with P.WINTERGRASP_SCREEN behind it.
+-- Wintergrasp's card, for the Battlegrounds page (Chris, 2026-12-23: it is no world objective). Draws at x from pg.y down, w wide, and moves pg.y: its marks, who holds it, the battle timer, the Vault of Archavon, the workshops captured and towers destroyed (the Journal's own counts), and its achievements (box WG). data: P.LoadPvp's answer; marks: { H = , A = }, P.LoadMarks's answers; ach: P.LoadAchievements's; redraw: draws the page again when the box opens or closes; figures, view: P.LoadFigures's answer (nil while it loads) and the view they are shown for. head(x, w): draws the title in place of the plain one, moves down past it (the page's Join buttons), and returns whether the card is open; a closed one ends there. Returns whether every achievement is earned, and whether the card is open. The page then makes the card frame (pg:Card) and puts pg:Screens with P.WINTERGRASP_SCREEN behind it.
 P.WINTERGRASP_SCREEN = "Interface\\Glues\\LoadingScreens\\LoadScreenWintergrasp"
+
+-- What pg:AchBox would count of entries in view, for a card whose box is closed away: done, total.
+function P.CountBox(entries, view)
+	local done, total = 0, 0
+	for _, row in ipairs(J.Series.Rows(entries, view)) do
+		local d, t = J.CountIn(row.entry, view)
+		done, total = done + d, total + t
+	end
+	return done, total
+end
 
 function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view, head)
 	local wg = data.wg or {}
-	if head then head(x, w) else pg:Header("Wintergrasp", "wintergrasp", x, w) end
+	if not head then
+		pg:Header("Wintergrasp", "wintergrasp", x, w)
+	elseif not head(x, w) then
+		local done, total = P.CountBox(ach.entries("WG"), ach.view)
+		return total > 0 and done >= total, false
+	end
 	local cx = x
 	for _, c in ipairs(data.currencies) do
 		if c.group == "WG" then
@@ -1387,7 +1425,7 @@ function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view, he
 	}, x, w)
 	local box = pg:AchBox("pvpbg-WG", "Achievements", ach.entries("WG"), ach.view, x, redraw, w)
 	local done, total = box:GetCounts()
-	return total > 0 and done >= total
+	return total > 0 and done >= total, true
 end
 
 -- Joins the Wintergrasp battle or its queue (PVPW), alone or with the group; done gets the server's word (TofuBattlefieldJoin.h of mod-tofubots-adjustments, with "stage" and "bad"), or nil without an answer.

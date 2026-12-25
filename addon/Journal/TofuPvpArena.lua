@@ -44,7 +44,8 @@ local QUEUE_BUTTONS = { { "R", "Rated", 64 }, { "S", "Skirmish", 76 }, { "G", "S
 local QUEUE_GAP = 6
 local QUEUE_WIDTH = 64 + 76 + 128 + 2 * QUEUE_GAP
 
-local TEXT_X = 60          -- where a team box's text starts, right of the banner
+local BANNER_X = J.CARET_SIZE + 8   -- the banner, right of the arrow
+local TEXT_X = BANNER_X + 60       -- where a team box's text starts, right of the banner
 local BANNER_HEIGHT = 94   -- the least height of a team box, for its banner
 local ORGANIZER_WIDTH = 170
 
@@ -285,15 +286,15 @@ local function build(panel)
 		local c = t and t.banner
 		local r, g, b = 0.3, 0.3, 0.3
 		if c then r, g, b = rgb(c.background) elseif t then r, g, b = 1, 1, 1 end
-		pg:Texture(path, 0, top, 45, 90, nil, r, g, b):SetDrawLayer("BORDER")
+		pg:Texture(path, BANNER_X, top, 45, 90, nil, r, g, b):SetDrawLayer("BORDER")
 		if not c then return end
 		if c.border > 0 then
 			r, g, b = rgb(c.borderColor)
-			pg:Texture(path .. "-Border-" .. c.border, 0, top, 45, 90, nil, r, g, b)
+			pg:Texture(path .. "-Border-" .. c.border, BANNER_X, top, 45, 90, nil, r, g, b)
 		end
 		if c.emblem > 0 then
 			r, g, b = rgb(c.emblemColor)
-			pg:Texture("Interface\\PVPFrame\\Icons\\PVP-Banner-Emblem-" .. c.emblem, 5, top - 16, 24, 24, nil, r, g, b):SetDrawLayer("OVERLAY")
+			pg:Texture("Interface\\PVPFrame\\Icons\\PVP-Banner-Emblem-" .. c.emblem, BANNER_X + 5, top - 16, 24, 24, nil, r, g, b):SetDrawLayer("OVERLAY")
 		end
 	end
 
@@ -407,10 +408,15 @@ local function build(panel)
 		local t, owners = bestTeam(size, v)
 		local mine = owners and owners[1].me or false
 		local titleW = pg.width - TEXT_X - QUEUE_WIDTH - 12
-		banner(size, start, t)
+		local name = bracketName(size)
+		local open = pg:Fold("arena-" .. size, t and t.name or "No " .. name .. " Team", 0, start, pg.width - QUEUE_WIDTH - 12, render, "The " .. name .. " team, its members, and its achievements.")
+		-- a closed box: the size's icon in place of the banner, then the title, a team's rating, and the queue buttons
+		local textX = open and TEXT_X or BANNER_X + 34
+		titleW = titleW + TEXT_X - textX
+		if open then banner(size, start, t) else pg:FramedIcon("Interface\\Icons\\Achievement_Arena_" .. name .. "_7", BANNER_X + 2, start - 1, 22) end
 		queueButtons(size, t, mine, start - 2, v)
 		if t then
-			local title = "|cffffd200" .. t.name .. "|r"
+			local title = (open and "" or name .. ": ") .. "|cffffd200" .. t.name .. "|r"
 			if v ~= "C" then
 				local names, factions = {}, {}
 				for _, c in ipairs(owners) do
@@ -425,11 +431,16 @@ local function build(panel)
 				end
 			end
 			local y = start - 4
-			y = y - pg:Cell(title, TEXT_X, y, titleW, GameFontNormalLarge, 1, 1, 1) - 5
+			y = y - pg:Cell(title, textX, y, titleW, GameFontNormalLarge, 1, 1, 1) - 5
 			local peak, _, rank = peaksOf(size, owners)
 			local l = pg:Link(string.format(P.Icon("Interface\\Icons\\Achievement_Arena_" .. bracketName(size) .. "_7", 14) .. " Rating %s (Peak: %s) · " .. P.Icon("wins", 14) .. " Rank %s (Peak: %s)", J.Number(t.rating), peak.value > 0 and J.Number(peak.value) or "-", t.rank > 0 and J.Number(t.rank) or "-", rank and J.Number(rank.rank) or "-"),
-				nil, nil, ratingTip(t, owners), { TEXT_X, y, titleW })
+				nil, nil, ratingTip(t, owners), { textX, y, titleW })
 			y = y - l:GetHeight() - 3
+			if not open then
+				pg.y = math.min(y, start - 28)
+				pg:Box(start)
+				return
+			end
 			y = figureLines(size, v, y, P.Icon("today", 14) .. " This Week " .. rate(t.weekWins, t.weekGames) .. " · Season " .. rate(t.seasonWins, t.seasonGames), function (tip)
 				tip:AddLine("This Week and Season")
 				tip:AddLine("Rated games of " .. t.name .. ", whoever of its members played.", 1, 1, 1, true)
@@ -439,7 +450,12 @@ local function build(panel)
 			pg.y = pg.y - 4
 		else
 			local y = start - 4
-			y = y - pg:Cell("No " .. bracketName(size) .. " Team", TEXT_X, y, titleW, GameFontNormalLarge, 0.6, 0.6, 0.6) - 5
+			y = y - pg:Cell("No " .. bracketName(size) .. " Team", textX, y, titleW, GameFontNormalLarge, 0.6, 0.6, 0.6) - 5
+			if not open then
+				pg.y = math.min(y, start - 28)
+				pg:Box(start)
+				return
+			end
 			local all = {}
 			for _, c in ipairs(record.characters) do if inView(c, v) then table.insert(all, c) end end
 			local team, personal = peaksOf(size, all)
@@ -489,7 +505,11 @@ local function build(panel)
 
 	local function resultsBox(v)
 		local start = pg.y
-		pg:Header("Results by Arena", "arena", 0, 300)
+		local _, _, open = pg:FoldHeader("arena-results", "Results by Arena", "arena", render, "Rated games won in each arena.")
+		if not open then
+			pg:Box(start)
+			return
+		end
 		pg.y = pg.y - 6
 		local gap, count = 18, math.max(1, #record.arenas)
 		local cardW = math.floor((pg.width - 12 - gap * (count - 1)) / count)

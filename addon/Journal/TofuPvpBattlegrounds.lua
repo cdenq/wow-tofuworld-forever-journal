@@ -219,9 +219,10 @@ local function build(panel)
 		end, tip, enabled and size > 1 and canGroup and true or false)
 	end
 
-	-- A card's first line: its framed icon, its name, the levels beside it (under it when they don't fit), a "?" with help(x, y), and the buttons at the right. whole: no buttons on this line, so the name has all of it, in a smaller font when it still doesn't fit.
-	local function titleLine(icon, text, levels, help, x, cw, whole)
-		local top = pg.y
+	-- A card's first line: the arrow that opens and closes the card named key, its framed icon, its name, the levels beside it (under it when they don't fit), a "?" with help(x, y), and the buttons at the right. whole: no buttons on this line, so the name has all of it, in a smaller font when it still doesn't fit. Returns whether the card is open.
+	local function titleLine(key, icon, text, levels, help, x, cw, whole)
+		local top, left = pg.y, x
+		x, cw = x + pg.FOLD_WIDTH, cw - pg.FOLD_WIDTH
 		pg:FramedIcon(icon, x + 2, top + 1, 22)
 		x, cw = x + 34, cw - 34
 		local w = whole and cw or cw - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10
@@ -247,6 +248,8 @@ local function build(panel)
 		end
 		if help then help(ex, ey) end
 		pg.y = math.min(top - h - (under and 16 or 0), top - 26) - 4
+		-- up to the "?" or the buttons, which have hovers of their own
+		return pg:Fold(key, text, left, top, (help and not under and ex or x + w) - left, render, "This card.")
 	end
 
 	local function markLink(bg, x, cw)
@@ -306,10 +309,10 @@ local function build(panel)
 			if now then tip:AddLine(now.name .. ": " .. J.Duration(P.Left(data, now.seconds)) .. " left.", 1, 1, 1) end
 			if nextOne then tip:AddLine("Next: " .. nextOne.name .. " in " .. J.Duration(P.Left(data, nextOne.seconds)) .. ".", 1, 1, 1) end
 			tip:AddLine("A win here pays extra honor, and its own first win of the day.", 0.8, 0.8, 0.8, true)
-		end, { x, top, 30 })
+		end, { x, top, 30 }):SetFrameLevel(pg.content:GetFrameLevel() + 2) -- over the title line's button
 	end
 
-	-- A battleground card (bg: the server's B row; e: the client's entry; cta: it is the running Call to Arms). Returns its lowest line.
+	-- A battleground card (bg: the server's B row; e: the client's entry; cta: it is the running Call to Arms). Returns its lowest line, whether its achievements are all earned, and whether it is open.
 	local function bgCard(bg, e, cta, x, cw, top)
 		pg.y = top
 		local level = UnitLevel and UnitLevel("player") or 80
@@ -321,10 +324,15 @@ local function build(panel)
 		end
 		local open = e and e.canEnter ~= false and not lockLine
 		if not cta then joinButtons(e, bg.type, x, cw, top, open) end
-		titleLine(ICON[bg.type] or "battlegrounds", (cta and "Call to Arms: " or "") .. bg.name, string.format("(%d-%d)", bg.minLevel, bg.maxLevel), cta and ctaHelp, x, cw, cta)
+		local shown = titleLine("bg-" .. bg.type, ICON[bg.type] or "battlegrounds", (cta and "Call to Arms: " or "") .. bg.name, string.format("(%d-%d)", bg.minLevel, bg.maxLevel), cta and ctaHelp, x, cw, cta)
 		-- the Call to Arms card's longer title needs its whole line, so its buttons are on the mark's (Chris, 2026-12-24)
 		local under = pg.y
 		if cta then joinButtons(e, bg.type, x, cw, under, open) end
+		if not shown then
+			if cta then pg.y = under - 24 end
+			local done, total = P.CountBox(boxes.entries(BOX[bg.type]), boxes.view)
+			return pg.y, total > 0 and done >= total, false
+		end
 		markLink(bg, x, cta and cw - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10 or cw)
 		if cta then pg.y = math.min(pg.y, under - 24) end
 		local bonus = cta and bonuses(false)
@@ -348,13 +356,13 @@ local function build(panel)
 				pg:Line(LORE[bg.type], GameFontHighlightSmall, tx, 0.8, 0.75, 0.6, tw)
 			end
 		end
-		return pg.y, total > 0 and done >= total
+		return pg.y, total > 0 and done >= total, true
 	end
 
 	local function randomCard(e, x, cw, top)
 		pg.y = top
 		joinButtons(e, RANDOM, x, cw, top, e.canEnter ~= false)
-		titleLine("battlegrounds", e.name or "Random Battleground", nil, nil, x, cw)
+		if not titleLine("bg-random", "battlegrounds", e.name or "Random Battleground", nil, nil, x, cw) then return pg.y, false, false end
 		local bonus = bonuses(true)
 		firstWin(bonus, x, cw)
 		pg.y = pg.y - 6
@@ -363,7 +371,7 @@ local function build(panel)
 		pg.y = pg.y - 6
 		rewards(bonus, tx, tw)
 		pg:AchBox("pvpbg-CTA", "Achievements", boxes.entries("CTA"), boxes.view, x, render, cw)
-		return pg.y, false
+		return pg.y, false, true
 	end
 
 	-- Whether the player leads its party or raid.
@@ -401,8 +409,7 @@ local function build(panel)
 		local wg = data.wg
 		-- an older server can't be asked to join
 		if not wg.canJoin then
-			titleLine("wintergrasp", "Wintergrasp", nil, nil, x, cw)
-			return
+			return titleLine("bg-wg", "wintergrasp", "Wintergrasp", nil, nil, x, cw)
 		end
 		local top, left = pg.y, P.Left(data, wg.seconds)
 		local off
@@ -431,7 +438,7 @@ local function build(panel)
 		local groupX = x + cw - GROUP_WIDTH
 		button("Join", groupX - BUTTON_GAP - JOIN_WIDTH, JOIN_WIDTH, false, off, wg.war and "Teleports you into the battle alone. You stay in your group, and your bots don't come along." or "Queues you alone. When the battle starts, accept the game's pop-up to be teleported in. Your bots don't come along.")
 		button("Group Join", groupX, GROUP_WIDTH, true, off or noGroup, (wg.war and "Teleports you and your bots into the battle. " or "Queues you with your group. Your bots follow when you enter the battle. ") .. "Other players in the group get the game's own pop-up. Your side needs room for the whole group.")
-		titleLine("wintergrasp", "Wintergrasp", string.format("(%d-80)", wg.minLevel), nil, x, cw)
+		return titleLine("bg-wg", "wintergrasp", "Wintergrasp", string.format("(%d-80)", wg.minLevel), nil, x, cw)
 	end
 
 	-- While no Call to Arms runs: which one is next, when it starts, and how long it lasts, in one slim card over the others (Chris, 2026-12-24). The battleground keeps its own card.
@@ -495,7 +502,7 @@ local function build(panel)
 		local start = pg.y
 		local v = J.ViewFor("pvpbg")
 		local top = pg.y
-		pg:Header("Results by Battleground", "battlegrounds", 0, 260)
+		local _, _, open = pg:FoldHeader("bg-results", "Results by Battleground", "battlegrounds", render, "Every battleground's win rate and statistics.", 260 + pg.FOLD_WIDTH)
 		if not figures then
 			pg:Line(figuresFailed and "The results couldn't be loaded. Open this page again in a moment." or "Loading the results...", GameFontHighlightSmall, 0, 0.8, 0.8, 0.8)
 			pg:Box(start)
@@ -518,6 +525,11 @@ local function build(panel)
 		end)
 		total("Honorable Kills", "kills", KILLS:format("all battlegrounds"), function (view) return figure(ALL_KILLS, ALL_PLAYED, view) end)
 		total("Win Rate, All Battlegrounds", "wins", WINS:format("all battlegrounds"), function (view) return rate(ALL_WON, ALL_PLAYED, view) end)
+
+		if not open then
+			pg:Box(start)
+			return
+		end
 
 		-- a card per battleground in one row; a card reaches 6 past its text on both sides
 		local list, most = {}, 0
@@ -607,27 +619,27 @@ local function build(panel)
 		local cw = math.floor((w - pg.CARD_GAP) / 2)
 		for i = 1, #cards, 2 do
 			local top = pg.y
-			local inner, frames, bottom = top - PAD_TOP, {}, top
+			local inner, frames = top - PAD_TOP, {}
 			for j = 0, 1 do
 				local c = cards[i + j]
 				if c then
 					local x, w2 = j * (cw + pg.CARD_GAP), cw - 2 * PAD_SIDE
-					local low, complete
+					local low, complete, open
 					if c.kind == "random" then
-						low, complete = randomCard(list.random, x + PAD_SIDE, w2, inner)
+						low, complete, open = randomCard(list.random, x + PAD_SIDE, w2, inner)
 					elseif c.kind == "wg" then
 						pg.y = inner
-						complete = P.WintergraspCard(pg, x + PAD_SIDE, w2, data, marks, boxes, render, figures, J.ViewFor("pvpbg"), wintergraspHead)
+						complete, open = P.WintergraspCard(pg, x + PAD_SIDE, w2, data, marks, boxes, render, figures, J.ViewFor("pvpbg"), wintergraspHead)
 						low = pg.y
 					else
-						low, complete = bgCard(byType[c.type], list.byType[c.type], c.cta, x + PAD_SIDE, w2, inner)
+						low, complete, open = bgCard(byType[c.type], list.byType[c.type], c.cta, x + PAD_SIDE, w2, inner)
 					end
-					bottom = math.min(bottom, low - PAD_TOP)
-					table.insert(frames, { x = x, screens = c.kind == "random" and ALL_SCREENS or { c.kind == "wg" and P.WINTERGRASP_SCREEN or ART[c.type] }, complete = complete, cta = c.cta })
+					table.insert(frames, { low = low - PAD_TOP, open = open, x = x, screens = c.kind == "random" and ALL_SCREENS or { c.kind == "wg" and P.WINTERGRASP_SCREEN or ART[c.type] }, complete = complete, cta = c.cta })
 				end
 			end
-			pg.y = bottom
+			local bottom = pg:RowEnds(frames)
 			for _, fr in ipairs(frames) do
+				pg.y = fr.bottom
 				local f = pg:Card(top, fr.x, cw, { complete = fr.complete, tint = not fr.complete and fr.cta and { 0.6, 0.5, 0.1, 0.15 } or nil })
 				pg:Screens(f, fr.screens)
 			end

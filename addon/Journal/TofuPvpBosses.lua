@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the PvP top tab's Cities sub-tab (key pvpbosses; Chris, 2026-12-24; Faction Bosses before). Shared code: TofuPvp.lua. Server: PVPL (the bosses, by P.LoadBosses), PVPA (achievement boxes LEADERS and CITIES), PVPY bosses (Sync), and BTYM (the map flag, J.FlagSpot in TofuBounty.lua). Docs: claude/cj/pvp.md, Cities.
 --
--- Views (the master view): Account, Horde, and Alliance. A card per enemy faction, the Horde's targets first on the account view: its five city leaders side by side, each with its race's banner and city, model, name, first kill, by whom, kills, and a Map button, then the achievements for killing them. Last, City Raids and Defense: the achievements for fighting in the cities. A boss counts once a character of the faction killed it; killed ones are green.
+-- Views (the master view): Account, Horde, and Alliance. A card per enemy faction, the Horde's targets first on the account view: its five city leaders side by side, each led by its race's symbol and its name, then its model and the Info and Map buttons, then the achievements for killing them. Whether, when, and by whom it was killed and its city are in the card's hover. Info opens a row of icons under that leader, one at a time: its auto attack with the damage of a swing, then the spells it casts in combat, each with the spell's own tooltip. Last, City Raids and Defense: the achievements for fighting in the cities. A boss counts once a character of the faction killed it; killed ones are green.
 -- Kills are never synced; the Sync row copies the achievements.
 
 local J = Journal
@@ -10,12 +10,21 @@ local KEY = "pvpbosses"
 local PER_ROW = 5
 local GAP = 8
 local MODEL_HEIGHT = 96
-local TEXT_HEIGHT = 58
--- the banner and the city, above the model
-local TOP_LINE = 24
+-- the race's symbol and the leader's name, above the model
+local HEAD_HEIGHT = 48
+local SYMBOL = 30
+-- the buttons, under it
+local FOOT_HEIGHT = 30
+local CARD_HEIGHT = HEAD_HEIGHT + MODEL_HEIGHT + FOOT_HEIGHT
+-- the icons Info opens
+local ICON = 24
+local ICON_GAP = 4
 
--- The tournament banner of each leader's race, by creature entry.
-local BANNER = {
+-- The tint of a killed leader's card: the green of an earned achievement (A.CreateCell in TofuAccomplish.lua).
+local KILLED = { 0.25, 0.8, 0.25, 0.12 }
+
+-- The race of each leader, by creature entry, as the client names its tournament symbols.
+local RACE = {
 	[29611] = "human", [2784] = "dwarf", [7999] = "nightelf", [17468] = "draenei", [7937] = "gnome",
 	[4949] = "orc", [3057] = "tauren", [10181] = "scourge", [16802] = "bloodelf", [10540] = "troll",
 }
@@ -31,6 +40,7 @@ local function build(panel)
 	local pg = P.Page(panel)
 	local bosses, ach, loading = {}, nil, false   -- bosses[faction]: what it hunts (P.LoadBosses)
 	local render
+	local info   -- the entry of the leader whose Info is open
 
 	local function view() return P.BoxView(KEY) end
 	local function factions() return view() == "E" and { "H", "A" } or { view() } end
@@ -68,14 +78,6 @@ local function build(panel)
 	-----------------------------------------
 	-- the pieces of a card
 
-	local function cell(str, x, top, w, font, r, g, b)
-		local _, fs = pg:Cell(str, x, top, w, font, r, g, b)
-		-- one line: the page's texts are pooled, so each use sets its height again
-		fs:SetJustifyH("LEFT")
-		fs:SetHeight(13)
-		return fs
-	end
-
 	local function times(count) return count .. (count == 1 and " time" or " times") end
 
 	local function bossTip(b)
@@ -97,37 +99,75 @@ local function build(panel)
 		end
 	end
 
+	-- The row of icons Info opens under a leader's card, at x from top, w wide. Returns its height.
+	local function abilities(b, x, top, w)
+		local across = math.max(1, math.floor((w - 12 + ICON_GAP) / (ICON + ICON_GAP)))
+		local height = math.ceil((#b.spells + 1) / across) * (ICON + ICON_GAP) - ICON_GAP + 12
+		pg:CellCard(x, top, w, height, { complete = b.killed, tint = b.killed and KILLED or nil })
+		local left = x + math.floor((w - math.min(across, #b.spells + 1) * (ICON + ICON_GAP) + ICON_GAP) / 2)
+		local function icon(i, texture, tip, onClick)
+			local ix, iy = left + (i % across) * (ICON + ICON_GAP), top - 6 - math.floor(i / across) * (ICON + ICON_GAP)
+			pg:Texture(texture, ix, iy, ICON, ICON, { 0.07, 0.93, 0.07, 0.93 })
+			local hover = pg:Link("", nil, onClick, tip, { ix, iy, ICON })
+			hover:SetWidth(ICON)
+			hover:SetHeight(ICON)
+		end
+		local m = b.melee
+		icon(0, "Interface\\Icons\\INV_Sword_04", function (tip)
+			tip:AddLine("Auto Attack", 1, 1, 1)
+			tip:AddDoubleLine("Melee Range", string.format("%.4g sec speed", m.speed / 1000), 1, 1, 1, 1, 1, 1)
+			tip:AddLine(string.format("Strikes its target for %s to %s Physical damage, before armor.", J.Number(m.min), J.Number(m.max)), 1, 0.82, 0, true)
+		end)
+		for i, spell in ipairs(b.spells) do
+			icon(i, select(3, GetSpellInfo(spell)) or "Interface\\Icons\\INV_Misc_QuestionMark", function (tip) tip:SetHyperlink("spell:" .. spell) end, function ()
+				local link = IsModifiedClick("CHATLINK") and GetSpellLink and GetSpellLink(spell)
+				if link then ChatEdit_InsertLink(link) end
+			end)
+		end
+		return height
+	end
+
 	local function bossCell(b, x, top, w)
-		pg:CellCard(x, top, w, TOP_LINE + MODEL_HEIGHT + TEXT_HEIGHT, { complete = b.killed })
-		if BANNER[b.entry] then pg:Texture("Interface\\Icons\\INV_Misc_Tournaments_banner_" .. BANNER[b.entry], x + 8, top - 6, 18, 18, { 0.07, 0.93, 0.07, 0.93 }) end
-		cell(b.zone, x + 32, top - 8, w - 38, GameFontHighlightSmall, 0.85, 0.77, 0.56)
-		top = top - TOP_LINE
+		pg:CellCard(x, top, w, CARD_HEIGHT, { complete = b.killed, tint = b.killed and KILLED or nil })
+		local tx = x + 10
+		if RACE[b.entry] then
+			pg:FramedIcon("Interface\\Icons\\INV_Misc_Tournaments_symbol_" .. RACE[b.entry], tx, top - 10, SYMBOL)
+			tx = tx + SYMBOL + 7
+		end
+		-- up to three lines, in the middle beside the symbol; the page's texts are pooled, so each use sets its height again
+		local _, name = pg:Cell(b.name, tx, top - 8, x + w - 5 - tx, GameFontNormalSmall)
+		name:SetJustifyH("LEFT")
+		name:SetHeight(0)
+		name:ClearAllPoints()
+		name:SetPoint("TOPLEFT", pg.content, "TOPLEFT", tx, top - 10 - math.max(-6, (SYMBOL - name:GetStringHeight()) / 2))
+
 		local m = models:Get()
 		m:SetFrameLevel(pg.content:GetFrameLevel() + 3)
 		m:ClearAllPoints()
-		m:SetPoint("TOPLEFT", pg.content, "TOPLEFT", x + 4, top - 4)
+		m:SetPoint("TOPLEFT", pg.content, "TOPLEFT", x + 4, top - HEAD_HEIGHT)
 		m:SetSize(w - 8, MODEL_HEIGHT - 4)
-		table.insert(shown, { model = m, top = top - 4, boss = b })
+		table.insert(shown, { model = m, top = top - HEAD_HEIGHT, boss = b })
 
-		local tx, tw, y = x + 8, w - 14, top - MODEL_HEIGHT - 4
-		cell(b.name, tx, y, tw, GameFontNormalSmall, 1, 1, 1)
-		if b.killed then
-			local d = P.Date(b.first)
-			cell(d and "Killed " .. d or "Killed", tx, y - 16, tw - 46, GameFontHighlightSmall, 0.25, 1, 0.25)
-			cell("by " .. b.firstBy .. (b.most > 0 and ", " .. times(b.most) or ""), tx, y - 32, tw, GameFontHighlightSmall, 0.8, 0.76, 0.68)
-		else
-			cell("Not Killed", tx, y - 16, tw - 46, GameFontHighlightSmall, 0.65, 0.62, 0.56)
-		end
-		local hover = pg:Link("", nil, nil, bossTip(b), { x + 4, top + TOP_LINE - 4, w - 8 })
+		local hover = pg:Link("", nil, nil, bossTip(b), { x + 4, top - 4, w - 8 })
 		hover:SetWidth(w - 8)
-		hover:SetHeight(TOP_LINE + MODEL_HEIGHT + TEXT_HEIGHT - 8)
-		pg:Button("Map", x + w - 52, y - 12, 44, function () J.FlagSpot(b.entry, b.name, 0, 0) end, "Flags " .. b.name .. " on your map, when you are on the same continent.")
+		hover:SetHeight(CARD_HEIGHT - 8)
+		-- the model lies over the page and would take the mouse from the card
+		m:SetScript("OnEnter", function (self) GameTooltip:SetOwner(self, "ANCHOR_RIGHT") bossTip(b)(GameTooltip) GameTooltip:Show() end)
+		m:SetScript("OnLeave", function () GameTooltip:Hide() end)
+
+		local bw, by = math.floor((w - 20) / 2), top - HEAD_HEIGHT - MODEL_HEIGHT - 2
+		local melee = b.melee
+		pg:Button("Info", x + 8, by, bw, function ()
+			info = info ~= b.entry and b.entry or nil
+			render()
+		end, melee and string.format("Level %d, %s health. Click to %s its abilities.", melee.level, J.Number(melee.health), info == b.entry and "hide" or "show") or "The server doesn't send this leader's abilities yet.", melee ~= nil)
+		pg:Button("Map", x + w - 8 - bw, by, bw, function () J.FlagSpot(b.entry, b.name, 0, 0) end, "Flags " .. b.name .. " on your map, when you are on the same continent.")
 	end
 
 	-- What a faction hunts.
 	local function targets(f)
 		local start, list = pg.y, bosses[f]
-		local title = pg:Header(TARGETS[f].title, TARGETS[f].icon)
+		local title, _, open = pg:FoldHeader("bosses-" .. f, TARGETS[f].title, TARGETS[f].icon, render, "The city leaders your " .. P.NAME[f] .. " characters hunt.", pg.width - 130)
 		title:SetJustifyH("LEFT")
 		title:SetHeight(0) -- a pooled text a cell may have cut to one line
 		local done = 0
@@ -139,13 +179,24 @@ local function build(panel)
 		count:ClearAllPoints()
 		count:SetPoint("TOPRIGHT", pg.content, "TOPLEFT", pg.width, start - 4)
 
+		if not open then
+			pg:Box(start, { complete = #list > 0 and done == #list })
+			return
+		end
+
 		local w = math.floor((pg.width - GAP * (PER_ROW - 1)) / PER_ROW)
+		local extra = 0   -- what the open Info adds under this row
 		for i, b in ipairs(list) do
 			local column = (i - 1) % PER_ROW
-			if i > 1 and column == 0 then pg.y = pg.y - TOP_LINE - MODEL_HEIGHT - TEXT_HEIGHT - GAP end
-			bossCell(b, column * (w + GAP), pg.y, w)
+			if i > 1 and column == 0 then
+				pg.y = pg.y - CARD_HEIGHT - extra - GAP
+				extra = 0
+			end
+			local x = column * (w + GAP)
+			bossCell(b, x, pg.y, w)
+			if info == b.entry and b.melee then extra = abilities(b, x, pg.y - CARD_HEIGHT - 2, w) + 2 end
 		end
-		pg.y = pg.y - TOP_LINE - MODEL_HEIGHT - TEXT_HEIGHT - 6
+		pg.y = pg.y - CARD_HEIGHT - extra - 6
 
 		-- this faction's achievements; on the account view each card has its own
 		local entries = {}
@@ -160,10 +211,10 @@ local function build(panel)
 	local function raids()
 		if #ach.entries("CITIES") == 0 then return end
 		local start = pg.y
-		local title = pg:Header("City Raids and Defense", "cities")
+		local title, _, open = pg:FoldHeader("bosses-cities", "City Raids and Defense", "cities", render, "The achievements for fighting in the cities.")
 		title:SetJustifyH("LEFT")
 		title:SetHeight(0)
-		pg:AchBox(KEY .. "-CITIES", "Achievements", ach.entries("CITIES"), ach.view, 0, render)
+		if open then pg:AchBox(KEY .. "-CITIES", "Achievements", ach.entries("CITIES"), ach.view, 0, render) end
 		pg:Box(start)
 	end
 

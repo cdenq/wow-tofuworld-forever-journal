@@ -50,7 +50,11 @@ local function build(panel)
 	local function duels(v)
 		local start = pg.y
 		-- a title never says whose figures follow: the "Viewing" button does (Chris, 2026-12-23)
-		pg:Header("Duels", "duels")
+		local _, _, open = pg:FoldHeader("duels", "Duels", "duels", render, "Duels won and fought, and their achievements.")
+		if not open then
+			pg:Box(start)
+			return
+		end
 		local function fought(view) return P.Figure(figures, DUELS_WON, view) + P.Figure(figures, DUELS_LOST, view) end
 		local function percent(view)
 			local all = fought(view)
@@ -110,7 +114,11 @@ local function build(panel)
 
 	local function combat(v)
 		local start = pg.y
-		pg:Header("Combat", "kills")
+		local _, _, open = pg:FoldHeader("combat", "Combat", "kills", render, "PvP kills, deaths, and honor gained, and their achievements.")
+		if not open then
+			pg:Box(start)
+			return
+		end
 		-- the view's total (a character's own faction on Character), this character, today, and yesterday: PvP kills and the honor gained
 		local faction = v == "C" and P.Own() or v
 		local top, w = pg.y, math.floor((pg.width - TILE_GAP * 3) / 4)

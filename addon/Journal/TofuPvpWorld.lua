@@ -58,6 +58,7 @@ local function build(panel)
 	local pg = P.Page(panel)
 	local data, ach, marks, loading = nil, nil, nil, false
 	local render
+	local rightAligned = {}   -- the pooled texts a draw set to the right, set back before the next one
 
 	-- E, H, or A
 	local function view() return P.BoxView("pvpworld") end
@@ -170,6 +171,21 @@ local function build(panel)
 		return false
 	end
 
+	-- Done and total of a zone's objectives in the view; 0 of 0 when captures aren't tracked.
+	local function objectiveCount(key)
+		local done, total = 0, 0
+		if not COUNTED_TIP[key] and not tracked() then return done, total end
+		for _, r in ipairs(objectivesOf(key)) do
+			for _, f in ipairs(factions()) do
+				if r[f] then
+					total = total + 1
+					if r[f].done then done = done + 1 end
+				end
+			end
+		end
+		return done, total
+	end
+
 	-- The count, its bar, and a line per objective with the first date and who for each faction shown. Returns done and total.
 	local function objectiveRows(key, x, w)
 		local rows, shown = objectivesOf(key), factions()
@@ -178,15 +194,7 @@ local function build(panel)
 			return 0, 0
 		end
 		if #rows == 0 then return 0, 0 end
-		local done, total = 0, 0
-		for _, r in ipairs(rows) do
-			for _, f in ipairs(shown) do
-				if r[f] then
-					total = total + 1
-					if r[f].done then done = done + 1 end
-				end
-			end
-		end
+		local done, total = objectiveCount(key)
 		countBar(COUNTED[key] or "Captured", done, total, x, w, function (tip)
 			tip:AddLine(COUNTED[key] or "Captured")
 			tip:AddLine(COUNTED_TIP[key] or "Points your characters stood at when they turned to your faction.", 1, 1, 1, true)
@@ -270,9 +278,21 @@ local function build(panel)
 	-----------------------------------------
 	-- the page
 
-	-- One card's content at x, w wide; c = { key, name, loaded, locked, era, state }. Returns whether everything on it is done.
+	-- One card's content at x, w wide; c = { key, name, loaded, locked, era, state }. Returns whether everything on it is done, and whether the card is open; a closed one shows its name and the objectives done.
 	local function zoneCard(c, x, w)
-		pg:Header(c.name, ICON[c.key] or "world", x, w)
+		local top = pg.y
+		local _, _, open = pg:FoldHeader("world-" .. c.key, c.name, ICON[c.key] or "world", render, "This objective.", w, x)
+		if not open then
+			local done, total = objectiveCount(c.key)
+			if total > 0 then
+				local _, fs = pg:Cell("|cff" .. (done >= total and DONE or "d8c8a0") .. done .. " / " .. total .. "|r", x + w - 60, top - 5, 60, GameFontHighlight)
+				fs:SetJustifyH("RIGHT")
+				table.insert(rightAligned, fs)
+			end
+			local d, t = 0, 0
+			if BOX[c.key] then d, t = P.CountBox(ach.entries(BOX[c.key]), ach.view) end
+			return total + t > 0 and done + d >= total + t, false
+		end
 		tokens(c.key, x, w)
 		if c.loaded then c.state(x, w) else pg:Line("Off on this server.", GameFontHighlightSmall, x, 0.8, 0.8, 0.8, w) end
 		if c.locked then pg:Line(P.LockText(c.era), GameFontHighlightSmall, x, nil, nil, nil, w) end
@@ -284,10 +304,13 @@ local function build(panel)
 			local d, t = box:GetCounts()
 			done, total = done + d, total + t
 		end
-		return total > 0 and done >= total
+		return total > 0 and done >= total, true
 	end
 
 	local function draw()
+		-- pg:Cell never sets the alignment, so the texts of the last draw go back to left
+		for _, fs in ipairs(rightAligned) do fs:SetJustifyH("LEFT") end
+		rightAligned = {}
 		counts:Reset()
 		local cards = {}
 		local g = data.gurubashi
@@ -309,20 +332,19 @@ local function build(panel)
 
 		local cw = math.floor((pg.width - pg.CARD_GAP) / 2)
 		for i = 1, #cards, 2 do
-			local top, bottom, row = pg.y, pg.y, {}
+			local top, row = pg.y, {}
 			for j = 0, 1 do
 				local c = cards[i + j]
 				if c then
 					local x = j * (cw + pg.CARD_GAP)
 					pg.y = top - PAD_TOP
-					local complete = zoneCard(c, x + PAD_SIDE, cw - 2 * PAD_SIDE)
-					bottom = math.min(bottom, pg.y - PAD_TOP)
-					table.insert(row, { key = c.key, x = x, complete = complete })
+					local complete, open = zoneCard(c, x + PAD_SIDE, cw - 2 * PAD_SIDE)
+					table.insert(row, { low = pg.y - PAD_TOP, open = open, key = c.key, x = x, complete = complete })
 				end
 			end
-			-- both cards as tall as the taller
-			pg.y = bottom
+			local bottom = pg:RowEnds(row)
 			for _, r in ipairs(row) do
+				pg.y = r.bottom
 				local card = pg:Card(top, r.x, cw, { complete = r.complete })
 				if MAPS[r.key] then pg:Map(card, MAPS[r.key], r.complete) end
 			end

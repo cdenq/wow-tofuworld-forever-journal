@@ -734,7 +734,7 @@ local function serve(msg)
 		reply("PVPUR:" .. req .. ":1:1:1:1:1:1:" .. (args[3] == "bosses" and args[4] or "1"))
 		reply("PVPUE:" .. req)
 	elseif cmd == "PVPL" then -- field order as src/JournalTofuPvpBosses.cpp sends it
-		list("PVPL", req, "5:" .. args[3], args[3] == "H" and { "L,29611,0,0,-,0,-,0,Stormwind City,King Varian Wrynn", "L,2784,1,1700000000,Grimtusk,3,Morga,0,Ironforge,King Magni Bronzebeard", "L,7999,1,1690000000,Grimtusk,0,-,0,Darnassus,Tyrande Whisperwind", "L,17468,0,0,-,0,-,8,The Exodar,Prophet Velen", "L,7937,0,0,-,0,-,0,Ironforge,High Tinker Mekkatorque" }
+		list("PVPL", req, "5:" .. args[3], args[3] == "H" and { "L,29611,0,0,-,0,-,0,Stormwind City,King Varian Wrynn", "M,29611,83,5578000,16420,22618,2000", "L,2784,1,1700000000,Grimtusk,3,Morga,0,Ironforge,King Magni Bronzebeard", "M,2784,83,5578000,16420,22618,2000", "S,2784,19135", "S,2784,20686", "S,2784,20685", "L,7999,1,1690000000,Grimtusk,0,-,0,Darnassus,Tyrande Whisperwind", "L,17468,0,0,-,0,-,8,The Exodar,Prophet Velen", "L,7937,0,0,-,0,-,0,Ironforge,High Tinker Mekkatorque" }
 			or { "L,4949,0,0,-,0,-,0,Orgrimmar,Thrall", "L,3057,1,1700000000,Zhaal,1,Zhaal,0,Thunder Bluff,Cairne Bloodhoof", "L,10181,0,0,-,0,-,0,Undercity,Lady Sylvanas Windrunner", "L,16802,0,0,-,0,-,8,Silvermoon City,Lor'themar Theron", "L,10540,0,0,-,0,-,0,Orgrimmar,Vol'jin" })
 	elseif cmd == "BTYM" then
 		reply("BTYMR:" .. req .. ":ok:Ironforge (40%2C 55)")
@@ -2482,6 +2482,59 @@ step("PvP World: honor points and where to spend them, Combat above Duels, and t
 	tick(0.5)
 end)
 
+step("PvP cards minimize on every page and stay so", function ()
+	date = date or os.date
+	J.SetMasterView("H")
+	local function fold(key) return find(function (f) return f.__kind == "Button" and rawget(f, "fold") == key and f:IsVisible() end) end
+	local function click(key)
+		local b = assert(fold(key), "no arrow for " .. key)
+		b.__scripts.OnClick(b)
+		tick(1)
+		assert(not textShown("couldn't be"), key .. ": " .. tostring((textShown("couldn't be") or {}).__text))
+	end
+	local savedCount, savedInfo = GetNumBattlegroundTypes, GetBattlegroundInfo
+	GetNumBattlegroundTypes = function () return 2 end
+	GetBattlegroundInfo = function (i)
+		if i == 1 then return "Random Battleground", true, false, true, 32 end
+		return "Warsong Gulch", true, true, false, 2
+	end
+	-- page, card, a text that goes when it closes, a text that stays; Warsong Gulch is the Call to Arms here
+	for _, c in ipairs({
+		{ "pvpbg", "bg-2", nil, "^Call to Arms: Warsong Gulch$" }, { "pvpbg", "bg-random", nil, "^Random" }, { "pvpbg", "bg-wg", "Vault of Archavon:", "^Wintergrasp$" }, { "pvpbg", "bg-results", nil, "^Results by Battleground$" },
+		{ "pvparena", "arena-2", nil, "2v2" }, { "pvparena", "arena-3", nil, "3v3" }, { "pvparena", "arena-5", nil, "5v5" }, { "pvparena", "arena-results", "^Dalaran Sewers$", "^Results by Arena$" },
+		{ "pvpworld", "world-EP", "Eastwall Tower", "^Eastern Plaguelands$" }, { "pvpworld", "world-GURU", nil, "^Gurubashi Arena$" },
+		{ "pvpcombat", "combat", "^NPCs$", "^Combat$" }, { "pvpcombat", "duels", nil, "^Duels$" },
+		{ "pvpbosses", "bosses-H", "^King Varian Wrynn$", "^Alliance Leaders$" }, { "pvpbosses", "bosses-cities", nil, "^City Raids and Defense$" },
+	}) do
+		local page, key, goes, stays = c[1], c[2], c[3], c[4]
+		J.OpenSection(page, true)
+		tick(1)
+		assert(not textShown("couldn't be"), page .. ": " .. tostring((textShown("couldn't be") or {}).__text))
+		if goes then assert(textShown(goes), key .. " open: " .. goes) end
+		click(key)
+		assert(JournalCharDB.pvpClosed[key], key .. " wasn't saved as closed")
+		assert(textShown(stays), key .. " closed: its title is gone")
+		if goes then assert(not textShown(goes), key .. " closed: still shows " .. goes) end
+		-- left and opened again
+		J.OpenSection("dungeons", true)
+		J.OpenSection(page, true)
+		tick(1)
+		assert(textShown(stays) and not (goes and textShown(goes)), key .. " didn't stay closed")
+		click(key)
+		assert(not JournalCharDB.pvpClosed[key], key .. " didn't open again")
+		if goes then assert(textShown(goes), key .. " opened again: " .. goes) end
+	end
+	GetNumBattlegroundTypes, GetBattlegroundInfo = savedCount, savedInfo
+	-- a pair in one row: a closed card keeps its own height, two closed ones share one
+	local pg = J.Pvp.bossesPanel.pg
+	local one, two = { low = -50, open = false }, { low = -200, open = true }
+	assert(pg:RowEnds({ one, two }) == -200 and one.bottom == -50 and two.bottom == -200, "a closed card beside an open one")
+	two = { low = -60, open = false }
+	assert(pg:RowEnds({ one, two }) == -60 and one.bottom == -60 and two.bottom == -60, "two closed cards")
+	J.OpenSection("dungeons", true)
+	tick(0.5)
+end)
+
 step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", function ()
 	date = date or os.date
 	J.SetMasterView("E")
@@ -2491,10 +2544,19 @@ step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", f
 	assert(subLabel("Cities") == "Cities (2/5 | 1/5)", "the shown label on Account: " .. subLabel("Cities"))
 	assert(subLabel("Bounties") == "Bounties (20% | 0%)" and subLabel("Objectives"):find("^Objectives %(") and subLabel("World") ~= "not shown", "the other sub-tabs' names")
 	assert(not textShown("couldn't be"), "the page wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
-	for _, name in ipairs({ "Alliance Leaders", "Horde Leaders", "King Magni Bronzebeard", "High Tinker Mekkatorque", "Cairne Bloodhoof", "Vol'jin", "Thunder Bluff" }) do assert(textShown("^" .. name .. "$"), name .. " not shown") end
-	assert(textShown("^by Grimtusk, 3 times$") and textShown("^by Zhaal, 1 time$"), "who killed it and how often")
-	assert(textShown("^by Grimtusk$"), "a kill only an achievement proves shows a count")
-	assert(#findAll(function (f) return f.__kind == "FontString" and f.__text == "Not Killed" and f:IsVisible() end) == 7, "not killed")
+	for _, name in ipairs({ "Alliance Leaders", "Horde Leaders", "King Magni Bronzebeard", "High Tinker Mekkatorque", "Cairne Bloodhoof", "Vol'jin" }) do assert(textShown("^" .. name .. "$"), name .. " not shown") end
+	for _, gone in ipairs({ "^Thunder Bluff$", "^by ", "^Not Killed$", "^Killed" }) do assert(not textShown(gone), gone .. " is still on a card") end
+	-- Info opens one leader's icons under its card: Auto Attack first, then what it casts; again closes it.
+	local function buttonsNamed(name) return findAll(function (f) return f.__kind == "Button" and f.__text == name and f:IsVisible() end) end
+	local function swords() return #findAll(function (f) return f.__kind == "Texture" and f:IsVisible() and tostring(f:GetTexture()):find("INV_Sword_04", 1, true) end) end
+	local none = swords()
+	assert(#buttonsNamed("Info") == 10, #buttonsNamed("Info") .. " Info buttons")
+	buttonsNamed("Info")[1].__scripts.OnClick(buttonsNamed("Info")[1])
+	assert(swords() == none + 1, "Info didn't show the auto attack")
+	buttonsNamed("Info")[2].__scripts.OnClick(buttonsNamed("Info")[2])
+	assert(swords() == none + 1, "two leaders' Info open at once")
+	buttonsNamed("Info")[2].__scripts.OnClick(buttonsNamed("Info")[2])
+	assert(swords() == none, "Info didn't close")
 	-- A model shows only while its card is wholly in the scroll area, and lies outside it.
 	local area = find(function (f) return f.__kind == "ScrollFrame" and f:IsVisible() and f.__parent == J.Pvp.bossesPanel end)
 	local function modelsShown() return findAll(function (f) return f.__kind == "DressUpModel" and f.__parent == J.Pvp.bossesPanel and f:IsVisible() end) end
@@ -2503,8 +2565,8 @@ step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", f
 	tick(1)
 	assert(#modelsShown() == 5 and textShown("^Alliance Leaders$") and not textShown("^Horde Leaders$"), "the Horde view: " .. #modelsShown() .. " models")
 	assert(subLabel("Cities") == "Cities (2/5, 40%)", "the shown label on a faction view: " .. subLabel("Cities"))
-	area:SetVerticalScroll(80)
-	area.__scripts.OnVerticalScroll(area, 80)
+	area:SetVerticalScroll(120)
+	area.__scripts.OnVerticalScroll(area, 120)
 	assert(#modelsShown() == 0, "models over a scrolled page")
 	area:SetVerticalScroll(0)
 	area.__scripts.OnVerticalScroll(area, 0)
@@ -2513,7 +2575,7 @@ step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", f
 	tick(1)
 	assert(#modelsShown() == 10, "the account view: " .. #modelsShown() .. " models")
 	assert(textShown("^City Raids and Defense$"), "the city achievements' card")
-	assert(find(function (f) return f.__kind == "Texture" and f:IsVisible() and tostring(f:GetTexture()):find("banner_gnome") end), "Mekkatorque's banner")
+	assert(find(function (f) return f.__kind == "Texture" and f:IsVisible() and tostring(f:GetTexture()):find("symbol_gnome") end), "Mekkatorque's symbol")
 	-- Map flags the boss's own spawn.
 	local maps = findAll(function (f) return f.__kind == "Button" and f.__text == "Map" and f:IsVisible() end)
 	assert(#maps == 10, #maps .. " Map buttons")
