@@ -45,9 +45,9 @@
  * A breadcrumb the player went past (not taken, the quest it leads to taken or turned in) is in
  * state QSTATE_MISSED.
  *
- * Versions of one quest (the same name at the same step of a chain under the same heading: one per
- * Sparklematic 5200, per faction, per level range) are listed and counted once, as the version the
- * player is furthest along with.
+ * Versions of one quest (the same name at the same step of a chain under the same heading, of which
+ * no character can do two: one per faction, class, or choice) are listed and counted once, as the
+ * version the player is furthest along with.
  *
  * groups: E Eastern Kingdoms, K Kalimdor, O Outland, N Northrend, D dungeons, R raids,
  * B battlegrounds, C classes, P professions, W world events, X the rest. Headings are a zone's
@@ -98,9 +98,11 @@ namespace Journal::Quests
         constexpr uint32 SORT_BASE = 100000;
         constexpr uint32 INSTANCE_BASE = 200000;
         constexpr uint32 DUNGEON_FINDER = 300000; // Tofu
+        constexpr uint32 NAXXRAMAS = 533;
         constexpr uint32 IP_QUEST_BASE = 66000;
         constexpr uint32 IP_STATE_MAX = 18;
-        constexpr std::size_t MAX_HEADING_QUESTS = 400;
+        constexpr uint32 A_FEW_GOOD_GNOMES = 25229; // Tofu: Operation: Gnomeregan's first quest, which nothing in the core's data gives: listed so that the chain is whole
+        constexpr std::size_t MAX_HEADING_QUESTS = 800; // Icecrown by zone, with the Argent Tournament and Icecrown Citadel, has about 550
         constexpr std::size_t MAX_SEARCH_RESULTS = 50;
         constexpr std::size_t MAX_BREADCRUMB_ROWS = 2; // Tofu: B rows per quest
 
@@ -612,6 +614,51 @@ namespace Journal::Quests
             return 0;
         }
 
+        // Tofu: whether a quest can be turned in more than once, in a day, a week, or a year.
+        bool ComesBack(Quest const* q)
+        {
+            return q->IsRepeatable() || q->IsDailyOrWeekly() || q->IsMonthly() || q->IsSeasonal();
+        }
+
+        // Tofu: the exclusive group a quest is in, when a character can only ever do one quest of it (Player::SatisfyQuestExclusiveGroup), else 0. Two quests that come back don't shut each other out for good, so a group with two such isn't one.
+        int32 ChoiceOf(Quest const* q)
+        {
+            int32 group = q->GetExclusiveGroup();
+            if (group <= 0)
+                return 0;
+            uint32 comeBack = 0;
+            auto range = sObjectMgr->mExclusiveQuestGroups.equal_range(group);
+            for (auto itr = range.first; itr != range.second; ++itr)
+                if (Quest const* other = sObjectMgr->GetQuestTemplate(itr->second); other && ComesBack(other) && ++comeBack > 1)
+                    return 0;
+            return group;
+        }
+
+        // Tofu: whether no character can do both quests: other factions, races, or classes, one choice, the Aldor's and the Scryers', or quests that follow two such.
+        bool EitherOr(uint32 a, uint32 b, uint8 depth = 0)
+        {
+            Quest const* qa = sObjectMgr->GetQuestTemplate(a);
+            Quest const* qb = sObjectMgr->GetQuestTemplate(b);
+            auto ea = sData.entries.find(a), eb = sData.entries.find(b);
+            if (!qa || !qb || a == b)
+                return false;
+            if (ea != sData.entries.end() && eb != sData.entries.end())
+            {
+                Entry const& x = ea->second;
+                Entry const& y = eb->second;
+                if ((x.team >= 0 && y.team >= 0 && x.team != y.team) || (x.races && y.races && !(x.races & y.races)) || (x.classes && y.classes && !(x.classes & y.classes)))
+                    return true;
+            }
+            if (int32 choice = ChoiceOf(qa); choice && choice == ChoiceOf(qb))
+                return true;
+            constexpr uint32 ALDOR = 932, SCRYERS = 934;
+            uint32 fa = qa->GetRequiredMinRepFaction(), fb = qb->GetRequiredMinRepFaction();
+            if ((fa == ALDOR && fb == SCRYERS) || (fa == SCRYERS && fb == ALDOR))
+                return true;
+            uint32 pa = ParentOf(qa), pb = ParentOf(qb);
+            return depth < 60 && pa && pb && pa != pb && EitherOr(pa, pb, depth + 1);
+        }
+
         constexpr uint32 RACES_ALLIANCE = 1101;
         constexpr uint32 RACES_HORDE = 690;
 
@@ -836,6 +883,26 @@ namespace Journal::Quests
             }
         }
 
+        // Tofu: instances whose entrance Map.dbc doesn't have (none, or 0, 0, a spot in the Alterac Mountains), and the zone each is in.
+        struct Entrance
+        {
+            uint32 map;
+            uint32 zone;
+        };
+
+        constexpr Entrance ENTRANCES[] =
+        {
+            { 30, 36 },    // Alterac Valley, Alterac Mountains
+            { 489, 331 },  // Warsong Gulch, Ashenvale
+            { 529, 45 },   // Arathi Basin, Arathi Highlands
+            { 566, 3523 }, // Eye of the Storm, Netherstorm
+            { 607, 65 },   // Strand of the Ancients, Dragonblight
+            { 628, 210 },  // Isle of Conquest, Icecrown
+            { 533, 65 },   // Naxxramas, Dragonblight
+            { 550, 3523 }, { 552, 3523 }, { 553, 3523 }, { 554, 3523 }, // Tempest Keep and its dungeons, Netherstorm
+            { 724, 65 },   // the Ruby Sanctum, Dragonblight
+        };
+
         // Tofu: the zone an instance's entrance is in, 0 when it has none (battlegrounds). Only for
         // Build: it reads terrain, which isn't safe once maps update.
         uint32 EntranceZone(uint32 mapId)
@@ -846,7 +913,10 @@ namespace Journal::Quests
                 int32 map = 0;
                 float x = 0.0f, y = 0.0f;
                 MapEntry const* entry = sMapStore.LookupEntry(mapId);
-                if (entry && entry->Instanceable() && entry->GetEntrancePos(map, x, y))
+                auto known = std::find_if(std::begin(ENTRANCES), std::end(ENTRANCES), [mapId](Entrance const& e) { return e.map == mapId; });
+                if (known != std::end(ENTRANCES))
+                    itr->second = known->zone;
+                else if (entry && entry->Instanceable() && entry->GetEntrancePos(map, x, y) && (x != 0.0f || y != 0.0f))
                     if (AreaTableEntry const* zone = TopZone(ZoneAt(uint32(map), x, y, 0.0f)))
                         itr->second = zone->ID;
             }
@@ -866,7 +936,8 @@ namespace Journal::Quests
                     return h.zone;
                 if (h.id == DUNGEON_FINDER || h.group == 'W')
                     return 0;
-                if (instance)
+                // Naxxramas was in the Eastern Plaguelands before Northrend: its quests go where their givers are.
+                if (instance && !(h.map == NAXXRAMAS && e.spot.placed && e.spot.zone && e.spot.map == 0))
                     if (uint32 zone = EntranceZone(h.map))
                         return zone;
                 if (!e.spot.placed)
@@ -1277,11 +1348,11 @@ namespace Journal::Quests
             char const* why = nullptr;
             if (quest->HasFlag(QUEST_FLAGS_TRACKING))
                 why = "hidden tracking quest";
-            else if (DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, questId, nullptr))
+            else if (DisableMgr::IsDisabledFor(DISABLE_TYPE_QUEST, questId, nullptr) && !dungeonFinder.count(questId)) // the Dungeon Finder pays a disabled one all the same
                 why = "disabled";
             else if (IsInternalTitle(quest->GetTitle()))
                 why = "unused or untitled";
-            else if (g == giver.end() && !started.count(questId))
+            else if (g == giver.end() && !started.count(questId) && questId != A_FEW_GOOD_GNOMES)
                 why = "nothing starts it";
             if (why)
             {
@@ -1407,6 +1478,8 @@ namespace Journal::Quests
                 if (races != RACES_ALLIANCE && races != RACES_HORDE && races != (RACES_ALLIANCE | RACES_HORDE))
                     e.races = races;
             }
+            else if (questId == A_FEW_GOOD_GNOMES)
+                e.team = TEAM_ALLIANCE;
             else if (e.giverKind == 'C' && objectGivers[questId].empty() && !itemGivers.count(questId))
             {
                 int8 team = TeamOfFaction(e.giverFaction);
@@ -1524,7 +1597,7 @@ namespace Journal::Quests
             chain[q->GetQuestId()] = { root, step };
             sData.entries[q->GetQuestId()].step = step;
         }
-        // Versions of one quest: the same name at the same step of a chain under one heading.
+        // Versions of one quest: the same name at the same step of a chain under one heading, when no character can do two of them. Same-named quests one character can do side by side (every inn's Candy Bucket) stay apart.
         for (Heading const& h : sData.headings)
         {
             std::map<std::pair<std::string, uint8>, std::vector<uint32>> byName;
@@ -1536,9 +1609,26 @@ namespace Journal::Quests
                 if (ids.size() < 2)
                     continue;
                 std::sort(ids.begin(), ids.end());
+                std::vector<std::vector<uint32>> versions;
                 for (uint32 questId : ids)
-                    sData.entries[questId].twin = ids.front();
-                sData.twins[ids.front()] = ids;
+                {
+                    auto group = std::find_if(versions.begin(), versions.end(), [questId](std::vector<uint32> const& v)
+                    {
+                        return std::all_of(v.begin(), v.end(), [questId](uint32 other) { return EitherOr(questId, other); });
+                    });
+                    if (group != versions.end())
+                        group->push_back(questId);
+                    else
+                        versions.push_back({ questId });
+                }
+                for (std::vector<uint32> const& v : versions)
+                {
+                    if (v.size() < 2)
+                        continue;
+                    for (uint32 questId : v)
+                        sData.entries[questId].twin = v.front();
+                    sData.twins[v.front()] = v;
+                }
             }
         }
 
@@ -1846,7 +1936,7 @@ namespace Journal::Quests
     }
 
     // How many quests of a heading a view lists, counts, and has done. In the character's own view a
-    // group of alternatives and a quest with versions count once.
+    // choice (ChoiceOf) and a quest with versions count once.
     struct HeadingCount
     {
         uint32 total = 0;
@@ -1854,11 +1944,30 @@ namespace Journal::Quests
         uint32 done = 0;
     };
 
+    // The quest a choice counts as for the player, wherever its others are listed: the one turned in, else the first they can do.
+    uint32 PickOf(Player* player, int32 choice)
+    {
+        uint32 first = 0;
+        auto range = sObjectMgr->mExclusiveQuestGroups.equal_range(choice);
+        for (auto itr = range.first; itr != range.second; ++itr)
+        {
+            uint32 id = itr->second;
+            Quest const* q = sObjectMgr->GetQuestTemplate(id);
+            if (!q || !sData.entries.count(id) || !Mine(player, q))
+                continue;
+            if (player->IsQuestRewarded(id))
+                return id;
+            if (!first || id < first)
+                first = id;
+        }
+        return first;
+    }
+
     HeadingCount CountHeading(Look const& look, Heading const& h)
     {
         HeadingCount c;
-        std::unordered_map<int32, bool> exclusive;
         std::unordered_map<uint32, uint32> shown; // a version group's shown quest, worked out once
+        std::unordered_map<int32, uint32> picks;  // a choice's counted quest, the same
         for (uint32 questId : h.quests)
         {
             Quest const* q = sObjectMgr->GetQuestTemplate(questId);
@@ -1868,31 +1977,32 @@ namespace Journal::Quests
             bool done = DoneIn(look, questId);
             if (look.Own())
             {
+                bool row = true;
                 if (e.twin)
                 {
                     auto [itr, inserted] = shown.emplace(e.twin, 0);
                     if (inserted)
                         itr->second = ShownVersion(look.player, questId);
+                    row = itr->second == questId;
+                }
+                if (row)
+                    ++c.total;
+                if (int32 choice = ChoiceOf(q))
+                {
+                    auto [itr, inserted] = picks.emplace(choice, 0);
+                    if (inserted)
+                        itr->second = PickOf(look.player, choice);
                     if (itr->second != questId)
                         continue;
+                }
+                else if (!row)
+                    continue;
+                else if (e.twin)
                     for (uint32 version : sData.twins[e.twin])
                         done = done || look.player->IsQuestRewarded(version);
-                }
-                else if (q->GetExclusiveGroup() > 0)
-                {
-                    ++c.total;
-                    auto [itr, inserted] = exclusive.emplace(q->GetExclusiveGroup(), done);
-                    itr->second = itr->second || done;
-                    continue;
-                }
             }
-            ++c.total;
-            ++c.countable;
-            if (done)
-                ++c.done;
-        }
-        for (auto const& [group, done] : exclusive)
-        {
+            else
+                ++c.total;
             ++c.countable;
             if (done)
                 ++c.done;
