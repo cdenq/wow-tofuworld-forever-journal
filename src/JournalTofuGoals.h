@@ -1,14 +1,15 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60321: PvP, and Challenges and Progression by class. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
+ * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60321: PvP, fishing, and Challenges and Progression by class. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
  *
  * IDs:
  *   60000 to 60006   the challenge runs, one achievement each (mod-challenge-modes grants them): Hardcore, Self-Made, Threadbare, The Long Road, Wayfarer, Master of Challenges for all six, and Exiled
  *   60018 to 60046   PvP
+ *   60047 to 60056   fishing: 2,500 to 100,000 fish, after the stock 1000 Fish (1561), and Master of Every Tide for all of them and Accomplished Angler (1516)
  *   60100 to 60298   Challenges and Progression: 60100 + 100 for the Horde + 11 x goal + slot. Slots 0 to 9 are the classes in the order of CLASSES, slot 10 is the goal finished with every class (ALL_CLASSES). A death knight starts past Classic, so 60171 and 60271 do not exist and the all-classes one of Classic asks for nine
  *   60299            Making the Impossible Possible: all six challenges and Progression on one character, held until the final raid; mod-challenge-modes advances it
  *   60300 to 60321   Exiled, which came later: 60300 + 11 for the Horde + slot
  *
- * Criteria: 60018 to 60131 for PvP and 60300 to 60696 for the rest, in the order of the achievements. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
+ * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, and 60300 to 60696 for the rest, in the order of the achievements. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
  *
  * The rows are made from the same table in the internal repo; the startup check (JournalTofuGoals.cpp) logs every ID below that the server's data lacks or files differently, and tools/goals_test.cpp checks the arithmetic.
  *
@@ -52,6 +53,8 @@ namespace Journal::Goals
     constexpr uint32 LAST_CHALLENGE = 60006;
     constexpr uint32 FIRST_PVP = 60018;
     constexpr uint32 LAST_PVP = 60046;
+    constexpr uint32 FIRST_FISHING = 60047;
+    constexpr uint32 LAST_FISHING = 60056;
     constexpr uint32 FIRST_CLASS_GOAL = 60100;
     constexpr uint32 LAST_CLASS_GOAL = 60298;
     constexpr uint32 TEAM_STEP = 100;
@@ -165,14 +168,15 @@ namespace Journal::Goals
     }
 
     constexpr bool IsPvp(uint32 achievement) { return achievement >= FIRST_PVP && achievement <= LAST_PVP; }
+    constexpr bool IsFishing(uint32 achievement) { return achievement >= FIRST_FISHING && achievement <= LAST_FISHING; }
     // Challenges and Progression by class, and Making the Impossible Possible.
     constexpr bool IsClassGoal(uint32 achievement) { return achievement == FULL_RUN || bool(PlaceOf(achievement)); }
     // Everything that says what one character did in a challenge or in Progression mode: never copied to another character.
     constexpr bool IsChallenge(uint32 achievement) { return (achievement >= FIRST_CHALLENGE && achievement <= LAST_CHALLENGE) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
-    // Whose reward letter comes once per account: the ones the Journal counts itself, the class ones, and Making the Impossible Possible. The other PvP ones pay each character that earns them; a copy from Sync never pays again.
-    constexpr bool LetterOncePerAccount(uint32 achievement) { return (achievement >= 60024 && achievement <= 60027) || achievement == 60031 || achievement == 60032 || achievement == 60037 || achievement == 60038 || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
+    // Whose reward letter comes once per account: the ones the Journal counts itself, the fishing ones, the class ones, and Making the Impossible Possible. The other PvP ones pay each character that earns them; a copy from Sync never pays again.
+    constexpr bool LetterOncePerAccount(uint32 achievement) { return (achievement >= 60024 && achievement <= 60027) || achievement == 60031 || achievement == 60032 || achievement == 60037 || achievement == 60038 || IsFishing(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
     // The achievements this module looks after.
-    constexpr bool IsOurs(uint32 achievement) { return IsPvp(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
+    constexpr bool IsOurs(uint32 achievement) { return IsPvp(achievement) || IsFishing(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
 
     // What an achievement's letter carries besides achievement_reward's item, from the world table tofu_achievement_letter_items (read at startup).
     struct LetterItem { uint32 item; uint32 count; };
@@ -283,6 +287,14 @@ namespace Journal::Goals
     {
         return figure == 3 || figure == 4 ? (team == TEAM_HORDE ? 60106 : 60104) + (figure - 3) : 0;
     }
+
+    // ---- fishing ----
+
+    // The criterion of the statistic Fish caught (1518), which counts only fish (JournalTofuFishing.cpp). The fish achievements follow it, so a character's earlier catches count at its next login.
+    constexpr uint32 FISH_CAUGHT_CRITERION = 5695;
+    constexpr uint32 FIRST_FISH_CRITERION = 60132;
+    constexpr uint32 FISH_STEPS[] = { 2500, 5000, 10000, 15000, 25000, 35000, 50000, 75000, 100000 };
+    constexpr uint32 FISH_STEP_COUNT = 9;
 
     // ---- what other files of the module report, right after they record it (JournalTofuGoals.cpp) ----
 

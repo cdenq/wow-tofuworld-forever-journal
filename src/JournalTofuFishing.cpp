@@ -3,7 +3,7 @@
  *
  * The game data gives the statistics Fish caught (1518) and Fish and other things caught (1456), and the achievements 25 to 1,000 Fish, the same criterion: anything looted by fishing. The core adds every looted stack to all of them and never looks at the item. Here the item just looted decides whether the fish criteria move; Fish and other things caught stays as it is.
  *
- * Player::StoreLootItem stores the item (OnPlayerStoreNewItem) and then, in the same call, updates the criteria (OnPlayerBeforeCriteriaProgress), so the last stored item of the thread is the one being counted. Nothing here is saved, and the addon needs no command.
+ * Player::StoreLootItem stores the item (OnPlayerStoreNewItem) and then, in the same call, updates the criteria (OnPlayerBeforeCriteriaProgress), so the last stored item of the thread is the one being counted. Nothing here is saved, and the addon needs no command. The achievements past 1,000 fish follow the statistic (JournalTofuGoals.cpp).
  *
  * Catches from before this rule were estimated once by the internal repo's sql/db_characters/tofu_2026_12_25_01_fish_caught_estimate.sql.
  *
@@ -27,9 +27,10 @@ namespace
     constexpr uint32 CRITERION_FIRST_FISH_ACHIEVEMENT = 5756;
     constexpr uint32 CRITERION_LAST_FISH_ACHIEVEMENT = 5761;
 
-    // Every catch that is a fish: fish and sea creatures that are eaten, cooked, or used by alchemists, fish of the two fishing contests, and trophy fish held in the off hand. Not here: clams, fish used as weapons, quest fish, fish that open like a bag, and junk. Sorted by item ID.
-    constexpr std::array<uint32, 90> FISH =
+    // Every catch that is a fish: fish and sea creatures that are eaten, cooked, or used by alchemists, quest fish, daily ones included, fish of the two fishing contests, and trophy fish held in the off hand. Not here: clams, fish used as weapons, the Baby Crocolisk of a daily quest, the other fish that open like a bag, and junk. Sorted by item ID.
+    constexpr std::array<uint32, 105> FISH =
     {
+        1467, // Spotted Sunfish
         4603, // Raw Spotted Yellowtail
         6289, // Raw Longjaw Mud Snapper
         6291, // Raw Brilliant Smallfish
@@ -50,6 +51,8 @@ namespace
         6363, // 26 Pound Catfish
         6364, // 32 Pound Catfish
         6522, // Deviate Fish
+        6717, // Gaffer Jack
+        6718, // Electropeller
         8365, // Raw Mithril Head Trout
         12238, // Darkshore Grouper
         13422, // Stonescale Eel
@@ -80,10 +83,14 @@ namespace
         13916, // 92 Pound Mightfish
         13917, // 103 Pound Mightfish
         16967, // Feralas Ahi
+        16968, // Sar'theris Striker
+        16969, // Savage Coast Blue Sailfin
+        16970, // Misty Reed Mahi Mahi
         19803, // Brownell's Blue Striped Racer
         19805, // Keefer's Angelfish
         19806, // Dezian Queenfish
         19807, // Speckled Tastyfish
+        19975, // Zulian Mudskunk
         21071, // Raw Sagefish
         21153, // Raw Greater Sagefish
         27422, // Barbed Gill Trout
@@ -99,7 +106,11 @@ namespace
         33824, // Crescent-Tail Skullfish
         34484, // Old Ironjaw
         34486, // Old Crafty
+        34865, // Blackfin Darter
+        34867, // Monstrous Felblood Snapper
+        34868, // World's Largest Mudfish
         35285, // Giant Sunfish
+        35313, // Bloated Barbed Gill Trout
         40199, // Pygmy Suckerfish
         41800, // Deep Sea Monsterbelly
         41801, // Moonglow Cuttlefish
@@ -119,6 +130,10 @@ namespace
         43646, // Fountain Goldfish
         43647, // Shimmering Minnow
         43652, // Slippery Eel
+        45328, // Bloated Slippery Eel
+        45902, // Phantom Ghostfish
+        45904, // Terrorfish
+        45905, // Bloodtooth Frenzy
         50289, // Blacktip Shark
     };
 
