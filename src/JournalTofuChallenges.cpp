@@ -15,7 +15,7 @@
  *           one per character of the account, the viewer first. active and completed are masks, bit 1 << index; dead: a Hardcore character that died; master: it has the master achievement; tier: its progression tier, only for a character on Progression, else -1
  *
  *   CHLT:<req>:<index>  -> CHLTR:<req>:<ok|no>:<reason>, CHLTE   takes a challenge for good; the reason is a sentence for the player, - when it was taken
- *   CHLB:<req>:<player guid>  -> CHLBR:<req>:<rows>, CHLBD rows, CHLBE   the lines of an online player's status buff (ChallengeModes::statusLines), one L,<text> each; none when it has no such buff
+ *   CHLB:<req>:<player guid>  -> CHLBR:<req>:<rows>, CHLBD rows, CHLBE   the lines of an online player's status buff (ChallengeModes::statusLines), one L,<text> each; none for a buff without a list, or no buff
  *
  * The addon counts from the S rows by character, faction, account, and class. The viewer's state comes from memory, every other character's from the database, so an online altbot lags until its next save.
  *

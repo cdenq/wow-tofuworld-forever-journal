@@ -207,15 +207,15 @@ function A.AddTakeRows(items, data, offered, reload)
 end
 
 -----------------------------------------
--- the status buff (mod-challenge-modes, spell 900080): its tooltip gets the list of what that character is on, on anyone's buff bar or target frame. The client can't fill a buff's text from the server by itself.
+-- the status buffs with a list (mod-challenge-modes, ChallengeStatusBuff): under its own text, Oathbound's tooltip gets what that character is on, Oathkeeper's the challenges it finished, on anyone's buff bar or target frame. The client can't fill a buff's text from the server by itself.
 
-local STATUS_BUFF = 900080
+local LISTED_BUFFS = { [900080] = true, [900084] = true }
 local STATUS_FRESH = 15 -- seconds an answer is used
 local statusOf, shownBuff = {}, nil
 
 local function addStatusLines(tip, unit, index, filter)
 	local spell = select(11, UnitAura(unit, index, filter))
-	if spell ~= STATUS_BUFF then return end
+	if not spell or not LISTED_BUFFS[spell] then return end
 	local id = UnitGUID(unit)
 	local guid = id and tonumber(id:sub(-8), 16)
 	if not guid then return end
