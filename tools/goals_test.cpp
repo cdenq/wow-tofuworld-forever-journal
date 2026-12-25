@@ -16,6 +16,7 @@ static int failed = 0;
 
 static_assert(Id(GOAL_HARDCORE, 1, TEAM_ALLIANCE) == 60100 && Id(GOAL_NORTHREND, ALL_CLASSES, TEAM_HORDE) == LAST_CLASS_GOAL);
 static_assert(Id(GOAL_CLASSIC, DEATH_KNIGHT, TEAM_ALLIANCE) == 0 && Id(GOAL_CLASSIC, DEATH_KNIGHT, TEAM_HORDE) == 0);
+static_assert(Id(GOAL_EXILED, 1, TEAM_ALLIANCE) == FIRST_EXILED && Id(GOAL_EXILED, ALL_CLASSES, TEAM_HORDE) == LAST_EXILED && CriterionOf(GOAL_EXILED, 1, TEAM_ALLIANCE) == FIRST_EXILED_CRITERION && ChallengeOf(GOAL_EXILED) == 60006);
 static_assert(CriterionOf(GOAL_HARDCORE, 1, TEAM_ALLIANCE) == 60300 && FULL_RUN_ASSET == 16060656);
 
 using Row = std::vector<std::string>;
@@ -55,7 +56,7 @@ static void CheckTables(char const* achievements, char const* criteria)
         if (Place const p = PlaceOf(id))
         {
             CHECK(r[2] == (p.team == TEAM_HORDE ? "H" : "A"));
-            CHECK(r[3] == std::to_string(p.goal <= GOAL_ALL_CHALLENGES ? 15201 + p.goal : 15207));
+            CHECK(r[3] == std::to_string(p.goal == GOAL_EXILED ? 15208 : p.goal <= GOAL_ALL_CHALLENGES ? 15201 + p.goal : 15207));
         }
 
     std::map<uint32, uint32> next;   // the next criterion of an all-classes achievement
@@ -134,15 +135,15 @@ int main(int argc, char** argv)
             }
             CHECK((ChallengeOf(goal) != 0) != (StageOf(goal) != 0));
         }
-    CHECK(ids.size() == 2 * (9 * 11 - 1));
+    CHECK(ids.size() == 2 * (10 * 11 - 1));
     for (uint32 id = 0; id <= 65535; ++id)
         CHECK(bool(PlaceOf(id)) == (ids.count(id) != 0));
     CHECK(!PlaceOf(60171) && !PlaceOf(60271) && !PlaceOf(60199) && !PlaceOf(FULL_RUN));
     CHECK(Id(GOAL_COUNT, 1, TEAM_ALLIANCE) == 0 && Id(GOAL_HARDCORE, 10, TEAM_ALLIANCE) == 0 && Id(GOAL_HARDCORE, 1, TEAM_NEUTRAL) == 0);
 
     // The range tests.
-    CHECK(IsChallenge(60000) && IsChallenge(60005) && !IsChallenge(60006) && !IsChallenge(60010) && !IsChallenge(60046) && IsChallenge(FULL_RUN) && !IsChallenge(60300) && !IsChallenge(9300));
-    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && !IsOurs(60047) && !IsOurs(60099) && IsOurs(FULL_RUN) && !IsOurs(60300));
+    CHECK(IsChallenge(60000) && IsChallenge(60006) && !IsChallenge(60007) && !IsChallenge(60010) && !IsChallenge(60046) && IsChallenge(FULL_RUN) && IsChallenge(60300) && IsChallenge(60321) && !IsChallenge(60322) && !IsChallenge(9300));
+    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && !IsOurs(60047) && !IsOurs(60099) && IsOurs(FULL_RUN) && IsOurs(60321) && !IsOurs(60322));
     CHECK(!IsMadeUpAsset(7937) && !IsMadeUpAsset(900044) && IsMadeUpAsset(FULL_RUN_ASSET));
     CHECK(ObjectiveCriterion(SILITHYST_A, TEAM_ALLIANCE) == 60075 && ObjectiveCriterion(SILITHYST_H, TEAM_HORDE) == 60093 && ObjectiveCriterion(SILITHYST_H, TEAM_ALLIANCE) == 0 && ObjectiveCriterion(0, TEAM_HORDE) == 0);
     CHECK(FigureCriterion(2, TEAM_ALLIANCE) == 0 && FigureCriterion(5, TEAM_HORDE) == 0);

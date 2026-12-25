@@ -21,7 +21,7 @@
  *   CST       JournalTofuStats.cpp          the Character Stats tab
  *   ACCT      JournalAccount.cpp            account-wide progress (not a tab)
  *   SYNC      JournalTofuSync.cpp           Sync, from the account to the character (not a tab)
- *   none      JournalTofuGoals.cpp          the server's own achievements, 60018 to 60299 (no commands)
+ *   none      JournalTofuGoals.cpp          the server's own achievements, 60018 to 60321 (no commands)
  *   none      JournalTofuFishing.cpp        Fish caught counts only fish (no commands)
  *
  * Wire format as upstream's: "<COMMAND>:<request id>:<field>...", at most 8 fields in all

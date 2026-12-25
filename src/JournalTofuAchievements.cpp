@@ -5,7 +5,7 @@
  *
  *   ACH:<req>                   -> ACHR:<req>:<rows>, ACHD rows, ACHE   every achievement and statistic the server has
  *       row  <id>[-<last id>],<flags>,<faction>,<era>,<section>   (consecutive ids with the same values share a row)
- *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 challenge or progression (Journal::Goals::IsChallenge: 60000 to 60005 and 60100 to 60299), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799)
+ *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 challenge or progression (Journal::Goals::IsChallenge: 60000 to 60006 and 60100 to 60321), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799)
  *            faction A Alliance only, H Horde only, - both
  *            era     the mod-individual-progression state it can be earned at (Journal::Era::Achievement), 0 without era locks
  *            section the subcategory of a Feat of Strength, a General, or a Player vs. Player achievement (SectionOf), - for every other one; no letter stands for two
@@ -16,9 +16,10 @@
  *   ACHF:<req>                  -> ACHFR:<req>:<rows>, ACHFD rows, ACHFE   the faction achievements' texts, for a client that doesn't give the other faction's
  *       row  <id>,<category>,<points>,<name>
  *   ACHI:<req>                  -> ACHIR:<req>:<rows>, ACHID rows, ACHIE   what each achievement rewards, for those with an item or a title
- *       row  <achievement>,<item>,<quality>,<title id>,<once 0/1>,<item name>,<title name>,<buff spell>,<buff name>
+ *       row  <achievement>,<item>,<quality>,<title id>,<once 0/1>,<item name>,<title name>,<buff spell>,<buff name>,<more items>
  *            item    the item its letter brings, 0 for none; title id: CharTitles.dbc, 0 for none, of the achievement's faction, or the character's for one both can earn; the title name in the character's gender, with its %s
  *            buff    the permanent buff of mod-challenge-modes that finishing it brings, 0 for none
+ *            more items   what the letter also carries, "item"x"count" joined with +, - for none (Goals::LetterItems; for the master achievement ChallengeModes.Master.ItemRewards)
  *            once    1 when the letter comes once per account (JournalTofuGoals.cpp)
  *   ACHW:<req>:<achievement>    -> ACHWR:<req>:<achievement>:<rows>, ACHWD rows, ACHWE   how to do each criterion
  *       row  <criterion>,<type>,<kind>,<id>,<count>,<pin>,<name>,<where>,<conditions>
@@ -1044,7 +1045,7 @@ namespace
                 return CHALLENGE_BUFF_CHALLENGES;
             if (place.goal == Goals::GOAL_NORTHREND)
                 return CHALLENGE_BUFF_PROGRESSION;
-            if (place.goal < Goals::GOAL_ALL_CHALLENGES)
+            if (place.goal < Goals::GOAL_ALL_CHALLENGES || place.goal == Goals::GOAL_EXILED)
                 return CHALLENGE_BUFF_SOME;
         }
 #endif
@@ -1074,13 +1075,24 @@ namespace
             // Without a sender the core mails nothing.
             ItemTemplate const* item = reward && reward->sender && reward->itemId ? sObjectMgr->GetItemTemplate(reward->itemId) : nullptr;
             SpellInfo const* buff = sSpellMgr->GetSpellInfo(StatusBuffOf(id));
-            if (!title && !item && !buff)
+            // Landro's boxes and the like: item x count, joined with + (; and , are the protocol's own)
+            std::vector<Goals::LetterItem> letter = Goals::LetterItems(id);
+#ifdef TOFU_JOURNAL_HAS_CHALLENGES
+            if (id == sChallengeModes->masterAchievementId)
+                for (ChallengeItemReward const& extra : sChallengeModes->masterItemRewards)
+                    letter.push_back({ extra.itemId, extra.count });
+#endif
+            if (!title && !item && !buff && letter.empty())
                 continue;
-            std::string const buffTail = buff ? "," + std::to_string(buff->Id) + "," + Escape(DbcString(buff->SpellName), 40) : ",0,-";
+            std::string buffTail = buff ? "," + std::to_string(buff->Id) + "," + Escape(DbcString(buff->SpellName), 40) : std::string(",0,-");
+            std::string letterText;
+            for (Goals::LetterItem const& extra : letter)
+                letterText += (letterText.empty() ? "" : "+") + std::to_string(extra.item) + "x" + std::to_string(extra.count);
+            buffTail += "," + (letterText.empty() ? std::string("-") : letterText);
             std::string titleName = title ? DbcString(player->getGender() == GENDER_FEMALE ? title->nameFemale : title->nameMale) : "";
             if (title && titleName.empty())
                 titleName = DbcString(title->nameMale);
-            std::string const head = std::to_string(id) + "," + std::to_string(item ? item->ItemId : 0) + "," + std::to_string(item ? item->Quality : 0) + "," + std::to_string(title ? title->ID : 0) + "," + (item && Goals::LetterOncePerAccount(id) ? "1" : "0") + ",";
+            std::string const head = std::to_string(id) + "," + std::to_string(item ? item->ItemId : 0) + "," + std::to_string(item ? item->Quality : 0) + "," + std::to_string(title ? title->ID : 0) + "," + ((item || !letter.empty()) && Goals::LetterOncePerAccount(id) ? "1" : "0") + ",";
             std::string row = head + "-,-" + buffTail;
             for (std::size_t cap : { std::size_t(60), std::size_t(30) })
                 if (std::string const full = head + Escape(item ? item->Name1 : "", cap) + "," + Escape(titleName, cap) + buffTail; full.size() <= budget)

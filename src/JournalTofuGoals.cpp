@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the rules, counters, and grants of the server's own achievements, 60018 to 60299 (IDs: JournalTofuGoals.h).
+ * mod-forever-journal, Tofu Worldview fork: the rules, counters, and grants of the server's own achievements, 60018 to 60321 (IDs: JournalTofuGoals.h).
  *
  * Guard (CanCheckCriteria): they progress only for characters whose progress is recorded (Journal::Account::Tracked: altbots count, random and addclass bots never), the level 19 ones only at level 19 or lower, and a class's only on that class. mod-retail-achievements asks through the same hook at each login and holds back every other module's criteria of the type it goes through, nested completions included; the login check here runs after it (LOGIN_CHECK_DELAY), so what it held back is counted then.
  *
@@ -13,6 +13,8 @@
  * Every class: the all-classes achievements are counted over the account's characters of one faction when a character earns a class's and at login, and granted to that character unless someone on the account has it. Their criteria show the character's own class, and never complete them (IsCompletedCriteria). Journal::Account::Load answers no bot, so what an altbot adds is counted when a player next logs in or earns one.
  *
  * Reward letters: one per account for each of these achievements. The core mails the reward at the end of CompletedAchievement, after the achievements that this one completes in turn have been through all of it, so the letters still to come are a stack (tLetters). The first question of the core's SendMailTo is the hook here: when another character of the account has the achievement, it has the draft drop the item, in memory and in the letter's own transaction, which holds the row saved a moment before, and send nothing. The account is asked with one query on the map thread: by the characters' account index and then the achievement table's primary key, and only when one of these achievements is earned.
+ *
+ * More items: the core puts one item in a letter. The same hook adds the rest (LetterItems: Landro's boxes and the Level-Up Token) as full stacks, saved in a transaction of their own just before the letter's.
  *
  * Duels: achievement_tofu_duel. The core counts a duel won without naming the loser, right after OnPlayerDuelEnd on the same thread, which does.
  *
@@ -388,6 +390,58 @@ namespace
         return had;
     }
 
+    // By achievement, filled at startup and never changed after.
+    std::unordered_map<uint32, std::vector<LetterItem>> sLetterItems;
+
+    void LoadLetterItems()
+    {
+        sLetterItems.clear();
+        if (!WorldDatabase.Query("SHOW TABLES LIKE 'tofu_achievement_letter_items'"))
+        {
+            LOG_ERROR("module", "mod-forever-journal: the world table tofu_achievement_letter_items is missing (the internal repo's SQL), so achievement letters carry only their one item.");
+            return;
+        }
+        if (QueryResult result = WorldDatabase.Query("SELECT `achievement`, `item`, `count` FROM `tofu_achievement_letter_items` ORDER BY `achievement`, `item` DESC"))
+            do
+            {
+                Field* f = result->Fetch();
+                uint32 const achievement = f[0].Get<uint16>();
+                uint32 const item = f[1].Get<uint32>();
+                if (!sObjectMgr->GetItemTemplate(item))
+                    LOG_ERROR("module", "mod-forever-journal: the letter of achievement {} has item {}, which does not exist; it is left out", achievement, item);
+                else
+                    sLetterItems[achievement].push_back({ item, f[2].Get<uint16>() });
+            } while (result->NextRow());
+    }
+
+    void AddLetterItems(MailDraft& draft, Player* player, uint32 achievement)
+    {
+        AchievementReward const* reward = sAchievementMgr->GetAchievementReward(sAchievementStore.LookupEntry(achievement));
+        uint32 slots = MAX_MAIL_ITEMS - (reward && reward->itemId ? 1 : 0);
+        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        for (LetterItem const& extra : LetterItems(achievement))
+        {
+            uint32 const stack = std::max<uint32>(1, sObjectMgr->GetItemTemplate(extra.item)->GetMaxStackSize());
+            for (uint32 left = extra.count; left;)
+            {
+                if (!slots)
+                {
+                    LOG_ERROR("module", "mod-forever-journal: the letter of achievement {} to {} has no room for {} more of item {}; does it still stack?", achievement, player->GetName(), left, extra.item);
+                    break;
+                }
+                uint32 const count = std::min(left, stack);
+                if (Item* item = Item::CreateItem(extra.item, count, player))
+                {
+                    item->SaveToDB(trans);
+                    draft.AddItem(item);
+                    --slots;
+                }
+                left -= count;
+            }
+        }
+        CharacterDatabase.CommitTransaction(trans);
+    }
+
     // ---- duels ----
 
     // The last duel won on this thread.
@@ -458,7 +512,7 @@ namespace
         achievement(FULL_RUN, ACHIEVEMENT_FACTION_ANY);
         madeUp(FULL_RUN_CRITERION, FULL_RUN);
         if (!wrong.empty())
-            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60299: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
+            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60321: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
     }
 
     // Whether the vendors still sell what VENDOR_ITEMS says, when mod-tofu-buff-vendor's conf is loaded.
@@ -600,7 +654,10 @@ namespace
             // Those after it were inside it, so their letters are done.
             tLetters.erase(std::next(itr).base(), tLetters.end());
             if (!AccountHadLetter(player, achievement))
+            {
+                AddLetterItems(*draft, player, achievement);
                 return;
+            }
             deleteMailItemsFromDB = true;
             sendMail = false;
             LOG_INFO("module", "mod-forever-journal: no reward letter to {} for achievement {}: its account has had it", player->GetName(), achievement);
@@ -633,12 +690,20 @@ namespace
                         sParts.emplace_back(c->referredAchievement, c->complete_achievement.linkedAchievement);
             CheckData();
             CheckVendorLists();
+            LoadLetterItems();
         }
     };
 }
 
 namespace Journal::Goals
 {
+    std::vector<LetterItem> const& LetterItems(uint32 achievement)
+    {
+        static std::vector<LetterItem> const none;
+        auto const itr = sLetterItems.find(achievement);
+        return itr == sLetterItems.end() ? none : itr->second;
+    }
+
     void OnBountyKill(Player* killer, Player* victim)
     {
         if (!killer || !victim || killer == victim || killer->GetTeamId(true) == victim->GetTeamId(true) || !Account::Tracked(killer))

@@ -7,7 +7,7 @@
 --   A.DateIn(entry, view)            "MM/DD/YY" and a sortable number, for the view's first earner
 --   A.AmountIn(entry, view)          have, need, kind, of: progress toward an achievement that asks for more than one of something
 --   entry.twin, A.VersionFor(e, side)   the other faction's version of a one-faction achievement; the version a faction can earn
---   A.LoadRewards(done)              asks once per session for what every achievement gives; A.RewardOf(id): nil until the server answered (an older one never does), false for none, else { item, quality, itemName, once, title, buff, buffName }
+--   A.LoadRewards(done)              asks once per session for what every achievement gives; A.RewardOf(id): nil until the server answered (an older one never does), false for none, else { item, quality, itemName, once, title, buff, buffName, extras }, extras: { { item, count } } that come in the same letter; A.ExtrasText(extras) names them
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
 --   A.CreateRail(parent, fn)         the category list at the left (core's J.CreateRail): rail:Set(tree, selected)
 --   A.CreateRecent(parent)           the Recently earned card: recent:Set(list)
@@ -203,6 +203,13 @@ end
 
 -- What each achievement gives, by the server's own tables, for this character's faction and gender.
 local rewards, rewardsWaiting
+-- "54218x10+50301x10" as { { item, count } }, nil for none.
+local function readExtras(text)
+	local out = {}
+	for item, count in tostring(text or ""):gmatch("(%d+)x(%d+)") do table.insert(out, { item = tonumber(item), count = tonumber(count) }) end
+	return #out > 0 and out or nil
+end
+
 function A.LoadRewards(done)
 	if rewards then done() return end
 	if rewardsWaiting then table.insert(rewardsWaiting, done) return end
@@ -215,7 +222,7 @@ function A.LoadRewards(done)
 				rewards[tonumber(r[1]) or 0] = {
 					item = item > 0 and item or nil, quality = tonumber(r[3]) or 1, itemName = J.Unescape(tostring(r[6] or "-")), once = tonumber(r[5]) == 1,
 					title = (tonumber(r[4]) or 0) > 0 and title ~= "" and title or nil,
-					buff = (tonumber(r[8]) or 0) > 0 and tonumber(r[8]) or nil, buffName = J.Unescape(tostring(r[9] or "-")),
+					buff = (tonumber(r[8]) or 0) > 0 and tonumber(r[8]) or nil, buffName = J.Unescape(tostring(r[9] or "-")), extras = readExtras(r[10]),
 				}
 			end
 		end
@@ -223,6 +230,17 @@ function A.LoadRewards(done)
 		rewardsWaiting = nil
 		for _, fn in ipairs(list) do fn() end
 	end)
+end
+
+-- "10 x Landro's Gift Box, 10 x Landro's Pet Box"; an item the client hasn't seen yet is asked for and reads "an item" until then.
+function A.ExtrasText(extras)
+	local out = {}
+	for _, x in ipairs(extras) do
+		local name = GetItemInfo(x.item)
+		if not name then J.QueryItem(x.item) end
+		table.insert(out, (x.count > 1 and (x.count .. " x ") or "") .. (name or "an item"))
+	end
+	return table.concat(out, ", ")
 end
 
 function A.RewardOf(id)
@@ -386,7 +404,7 @@ local CATEGORY_ICONS = {
 	[170] = "INV_Misc_Food_15", [171] = "Trade_Fishing", [172] = "INV_Misc_Bandage_04", [14864] = "INV_Jewelry_Talisman_07", [14865] = "Spell_Fire_FelFireward", [14866] = "INV_Jewelry_Talisman_08",
 	[160] = "Achievement_WorldEvent_Lunar", [187] = "Achievement_WorldEvent_Valentine", [159] = "INV_Egg_09", [163] = "INV_Misc_Toy_04", [161] = "INV_SummerFest_Symbol_High", [162] = "INV_Drink_08", [158] = "Achievement_Halloween_Smiley_01", [14981] = "Achievement_Profession_ChefHat", [156] = "Achievement_WorldEvent_Reindeer", [14941] = "INV_Spear_05",
 	-- Challenges and Progression, this server's own rows of Achievement_Category.dbc
-	[15200] = "Achievement_Boss_Kiljaedan", [15201] = "INV_Misc_Bone_HumanSkull_01", [15202] = "Trade_BlackSmithing", [15203] = "INV_Misc_Gem_Emerald_02", [15204] = "INV_Misc_PocketWatch_01", [15205] = "Achievement_Quests_Completed_08", [15206] = "INV_Crown_02", [15207] = "Achievement_Boss_LichKing",
+	[15200] = "Achievement_Boss_Kiljaedan", [15201] = "INV_Misc_Bone_HumanSkull_01", [15202] = "Trade_BlackSmithing", [15203] = "INV_Misc_Gem_Emerald_02", [15204] = "INV_Misc_PocketWatch_01", [15205] = "Achievement_Quests_Completed_08", [15206] = "INV_Crown_02", [15207] = "Achievement_Boss_LichKing", [15208] = "Spell_Shadow_Teleport",
 	-- statistics
 	[130] = "Achievement_Character_Human_Male", [140] = "INV_Misc_Coin_01", [145] = "INV_Potion_54", [147] = "Achievement_Reputation_01", [191] = "INV_Chest_Plate16", [141] = "Ability_DualWield", [128] = "Ability_Rogue_FeignDeath", [135] = "Ability_Hunter_BeastCall02", [136] = "Achievement_PVP_P_01", [137] = "INV_Sword_39",
 	[122] = "INV_Misc_Bone_HumanSkull_01", [123] = "Achievement_Arena_2v2_7", [124] = "Achievement_BG_winWSG", [125] = "Achievement_Boss_EdwinVancleef", [126] = "INV_Misc_Map02", [127] = "Spell_Holy_Resurrection", [133] = "Achievement_Quests_Completed_08", [14807] = "Achievement_Boss_LichKing", [14821] = "Achievement_Boss_EdwinVancleef", [14822] = "Achievement_Boss_Illidan", [14823] = "INV_Trinket_Naxxramas04", [14963] = "Achievement_Dungeon_UlduarRaid_Archway_01", [15021] = "Achievement_Reputation_ArgentChampion", [15062] = "achievement_dungeon_icecrown_icecrownentrance",

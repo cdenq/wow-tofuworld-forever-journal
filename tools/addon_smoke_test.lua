@@ -226,9 +226,10 @@ function PickupContainerItem(bag, slot) picked = "bag:" .. bag .. ":" .. slot; c
 function GetCursorInfo() if cursorItem then return "item", cursorItem, "item:" .. cursorItem end end
 function ClearCursor() cursorItem = nil end
 function GetItemCount(id) return id == 1973 and 1 or 0 end
-function hooksecurefunc(name, fn)
-	local orig = _G[name]
-	_G[name] = function (...) local r = { orig(...) } fn(...) return table.unpack(r) end
+function hooksecurefunc(owner, name, fn)
+	if type(owner) ~= "table" then owner, name, fn = _G, owner, name end
+	local orig = owner[name] or function () end
+	owner[name] = function (...) local r = { orig(...) } fn(...) return table.unpack(r) end
 end
 function IsMounted() return false end
 -- Orb of Deception (1973) is a trinket, not worn.
@@ -426,6 +427,7 @@ local trophyOrb = false -- Tofu (C8): the fake server's trophy slot for Orb of D
 local sent = {}
 -- Sync's fake server state (TofuSync.lua), and the game's pop-up frame it mutes
 local syncAuto, syncMissing = true, 0
+local takenChallenge -- the fake server gave Tester the challenge Exiled
 local overhaul -- the rows a step answers in place of the fake server's own, by command
 AlertFrame = { events = { ACHIEVEMENT_EARNED = true }, RegisterEvent = function (f, e) f.events[e] = true end, UnregisterEvent = function (f, e) f.events[e] = nil end }
 local echoOnly = false -- a realm without the module: the whisper to yourself just comes back
@@ -792,12 +794,18 @@ local function serve(msg)
 	elseif cmd == "STAT" then
 		list("STAT", req, "3", { "60,N,1200,300,1500", "328,G,20000,10000,30000", "1125,M,0,501,501" })
 	elseif cmd == "CHL" then
-		list("CHL", req, "13:1:60005:100000000:Rhonin", {
+		list("CHL", req, "15:1:60005:0:Rhonin:" .. (takenChallenge and "0" or "1"), {
 			"C,0,80,7,0,60000,-1,Hardcore,%25s the Unfallen", "R,0,If you die%2C this character is ", "R,0,dead for good.", "I,0,54218,5", "K,0,Lil Phylactery",
-			"C,2,80,5,0,60001,-1,Self Crafted,-", "C,10,0,0,50000000,0,-1,Progression,-", "R,10,The world opens up raid tier by raid tier.",
+			"C,2,80,5,0,60001,-1,Self-Made,-", "C,14,80,1,0,60006,-1,Exiled,%25s the Unwelcome", "R,14,You are banished from GM Island. No portal will take you there.", "C,10,0,0,50000000,0,-1,Progression,-", "R,10,The world opens up raid tier by raid tier.",
 			"T,0,Classic start,Molten Core", "T,1,Molten Core cleared,Onyxia", "T,2,Onyxia cleared,Blackwing Lair",
-			"S,1,Tester,0,1,34,1,0,0,0,-1", "S,2,Zhaal,1,2,80,1024,1,0,0,1", "S,3,Brannoc,0,2,20,4,0,0,0,-1",
+			"S,1,Tester,0,1,34," .. (takenChallenge and 1 + 2 ^ 14 or 1) .. ",0,0,0,-1", "S,2,Zhaal,1,2,80,1024,1,0,0,1", "S,3,Brannoc,0,2,20,4,0,0,0,-1",
 		})
+	elseif cmd == "CHLT" then
+		if args[3] == "14" then takenChallenge = true end
+		reply("CHLTR:" .. req .. ":" .. (args[3] == "14" and "ok:-" or "no:Characters past level 1 can't take a challenge."))
+		reply("CHLTE:" .. req)
+	elseif cmd == "CHLB" then
+		list("CHLB", req, "2", { "L,Hardcore", "L,Progression: Molten Core (stage 0)" })
 	elseif cmd == "PVPQ" then
 		reply("PVPQR:" .. req .. ":" .. (args[4] == "R" and "team" or "ok"))
 		reply("PVPQE:" .. req)
@@ -1907,10 +1915,10 @@ step("character services: Unstuck is gray only on cooldown or while it is off", 
 	assert(not reset:IsEnabled() and pause:IsEnabled(), "a paused character can't resume, or can reset")
 	assert(hover(reset):find("paused"), "Reset doesn't say why it is off")
 	reset, pause = xpCard(5, "-", 0, "Challenge characters cannot pause experience.")
-	assert(reset:IsEnabled() and not pause:IsEnabled(), "Quest Only and the like must lock Pause only")
+	assert(reset:IsEnabled() and not pause:IsEnabled(), "Wayfarer and the like must lock Pause only")
 	assert(hover(pause):find("cannot pause"), "Pause doesn't say why it is off")
-	reset, pause = xpCard(1, "Turned off by your One Rate challenge.", 0, "Challenge characters cannot pause experience.")
-	assert(not reset:IsEnabled() and not pause:IsEnabled(), "One Rate must lock both")
+	reset, pause = xpCard(1, "Turned off by The Long Road challenge.", 0, "Challenge characters cannot pause experience.")
+	assert(not reset:IsEnabled() and not pause:IsEnabled(), "The Long Road must lock both")
 	open({ "account,TEST", "unstuck,1", "unstuckNo,-", "xp,-1", "xpMax,20" })
 	assert(hover(buttonShown("Pause")):find("Not offered"), "Pause doesn't say it is not offered")
 	servicesState = nil
@@ -2651,18 +2659,32 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	end
 	local function hover(f) f.__scripts.OnEnter(f) return f end
 	assert(not J.filterButton:IsEnabled() and J.ViewsOf("challenges").E and not J.ViewsOf("challenges").C, "the board's Filter and views")
-	assert(goal("Hardcore").status:GetText() == "In progress: Tester (level 34)" and goal("Self Crafted").status:GetText() == "Not taken" and goal("Progression").status:GetText() == "Not taken", "the warrior's goals: " .. tostring(goal("Hardcore").status:GetText()))
+	assert(goal("Hardcore").status:GetText() == "In progress: Tester (level 34)" and goal("Self-Made").status:GetText() == "Not taken" and goal("Progression").status:GetText() == "Not taken", "the warrior's goals: " .. tostring(goal("Hardcore").status:GetText()))
 	assert(goal("Hardcore").text:GetText() == "If you die, this character is dead for good." and not textShown("^In progress: .*In progress"), "the rules in one line")
-	assert(mark(1, "Hardcore") == "34" and mark(1, "Progression") == "-" and mark(2, "Hardcore") == "check" and mark(2, "Self Crafted") == "20" and mark(2, "Progression") == "T1", "the marks")
+	assert(mark(1, "Hardcore") == "34" and mark(1, "Progression") == "-" and mark(2, "Hardcore") == "check" and mark(2, "Self-Made") == "20" and mark(2, "Progression") == "T1", "the marks")
+	-- a goal this character doesn't hold can be taken here, after a question; a refusal is said
+	local function take(name) return goal(name).take end
+	assert(not take("Hardcore"):IsVisible() and take("Self-Made"):IsVisible() and take("Exiled"):IsVisible() and take("Progression"):IsVisible(), "the Take buttons")
+	hover(goal("Exiled"))
+	take("Self-Made").__scripts.OnClick(take("Self-Made"))
+	assert(popup.which == "JOURNAL_TAKE_CHALLENGE", "taking a challenge doesn't ask first")
+	StaticPopupDialogs.JOURNAL_TAKE_CHALLENGE.OnAccept({}, popup.data)
+	tick(1)
+	assert(UIErrorsFrame.messages[#UIErrorsFrame.messages] == "Characters past level 1 can't take a challenge.", "the refusal")
+	take("Exiled").__scripts.OnClick(take("Exiled"))
+	StaticPopupDialogs.JOURNAL_TAKE_CHALLENGE.OnAccept({}, popup.data)
+	tick(1)
+	assert(goal("Exiled").status:GetText() == "In progress: Tester (level 34)" and not take("Exiled"):IsVisible() and not take("Self-Made"):IsVisible(), "the board after taking one")
 	classRow(2).__scripts.OnClick(classRow(2))
 	tick(1)
-	assert(goal("Hardcore").status:GetText() == "Completed: Zhaal " .. J.FormatDate(1766016000) and goal("Self Crafted").status:GetText() == "In progress: Brannoc (level 20)", "the paladin's goals")
+	assert(not take("Self-Made"):IsVisible(), "another class's goals have no Take")
+	assert(goal("Hardcore").status:GetText() == "Completed: Zhaal " .. J.FormatDate(1766016000) and goal("Self-Made").status:GetText() == "In progress: Brannoc (level 20)", "the paladin's goals")
 	assert(goal("Progression").text:GetText() == "Tier 1: Molten Core cleared. Next: Onyxia." and goal("Progression").status:GetText() == "In progress: Zhaal (level 80)" and textShown("^Classic$") and textShown("^1 / 2$"), "progression: " .. tostring(goal("Progression").text:GetText()))
 	hover(goal("Hardcore"))
 	hover(goal("Progression"))
 	J.SetMasterView("A")
 	tick(1)
-	assert(goal("Hardcore").status:GetText() == "Not taken" and mark(2, "Hardcore") == "-" and mark(2, "Self Crafted") == "20", "the Alliance view")
+	assert(goal("Hardcore").status:GetText() == "Not taken" and mark(2, "Hardcore") == "-" and mark(2, "Self-Made") == "20", "the Alliance view")
 	J.SetMasterView("C")
 	tick(1)
 	assert(J.ViewFor("challenges") == J.OwnFaction(), "Character shows the character's own faction")
@@ -2726,13 +2748,15 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 
 	-- the server's: a title and an item, each a row
 	tick(33) -- the unanswered request is dropped
-	overhaul.ACHI = { "2143,44178,4,0,0,Reins of the Albino Drake,-", "60299,402569,5,187,1,Crown%2C Ruined,%25s%2C Emperor of the Great Beyond" }
+	overhaul.ACHI = { "2143,44178,4,0,0,Reins of the Albino Drake,-", "60299,402569,5,187,1,Crown%2C Ruined,%25s%2C Emperor of the Great Beyond,0,-,701001x1+54218x10", "60100,0,0,0,0,-,-,900084,Oathkeeper,-" }
 	J.Fire("CACHE_RESET")
 	Journal.OpenAchievement(60299)
 	tick(2)
 	assert(textShown("^REWARDS$") and textShown("^Tester, Emperor of the Great Beyond$"), "the title's row")
 	local item = row(function (b) return b.item == 402569 end)
 	assert(item and item.block.icon and item.check:GetTexture() == item.block.icon and item.text:GetText():find("Crown, Ruined", 1, true), "the item's row")
+	local boxes = row(function (b) return b.item == 54218 end)
+	assert(boxes and boxes.text:GetText():find(" x 10", 1, true) and row(function (b) return b.item == 701001 end) and not row(function (b) return b.note == "Permanent buff" end), "the letter's other items")
 	item.__scripts.OnEnter(item)
 	assert(tipLines[#tipLines] == "Sent by mail, once per account", "the mail line: " .. tostring(tipLines[#tipLines]))
 	inserted = nil
@@ -2789,7 +2813,20 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	local hardcore = find(function (f) return f.__kind == "Button" and rawget(f, "status") and f.spec and f.spec.name == "Hardcore" and f:IsVisible() end)
 	hardcore.__scripts.OnClick(hardcore)
 	tick(1)
-	assert(textShown("^60100$"), "the warrior's Hardcore achievement")
+	assert(textShown("^60100$") and row(function (b) return b.note == "Permanent buff" end), "the warrior's Hardcore achievement and its buff")
+
+	-- the list under a status buff, from the server
+	local aura = UnitAura
+	UnitAura = function () return "Oathbound", nil, "icon", 0, nil, 0, 0, "player", nil, nil, 900080 end
+	local guidOf = UnitGUID
+	UnitGUID = function () return "0x0000000000000001" end
+	wipe(tipLines)
+	GameTooltip:SetUnitAura("player", 1, "HELPFUL")
+	tick(1)
+	wipe(tipLines)
+	GameTooltip:SetUnitAura("player", 1, "HELPFUL")
+	assert(tipLines[1] == "> Hardcore" and tipLines[2] == "> Progression: Molten Core (stage 0)", "Oathbound's list: " .. tostring(tipLines[1]))
+	UnitAura, UnitGUID = aura, guidOf
 
 	overhaul = nil
 	J.Fire("CACHE_RESET")

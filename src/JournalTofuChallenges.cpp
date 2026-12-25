@@ -5,7 +5,7 @@
  *
  *   CHL:<req>  -> CHLR:<req>:<rows>:<module on 0/1>:<master achievement>:<master gold copper>:<reward mail sender's name>:<this character can take challenges now 0/1>, CHLD rows, CHLE
  *       C,<index>,<end level>,<talent points>,<gold copper>,<achievement>,<title bit index>,<name>,<title name>
- *           index   mod-challenge-modes' setting index (0 Hardcore, 2 Self Crafted, 3 Green Quality, 6 Quest Only, 9 One Rate, 10 Progression)
+ *           index   mod-challenge-modes' setting index (0 Hardcore, 2 Self-Made, 3 Threadbare, 6 Wayfarer, 9 The Long Road, 10 Progression, 14 Exiled)
  *           end level 0: it never ends (Progression); rewards are summed over every level; title bit index -1 when there is none
  *       R,<index>,<text>          the rules, in pieces (join them in order)
  *       I,<index>,<item>,<count>  an item in the reward letter
@@ -83,7 +83,7 @@ namespace
 
 #ifdef TOFU_JOURNAL_HAS_CHALLENGES
     // The challenges in the order the shrine offers them.
-    ChallengeModeSettings const CHALLENGES[] = { SETTING_HARDCORE, SETTING_SELF_CRAFTED, SETTING_ITEM_QUALITY_LEVEL, SETTING_ONE_RATE, SETTING_QUEST_XP_ONLY, SETTING_PROGRESSION };
+    ChallengeModeSettings const CHALLENGES[] = { SETTING_HARDCORE, SETTING_SELF_CRAFTED, SETTING_ITEM_QUALITY_LEVEL, SETTING_ONE_RATE, SETTING_QUEST_XP_ONLY, SETTING_EXILED, SETTING_PROGRESSION };
 
     // The shrine's own rules text without the name in front. A template, so the module still builds with a mod-challenge-modes that keeps its text private; then there is no text.
     template <typename Modes>
@@ -150,7 +150,7 @@ namespace
 
     PlayerSettingVector SettingsOf(Player* player)
     {
-        PlayerSettingVector out(SETTING_COMPLETED + 1);
+        PlayerSettingVector out(CHALLENGE_MODE_COUNT); // every index, the flags included
         for (uint32 i = 0; i < out.size(); ++i)
             out[i] = player->GetPlayerSetting(SETTINGS_SOURCE, i);
         return out;
