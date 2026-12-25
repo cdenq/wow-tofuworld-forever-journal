@@ -40,7 +40,14 @@ namespace
         { 408, 1162 },                             // Hot Streak, Hotter Streak
         { 2090, 2093, 2092, 2091 },                // Challenger, Rival, Duelist, Gladiator
         { 389, 396 },                              // Gurubashi Arena Master, Grand Master
-        { 60024, 60025 },                          // The Clanker's Dozen, Out of Order
+        { 60342, 60024, 60343, 60025 },            // map gankers: 1, 12, 30, and all
+        { 60344, 60345, 60346, 60026 },            // assassins: 1, 6, 12, and all
+        { 60347, 60348, 60349, 60027 },            // elites: 1, 5, 10, and all
+        { 60350, 60351, 60352, 60353, 60354 },     // the same map ganker 5 to 100 times
+        { 60355, 60356, 60357, 60358, 60359 },     // the same assassin
+        { 60360, 60361, 60362, 60363, 60364 },     // the same solo elite
+        { 60322, 60323, 60324, 60325, 60326 },     // health at level 19
+        { 60327, 60328 },                          // The Bigger They Are, The Harder They Fall
         { 60039, 60040 },                          // Ten Paces, Turn, and Ten Paces, Draw
         { 116, 731, 732, 733, 734, 735 },          // Professional Journeyman to Grand Master, Working Day and Night
     };

@@ -77,6 +77,10 @@ namespace Journal::PvpProgress
     // The tier the members of a guild have as bounty targets, 0 for every other guild; for characters that are offline.
     char BountyTierOfGuild(uint32 guildId);
 
+    // Every living member of the bounty guilds. Runs a query: world thread only, and not often.
+    struct BountyMember { uint32 guid = 0; uint8 race = 0; char tier = 0; };
+    std::vector<BountyMember> BountyMembers();
+
     // Whether a kill of this player, or a death to it, counts on Bounties: a random bot of the two ganker guilds (while gankers are on) or of the elite guild. Autonomous alts with the gank role are left out. Any thread.
     bool IsBountyTarget(Player* player);
 

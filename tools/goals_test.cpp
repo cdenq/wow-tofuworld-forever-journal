@@ -47,7 +47,7 @@ static void CheckTables(char const* achievements, char const* criteria)
         ach[uint32(std::stoul(r[0]))] = r;
     std::set<uint32> ours;
     for (uint32 id = 60000; id <= 60400; ++id)
-        if (IsPvp(id) || IsFishing(id) || IsClassGoal(id))
+        if (IsPvp(id) || IsFishing(id) || IsSecond(id) || IsClassGoal(id))
             ours.insert(id);
     CHECK(ours.size() == ach.size());
     for (uint32 id : ours)
@@ -98,6 +98,31 @@ static void CheckTables(char const* achievements, char const* criteria)
                 found |= b.criterion == id && b.achievement == of && "MAE"[b.kind] == goal.back();
             CHECK(found);
         }
+        else if (starts("ALL:"))
+        {
+            bool found = false;
+            for (BountyGoal const& b : ALL_BOUNTIES)
+                found |= b.criterion == id && b.achievement == of && "MAE"[b.kind] == goal.back();
+            CHECK(found);
+        }
+        else if (goal == "ROBE")
+            CHECK(id == ROBE_CRITERION && of == STITCHED_FOR_OUTLAND && IsLevel19(of));
+        else if (goal == "POLE")
+            CHECK(id == POLE_CRITERION && of == GOT_AWAY && IsLevel19(of));
+        else if (starts("BUY:"))
+            CHECK(id == (goal.back() == 'E' ? RAGE_POTION_CRITERION : THISTLE_TEA_CRITERION) && of == TEA_AND_TEMPER && IsLevel19(of));
+        else if (starts("SAME:"))
+        {
+            uint32 const n = id - FIRST_SAME_CRITERION;
+            CHECK(n < SAME_STEPS * BOUNTY_KINDS && of == FIRST_SAME + n && "MAE"[n / SAME_STEPS] == goal.back());
+        }
+        else if (goal == "HEALTH")
+        {
+            uint32 const step = id - FIRST_HEALTH_CRITERION;
+            CHECK(step < HEALTH_STEP_COUNT && of == FIRST_HEALTH + step && std::stoul(r[4]) == HEALTH_STEPS[step] && IsLevel19(of));
+        }
+        else if (goal == "BIGGER" || goal == "ONESHOT" || goal == "ENCHANTS" || goal == "BUFFS" || goal == "PAUSE" || goal == "GOLD" || goal == "HONOR" || goal == "REROLL19" || goal == "REROLL" || starts("WSG10:"))
+            CHECK(SecondCriterion(of) == id && IsLevel19(of) == (of != HOUSE_ALWAYS_WINS));
         else if (goal == "FISH")
         {
             uint32 const step = id - FIRST_FISH_CRITERION;
@@ -107,7 +132,7 @@ static void CheckTables(char const* achievements, char const* criteria)
             CHECK(IsLevel19(of));
         else
             CHECK(goal.empty() && !IsMadeUpAsset(asset) && !p);
-        if (goal != "LEVEL19")
+        if (goal.empty())
             CHECK(!IsLevel19(of));
     }
     std::printf("%zu achievements and %zu criteria checked\n", ach.size(), seen);
@@ -148,7 +173,7 @@ int main(int argc, char** argv)
 
     // The range tests.
     CHECK(IsChallenge(60000) && IsChallenge(60006) && !IsChallenge(60007) && !IsChallenge(60010) && !IsChallenge(60046) && IsChallenge(FULL_RUN) && IsChallenge(60300) && IsChallenge(60321) && !IsChallenge(60322) && !IsChallenge(9300));
-    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && IsOurs(60047) && IsOurs(60056) && !IsOurs(60057) && !IsOurs(60099) && !IsChallenge(60047) && IsOurs(FULL_RUN) && IsOurs(60321) && !IsOurs(60322));
+    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && IsOurs(60047) && IsOurs(60056) && !IsOurs(60057) && !IsOurs(60099) && !IsChallenge(60047) && IsOurs(FULL_RUN) && IsOurs(60321) && IsOurs(60322) && IsOurs(60397) && !IsOurs(60398));
     CHECK(!IsMadeUpAsset(7937) && !IsMadeUpAsset(900044) && IsMadeUpAsset(FULL_RUN_ASSET));
     CHECK(ObjectiveCriterion(SILITHYST_A, TEAM_ALLIANCE) == 60075 && ObjectiveCriterion(SILITHYST_H, TEAM_HORDE) == 60093 && ObjectiveCriterion(SILITHYST_H, TEAM_ALLIANCE) == 0 && ObjectiveCriterion(0, TEAM_HORDE) == 0);
     CHECK(FigureCriterion(2, TEAM_ALLIANCE) == 0 && FigureCriterion(5, TEAM_HORDE) == 0);

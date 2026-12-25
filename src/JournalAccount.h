@@ -60,6 +60,9 @@ namespace Journal::Account
         KIND_PVP_FIGURE   = 17, // a PvP count the game keeps no statistic of, by Journal::PvpFigures::Figure (JournalTofuPvpFigures.h); date: first
         KIND_SYNCED_ACHIEVEMENT = 18, // achievement id Sync copied to the character (Journal::Sync, JournalTofuSync.h); date: the copy
         KIND_BOUNTY_TARGET = 19, // bounty target killed, by its character * 4 + Journal::Goals::Bounty, the kind it was when killed (JournalTofuGoals.cpp); date: the first such kill
+        KIND_TWINK_USED = 20,    // twink consumable used at level 19 or lower, by item (JournalTofuGoals.cpp); date: the first use
+        KIND_BIGGER_VICTIM = 21, // player at least 10 levels above, killed at level 19 or lower, by its character (JournalTofuGoals.cpp); date: the kill
+        KIND_TWINK_BOUGHT = 22,  // Rage Potion or Thistle Tea bought at level 19 or lower, by item (JournalTofuGoals.cpp); date: the first purchase
         KIND_COUNT
     };
 
@@ -176,7 +179,7 @@ namespace Journal::Account
     char ViewLetter(View view);
     View ViewFromLetter(char letter, View fallback);
 
-    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V Y I), and back; KIND_COUNT for an unknown letter.
+    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V Y I X Z J), and back; KIND_COUNT for an unknown letter.
     char KindLetter(Kind kind);
     Kind KindFromLetter(char letter);
 }

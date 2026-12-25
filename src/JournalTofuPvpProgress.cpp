@@ -153,16 +153,16 @@ namespace
     std::vector<OwnBox> const OWN_BOXES =
     {
         { "ANYBG", { Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H, Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } },
-        { "NINETEEN", { Goals::NINETEEN_WINS, Goals::NINETEEN_FLAGS_A, Goals::NINETEEN_FLAGS_H, Goals::BIG_FISH_A, Goals::BIG_FISH_H, Goals::FULL_FLAGG, Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H } },
+        { "NINETEEN", { Goals::NINETEEN_WINS, Goals::NINETEEN_FLAGS_A, Goals::NINETEEN_FLAGS_H, Goals::BIG_FISH_A, Goals::BIG_FISH_H, Goals::FULL_FLAGG, 60322, 60323, 60324, 60325, 60326, Goals::BIGGER_ONE, Goals::BIGGER_NINETEEN, Goals::ONE_SHOT, Goals::ENCHANTED, Goals::BUFFED, Goals::LOST_AND_FOUND, Goals::STOP_THE_CLOCK, Goals::ONE_MORE_ROLL, Goals::TEN_ENTER, Goals::TEN_FLAG, Goals::TEN_WIN, Goals::TIME_IS_MONEY, Goals::BACK_OF_A_KODO, Goals::ONE_OF_EVERYTHING, Goals::TEA_AND_TEMPER, Goals::STITCHED_FOR_OUTLAND, Goals::GOT_AWAY, Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H } },
         { "HONOR", { THAT_TAKES_CLASS, KNOW_THY_ENEMY_A, KNOW_THY_ENEMY_H } },
         { "LEADERS", { Goals::NO_CROWN_A, Goals::NO_CROWN_H } },
         { "CITIES", { CITY_DEFENDER_A, CITY_DEFENDER_H, WRATH_OF_THE_HORDE, WRATH_OF_THE_ALLIANCE, Goals::HOLD_THE_GATES_A, Goals::HOLD_THE_GATES_H } },
         { "BOUNTIES", { Goals::BOUNTY_BOARD } },
-        { "GANKERS", { Goals::CLANKERS_DOZEN, Goals::OUT_OF_ORDER } },
-        { "ASSASSINS", { Goals::BROTHERHOOD } },
-        { "ELITES", { Goals::METHOD } },
-        { "DUEL", { Goals::TEN_PACES_TURN, Goals::TEN_PACES_DRAW } },
-        { "WORLD", { Goals::EVERY_BANNER_A, Goals::EVERY_BANNER_H } },
+        { "GANKERS", { 60342, Goals::CLANKERS_DOZEN, 60343, Goals::OUT_OF_ORDER, 60350, 60351, 60352, 60353, 60354 } },
+        { "ASSASSINS", { 60344, 60345, 60346, Goals::BROTHERHOOD, 60355, 60356, 60357, 60358, 60359 } },
+        { "ELITES", { 60347, 60348, 60349, Goals::METHOD, 60360, 60361, 60362, 60363, 60364 } },
+        { "DUEL", { Goals::TEN_PACES_TURN, Goals::TEN_PACES_DRAW, Goals::META_DUEL } },
+        { "WORLD", { Goals::EVERY_BANNER_A, Goals::EVERY_BANNER_H, Goals::META_OBJECTIVES_A, Goals::META_OBJECTIVES_H } },
     };
 
     // World PvP objectives: capture points by their gameobject entry (from the core's OutdoorPvP scripts), Silithyst by its turn-in area trigger, per team, and the Gurubashi Arena chest by its gameobject entry.
@@ -985,6 +985,16 @@ namespace Journal::PvpProgress
             if (id == guildId)
                 return tier;
         return 0;
+    }
+
+    std::vector<BountyMember> BountyMembers()
+    {
+        bool on = false;
+        std::vector<std::pair<char, std::string>> guilds;
+        std::vector<BountyMember> out;
+        for (Ganker const& g : LoadGankers(on, guilds))
+            out.push_back({ g.guid, g.race, g.tier });
+        return out;
     }
 
     bool IsBountyTarget(Player* player)
