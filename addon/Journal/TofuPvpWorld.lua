@@ -328,6 +328,9 @@ local function build(panel)
 			end
 			pg.y = bottom - pg.CARD_NEXT
 		end
+		pg:WorkCard("world", "Battles to Come", "world", {
+			"Bots that march on these zones at set times and fight to capture the objectives.",
+		}, "Bots don't attack these objectives yet. Scripted battles for each zone are still being built.")
 	end
 
 	-- The Sync row.

@@ -721,9 +721,10 @@ local function serve(msg)
 	elseif cmd == "PVPM" then
 		list("PVPM", req, "2:" .. (args[3] or "H"), { "M,20558,20,64", "M,43589,0,3" })
 	elseif cmd == "PVPB" then
-		list("PVPB", req, "5:1:" .. (args[3] or "H"), {
+		list("PVPB", req, "6:1:" .. (args[3] or "H"), {
 			"N,M,Clanker Gankers", "N,A,The Dark Brotherhood",
 			"H,M,501,21,1,1,0,1,1,4,2,1700000000,31,Ashenvale,Zhaal,Brannoc",
+			"H,M,503,23,1,1,0,1,0,0,0,0,29,-,-,Zorvane",
 			"H,A,502,19,4,4,1,0,0,0,1,0,27,-,-,Sylvaris",
 			"L,2784,1,1699000000,Zhaal,Ironforge,Magni Bronzebeard",
 		})
@@ -875,6 +876,7 @@ end
 -- The labels of the sub-tabs beside the one shown ask the server on their own (J.ProvideProgress), which would mix with the requests most steps check: on only in the steps that test them.
 local backgroundProgress = false
 
+function AchievementAlertFrame_OnClick() error("the stock achievement window opened") end   -- FrameXML has it before any addon loads
 for line in io.lines(dir .. "/Journal.toc") do
 	if line:match("%.lua$") then
 		local chunk, err = loadfile(dir .. "/" .. line)
@@ -2341,8 +2343,57 @@ step("PvP cards that open and close, the bounty achievements, and the ladder's m
 	tick(1)
 	assert(not textShown("couldn't be"), "Bounties wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
 	assert(textShown("Brannoc"), "ganker row missing")
-	assert(textShown("^All Bounties$") and textShown("^Gankers$"), "All Bounties and the guilds' cards")
-	assert(#findAll(function (f) return f.__kind == "FontString" and f:IsVisible() and f.__text:find("Achievements %d / %d") end) == 4, "an achievement box on each of the four cards")
+	assert(not textShown("^All Bounties$") and textShown("^Gankers$"), "the guilds' cards")
+	assert(#findAll(function (f) return f.__kind == "FontString" and f:IsVisible() and f.__text:find("Achievements %d / %d") end) == 1, "one achievement card for all bounties")
+	-- the to-do card: its notice comes back each time the sub-tab opens
+	local function okay() return find(function (f) return f.__kind == "Button" and f:IsVisible() and tostring(rawget(f, "__fs") and f.__fs.__text or f.__text or "") == "Okay" end) end
+	assert(textShown("^Still to Come$") and textShown("^Work in Progress$") and okay(), "the to-do card and its notice")
+	okay().__scripts.OnClick(okay())
+	tick(1)
+	assert(textShown("^Still to Come$") and not textShown("^Work in Progress$"), "Okay doesn't close the notice")
+	J.SetMasterView("E")
+	tick(1)
+	assert(not textShown("^Work in Progress$"), "another view brings the notice back")
+	-- sorting: A to Z, Z to A, and the same order on the page
+	local function head(key) return find(function (f) return f.__kind == "Button" and rawget(f, "sort") == key and f:IsVisible() end) end
+	local function names()
+		local rows = findAll(function (f) return f.__kind == "Button" and f:IsVisible() and f.text and rawget(f, "sort") == nil and tostring(f.text.__text):find("^|cff%x+%a+|r$") end)
+		local at = {}
+		for _, f in ipairs(rows) do local _, _, _, _, y = f:GetPoint() table.insert(at, { y, (f.text.__text:gsub("|cff%x%x%x%x%x%x", ""):gsub("|r", "")) }) end
+		table.sort(at, function (a, b) return a[1] > b[1] end)
+		local out = {}
+		for _, x in ipairs(at) do table.insert(out, x[2]) end
+		return out
+	end
+	assert(head("bounty-M:name") and head("bounty-M:kills") and head("bounty-M:icons"), "headings that sort")
+	head("bounty-M:name").__scripts.OnClick(head("bounty-M:name"))
+	tick(1)
+	local up = names()
+	head("bounty-M:name").__scripts.OnClick(head("bounty-M:name"))
+	tick(1)
+	local down = names()
+	assert(#up > 1 and #up == #down, "rows to sort: " .. #up)
+	assert(table.concat(up, " ") ~= table.concat(down, " "), "the second click doesn't turn the order around: " .. table.concat(up, " "))
+	for _, key in ipairs({ "rank", "icons", "faction", "level", "gear", "team", "deaths", "kills", "first", "status" }) do
+		for _ = 1, 2 do
+			head("bounty-M:" .. key).__scripts.OnClick(head("bounty-M:" .. key))
+			tick(1)
+			assert(not textShown("couldn't be"), "sorting by " .. key .. ": " .. tostring((textShown("couldn't be") or {}).__text))
+		end
+	end
+	J.SetMasterView("H")
+	for _, key in ipairs({ "pvparena", "pvpworld", "pvpbounty" }) do
+		J.OpenSection(key, true)
+		tick(2)
+		assert(not textShown("couldn't be"), key .. " wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
+		assert(textShown("^Work in Progress$"), key .. "'s notice doesn't show when it opens")
+	end
+	-- the pop-up of an earned achievement
+	AchievementAlertFrame_OnClick({ id = 60024 })
+	tick(1)
+	assert(J.view.section == "achievements", "the pop-up doesn't open the Journal's achievements")
+	J.OpenSection("pvpbounty", true)
+	tick(1)
 	local function fold(key) return find(function (f) return f.__kind == "Button" and rawget(f, "fold") == key and f:IsVisible() end) end
 	fold("bounty-M").__scripts.OnClick(fold("bounty-M"))
 	tick(1)
@@ -2355,6 +2406,15 @@ step("PvP cards that open and close, the bounty achievements, and the ladder's m
 	assert(not textShown("couldn't be"), "Honor Rank wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
 	assert(textShown("Reward by Mail") and textShown("Bucketshell") and textShown("Blood Guard"), "the ladder's mailed rewards")
 	fold("ladder").__scripts.OnClick(fold("ladder"))
+	fold("contributions").__scripts.OnClick(fold("contributions"))
+	tick(1)
+	fold("contributions").__scripts.OnClick(fold("contributions"))
+	tick(1)
+	for _, key in ipairs({ "place", "class", "name", "faction", "kills", "honor", "rank", "share" }) do
+		head("contributions:" .. key).__scripts.OnClick(head("contributions:" .. key))
+		tick(1)
+		assert(not textShown("couldn't be"), "sorting Contributions by " .. key .. ": " .. tostring((textShown("couldn't be") or {}).__text))
+	end
 	fold("contributions").__scripts.OnClick(fold("contributions"))
 	tick(1)
 	assert(not textShown("Reward by Mail") and not textShown("Personal Rank") and textShown("^Rank Ladder$") and textShown("^Contributions$"), "the closed cards")

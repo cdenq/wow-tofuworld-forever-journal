@@ -49,7 +49,15 @@ local BANNER_HEIGHT = 94   -- the least height of a team box, for its banner
 local ORGANIZER_WIDTH = 170
 
 -- The members' columns: head, share of the width; the first holds the race and class icons.
-local MEMBER_COLUMNS = { { "", 0.06 }, { "Name", 0.22 }, { "Status", 0.12 }, { "Week Played", 0.14 }, { "Season Played", 0.14 }, { "Season Won", 0.13 }, { "Personal Rating", 0.15 } }
+local MEMBER_COLUMNS = {
+	{ "Class", 0.06, function (m) return (P.ClassName(m.class) or "") .. " " .. (P.RACE_NAME[m.race] or "") end },
+	{ "Name", 0.22, function (m) return m.name end },
+	{ "Status", 0.12, function (m) return m.online and "Online" or "Offline" end },
+	{ "Week Played", 0.14, function (m) return m.weekGames end },
+	{ "Season Played", 0.14, function (m) return m.seasonGames end },
+	{ "Season Won", 0.13, function (m) return m.seasonWins end },
+	{ "Personal Rating", 0.15, function (m) return m.rating end },
+}
 
 local function bracketName(size) return size .. "v" .. size end
 
@@ -364,7 +372,7 @@ local function build(panel)
 		return pg.y
 	end
 
-	local function memberTable(t)
+	local function memberTable(t, size)
 		local w = pg.width - TEXT_X
 		local function row(values, font, r, g, b)
 			local cells, x = {}, 0
@@ -374,13 +382,16 @@ local function build(panel)
 			end
 			pg:Row(cells, font, r, g, b)
 		end
-		local heads = {}
-		for i, col in ipairs(MEMBER_COLUMNS) do heads[i] = col[1] end
-		row(heads, GameFontNormalSmall, 0.7, 0.7, 0.7)
-		table.sort(t.members, function (a, b)
+		local columns, x = {}, 0
+		for i, col in ipairs(MEMBER_COLUMNS) do
+			columns[i] = { key = col[1], head = col[1], value = col[3], x = TEXT_X + math.floor(x * w), w = math.floor(col[2] * w) - 4 }
+			x = x + col[2]
+		end
+		pg:SortRows("arena" .. size, t.members, columns, function (a, b)
 			if a.rating ~= b.rating then return a.rating > b.rating end
 			return a.name < b.name
 		end)
+		pg:SortHeads("arena" .. size, columns, render)
 		for _, m in ipairs(t.members) do
 			local c = record.byGuid[m.guid]
 			local top = pg.y
@@ -424,7 +435,7 @@ local function build(panel)
 				tip:AddLine("Rated games of " .. t.name .. ", whoever of its members played.", 1, 1, 1, true)
 			end)
 			pg.y = y - 6
-			memberTable(t)
+			memberTable(t, size)
 			pg.y = pg.y - 4
 		else
 			local y = start - 4
@@ -519,6 +530,11 @@ local function build(panel)
 		pointsBox()
 		for _, s in ipairs(SIZES) do teamBox(s, v) end
 		resultsBox(v)
+		pg:WorkCard("arena", "Arenas to Come", "arena", {
+			"Gladiator titles and mounts that can be earned here.",
+			"The arena system tied into this server: seasons, bots, and rewards.",
+			"A graph of your rating over time.",
+		}, "Arenas aren't finished on this server. Gladiator titles, seasons, and a rating graph are still being built.")
 	end
 
 	-- The Sync row.

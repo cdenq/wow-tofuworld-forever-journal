@@ -258,6 +258,41 @@ function J.CreateButton(parent, text, width, height)
 	return btn
 end
 
+-- The "Work in Progress" notice (Chris, 2026-12-25): covers host, a page's view or one card, dims it, and takes its clicks until Okay closes it. Whoever makes one shows it again each time its sub-tab opens. small: the box for a card. Returns the frame; notice:SetNote(text) changes its text, notice.onClose() runs after Okay.
+function J.CreateWorkNotice(host, text, small)
+	local cover = CreateFrame("Frame", nil, host)
+	cover:SetAllPoints(host)
+	cover:SetFrameLevel(host:GetFrameLevel() + 30)
+	cover:EnableMouse(true)
+	if not small then
+		cover:EnableMouseWheel(true)
+		cover:SetScript("OnMouseWheel", function () end)
+	end
+	local dim = cover:CreateTexture(nil, "BACKGROUND")
+	dim:SetAllPoints(cover)
+	dim:SetTexture(0, 0, 0, 0.65)
+	local box = CreateFrame("Frame", nil, cover)
+	box:SetSize(small and 420 or 380, small and 118 or 150)
+	box:SetPoint("CENTER", cover, "CENTER", 0, small and 0 or 20)
+	local edge = small and 16 or 32
+	box:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = small and "Interface\\Tooltips\\UI-Tooltip-Border" or "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = edge, insets = small and { left = 4, right = 4, top = 4, bottom = 4 } or { left = 11, right = 12, top = 12, bottom = 11 } })
+	local title = box:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	title:SetPoint("TOP", box, "TOP", 0, small and -12 or -24)
+	title:SetText("Work in Progress")
+	local note = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	note:SetPoint("TOP", title, "BOTTOM", 0, small and -6 or -10)
+	note:SetWidth(small and 390 or 320)
+	note:SetText(text)
+	local okay = J.CreateButton(box, OKAY or "Okay", 110, small and 22 or 24)
+	okay:SetPoint("BOTTOM", box, "BOTTOM", 0, small and 10 or 20)
+	okay:SetScript("OnClick", function ()
+		cover:Hide()
+		if cover.onClose then cover.onClose() end
+	end)
+	function cover:SetNote(t) note:SetText(t) end
+	return cover
+end
+
 local function skinInput(eb)
 	local D = J.Dragon()
 	if not D then return end

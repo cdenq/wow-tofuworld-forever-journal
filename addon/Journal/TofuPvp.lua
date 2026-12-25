@@ -781,9 +781,15 @@ function P.Page(panel)
 		local b = J.CreateButton(content, "", 100, 20)
 		return b
 	end)
+	-- the notices over cards of work to come: those closed stay closed until the sub-tab opens again
+	local notices, closed = {}, {}
+	panel:HookScript("OnShow", function () wipe(closed) end)
+	-- each table's order: sorting[key] = { by = the column's key, down = Z to A }, for the session
+	local sorting = {}
 
 	function pg:Begin()
 		fonts:Reset() links:Reset() bars:Reset() insets:Reset() textures:Reset() buttons:Reset() achBoxes:Reset() maps:Reset() cells:Reset()
+		for _, n in pairs(notices) do n:Hide() end
 		levelContent()
 		self.y = 0
 		self.width = math.max(400, (area:GetWidth() or 640) - 2 * PAD_X - 8)
@@ -844,7 +850,7 @@ function P.Page(panel)
 	-- A clickable text; at = { x, top, w } places it without moving down the page.
 	function pg:Link(str, x, onClick, tip, at)
 		local b = links:Get()
-		b.fold = nil
+		b.fold, b.sort = nil, nil
 		b:SetFrameLevel(content:GetFrameLevel() + 1)
 		local w = at and at[3] or (self.width - (x or 0))
 		b:ClearAllPoints()
@@ -942,6 +948,83 @@ function P.Page(panel)
 		local h = box:GetContentHeight()
 		if h > 0 then self.y = self.y - h - 2 end
 		return box
+	end
+
+	-- A card for what is still to come, always the last of its page (Chris, 2026-12-25): title, icon, and one line per entry of list, under J.CreateWorkNotice's notice, which shows again each time the sub-tab opens. text: the notice's.
+	function pg:WorkCard(key, str, icon, list, text)
+		local start = self.y
+		self:Header(str, icon)
+		for _, l in ipairs(list) do
+			self:Line("- " .. l, GameFontHighlight, 4, 0.92, 0.88, 0.78, self.width - 8):SetJustifyH("LEFT")
+		end
+		-- high enough for the notice
+		self.y = math.min(self.y, start - 118)
+		local card = self:Box(start)
+		if closed[key] then return end
+		local n = notices[key]
+		if not n then
+			n = J.CreateWorkNotice(content, text, true)
+			n.onClose = function () closed[key] = true end
+			notices[key] = n
+		end
+		n:ClearAllPoints()
+		n:SetPoint("TOPLEFT", content, "TOPLEFT", 4 - CARD_SIDE, start + CARD_TOP - 4)
+		n:SetSize(card.wide - 8, card.high - 8)
+		n:SetFrameLevel(content:GetFrameLevel() + 10)
+		n:Show()
+	end
+
+	-- The headings of a table whose columns sort (Chris, 2026-12-25): the first click sorts A to Z (numbers: low to high), the next one Z to A, and so on. columns: { key, head or icon, tip, x, w, center, value(row) = what it sorts by, nil last }; one without value is only a heading. Moves down past them.
+	local HEAD_HEIGHT = 18
+	function pg:SortHeads(key, columns, redraw)
+		local top, now = self.y, sorting[key]
+		for _, c in ipairs(columns) do
+			local text = c.icon and P.Icon(c.icon, 14) or "|cffd9c48f" .. (c.head or "") .. "|r"
+			if not c.value then
+				self:Cell(text, c.x, top, c.w, GameFontNormalSmall)
+			else
+				local on = now and now.by == c.key
+				local b = self:Link(text, nil, function ()
+					sorting[key] = { by = c.key, down = on and not now.down or false }
+					redraw()
+				end, function (t)
+					t:AddLine(c.name or c.head)
+					if c.tip then t:AddLine(c.tip, 1, 1, 1, true) end
+					t:AddLine(on and not now.down and "Click to sort from Z to A." or "Click to sort from A to Z.", 0.6, 0.6, 0.6)
+				end, { c.x, top, c.w })
+				b.sort = key .. ":" .. c.key   -- for tools/addon_smoke_test.lua
+				local wide = b:GetWidth()
+				if c.center then
+					b:ClearAllPoints()
+					b:SetPoint("TOPLEFT", content, "TOPLEFT", c.x + math.floor((c.w - wide) / 2), top)
+				end
+				if on then
+					local x = c.x + (c.center and math.floor((c.w + wide) / 2) or wide) + 1
+					self:Texture("Interface\\Buttons\\UI-SortArrow", math.min(x, c.x + c.w - 5), top - 2, 9, 8, now.down and { 0, 0.5625, 1, 0 } or { 0, 0.5625, 0, 1 })
+				end
+			end
+		end
+		self.y = top - HEAD_HEIGHT
+	end
+
+	-- Sorts rows by the column picked in pg:SortHeads, or by before(a, b), which also orders equal ones.
+	function pg:SortRows(key, rows, columns, before)
+		local now, value = sorting[key], nil
+		for _, c in ipairs(columns) do if now and c.key == now.by then value = c.value end end
+		table.sort(rows, function (a, b)
+			if value then
+				local x, y = value(a), value(b)
+				if type(x) == "string" then x = string.lower(x) end
+				if type(y) == "string" then y = string.lower(y) end
+				if x ~= y then
+					if x == nil then return false end
+					if y == nil then return true end
+					if now.down then return x > y end
+					return x < y
+				end
+			end
+			return before(a, b)
+		end)
 	end
 
 	-- A card at x, w wide, behind everything placed since startY down to the current line, without moving down (cards side by side; the caller moves on). Returns the frame.

@@ -256,10 +256,6 @@ local function build(panel)
 		start = pg.y
 		local list = {}
 		for _, c in ipairs(rk.characters) do table.insert(list, c) end
-		table.sort(list, function (a, b)
-			if a.kills ~= b.kills then return a.kills > b.kills end
-			return a.name < b.name
-		end)
 		local whose = view == "E" and "character on your account" or (P.NAME[view] .. " character on your account")
 		local _, _, listOpen = pg:FoldHeader("contributions", "Contributions", "account", render, "Every " .. whose .. " and its share of the kills.")
 		if listOpen then
@@ -269,19 +265,33 @@ local function build(panel)
 				c[i], cw[i] = math.floor(x * w), math.floor(share * w) - 4
 				x = x + share
 			end
-			local top = pg.y
-			pg:Row({ { "#", c[1], cw[1] }, { "Character", c[3], cw[3] }, { "Faction", c[4], cw[4] }, { "%", c[8], cw[8] } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
-			pg:Link(P.Icon("kills", 14), nil, nil, "Honorable kills.", { c[5], top + 2, cw[5] })
-			pg:Link(P.Icon("honor", 14), nil, nil, "Honor held.", { c[6], top + 2, cw[6] })
-			pg:Link("|cffb3b3b3Personal Rank|r", nil, nil, "Kill-to-rank equivalency.", { c[7], top, cw[7] })
+			local function before(a, b)
+				if a.kills ~= b.kills then return a.kills > b.kills end
+				return a.name < b.name
+			end
+			-- # is the place by kills, whatever the order shown
+			table.sort(list, before)
+			for i, ch in ipairs(list) do ch.place = i end
+			local columns = {
+				{ key = "place", head = "#", name = "Place", tip = "By honorable kills.", x = c[1], w = cw[1], value = function (ch) return ch.place end },
+				{ key = "class", head = "Class", x = c[2], w = cw[2], value = function (ch) return (P.ClassName(ch.class) or "") .. " " .. (P.RACE_NAME[ch.race] or "") end },
+				{ key = "name", head = "Character", x = c[3], w = cw[3], value = function (ch) return ch.name end },
+				{ key = "faction", head = "Faction", x = c[4], w = cw[4], value = function (ch) return P.NAME[ch.team] end },
+				{ key = "kills", icon = "kills", name = "Honorable Kills", x = c[5], w = cw[5], value = function (ch) return ch.kills end },
+				{ key = "honor", icon = "honor", name = "Honor Held", x = c[6], w = cw[6], value = function (ch) return ch.honor end },
+				{ key = "rank", head = "Personal Rank", tip = "Kill-to-rank equivalency.", x = c[7], w = cw[7], value = function (ch) return ch.own end },
+				{ key = "share", head = "%", name = "Share of the Kills", x = c[8], w = cw[8], value = function (ch) return ch.kills end },
+			}
+			pg:SortRows("contributions", list, columns, before)
+			pg:SortHeads("contributions", columns, render)
 			if #list == 0 then
 				pg:Line(view == "E" and "No characters on this account." or ("No " .. P.NAME[view] .. " characters on this account."), GameFontHighlightSmall, 0, 0.6, 0.6, 0.6)
 			end
-			for i, ch in ipairs(list) do
+			for _, ch in ipairs(list) do
 				local share = rk.kills > 0 and string.format("%d%%", math.floor(100 * ch.kills / rk.kills + 0.5)) or "-"
 				local rowTop = pg.y
 				pg:Row({
-					{ tostring(i), c[1], cw[1] },
+					{ tostring(ch.place), c[1], cw[1] },
 					{ P.ClassColored(ch.name, ch.class) .. (ch.me and "  (you)" or ""), c[3], cw[3] },
 					{ J.Number(ch.kills), c[5], cw[5] },
 					{ J.Number(ch.honor), c[6], cw[6] },
