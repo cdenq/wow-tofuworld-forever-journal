@@ -362,7 +362,6 @@ end
 --   J.FilterShown(scope, key), J.SetFilterShown(scope, key, on)   one category; setting fires FILTER_CHANGED (scope, key, on)
 --   J.ShowAll(scope, cats), J.ResetFilters(scope, cats), J.ShowOnly(scope, key, cats)   every category ticked; each back to its default; only this one of its section. Each fires FILTER_CHANGED (scope) once
 --   J.FiltersChanged(scope, cats)    the categories that are not at their default
---   J.FilterMenuItems(scope, cats, fn)   the same choices as EasyMenu entries, for the pages that still draw a button of their own (Achievements, Titles)
 
 J.LOCK_TEXTURE = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK"
 J.LOCK_COORDS = { 0, 0.71875, 0, 0.875 }
@@ -940,22 +939,6 @@ function J.FiltersChanged(scope, cats)
 		if applies(c) and J.FilterShown(scope, c.key) ~= (c.default ~= false) then table.insert(out, c) end
 	end
 	return out
-end
-
-function J.FilterMenuItems(scope, cats, onChange)
-	cats = catsOf(scope, cats)
-	local items = { { text = "Show all", notCheckable = true, func = function ()
-		J.ShowAll(scope, cats)
-		if onChange then onChange() end
-	end } }
-	for _, c in ipairs(cats) do
-		table.insert(items, { text = c.text, checked = J.FilterShown(scope, c.key), keepShownOnClick = true, isNotRadio = true,
-			func = function ()
-				J.SetFilterShown(scope, c.key, not J.FilterShown(scope, c.key))
-				if onChange then onChange() end
-			end })
-	end
-	return items
 end
 
 function J.FilterTest(scope, cats)

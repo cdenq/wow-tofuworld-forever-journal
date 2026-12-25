@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the Titles sub-tab of Accomplishments (claude/cj/achievements.md): every title the server has, who on the account has it, and where it comes from. Shared parts: TofuAccomplish.lua. Server prefix TTL (src/JournalTofuAchievements.cpp).
 --
--- Top: the title in use with the count, and the Recently earned card. Below: core's sidebar with the categories, and the list with its search and Filter. A click on a title this character has puts it on, another takes it off; a click on any other opens where it comes from, as the Source button does on every card.
+-- Top: the title in use with the count, and the Recently earned card. Below: core's sidebar with the categories, and the list with its search; its Filter is the title bar's. A click on a title this character has puts it on, another takes it off; a click on any other opens where it comes from, as the Source button does on every card.
 
 local J = Journal
 local A = J.Accomplish
@@ -81,6 +81,8 @@ local function report()
 	Journal.SetTabProgress(KEY, done, total, "Obtainable titles held.")
 	return done, total
 end
+
+J.RegisterFilter(KEY, J.FilterCategories())
 
 J.ProvideProgress(KEY, function (fresh)
 	if data and not fresh then report() return end
@@ -210,12 +212,8 @@ local function build(panel)
 	headerName:SetPoint("LEFT", header, "LEFT", 2, 0)
 	local headerCount = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	headerCount:SetPoint("LEFT", headerName, "RIGHT", 8, 0)
-	local cats = J.FilterCategories()
-	local filter = J.CreateDropdown(header, 90, function () return J.FilterMenuItems(KEY, cats, function () render() end) end)
-	filter:SetText("Filter")
-	filter:SetPoint("RIGHT", header, "RIGHT", 0, 0)
 	search = A.CreateSearch(header, function () if panel:IsVisible() then render() end end)
-	search:SetPoint("RIGHT", filter, "LEFT", -10, 0)
+	search:SetPoint("RIGHT", header, "RIGHT", 0, 0)
 	local listHost = CreateFrame("Frame", nil, stage)
 	listHost:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, -26)
 	listHost:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
@@ -363,7 +361,7 @@ local function build(panel)
 			return a.id < b.id
 		end)
 		local items = {}
-		for _, t in ipairs(J.FilterEntries(pool, KEY, cats, v)) do
+		for _, t in ipairs(J.FilterEntries(pool, KEY, nil, v)) do
 			if text == "" or t.text:lower():find(text, 1, true) or t.sourceName:lower():find(text, 1, true) then table.insert(items, item(t, v)) end
 		end
 		if #items == 0 then table.insert(items, { kind = "note", height = 40, text = "No titles match." }) end
@@ -398,6 +396,7 @@ local function build(panel)
 		end
 	end)
 	J.On("MASTER_VIEW", function () if panel:IsVisible() then render() end end)
+	J.On("FILTER_CHANGED", function (scope) if scope == KEY and panel:IsVisible() then render() end end)
 	J.On("READY", function () if panel:IsVisible() then load() end end)
 	J.On("CACHE_RESET", function () if panel:IsVisible() then load() end end)
 end
