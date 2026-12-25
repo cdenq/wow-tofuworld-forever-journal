@@ -715,7 +715,7 @@ local function serve(msg)
 		reply("PVPSE:" .. req)
 	elseif cmd == "PVPA" then
 		list("PVPA", req, "11:" .. (args[3] or "H") .. ":1", { "X,WS,166,1,1700000000,Zhaal", "X,WS,201,0,0,-", "X,COMBAT,398,1,0,Grimtusk", "X,LEADERS,614,0,0,-", "X,CITIES,388,1,0,Grimtusk", "X,BOUNTIES,60028,0,0,-", "X,GANKERS,60024,1,0,Zhaal", "X,ASSASSINS,60026,0,0,-", "X,ELITES,60027,0,0,-",
-			"O,EP,182097,1,1766200000,Zhaal,Crown Guard Tower", "O,EP,181899,0,0,-,Northpass Tower" })
+			"O,EP,182097,1,1766200000,Zhaal,Eastwall Tower Banner", "O,EP,181899,0,0,-,Northpass Tower Banner" })
 	elseif cmd == "PVPM" then
 		list("PVPM", req, "2:" .. (args[3] or "H"), { "M,20558,20,64", "M,43589,0,3" })
 	elseif cmd == "PVPB" then
@@ -742,6 +742,8 @@ local function serve(msg)
 	-- Accomplishments (field order as src/JournalTofuAchievements.cpp, JournalTofuStatistics.cpp, and JournalTofuChallenges.cpp send it).
 	elseif cmd == "ACCT" then
 		list("ACCT", req, "3", { "C,1,Tester,1,1,0,34,0,3,1", "C,2,Zhaal,2,2,0,80,1,18,0", "C,3,Brannoc,3,2,0,20,0,0,0" })
+	elseif cmd == "ACCTW" then
+		list("ACCTW", req, "1", { "W,2,1766016000" })
 	elseif cmd == "ACHI" and not (overhaul and overhaul.ACHI) then -- an older server: no answer
 	elseif overhaul and overhaul[cmd] then
 		list(cmd, req, (cmd == "ACHW" or cmd == "ACHC") and (args[3] .. ":1") or tostring(#overhaul[cmd]), overhaul[cmd])
@@ -2397,7 +2399,7 @@ step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", f
 	assert(#modelsShown() == 0, "models left over another page")
 end)
 
-step("Accomplishments: achievements, statistics, titles, challenges, progression, each by character, faction, and account", function ()
+step("Accomplishments: achievements, statistics, titles, and the challenges board, each by character, faction, and account", function ()
 	date = date or os.date
 	local names = { "GetAchievementInfo", "GetAchievementCategory", "GetCategoryList", "GetStatisticsCategoryList", "GetCategoryInfo", "GetCategoryNumAchievements", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "GetStatistic", "GetCurrentTitle", "SetCurrentTitle" }
 	local saved = {}
@@ -2529,7 +2531,7 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	J.SetMasterView("E")
 	tick(1)
 	-- the labels of the sub-tabs beside it fill in without opening them
-	assert(subLabel("Achievements") == "Achievements (4/12, 33%)" and subLabel("Titles"):find("^Titles %(%d+%%%)$") and subLabel("Challenges") == "Challenges (5%)" and subLabel("Progression"):find("^Progression %(%d+%%%)$") and subLabel("Statistics") == "Statistics", "the sub-tabs' labels: " .. table.concat({ subLabel("Achievements"), subLabel("Titles"), subLabel("Challenges"), subLabel("Progression") }, "; "))
+	assert(subLabel("Achievements") == "Achievements (4/12, 33%)" and subLabel("Titles"):find("^Titles %(%d+%%%)$") and subLabel("Challenges") == "Challenges and Progression" and subLabel("Statistics") == "Statistics", "the sub-tabs' labels: " .. table.concat({ subLabel("Achievements"), subLabel("Titles"), subLabel("Challenges") }, "; "))
 
 	-- any of these count: the stock line and bar, the list behind the caret
 	Journal.OpenAchievement(1020)
@@ -2630,33 +2632,47 @@ step("Accomplishments: achievements, statistics, titles, challenges, progression
 	tick(1)
 	assert(J.view.section == "achievements" and textShown("^Reach level 10%.$"), "a title's source")
 
+	-- one Filter, in the title bar, on both pages with a list
+	for _, key in ipairs({ "achievements", "titles" }) do
+		J.OpenSection(key, true)
+		tick(1)
+		assert(J.filterButton:IsVisible() and J.filterButton:IsEnabled() and #findAll(function (f) return f.__kind == "Button" and f:IsVisible() and f.__text == "Filter" end) == 1, "the Filter of " .. key)
+	end
+
+	-- the challenges and progression board: this character's class first, a mark per goal, the furthest character at the top right
+	JournalCharDB.view.section = "progression" -- a choice saved before the two were joined
 	J.OpenSection("challenges", true)
 	tick(2)
-	assert(textShown("Challenges by Class") and textShown("^Paladin$") and textShown("^1 / 2 completed$"), "challenges by class")
-	assert(rail("All Classes").category.done == 1 and rail("All Classes").category.total == 20, "every class has its own set")
-	rail("Paladin").__scripts.OnClick(rail("Paladin"))
+	local function classRow(id) return find(function (f) return f.__kind == "Button" and rawget(f, "class") == id and rawget(f, "marks") and f:IsVisible() end) end
+	local function goal(name) return find(function (f) return f.__kind == "Button" and rawget(f, "status") and f.spec and f.spec.name == name and f:IsVisible() end) end
+	local function mark(class, name)
+		local m = find(function (f) return f.__kind == "Button" and rawget(f, "standings") and f.goal.name == name and f.__parent == classRow(class) and f:IsVisible() end)
+		return m.check:IsShown() and "check" or tostring(m.text:GetText())
+	end
+	local function hover(f) f.__scripts.OnEnter(f) return f end
+	assert(not J.filterButton:IsEnabled() and J.ViewsOf("challenges").E and not J.ViewsOf("challenges").C, "the board's Filter and views")
+	assert(goal("Hardcore").status:GetText() == "In progress: Tester (level 34)" and goal("Self Crafted").status:GetText() == "Not taken" and goal("Progression").status:GetText() == "Not taken", "the warrior's goals: " .. tostring(goal("Hardcore").status:GetText()))
+	assert(goal("Hardcore").text:GetText() == "If you die, this character is dead for good." and not textShown("^In progress: .*In progress"), "the rules in one line")
+	assert(mark(1, "Hardcore") == "34" and mark(1, "Progression") == "-" and mark(2, "Hardcore") == "check" and mark(2, "Self Crafted") == "20" and mark(2, "Progression") == "T1", "the marks")
+	classRow(2).__scripts.OnClick(classRow(2))
 	tick(1)
-	assert(textShown("^If you die, this character is dead for good%.$") and textShown("Completed by Zhaal"), "rules or who did it")
-	assert(textShown("In progress: Brannoc %(level 20%)"), "a second character's challenge")
-	rail("Warrior").__scripts.OnClick(rail("Warrior"))
-	tick(1)
-	assert(textShown("In progress: Tester") and not textShown("Completed by"), "a paladin's challenge counted for the warrior")
-	rail("Paladin").__scripts.OnClick(rail("Paladin"))
+	assert(goal("Hardcore").status:GetText() == "Completed: Zhaal " .. J.FormatDate(1766016000) and goal("Self Crafted").status:GetText() == "In progress: Brannoc (level 20)", "the paladin's goals")
+	assert(goal("Progression").text:GetText() == "Tier 1: Molten Core cleared. Next: Onyxia." and goal("Progression").status:GetText() == "In progress: Zhaal (level 80)" and textShown("^Classic$") and textShown("^1 / 2$"), "progression: " .. tostring(goal("Progression").text:GetText()))
+	hover(goal("Hardcore"))
+	hover(goal("Progression"))
 	J.SetMasterView("A")
 	tick(1)
-	assert(textShown("In progress: Brannoc") and not textShown("Completed by Zhaal"), "the faction view shows the other faction's character")
+	assert(goal("Hardcore").status:GetText() == "Not taken" and mark(2, "Hardcore") == "-" and mark(2, "Self Crafted") == "20", "the Alliance view")
 	J.SetMasterView("C")
 	tick(1)
-	assert(not rail("Paladin") and rail("Warrior"), "the character view lists other classes")
-
+	assert(J.ViewFor("challenges") == J.OwnFaction(), "Character shows the character's own faction")
 	J.SetMasterView("E")
-	J.OpenSection("progression", true)
-	tick(2)
-	assert(textShown("Progression by Class") and textShown("Zhaal: Molten Core cleared"), "progression by class")
-	rail("Paladin").__scripts.OnClick(rail("Paladin"))
 	tick(1)
-	assert(textShown("^Molten Core cleared$") and textShown("^Goal: Onyxia$") and rail("Paladin").category.done == 1, "tiers")
-	assert(rail("Warrior").category.done == 0, "a character that is not on Progression counted")
+	goal("Hardcore").__scripts.OnClick(goal("Hardcore"))
+	tick(1)
+	assert(J.view.section == "achievements", "a goal doesn't open its achievement")
+	J.OpenSection("challenges", true)
+	tick(1)
 	for _, n in ipairs(names) do _G[n] = saved[n] or nil end
 	backgroundProgress = false
 end)
@@ -2763,6 +2779,18 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	local footer = find(function (f) return rawget(f, "tip") == "Achievement ID: Tofu Worldview" end)
 	assert(footer and textShown("^60166$"), "the ID's hover")
 
+	-- the board counts them, and a goal opens the class's own achievement
+	J.OpenSection("challenges", true)
+	tick(1)
+	assert(subLabel("Challenges and Progression") == "Challenges and Progression (2/6, 33%)", "the board's label: " .. subLabel("Challenges"))
+	local warrior = find(function (f) return f.__kind == "Button" and rawget(f, "class") == 1 and rawget(f, "marks") and f:IsVisible() end)
+	warrior.__scripts.OnClick(warrior)
+	tick(1)
+	local hardcore = find(function (f) return f.__kind == "Button" and rawget(f, "status") and f.spec and f.spec.name == "Hardcore" and f:IsVisible() end)
+	hardcore.__scripts.OnClick(hardcore)
+	tick(1)
+	assert(textShown("^60100$"), "the warrior's Hardcore achievement")
+
 	overhaul = nil
 	J.Fire("CACHE_RESET")
 	JournalDB.cache.accomplishments = nil
@@ -2826,7 +2854,7 @@ step("two-level tabs", function ()
 	local tops = {}
 	for _, t in ipairs(J.TopTabs()) do tops[t.key] = t end
 	assert(tops.pve and tops.pve.shown and tops.pve.subs[1] == "dungeons" and tops.pve.subs[2] == "raids", "PvE doesn't hold Dungeons then Raids")
-	assert(tops.achievements and tops.achievements.name == "Accomplishments" and table.concat(tops.achievements.subs, ",") == "achievements,titles,challenges,progression,statistics", "Accomplishments' sub-tabs")
+	assert(tops.achievements and tops.achievements.name == "Accomplishments" and table.concat(tops.achievements.subs, ",") == "achievements,titles,challenges,statistics", "Accomplishments' sub-tabs")
 	assert(tops.world and tops.world.subs[1] == "quests" and tops.world.subs[2] == "lore", "World doesn't hold Quests then Lore")
 	assert(tops.collections and tops.collections.subs[1] == "mounts" and tops.collections.subs[3] == "toys", "Collections doesn't hold Mounts, Pets, Toys")
 	local infoSubs = table.concat(tops.info and tops.info.subs or {}, ",")
@@ -2907,9 +2935,7 @@ step("account-wide display", function ()
 	assert(not J.HideLocked(scope), "locked hidden")
 	J.SetHideLocked(scope, true)
 	assert(not J.FilterShown(scope, "locked") and #J.FilterEntries(all, scope, cats) == 5, "Hide locked not the locked category")
-	local items = J.FilterMenuItems(scope, cats)
-	assert(items[1].text == "Show all" and #items == #cats + 1, "menu items")
-	items[1].func()
+	J.ShowAll(scope, cats)
 	assert(#J.FilterEntries(all, scope, cats) == 8 and not J.HideLocked(scope), "Show all didn't show all")
 	JournalCharDB.hideLocked = { old = true }
 	assert(J.HideLocked("old") and not J.FilterShown("old", "locked"), "old Hide locked setting lost")

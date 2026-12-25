@@ -1,4 +1,4 @@
--- Tofu Worldview fork: what the sub-tabs of Accomplishments share (claude/cj/achievements.md): the account's achievements, whose records count (views), and the stock achievement window's look. Loads before TofuAchievements.lua, TofuStatistics.lua, TofuTitles.lua, TofuChallenges.lua, and TofuProgression.lua. Server: src/JournalTofuAchievements.cpp.
+-- Tofu Worldview fork: what the sub-tabs of Accomplishments share (claude/cj/achievements.md): the account's achievements, whose records count (views), and the stock achievement window's look. Loads before TofuAchievements.lua, TofuStatistics.lua, TofuTitles.lua, and TofuChallenges.lua. Server: src/JournalTofuAchievements.cpp.
 --
 --   A.Load(done)                     the achievement list with who on the account has each; done(true) or done(false)
 --   A.entries, A.byId                entries { id, flags, faction, scope, era, doneHere, first, by } for the shared done helpers (Widgets.lua); scope "faction": PvP, each faction's progress on its own
@@ -9,11 +9,10 @@
 --   entry.twin, A.VersionFor(e, side)   the other faction's version of a one-faction achievement; the version a faction can earn
 --   A.LoadRewards(done)              asks once per session for what every achievement gives; A.RewardOf(id): nil until the server answered (an older one never does), false for none, else { item, quality, itemName, once, title }
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
---   A.CreateTopBar(body, key, fn)    the row above a page (search, Filter); registers the four views with core's master view; bar.view() the view shown; fn() when the master view changes
 --   A.CreateRail(parent, fn)         the category list at the left (core's J.CreateRail): rail:Set(tree, selected)
 --   A.CreateRecent(parent)           the Recently earned card: recent:Set(list)
 --   A.CreateList(parent, kinds)      a scrolling list that only draws what is visible: list:Set(items), items { kind, height, ... }
---   A.CreatePlate, A.CreateMini      an achievement plate and the summary page's small one: plate:Fill(spec)
+--   A.CreateMini                     the summary page's small plate: plate:Fill(spec)
 --   A.CreateCell                     the Achievements list's card, border only, with a progress bar or an earned line
 --   A.CreateDetail(parent, top)      the panel at the right: detail:Show(blocks), detail:SetFooter(text, tip)
 --
@@ -327,23 +326,10 @@ end
 -----------------------------------------
 -- the row above the panes
 
--- Every sub-tab of Accomplishments shows the four views of core's master view ("Viewing:" in the title bar; claude/cj/core.md, Master view).
+-- Achievements and Titles show the four views of core's master view ("Viewing:" in the title bar; claude/cj/core.md, Master view).
 A.VIEWS = { E = true, H = true, A = true, C = true }
--- Registered at load, so the title bar's menu knows them before a sub-tab is first built. Statistics registers none: it shows a column per view.
-for _, key in ipairs({ "achievements", "titles", "challenges", "progression" }) do J.RegisterViews(key, A.VIEWS) end
-
--- The row above a sub-tab's page: room for its search and Filter. bar.view() is the view the sub-tab shows; onChange() runs when the master view changes while the sub-tab is shown.
-function A.CreateTopBar(body, key, onChange)
-	J.RegisterViews(key, A.VIEWS)
-	local bar = CreateFrame("Frame", nil, body)
-	bar:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
-	bar:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, 0)
-	bar:SetHeight(A.TOP)
-	function bar.view() return J.ViewFor(key) end
-	function bar.Update() end
-	J.On("MASTER_VIEW", function () if body:IsVisible() then onChange() end end)
-	return bar
-end
+-- Registered at load, so the title bar's menu knows them before a sub-tab is first built. Challenges and Progression registers its own three (TofuChallenges.lua), Statistics none: it shows a column per view.
+for _, key in ipairs({ "achievements", "titles" }) do J.RegisterViews(key, A.VIEWS) end
 
 function A.CreateSearch(bar, onChange)
 	local box = J.CreateEditBox(bar, 140)
@@ -562,32 +548,6 @@ end
 -- plates
 
 local RED, GRAY, GOLD = { 0.7, 0.15, 0.05 }, { 0.5, 0.5, 0.5 }, { 1, 0.675, 0.125 }
-local SIDE = 92 -- the icon's and the shield's columns
-local DESCRIPTION_TOP = 32
-local ROW = 17
-
-local measure
-local function textHeight(text, font, width)
-	if not measure then measure = UIParent:CreateFontString(nil, "ARTWORK") measure:Hide() end
-	measure:SetFontObject(font)
-	measure:SetWidth(width)
-	measure:SetText(text)
-	return measure:GetStringHeight() or 12
-end
-
-local function rowsHeight(spec)
-	local n = spec.rows and #spec.rows or 0
-	if n == 0 then return 0 end
-	return math.ceil(n / (spec.columns or 1)) * ROW + 6
-end
-
--- 84 closed, as stock; open, as tall as its text and rows need.
-function A.PlateHeight(spec, width)
-	if not spec.expanded then return 84 end
-	local h = DESCRIPTION_TOP + textHeight(spec.description or "", AchievementDescriptionFont, width - 2 * SIDE) + 8 + rowsHeight(spec)
-	if spec.items and #spec.items > 0 then h = h + 36 end
-	return math.max(84, h + ((spec.reward or "") ~= "" and 28 or 8))
-end
 
 local function texture(frame, layer, file, l, r, t, b)
 	local tex = frame:CreateTexture(nil, layer)
@@ -596,7 +556,7 @@ local function texture(frame, layer, file, l, r, t, b)
 	return tex
 end
 
--- The parts a plate and a mini share: parchment, title bar, icon in its frame, shield.
+-- The parts of a plate: parchment, title bar, icon in its frame, shield.
 local function dress(p, iconSize, shieldSize)
 	p:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, edgeSize = 16, tileSize = 16 })
 	p.paper = texture(p, "BACKGROUND", "UI-Achievement-Parchment-Horizontal")
@@ -694,154 +654,7 @@ local function dress(p, iconSize, shieldSize)
 	end
 end
 
--- A full plate. spec: name, description, icon, points, done, date, reward, tag, locked, note, expanded, selected, rows, columns, items, tip(tooltip), click.
--- A row: text, done, right, tip, click. An item: { item, count }.
-function A.CreatePlate(parent)
-	local p = CreateFrame("Button", nil, parent)
-	dress(p, 50, 64)
-	p.bar:SetHeight(24)
-	p.iconFrame:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -11)
-	p.shieldFrame:SetPoint("TOPRIGHT", p, "TOPRIGHT", -8, -6)
-	p.points:SetFontObject(AchievementPointsFont)
-	p.name:SetPoint("TOP", p.bar, "TOP", 0, -5)
-	p.name:SetWidth(330)
-	p.name:SetHeight(14)
-	p.tag:SetPoint("RIGHT", p.bar, "RIGHT", -72, 0)
-	p.date:SetPoint("TOP", p.shieldFrame, "BOTTOM", -2, 4)
-	p.reward = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	p.rewardBg = texture(p, "ARTWORK", "UI-Achievement-Reward-Background", 0, 0.69, 0, 0.75)
-	p.rewardBg:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 5, 5)
-	p.rewardBg:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -5, 5)
-	p.rewardBg:SetHeight(20)
-	p.reward:SetPoint("CENTER", p.rewardBg, "CENTER", 0, 0)
-	p.reward:SetHeight(14)
-	p.note = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	p.note:SetPoint("BOTTOM", p, "BOTTOM", 0, 9)
-	p.note:SetHeight(12)
-	p.plus = texture(p, "OVERLAY", "UI-Achievement-PlusMinus")
-	p.plus:SetSize(15, 15)
-	p.plus:SetPoint("TOPLEFT", p, "TOPLEFT", 76, -9)
-
-	p.rows = J.CreatePool(function ()
-		local b = CreateFrame("Button", nil, p)
-		b:SetHeight(ROW)
-		b.check = b:CreateTexture(nil, "ARTWORK")
-		b.check:SetTexture(ART .. "UI-Achievement-Criteria-Check")
-		b.check:SetTexCoord(0, 0.625, 0, 1)
-		b.check:SetSize(20, 16)
-		b.check:SetPoint("LEFT", b, "LEFT", 0, -1)
-		b.right = b:CreateFontString(nil, "OVERLAY")
-		b.right:SetFontObject(AchievementCriteriaFont)
-		b.right:SetJustifyH("RIGHT")
-		b.right:SetPoint("RIGHT", b, "RIGHT", -2, 0)
-		b.text = b:CreateFontString(nil, "OVERLAY")
-		b.text:SetFontObject(AchievementCriteriaFont)
-		b.text:SetPoint("LEFT", b, "LEFT", 22, 0)
-		b.text:SetJustifyH("LEFT")
-		b.text:SetHeight(12)
-		local hl = b:CreateTexture(nil, "HIGHLIGHT")
-		hl:SetAllPoints(b)
-		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-		hl:SetBlendMode("ADD")
-		b:SetScript("OnEnter", function (self)
-			local r = self.row
-			if r and r.item then J.ShowItemTooltip(self, r.item) return end
-			if not r or not r.tip then return end
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			GameTooltip:SetText(r.text, 1, 0.82, 0, 1, true)
-			GameTooltip:AddLine(r.tip, 1, 1, 1, true)
-			GameTooltip:Show()
-		end)
-		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
-		b:SetScript("OnClick", function (self)
-			if self.row and self.row.click then self.row.click() elseif p.spec and p.spec.click then p.spec.click() end
-		end)
-		return b
-	end)
-	p.items = J.CreatePool(function ()
-		local b = J.CreateItemButton(p, 28)
-		b:SetScript("OnEnter", function (self) if self.item then J.ShowItemTooltip(self, self.item) end end)
-		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
-		b:SetScript("OnClick", function (self) if self.item then J.HandleItemClick(self.item) end end)
-		return b
-	end)
-
-	function p:Fill(spec)
-		self:FillCommon(spec)
-		local width, height = self:GetWidth(), self:GetHeight()
-		self.paper:SetTexCoord(0, 1, math.max(0, 1 - height / 256), 1)
-		self.description:ClearAllPoints()
-		self.description:SetPoint("TOP", self, "TOP", 0, -DESCRIPTION_TOP)
-		self.description:SetWidth(width - 2 * SIDE)
-		local descriptionHeight = spec.expanded and textHeight(spec.description or "", AchievementDescriptionFont, width - 2 * SIDE) or 24
-		self.description:SetHeight(descriptionHeight + 2)
-
-		local reward = spec.reward or ""
-		setShown(self.rewardBg, reward ~= "")
-		setShown(self.reward, reward ~= "")
-		self.reward:SetText(reward)
-		self.reward:SetWidth(width - 40)
-		local v = spec.done and 1 or 0.35
-		self.rewardBg:SetVertexColor(v, v, v)
-		if spec.done then self.reward:SetTextColor(1, 0.82, 0) else self.reward:SetTextColor(0.8, 0.8, 0.8) end
-		-- The lock line, or a tab's own note, where there is no reward.
-		local note = spec.note or ""
-		setShown(self.note, reward == "" and note ~= "" and not spec.expanded)
-		self.note:SetText(note)
-		self.note:SetWidth(width - 2 * SIDE)
-
-		setShown(self.plus, spec.expandable)
-		local left = spec.done and 0 or 0.5
-		if spec.expanded then self.plus:SetTexCoord(left, left + 0.5, 0.5, 1) else self.plus:SetTexCoord(left, left + 0.5, 0, 0.5) end
-
-		self.rows:Reset()
-		local y = -(DESCRIPTION_TOP + descriptionHeight + 8)
-		if spec.expanded and spec.rows and #spec.rows > 0 then
-			local columns = spec.columns or 1
-			local rowWidth = math.floor((width - 2 * SIDE + 60) / columns)
-			for i, r in ipairs(spec.rows) do
-				local b = self.rows:Get()
-				b.row = r
-				b:ClearAllPoints()
-				b:SetPoint("TOPLEFT", self, "TOPLEFT", SIDE - 10 + ((i - 1) % columns) * rowWidth, y - math.floor((i - 1) / columns) * ROW)
-				b:SetWidth(rowWidth - 6)
-				b.right:SetText(r.right or "")
-				b.text:SetText(r.text)
-				b.text:SetWidth(math.max(40, rowWidth - 34 - ((r.right or "") ~= "" and (b.right:GetStringWidth() + 6) or 0)))
-				setShown(b.check, r.done)
-				if spec.done then
-					b.text:SetTextColor(0, 0, 0)
-					b.text:SetShadowOffset(0, 0)
-					b.right:SetTextColor(0.25, 0.2, 0.15)
-					b.right:SetShadowOffset(0, 0)
-				else
-					if r.done then b.text:SetTextColor(0, 1, 0) else b.text:SetTextColor(0.75, 0.75, 0.75) end
-					b.text:SetShadowOffset(1, -1)
-					b.right:SetTextColor(0.6, 0.6, 0.6)
-					b.right:SetShadowOffset(1, -1)
-				end
-			end
-			y = y - rowsHeight(spec)
-		end
-
-		self.items:Reset()
-		local items = spec.expanded and spec.items or {}
-		local x = math.floor((width - #items * 34) / 2)
-		for _, it in ipairs(items) do
-			local b = self.items:Get()
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", self, "TOPLEFT", x, y)
-			local _, _, quality = GetItemInfo(it.item)
-			if not quality then J.QueryItem(it.item) end
-			b:SetItem(J.ItemIcon(it.item), quality, it.count)
-			b.item = it.item
-			x = x + 34
-		end
-	end
-	return p
-end
-
--- The summary page's small plate, 48 high: icon, name, one line, shield or a button at the right. spec as above, plus button = { text, click }.
+-- The summary page's small plate, 48 high: icon, name, one line, shield or a button at the right. spec: name, description, icon, iconCoords, points, noShield, done, date, tag, locked, selected, tip(tooltip), click, button = { text, click }.
 function A.CreateMini(parent)
 	local p = CreateFrame("Button", nil, parent)
 	dress(p, 32, 40)
@@ -1219,7 +1032,6 @@ function A.CreateDetail(body, top)
 	return detail
 end
 
-A.PLATE = { make = A.CreatePlate, fill = function (f, item) f:Fill(item.spec) end }
 A.MINI = { make = A.CreateMini, fill = function (f, item) f:Fill(item.spec) end }
 
 -- A heading in the stock statistics style.

@@ -1137,6 +1137,7 @@ J.On("LOGIN", function ()
 	local saved = JournalCharDB and JournalCharDB.view
 	if saved then for k, val in pairs(saved) do J.view[k] = val end end
 	J.view.section = J.view.section or (J.view.raids and "raids" or "dungeons")
+	if J.view.section == "progression" then J.view.section = "challenges" end -- one sub-tab since 2026-12-25
 end)
 
 -----------------------------------------
