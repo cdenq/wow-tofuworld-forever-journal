@@ -173,8 +173,6 @@ namespace Journal::Goals
     constexpr bool IsClassGoal(uint32 achievement) { return achievement == FULL_RUN || bool(PlaceOf(achievement)); }
     // Everything that says what one character did in a challenge or in Progression mode: never copied to another character.
     constexpr bool IsChallenge(uint32 achievement) { return (achievement >= FIRST_CHALLENGE && achievement <= LAST_CHALLENGE) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
-    // Whose reward letter comes once per account: the ones the Journal counts itself, the fishing ones, the class ones, and Making the Impossible Possible. The other PvP ones pay each character that earns them; a copy from Sync never pays again.
-    constexpr bool LetterOncePerAccount(uint32 achievement) { return (achievement >= 60024 && achievement <= 60027) || achievement == 60031 || achievement == 60032 || achievement == 60037 || achievement == 60038 || IsFishing(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
     // The achievements this module looks after.
     constexpr bool IsOurs(uint32 achievement) { return IsPvp(achievement) || IsFishing(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
 

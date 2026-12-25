@@ -218,11 +218,11 @@ function A.LoadRewards(done)
 		if result then
 			rewards = {}
 			for _, r in ipairs(result.rows) do
-				local item, title = tonumber(r[2]) or 0, J.Unescape(tostring(r[7] or "-"))
+				local item, title = tonumber(r[2]) or 0, J.Unescape(tostring(r[6] or "-"))
 				rewards[tonumber(r[1]) or 0] = {
-					item = item > 0 and item or nil, quality = tonumber(r[3]) or 1, itemName = J.Unescape(tostring(r[6] or "-")), once = tonumber(r[5]) == 1,
+					item = item > 0 and item or nil, quality = tonumber(r[3]) or 1, itemName = J.Unescape(tostring(r[5] or "-")),
 					title = (tonumber(r[4]) or 0) > 0 and title ~= "" and title or nil,
-					buff = (tonumber(r[8]) or 0) > 0 and tonumber(r[8]) or nil, buffName = J.Unescape(tostring(r[9] or "-")), extras = readExtras(r[10]),
+					buff = (tonumber(r[7]) or 0) > 0 and tonumber(r[7]) or nil, buffName = J.Unescape(tostring(r[8] or "-")), extras = readExtras(r[9]),
 				}
 			end
 		end

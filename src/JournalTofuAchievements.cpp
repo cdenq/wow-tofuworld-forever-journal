@@ -16,11 +16,10 @@
  *   ACHF:<req>                  -> ACHFR:<req>:<rows>, ACHFD rows, ACHFE   the faction achievements' texts, for a client that doesn't give the other faction's
  *       row  <id>,<category>,<points>,<name>
  *   ACHI:<req>                  -> ACHIR:<req>:<rows>, ACHID rows, ACHIE   what each achievement rewards, for those with an item or a title
- *       row  <achievement>,<item>,<quality>,<title id>,<once 0/1>,<item name>,<title name>,<buff spell>,<buff name>,<more items>
+ *       row  <achievement>,<item>,<quality>,<title id>,<item name>,<title name>,<buff spell>,<buff name>,<more items>
  *            item    the item its letter brings, 0 for none; title id: CharTitles.dbc, 0 for none, of the achievement's faction, or the character's for one both can earn; the title name in the character's gender, with its %s
  *            buff    the permanent buff of mod-challenge-modes that finishing it brings, 0 for none
  *            more items   what the letter also carries, "item"x"count" joined with +, - for none (Goals::LetterItems; for the master achievement ChallengeModes.Master.ItemRewards)
- *            once    1 when the letter comes once per account (JournalTofuGoals.cpp)
  *   ACHW:<req>:<achievement>    -> ACHWR:<req>:<achievement>:<rows>, ACHWD rows, ACHWE   how to do each criterion
  *       row  <criterion>,<type>,<kind>,<id>,<count>,<pin>,<name>,<where>,<conditions>
  *            kind    U creature, O game object, I item, Q quest, A achievement, S spell, Z zone or area, F faction, K skill, M map, - nothing to point at (the client's criterion text says it all)
@@ -1092,7 +1091,7 @@ namespace
             std::string titleName = title ? DbcString(player->getGender() == GENDER_FEMALE ? title->nameFemale : title->nameMale) : "";
             if (title && titleName.empty())
                 titleName = DbcString(title->nameMale);
-            std::string const head = std::to_string(id) + "," + std::to_string(item ? item->ItemId : 0) + "," + std::to_string(item ? item->Quality : 0) + "," + std::to_string(title ? title->ID : 0) + "," + ((item || !letter.empty()) && Goals::LetterOncePerAccount(id) ? "1" : "0") + ",";
+            std::string const head = std::to_string(id) + "," + std::to_string(item ? item->ItemId : 0) + "," + std::to_string(item ? item->Quality : 0) + "," + std::to_string(title ? title->ID : 0) + ",";
             std::string row = head + "-,-" + buffTail;
             for (std::size_t cap : { std::size_t(60), std::size_t(30) })
                 if (std::string const full = head + Escape(item ? item->Name1 : "", cap) + "," + Escape(titleName, cap) + buffTail; full.size() <= budget)

@@ -2748,7 +2748,7 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 
 	-- the server's: a title and an item, each a row
 	tick(33) -- the unanswered request is dropped
-	overhaul.ACHI = { "2143,44178,4,0,0,Reins of the Albino Drake,-", "60299,402569,5,187,1,Crown%2C Ruined,%25s%2C Emperor of the Great Beyond,0,-,701001x1+54218x10", "60100,0,0,0,0,-,-,900084,Oathkeeper,-" }
+	overhaul.ACHI = { "2143,44178,4,0,Reins of the Albino Drake,-", "60299,402569,5,187,Crown%2C Ruined,%25s%2C Emperor of the Great Beyond,0,-,701001x1+54218x10", "60100,0,0,0,-,-,900084,Oathkeeper,-" }
 	J.Fire("CACHE_RESET")
 	Journal.OpenAchievement(60299)
 	tick(2)
@@ -2758,7 +2758,7 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	local boxes = row(function (b) return b.item == 54218 end)
 	assert(boxes and boxes.text:GetText():find(" x 10", 1, true) and row(function (b) return b.item == 701001 end) and not row(function (b) return b.note == "Permanent buff" end), "the letter's other items")
 	item.__scripts.OnEnter(item)
-	assert(tipLines[#tipLines] == "Sent by mail, once per account", "the mail line: " .. tostring(tipLines[#tipLines]))
+	assert(tipLines[#tipLines] == "Sent by mail", "the mail line: " .. tostring(tipLines[#tipLines]))
 	inserted = nil
 	modified.CHATLINK = true
 	item.__scripts.OnClick(item)

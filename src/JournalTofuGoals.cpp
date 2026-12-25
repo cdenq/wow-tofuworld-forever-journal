@@ -12,9 +12,7 @@
  *
  * Every class: the all-classes achievements are counted over the account's characters of one faction when a character earns a class's and at login, and granted to that character unless someone on the account has it. Their criteria show the character's own class, and never complete them (IsCompletedCriteria). Journal::Account::Load answers no bot, so what an altbot adds is counted when a player next logs in or earns one.
  *
- * Reward letters: one per account for each of these achievements. The core mails the reward at the end of CompletedAchievement, after the achievements that this one completes in turn have been through all of it, so the letters still to come are a stack (tLetters). The first question of the core's SendMailTo is the hook here: when another character of the account has the achievement, it has the draft drop the item, in memory and in the letter's own transaction, which holds the row saved a moment before, and send nothing. The account is asked with one query on the map thread: by the characters' account index and then the achievement table's primary key, and only when one of these achievements is earned.
- *
- * More items: the core puts one item in a letter. The same hook adds the rest (LetterItems: Landro's boxes and the Level-Up Token) as full stacks, saved in a transaction of their own just before the letter's.
+ * Reward letters: every character that gets one of these achievements gets its letter, altbots and copies from Sync included; the core sends it. The core puts one item in a letter, and the rest (LetterItems: Landro's boxes and the Level-Up Token) are added here as full stacks, saved in a transaction of their own just before the letter's, at the first question of the core's SendMailTo. The core mails at the end of CompletedAchievement, after the achievements that this one completes in turn have been through all of it, so the letters still to come are a stack (tLetters).
  *
  * Duels: achievement_tofu_duel. The core counts a duel won without naming the loser, right after OnPlayerDuelEnd on the same thread, which does.
  *
@@ -355,13 +353,9 @@ namespace
 
     // ---- reward letters ----
 
-    // Achievements of ours completed on this thread whose letter the core has yet to send, the innermost last.
+    // Achievements of ours completed on this thread whose letter carries more than the core's one item and is still to be sent, the innermost last.
     struct Letter { ObjectGuid player; uint32 achievement; };
     thread_local std::vector<Letter> tLetters;
-
-    // Letters sent since the server started, by account and achievement: another character's achievement may not be in the database yet.
-    std::mutex sSentLock;
-    std::map<std::pair<uint32, uint32>, ObjectGuid> sSent;
 
     // Whether a draft is the achievement's reward letter, written as the core writes it (AchievementMgr::CompletedAchievement).
     bool IsLetterOf(MailDraft const& draft, MailSender const& sender, Player* player, uint32 achievement)
@@ -382,27 +376,6 @@ namespace
                 ObjectMgr::GetLocaleString(loc->Text, locale, text);
             }
         return draft.GetSubject() == subject && draft.GetBody() == text;
-    }
-
-    // Whether another character of the account has had the letter, or has the achievement it comes with. Remembers this one otherwise.
-    bool AccountHadLetter(Player* player, uint32 achievement)
-    {
-        uint32 const account = player->GetSession()->GetAccountId();
-        {
-            std::lock_guard<std::mutex> guard(sSentLock);
-            auto const [itr, added] = sSent.try_emplace({ account, achievement }, player->GetGUID());
-            if (!added)
-                return itr->second != player->GetGUID();
-        }
-        bool const had = CharacterDatabase.Query("SELECT 1 FROM `characters` c JOIN `character_achievement` a ON a.`guid` = c.`guid` AND a.`achievement` = {} WHERE c.`account` = {} AND c.`guid` <> {} LIMIT 1",
-            achievement, account, player->GetGUID().GetCounter()) != nullptr;
-        if (had)
-        {
-            // An empty GUID is nobody's: whoever else earns it is refused without asking again.
-            std::lock_guard<std::mutex> guard(sSentLock);
-            sSent[{ account, achievement }] = ObjectGuid::Empty;
-        }
-        return had;
     }
 
     // By achievement, filled at startup and never changed after.
@@ -628,7 +601,7 @@ namespace
         {
             if (!IsOurs(ach->ID))
                 return;
-            if (AchievementReward const* reward = sAchievementMgr->GetAchievementReward(ach); reward && reward->sender && (LetterOncePerAccount(ach->ID) || Sync::IsGranting(player)))
+            if (AchievementReward const* reward = sAchievementMgr->GetAchievementReward(ach); reward && reward->sender && !LetterItems(ach->ID).empty())
                 tLetters.push_back({ player->GetGUID(), ach->ID });
             if (Place const place = PlaceOf(ach->ID); place && !place.IsAllClasses() && !tLoginCheck && GetConfig().enabled)
                 CheckAllClasses(player);
@@ -670,7 +643,7 @@ namespace
     public:
         JournalTofuGoalsMail() : MailScript("JournalTofuGoalsMail", { MAILHOOK_ON_BEFORE_MAIL_DRAFT_SEND_MAIL_TO }) { }
 
-        void OnBeforeMailDraftSendMailTo(MailDraft* draft, MailReceiver const& receiver, MailSender const& sender, MailCheckMask& /*checked*/, uint32& /*deliver_delay*/, uint32& /*custom_expiration*/, bool& deleteMailItemsFromDB, bool& sendMail) override
+        void OnBeforeMailDraftSendMailTo(MailDraft* draft, MailReceiver const& receiver, MailSender const& sender, MailCheckMask& /*checked*/, uint32& /*deliver_delay*/, uint32& /*custom_expiration*/, bool& /*deleteMailItemsFromDB*/, bool& /*sendMail*/) override
         {
             Player* player = tLetters.empty() ? nullptr : receiver.GetPlayer();
             if (!draft || !player)
@@ -682,14 +655,7 @@ namespace
             uint32 const achievement = itr->achievement;
             // Those after it were inside it, so their letters are done.
             tLetters.erase(std::next(itr).base(), tLetters.end());
-            if (!AccountHadLetter(player, achievement))
-            {
-                AddLetterItems(*draft, player, achievement);
-                return;
-            }
-            deleteMailItemsFromDB = true;
-            sendMail = false;
-            LOG_INFO("module", "mod-forever-journal: no reward letter to {} for achievement {}: its account has had it", player->GetName(), achievement);
+            AddLetterItems(*draft, player, achievement);
         }
     };
 

@@ -656,14 +656,14 @@ local function build(panel)
 		end
 		if reward.item then
 			local _, _, _, hex = J.QualityColor(reward.quality)
-			table.insert(blocks, { kind = "row", icon = J.ItemIcon(reward.item), text = hex .. reward.itemName .. "|r", item = reward.item, note = reward.once and "Sent by mail, once per account" or "Sent by mail",
+			table.insert(blocks, { kind = "row", icon = J.ItemIcon(reward.item), text = hex .. reward.itemName .. "|r", item = reward.item, note = "Sent by mail",
 				click = function () J.HandleItemClick(reward.item, reward.itemName, reward.quality) end })
 		end
 		for _, x in ipairs(reward.extras or {}) do
 			local name, _, quality = GetItemInfo(x.item)
 			if not name then J.QueryItem(x.item) end
 			local _, _, _, hex = J.QualityColor(quality or 1)
-			table.insert(blocks, { kind = "row", icon = J.ItemIcon(x.item), text = hex .. (name or "Loading...") .. "|r" .. (x.count > 1 and (" x " .. x.count) or ""), item = x.item, note = reward.once and "Sent by mail, once per account" or "Sent by mail",
+			table.insert(blocks, { kind = "row", icon = J.ItemIcon(x.item), text = hex .. (name or "Loading...") .. "|r" .. (x.count > 1 and (" x " .. x.count) or ""), item = x.item, note = "Sent by mail",
 				click = function () J.HandleItemClick(x.item, name or "", quality or 1) end })
 		end
 		if reward.buff then
