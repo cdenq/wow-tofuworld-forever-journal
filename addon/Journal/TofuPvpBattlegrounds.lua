@@ -273,10 +273,9 @@ local function build(panel)
 		if b and not b.hasWin then pg:Line("|cff40ff40First-win-of-the-day Bonus available.|r", GameFontHighlightSmall, x, nil, nil, nil, cw) end
 	end
 
-	-- The win and loss rewards as the stock window draws them: icons and amounts.
+	-- The win and loss rewards as the stock window draws them: icons and amounts. The icons are in the text: as textures they share the row's tint's layer, where a pooled tint can end up over them.
 	local function rewards(b, x, cw)
 		if not b then return end
-		local honorIcon = P.HonorIcon()
 		local rate = data.honorRate or 1
 		for i, row in ipairs(REWARD_ROWS) do
 			-- the server multiplies honor by Rate.Honor (Player::RewardHonor, cut to a whole number); arena points are paid as shown
@@ -286,13 +285,11 @@ local function build(panel)
 			pg:Cell(row.label, x + 10, top - 6, 50, GameFontHighlight)
 			local ax = x + 70
 			if (honor or 0) > 0 then
-				pg:Texture(honorIcon, ax, top - 1, 22, 22)
-				pg:Cell(J.Number(honor), ax + 26, top - 6, 70, GameFontHighlight)
+				pg:Cell(P.Icon("honor", 20) .. " " .. J.Number(honor), ax, top - 3, 100, GameFontHighlight)
 				ax = ax + 110
 			end
 			if (arena or 0) > 0 then
-				pg:Texture(P.ICON.arena, ax, top - 1, 22, 22)
-				pg:Cell(J.Number(arena), ax + 26, top - 6, 60, GameFontHighlight)
+				pg:Cell(P.Icon("arena", 20) .. " " .. J.Number(arena), ax, top - 3, 90, GameFontHighlight)
 			end
 			pg.y = top - 26
 		end
