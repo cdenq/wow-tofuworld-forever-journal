@@ -52,7 +52,7 @@ J.TOFU_TABS = {
 	lfd = { name = "Dungeon Finder", order = 85, prefixes = { "LFD" }, file = "TofuLfd.lua" },
 	services = { name = "Character Services", order = 89, prefixes = { "SVC" }, file = "TofuServices.lua" },
 	patches = { name = "Patch Notes", order = 89, prefixes = { "PNT" }, file = "TofuPatches.lua" },
-	server = { name = "What's New", order = 90, prefixes = { "SRV" }, file = "TofuServer.lua" },
+	server = { name = "Wiki", order = 90, prefixes = { "SRV" }, file = "TofuServer.lua" },
 }
 
 -- Adds a reserved Tofu tab when spec.enabled is true. Returns its panel, or nil while it is hidden.

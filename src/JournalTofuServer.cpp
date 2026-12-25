@@ -1,47 +1,44 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the Server tab, server side (batch dec18-journal, T9). Addon side: addon/Journal/TofuServer.lua.
+ * mod-forever-journal, Tofu Worldview fork: the Server top tab's Wiki sub-tab, server side. Addon side: addon/Journal/TofuServer.lua.
  *
- * Shows the "What's new in Azeroth?" pages: what is different on this server. The text is in configs/modules/mod_forever_journal_pages.yml (shipped as conf/mod_forever_journal_pages.yml.dist), read at startup and at .reload config. The file has the format of Kreemo's menu file, and mod-tofu-innkeeper's parser (tofu_innkeeper_menu.h) reads it; built without that module, SRVT answers that the pages are not available. A missing or broken file at a reload keeps the pages already loaded.
+ * The Wiki says how this server differs from the original game. Its text is in configs/modules/mod_forever_journal_wiki/, one .yml file per category in file name order, read at startup and at .reload config (format: JournalTofuWiki.h). A file with a mistake keeps the version of it that was loaded before.
  *
- * Node ids are the file's node index + 1; they change when the file changes, so every answer carries a generation, which goes up at every good load, and the addon starts over when it changes.
+ * Entry ids are places in the whole list, from 1; they change when a file changes, so every answer carries a generation, which goes up at every load, and the addon starts over when it changes.
  *
- *   SRVT:<req>                    -> SRVTR:<req>:<rows>:<available 0/1>:<generation>:<root id>, SRVTD rows, SRVTE
- *       N,<id>,<parent id>,<label>    every page under the root, depth first in file order; the root's own row has parent 0
+ *   SRVT:<req>[:<generation>]     -> SRVTR:<req>:<rows>:<available 0/1>:<generation>:0, SRVTD rows, SRVTE
+ *       N,<id>,<parent id>,<name>,<icon>    every entry, depth first; a category has parent 0, an entry without an icon "-". No rows when the addon already holds that generation
  *   SRVP:<req>:<id>               -> SRVPR:<req>:<rows>:<generation>:<id>, SRVPD rows, SRVPE
- *       <n>,<piece>                   the page text, escaped (Journal::Escape) and then cut into pieces: join the pieces in order, then unescape. $B is a line break; $n, $c, and $r are the character's name, class, and race. A page with no text of its own shows its label. An unknown id gives no rows
+ *       <n>,<piece>                   the entry's text, escaped (Journal::Escape) and then cut into pieces: join the pieces in order, then unescape. $N, $C, and $R are the character's name, class, and race. An unknown id gives no rows
  *   SRVS:<req>:<text>             -> SRVSR:<req>:<rows>:<generation>, SRVSD rows, SRVSE
- *       <id>                          the pages whose label or text contains the text (ASCII case-insensitive), in tree order
+ *       <id>                          the entries whose name (first) or text (after them) contains the text, any case
  *
  * Released under the MIT License.
  */
 
+#include "Config.h"
+#include "DBCStores.h"
 #include "Journal.h"
 #include "JournalTofu.h"
-#include "DBCStores.h"
+#include "JournalTofuWiki.h"
+#include "Log.h"
 #include "Player.h"
+#include "WorldScript.h"
+#include <algorithm>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
-
-#if __has_include("tofu_innkeeper_menu.h")
-#include "tofu_innkeeper_menu.h"
-#include "Config.h"
-#include "GridDefines.h"
-#include "Log.h"
-#include "WorldScript.h"
-#include <fstream>
-#include <mutex>
-#define TOFU_JOURNAL_HAS_PAGES 1
-#endif
 
 namespace
 {
     using namespace Journal;
 
-    // The top-level entry of the pages file whose pages the tab shows. When it is renamed or removed, the tab shows every top-level page instead.
-    constexpr char const* ROOT_LABEL = "What's new in Azeroth?";
+    constexpr char const* WIKI_FOLDER = "modules/mod_forever_journal_wiki";
 
     // Escaped characters per text row: SRVPD:<req>:<n>, plus the piece stays well inside Journal::MAX_PAYLOAD.
     constexpr std::size_t PIECE_SIZE = 200;
@@ -49,8 +46,8 @@ namespace
     // Long enough for any page.
     constexpr std::size_t TEXT_MAX = 16000;
 
-    // The client's gossip tokens: $B (line break), $N (name), $C (class), $R (race), either case.
-    std::string Fill(Player* player, std::string const& text, bool forSearch)
+    // The tokens $N (name), $C (class), and $R (race), either case.
+    std::string Fill(Player* player, std::string const& text)
     {
         std::string out;
         out.reserve(text.size() + 32);
@@ -64,9 +61,6 @@ namespace
             }
             switch (text[i + 1])
             {
-                case 'B': case 'b':
-                    out += forSearch ? ' ' : '\n';
-                    break;
                 case 'N': case 'n':
                     out += player->GetName();
                     break;
@@ -108,59 +102,79 @@ namespace
         return out;
     }
 
-#ifdef TOFU_JOURNAL_HAS_PAGES
-    using TofuInnkeeperMenu::Kind;
-    using TofuInnkeeperMenu::Node;
-    using TofuInnkeeperMenu::Tree;
-
-    constexpr char const* PAGES_FILE = "modules/mod_forever_journal_pages.yml";
-
     struct Snapshot
     {
-        uint32 generation = 0;                  // 0 before the first good load
-        std::shared_ptr<Tree const> tree;       // immutable: a reload replaces it
+        uint32 generation = 0;                                  // 0 before the first load
+        std::shared_ptr<std::vector<Wiki::Entry> const> list;   // immutable: a reload replaces it. Parents are places in this list
     };
 
-    std::mutex sPagesLock;
-    Snapshot sPages;
+    std::mutex sWikiLock;
+    Snapshot sWiki;
+    std::map<std::string, Wiki::Category> sFiles;               // the last good version of each file, by file name; only LoadWiki uses it
 
-    Snapshot GetPages()
+    Snapshot GetWiki()
     {
-        std::lock_guard<std::mutex> guard(sPagesLock);
-        return sPages;
+        std::lock_guard<std::mutex> guard(sWikiLock);
+        return sWiki;
     }
 
-    void LoadPages(bool reload)
+    void LoadWiki(bool reload)
     {
-        std::string const path = sConfigMgr->GetConfigPath() + PAGES_FILE;
-        char const* fallback = GetPages().tree ? "Keeping the previous pages." : "The Server tab has no pages.";
-
-        std::ifstream in(path, std::ios::binary);
-        if (!in)
+        std::filesystem::path const folder = std::filesystem::path(std::string(sConfigMgr->GetConfigPath())) / WIKI_FOLDER;
+        std::vector<std::filesystem::path> paths;
+        std::error_code failed;
+        for (std::filesystem::directory_iterator it(folder, failed), end; !failed && it != end; it.increment(failed))
+            if (it->path().extension() == ".yml")
+                paths.push_back(it->path());
+        if (failed || paths.empty())
         {
-            LOG_ERROR("module", "mod-forever-journal: Server tab: cannot open {}. {}", path, fallback);
+            LOG_ERROR("module", "mod-forever-journal: Wiki: no .yml files in {}. {}", folder.string(), GetWiki().list ? "Keeping the previous pages." : "The Wiki has no pages.");
             return;
         }
+        std::sort(paths.begin(), paths.end());
 
-        auto tree = std::make_shared<Tree>();
-        std::vector<std::string> warnings;
-        std::string error;
-        bool const ok = TofuInnkeeperMenu::Parse(in, *tree, warnings, error, [](float x, float y, float z, float o) { return Acore::IsValidMapCoord(x, y, z, o); });
-        for (std::string const& warning : warnings)
-            LOG_WARN("module", "mod-forever-journal: Server tab: {}: {}", path, warning);
-        if (!ok)
+        std::map<std::string, Wiki::Category> files;
+        std::size_t broken = 0;
+        for (std::filesystem::path const& path : paths)
         {
-            LOG_ERROR("module", "mod-forever-journal: Server tab: {}: {} {}", path, error, fallback);
-            return;
+            std::string const name = path.filename().string();
+            Wiki::Category category;
+            std::string error;
+            std::ifstream in(path, std::ios::binary);
+            if (!in)
+                error = "cannot be opened";
+            if (in && Wiki::Parse(in, category, error))
+            {
+                files[name] = std::move(category);
+                continue;
+            }
+            ++broken;
+            auto const old = sFiles.find(name);
+            LOG_ERROR("module", "mod-forever-journal: Wiki: {}: {}. {}", name, error, old != sFiles.end() ? "Keeping its previous version." : "Its category is left out.");
+            if (old != sFiles.end())
+                files[name] = old->second;
         }
 
-        std::size_t const entries = tree->nodes.size();
+        auto list = std::make_shared<std::vector<Wiki::Entry>>();
+        for (auto const& [name, category] : files)
         {
-            std::lock_guard<std::mutex> guard(sPagesLock);
-            ++sPages.generation;
-            sPages.tree = std::move(tree);
+            int const offset = int(list->size());
+            for (Wiki::Entry entry : category)
+            {
+                if (entry.parent >= 0)
+                    entry.parent += offset;
+                list->push_back(std::move(entry));
+            }
         }
-        LOG_INFO("module", "mod-forever-journal: Server tab: {} {} pages from {}, {} warning(s).", reload ? "reloaded" : "loaded", entries, path, warnings.size());
+        std::size_t const entries = list->size();
+        std::size_t const categories = files.size();
+        sFiles = std::move(files);
+        {
+            std::lock_guard<std::mutex> guard(sWikiLock);
+            ++sWiki.generation;
+            sWiki.list = std::move(list);
+        }
+        LOG_INFO("module", "mod-forever-journal: Wiki: {} {} categories with {} pages from {}, {} file(s) with mistakes.", reload ? "reloaded" : "loaded", categories, entries, folder.string(), broken);
     }
 
     class JournalTofuServerWorld : public WorldScript
@@ -170,145 +184,68 @@ namespace
 
         void OnAfterConfigLoad(bool reload) override
         {
-            LoadPages(reload);
+            LoadWiki(reload);
         }
     };
 
-    // The pages the tab shows, depth first in file order, as node indexes; root is the "What's new" page, or -1 when it is missing (then every top-level page is shown).
-    struct Pages
+    void HandleTree(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        int32 root = -1;
-        std::vector<uint32> order;
-        std::vector<bool> shown;
-    };
-
-    void Walk(Tree const& tree, uint32 index, Pages& pages)
-    {
-        Node const& node = tree.nodes[index];
-        if (node.kind != Kind::Page)
-            return;
-        pages.order.push_back(index);
-        pages.shown[index] = true;
-        for (uint32 child : node.children)
-            if (child < tree.nodes.size())
-                Walk(tree, child, pages);
-    }
-
-    Pages Collect(Tree const& tree)
-    {
-        Pages pages;
-        pages.shown.assign(tree.nodes.size(), false);
-        for (uint32 child : tree.rootChildren)
-            if (child < tree.nodes.size() && tree.nodes[child].kind == Kind::Page && tree.nodes[child].label == ROOT_LABEL)
-            {
-                pages.root = int32(child);
-                break;
-            }
-        if (pages.root >= 0)
-            Walk(tree, uint32(pages.root), pages);
-        else
-            for (uint32 child : tree.rootChildren)
-                if (child < tree.nodes.size())
-                    Walk(tree, child, pages);
-        return pages;
-    }
-
-    // A page's own text, else its label.
-    std::string const& RawText(Node const& node)
-    {
-        return node.text.empty() ? node.label : node.text;
-    }
-
-    void HandleTree(Player* player, std::string const& req)
-    {
-        Snapshot snap = GetPages();
+        Snapshot const wiki = GetWiki();
         std::vector<std::string> rows;
-        int32 root = -1;
-        if (snap.tree)
-        {
-            Tree const& tree = *snap.tree;
-            Pages pages = Collect(tree);
-            root = pages.root;
-            for (uint32 index : pages.order)
+        uint32 held = 0;
+        bool const current = args.size() > 2 && ParseUInt(args[2], held) && held && held == wiki.generation;
+        if (wiki.list && !current)
+            for (std::size_t i = 0; i < wiki.list->size(); ++i)
             {
-                Node const& node = tree.nodes[index];
-                // The parent as the tab sees it: 0 for the root (or, without one, for the top-level pages).
-                uint32 parent = 0;
-                if (int32(index) != pages.root && node.parent >= 0 && uint32(node.parent) < tree.nodes.size() && pages.shown[node.parent])
-                    parent = uint32(node.parent) + 1;
-                rows.push_back("N," + std::to_string(index + 1) + "," + std::to_string(parent) + "," + Escape(node.label, 120));
+                Wiki::Entry const& entry = (*wiki.list)[i];
+                rows.push_back("N," + std::to_string(i + 1) + "," + std::to_string(entry.parent + 1) + "," + Escape(entry.name, 80) + "," + Escape(entry.icon, 60));
             }
-        }
-        Send(player, "SRVTR:" + req + ":" + std::to_string(rows.size()) + ":" + (snap.tree ? "1" : "0") + ":" + std::to_string(snap.generation) + ":" + std::to_string(root + 1));
+        Send(player, "SRVTR:" + req + ":" + std::to_string(rows.size()) + ":" + (wiki.list ? "1" : "0") + ":" + std::to_string(wiki.generation) + ":0");
         SendRows(player, "SRVTD:" + req, rows);
         Send(player, "SRVTE:" + req);
     }
 
     void HandlePage(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        Snapshot snap = GetPages();
+        Snapshot const wiki = GetWiki();
         uint32 id = 0;
         std::vector<std::string> rows;
-        if (snap.tree && args.size() > 2 && ParseUInt(args[2], id) && id > 0 && id <= snap.tree->nodes.size())
+        if (wiki.list && args.size() > 2 && ParseUInt(args[2], id) && id > 0 && id <= wiki.list->size())
         {
-            Tree const& tree = *snap.tree;
-            Pages pages = Collect(tree);
-            if (pages.shown[id - 1])
-            {
-                std::vector<std::string> pieces = Cut(Escape(Fill(player, RawText(tree.nodes[id - 1]), false), TEXT_MAX), PIECE_SIZE);
-                for (std::size_t i = 0; i < pieces.size(); ++i)
-                    rows.push_back(std::to_string(i + 1) + "," + pieces[i]);
-            }
+            std::vector<std::string> const pieces = Cut(Escape(Fill(player, (*wiki.list)[id - 1].text), TEXT_MAX), PIECE_SIZE);
+            for (std::size_t i = 0; i < pieces.size(); ++i)
+                rows.push_back(std::to_string(i + 1) + "," + pieces[i]);
         }
-        Send(player, "SRVPR:" + req + ":" + std::to_string(rows.size()) + ":" + std::to_string(snap.generation) + ":" + std::to_string(id));
+        Send(player, "SRVPR:" + req + ":" + std::to_string(rows.size()) + ":" + std::to_string(wiki.generation) + ":" + std::to_string(id));
         SendRows(player, "SRVPD:" + req, rows);
         Send(player, "SRVPE:" + req);
     }
 
     void HandleSearch(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        Snapshot snap = GetPages();
+        Snapshot const wiki = GetWiki();
         std::vector<std::string> rows;
-        std::string needle = args.size() > 2 ? Lower(args[2]) : std::string();
-        if (snap.tree && needle.size() >= 2)
-        {
-            Tree const& tree = *snap.tree;
-            Pages pages = Collect(tree);
-            for (uint32 index : pages.order)
+        std::vector<std::string> inText;
+        std::string const needle = args.size() > 2 ? Lower(args[2]) : std::string();
+        if (wiki.list && needle.size() >= 2)
+            for (std::size_t i = 0; i < wiki.list->size(); ++i)
             {
-                Node const& node = tree.nodes[index];
-                if (Lower(node.label).find(needle) != std::string::npos || Lower(Fill(player, RawText(node), true)).find(needle) != std::string::npos)
-                    rows.push_back(std::to_string(index + 1));
+                Wiki::Entry const& entry = (*wiki.list)[i];
+                if (Lower(entry.name).find(needle) != std::string::npos)
+                    rows.push_back(std::to_string(i + 1));
+                else if (Lower(entry.text).find(needle) != std::string::npos)
+                    inText.push_back(std::to_string(i + 1));
             }
-        }
-        Send(player, "SRVSR:" + req + ":" + std::to_string(rows.size()) + ":" + std::to_string(snap.generation));
+        rows.insert(rows.end(), inText.begin(), inText.end());
+        Send(player, "SRVSR:" + req + ":" + std::to_string(rows.size()) + ":" + std::to_string(wiki.generation));
         SendRows(player, "SRVSD:" + req, rows);
         Send(player, "SRVSE:" + req);
     }
-#else
-    void HandleTree(Player* player, std::string const& req)
-    {
-        Send(player, "SRVTR:" + req + ":0:0:0:0");
-        Send(player, "SRVTE:" + req);
-    }
-
-    void HandlePage(Player* player, std::string const& req, std::vector<std::string_view> const& /*args*/)
-    {
-        Send(player, "SRVPR:" + req + ":0:0:0");
-        Send(player, "SRVPE:" + req);
-    }
-
-    void HandleSearch(Player* player, std::string const& req, std::vector<std::string_view> const& /*args*/)
-    {
-        Send(player, "SRVSR:" + req + ":0:0");
-        Send(player, "SRVSE:" + req);
-    }
-#endif
 
     void HandleServer(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
     {
         if (command == "SRVT")
-            HandleTree(player, req);
+            HandleTree(player, req, args);
         else if (command == "SRVP")
             HandlePage(player, req, args);
         else if (command == "SRVS")
@@ -325,7 +262,5 @@ void AddJournalTofuServer()
 {
     AddJournalTofuServices();
     Journal::RegisterCommand("SRV", HandleServer, 1.0f);
-#ifdef TOFU_JOURNAL_HAS_PAGES
     new JournalTofuServerWorld();
-#endif
 }

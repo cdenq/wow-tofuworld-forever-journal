@@ -1,11 +1,13 @@
--- Tofu Worldview fork: the Server tab (batch dec18-journal, T9). Server prefix SRV (src/JournalTofuServer.cpp).
+-- Tofu Worldview fork: the Wiki, the Server top tab's last sub-tab. Server prefix SRV (src/JournalTofuServer.cpp).
 --
--- The "What's new in Azeroth?" pages: what is different on this server (the server's mod_forever_journal_pages.yml). Left: the categories (click to open or close) and their pages, with a search box over labels and text. Right: the page, its story paragraph in gold and what changed from stock below it in white; a category page lists its pages as links.
+-- How this server differs from the original game (the server's mod_forever_journal_wiki folder, one file per category). Left: a search box over names and texts, and the categories. Right: the picked entry: its first paragraph in gold, then its text, and links to the entries under it and to those it names.
+--
+-- Markup of the texts: a blank line between paragraphs, **Heading** alone on a line, "- " bullets (two more spaces: a level deeper), "| a | b |" table rows with the first as the header, `code` for what a player types, and [[Name]] or [[Category > Name]] for another entry.
 
 local J = Journal
 
-local ROW_HEIGHT = 18
-local INDENT = 12
+local RAIL_WIDTH = 236
+local CODE, LINK = "|cff69ccf0", "|cffffd200"
 
 -- Splits a raw row on ',' into at most n values (the last keeps any further commas).
 local function split(row, n)
@@ -20,31 +22,27 @@ local function split(row, n)
 	return unpack(out)
 end
 
--- The tree: SRVT. Returns { available, generation, root, nodes = { [id] = { id, parent, label, children } }, order = { ids depth first } }.
-local function loadTree(done)
-	J.Request("SRVT", nil, function (result)
+-- The tree: SRVT, with the generation of the one already held. Returns that one when it is still current, else { available, generation, nodes = { [id] = { id, parent, name, icon, children } }, order = { ids depth first }, top = { category ids } }.
+local function loadTree(old, done)
+	J.Request("SRVT", old and { tostring(old.generation) } or nil, function (result)
 		if not result then done(nil) return end
 		local meta = result.meta
-		local tree = {
-			available = tonumber(meta[2]) == 1, generation = tonumber(meta[3]) or 0, root = tonumber(meta[4]) or 0,
-			nodes = {}, order = {}, top = {},
-		}
+		local generation = tonumber(meta[3]) or 0
+		if old and old.generation == generation and #result.rows == 0 then done(old) return end
+		local tree = { available = tonumber(meta[2]) == 1, generation = generation, nodes = {}, order = {}, top = {} }
 		for _, r in ipairs(result.rows) do
-			local kind, id, parent, label = split(r[1], 4)
-			id, parent = tonumber(id), tonumber(parent) or 0
+			local kind, id, parent, name, icon = split(r[1], 5)
+			id = tonumber(id)
 			if kind == "N" and id then
-				local n = { id = id, parent = parent, label = J.Unescape(label or "-"), children = {} }
-				tree.nodes[id] = n
+				icon = J.Unescape(icon or "-")
+				tree.nodes[id] = { id = id, parent = tonumber(parent) or 0, name = J.Unescape(name or "-"), icon = icon ~= "" and "Interface\\Icons\\" .. icon or nil, children = {} }
 				table.insert(tree.order, id)
 			end
 		end
 		for _, id in ipairs(tree.order) do
-			local n = tree.nodes[id]
-			local p = tree.nodes[n.parent]
-			if p then table.insert(p.children, id) elseif id ~= tree.root then table.insert(tree.top, id) end
+			local p = tree.nodes[tree.nodes[id].parent]
+			table.insert(p and p.children or tree.top, id)
 		end
-		-- With the What's new page as the root, the tab's top level is its pages.
-		if tree.nodes[tree.root] then tree.top = tree.nodes[tree.root].children end
 		done(tree)
 	end, true)
 end
@@ -63,7 +61,7 @@ local function loadPage(id, done)
 	end, true)
 end
 
--- Search: SRVS. done({ [id] = true }, generation).
+-- Search: SRVS. done({ ids, best first }, generation).
 local function search(text, done)
 	-- ':' separates fields and '|' is refused in chat messages.
 	text = text:gsub("[:;|]", " "):sub(1, 60)
@@ -72,13 +70,188 @@ local function search(text, done)
 		local hits = {}
 		for _, r in ipairs(result.rows) do
 			local id = tonumber(r[1])
-			if id then hits[id] = true end
+			if id then table.insert(hits, id) end
 		end
 		done(hits, tonumber(result.meta[2]) or 0)
 	end, true)
 end
 
-local function setShown(f, shown) if shown then f:Show() else f:Hide() end end
+-- "Category > Section > Name" of an entry, without the name itself when bare.
+local function pathOf(tree, id, bare)
+	local names, n = {}, tree.nodes[id]
+	if bare then n = n and tree.nodes[n.parent] end
+	while n do
+		table.insert(names, 1, n.name)
+		n = tree.nodes[n.parent]
+	end
+	return table.concat(names, "  >  ")
+end
+
+-- The entry a [[link]] names; "A > B" wants B somewhere under A. When several have the name: a neighbor, then one in the same category, then a category, then the first. The server repo's tools/wiki.py checks links by the same order.
+local function findLink(tree, from, link)
+	local above, name = link:match("^(.-)%s*>%s*([^>]+)$")
+	name = (name or link):lower()
+	local function under(id, wanted)
+		local n = tree.nodes[tree.nodes[id].parent]
+		while n do
+			if n.name:lower() == wanted then return true end
+			n = tree.nodes[n.parent]
+		end
+	end
+	local function top(id)
+		while tree.nodes[tree.nodes[id].parent] do id = tree.nodes[id].parent end
+		return id
+	end
+	local best, bestScore
+	for _, id in ipairs(tree.order) do
+		local n = tree.nodes[id]
+		if n.name:lower() == name and (not above or under(id, above:lower())) then
+			local score = n.parent == tree.nodes[from].parent and 4 or top(id) == top(from) and 3 or n.parent == 0 and 2 or 1
+			if id ~= from and (not best or score > bestScore) then best, bestScore = id, score end
+		end
+	end
+	return best
+end
+
+-- Inline markup to the client's color codes; every link found is added to links. A "|" of the text itself is doubled, so that the client doesn't read it as a code.
+local function inline(text, links)
+	text = text:gsub("|", "||")
+	text = text:gsub("%[%[(.-)%]%]", function (link)
+		if links then table.insert(links, link) end
+		return LINK .. (link:match(">%s*([^>]+)$") or link) .. "|r"
+	end)
+	text = text:gsub("`([^`]+)`", CODE .. "%1|r")
+	return (text:gsub("%*%*(.-)%*%*", LINK .. "%1|r"))
+end
+
+-- Cuts a page's text into blocks: { kind = "text" | "head" | "item" | "table", text, depth, rows }.
+local function parse(text)
+	local blocks, last = {}, nil
+	for line in (text .. "\n"):gmatch("(.-)\n") do
+		local body = line:match("^%s*(.-)%s*$")
+		if body == "" then
+			last = nil
+		elseif body:match("^|.*|$") then
+			local cells = {}
+			for cell in body:sub(2):gmatch("(.-)|") do table.insert(cells, cell:match("^%s*(.-)%s*$")) end
+			if not last or last.kind ~= "table" then
+				last = { kind = "table", rows = {} }
+				table.insert(blocks, last)
+			end
+			table.insert(last.rows, cells)
+		elseif body:match("^%*%*[^*]+%*%*$") then
+			last = { kind = "head", text = body:sub(3, -3) }
+			table.insert(blocks, last)
+		elseif body:match("^%- ") then
+			last = { kind = "item", text = body:sub(3), depth = math.floor(#line:match("^%s*") / 2) }
+			table.insert(blocks, last)
+		else
+			last = { kind = "text", text = body }
+			table.insert(blocks, last)
+		end
+	end
+	return blocks
+end
+
+-- Draws blocks into a scroll area's content. write(blocks, y, width, links) returns the y below them; reset() starts a page.
+local function createWriter(content)
+	local lines, bands = {}, {}
+	local usedLines, usedBands = 0, 0
+	local writer = {}
+
+	local function line(font, text, x, y, width)
+		usedLines = usedLines + 1
+		local fs = lines[usedLines]
+		if not fs then
+			fs = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+			fs:SetJustifyH("LEFT")
+			fs:SetJustifyV("TOP")
+			fs:SetSpacing(3)
+			lines[usedLines] = fs
+		end
+		fs:SetFontObject(font)
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
+		fs:SetWidth(width)
+		fs:SetText(text)
+		fs:Show()
+		return fs:GetStringHeight(), fs
+	end
+
+	local function band(y, height, header)
+		usedBands = usedBands + 1
+		local t = bands[usedBands]
+		if not t then
+			t = content:CreateTexture(nil, "BACKGROUND")
+			bands[usedBands] = t
+		end
+		if header then t:SetTexture(1, 0.82, 0, 0.16) else t:SetTexture(1, 1, 1, 0.05) end
+		t:ClearAllPoints()
+		t:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+		t:SetPoint("RIGHT", content, "RIGHT", 0, 0)
+		t:SetHeight(height)
+		t:Show()
+	end
+
+	-- Column widths: each as wide as its widest cell when all fit, else shrunk in proportion, never under 60.
+	local function columns(rows, width)
+		local wants, total = {}, 0
+		for r, row in ipairs(rows) do
+			for i, cell in ipairs(row) do
+				-- A width of 0 lets the text run on one line, so that it can be measured.
+				local _, fs = line(r == 1 and GameFontNormal or GameFontHighlight, inline(cell), 0, 0, 0)
+				wants[i] = math.max(wants[i] or 0, fs:GetStringWidth() + 18)
+				fs:Hide()
+				usedLines = usedLines - 1
+			end
+		end
+		for _, w in ipairs(wants) do total = total + w end
+		if total > width then
+			local spare, wide = width, 0
+			for _, w in ipairs(wants) do if w * width / total < 60 then spare = spare - 60 else wide = wide + w end end
+			for i, w in ipairs(wants) do wants[i] = w * width / total < 60 and 60 or math.floor(w * spare / wide) end
+		end
+		return wants
+	end
+
+	function writer.reset()
+		for i = 1, usedLines do lines[i]:Hide() end
+		for i = 1, usedBands do bands[i]:Hide() end
+		usedLines, usedBands = 0, 0
+	end
+
+	function writer.write(blocks, y, width, links)
+		local before
+		for i, block in ipairs(blocks) do
+			local kind = block.kind
+			if before then y = y + (kind == "head" and 16 or (kind == "item" and (before == "item" or before == "head")) and 4 or before == "head" and 5 or 10) end
+			if kind == "table" then
+				local widths = columns(block.rows, width)
+				for r, row in ipairs(block.rows) do
+					local x, height = 0, 0
+					for c, w in ipairs(widths) do
+						if row[c] and row[c] ~= "" then height = math.max(height, (line(r == 1 and GameFontNormal or GameFontHighlight, inline(row[c], links), x + 6, y + 4, w - 12))) end
+						x = x + w
+					end
+					height = math.max(height, 12) + 8
+					if r == 1 or r % 2 == 1 then band(y, height, r == 1) end
+					y = y + height
+				end
+			elseif kind == "item" then
+				local x = 6 + block.depth * 16
+				line(GameFontNormal, block.depth > 0 and "-" or "\226\128\162", x, y, 12)
+				y = y + line(GameFontHighlight, inline(block.text, links), x + 14, y, width - x - 14)
+			elseif kind == "head" then
+				y = y + line(GameFontNormalLarge, inline(block.text), 0, y, width)
+			else
+				y = y + line(i == 1 and GameFontNormal or GameFontHighlight, inline(block.text, links), 0, y, width)
+			end
+			before = kind
+		end
+		return y
+	end
+	return writer
+end
 
 local function build(panel)
 	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -88,51 +261,56 @@ local function build(panel)
 	local body = CreateFrame("Frame", nil, panel)
 	body:SetAllPoints(panel)
 
-	local state = { tree = nil, loading = false, pages = {}, open = {}, selected = nil, hits = nil }
+	-- texts: page texts by id. hits: the ids a search found, or nil without one.
+	local state = { tree = nil, loading = false, texts = {}, selected = nil, hits = nil }
+	local select, refresh
 
 	-----------------------------------------
-	-- left: search and the page list
+	-- left: search and the categories
 
-	local left = J.CreateInset(body)
-	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
-	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
-	left:SetWidth(250)
-
-	local searchBox = J.CreateEditBox(left, 206)
-	searchBox:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -8)
+	local searchBox = J.CreateEditBox(body, RAIL_WIDTH - 20)
+	searchBox:SetPoint("TOPLEFT", body, "TOPLEFT", 12, -4)
 	searchBox.hint = searchBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	searchBox.hint:SetPoint("LEFT", searchBox, "LEFT", 2, 0)
-	searchBox.hint:SetText("Search the pages")
+	searchBox.hint:SetText("Search the Wiki")
 	searchBox.hint:SetTextColor(0.6, 0.6, 0.6)
 
-	local list = J.CreateScrollArea(left)
-	list:SetPoint("TOPLEFT", left, "TOPLEFT", 6, -34)
-	list:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -26, 6)
-	local lc = list.content
+	local rail = J.CreateRail(body, function (id) select(id) end, { top = 30, width = RAIL_WIDTH })
 
-	local rows = J.CreatePool(function ()
-		local b = CreateFrame("Button", nil, lc)
-		b:SetHeight(ROW_HEIGHT)
-		b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		b.text:SetPoint("LEFT", b, "LEFT", 0, 0)
-		b.text:SetPoint("RIGHT", b, "RIGHT", -2, 0)
-		b.text:SetJustifyH("LEFT")
-		b.text:SetWordWrap(false)
-		local hl = b:CreateTexture(nil, "HIGHLIGHT")
-		hl:SetAllPoints(b)
-		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-		hl:SetBlendMode("ADD")
-		b.sel = b:CreateTexture(nil, "BACKGROUND")
-		b.sel:SetAllPoints(b)
-		b.sel:SetTexture(1, 0.82, 0, 0.18)
-		return b
-	end)
+	local none = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	none:SetPoint("TOP", rail, "TOP", 0, -20)
+	none:SetWidth(RAIL_WIDTH - 30)
+	none:SetText("Nothing found.")
+
+	local function renderRail()
+		local tree = state.tree
+		if not tree then return end
+		local rows = {}
+		if state.hits then
+			for _, id in ipairs(state.hits) do
+				local n = tree.nodes[id]
+				local with = n
+				while with and not with.icon do with = tree.nodes[with.parent] end
+				if n then table.insert(rows, { id = id, name = n.name, icon = with and with.icon, tip = pathOf(tree, id, true) }) end
+			end
+		else
+			local function row(id)
+				local n = tree.nodes[id]
+				local children = {}
+				for _, c in ipairs(n.children) do table.insert(children, row(c)) end
+				return { id = id, name = n.name, icon = n.icon, children = children }
+			end
+			for _, id in ipairs(tree.top) do table.insert(rows, row(id)) end
+		end
+		rail:Set(rows, state.selected)
+		J.SetShown(none, #rows == 0)
+	end
 
 	-----------------------------------------
 	-- right: the page
 
 	local right = J.CreateInset(body)
-	right:SetPoint("TOPLEFT", left, "TOPRIGHT", 6, 0)
+	right:SetPoint("TOPLEFT", body, "TOPLEFT", RAIL_WIDTH + 6, 0)
 	right:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
 
 	local page = J.CreateScrollArea(right)
@@ -144,21 +322,15 @@ local function build(panel)
 	crumb:SetPoint("TOPLEFT", pc, "TOPLEFT", 0, 0)
 	crumb:SetJustifyH("LEFT")
 	local title = pc:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+	title:SetPoint("TOPLEFT", crumb, "BOTTOMLEFT", 0, -4)
 	title:SetJustifyH("LEFT")
-	local lore = pc:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	lore:SetJustifyH("LEFT")
-	lore:SetSpacing(3)
-	local plain = pc:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	plain:SetJustifyH("LEFT")
-	plain:SetSpacing(3)
-	local linksHead = pc:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	linksHead:SetJustifyH("LEFT")
+	local writer = createWriter(pc)
 
 	local links = J.CreatePool(function ()
 		local b = CreateFrame("Button", nil, pc)
 		b:SetHeight(20)
 		b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-		b.text:SetPoint("LEFT", b, "LEFT", 12, 0)
+		b.text:SetPoint("LEFT", b, "LEFT", 6, 0)
 		b.text:SetJustifyH("LEFT")
 		local hl = b:CreateTexture(nil, "HIGHLIGHT")
 		hl:SetAllPoints(b)
@@ -167,249 +339,145 @@ local function build(panel)
 		return b
 	end)
 
-	local renderList, renderPage, select, refresh
-
-	local function pathOf(id)
-		local out, n = {}, state.tree and state.tree.nodes[id]
-		while n and n.id ~= state.tree.root do
-			table.insert(out, 1, n)
-			n = state.tree.nodes[n.parent]
-		end
-		return out
-	end
-
-	-- A node is shown in the list while every ancestor is open, or, while searching, when it or a page under it matches.
-	local function matches(id)
-		if not state.hits then return true end
-		if state.hits[id] then return true end
-		for _, c in ipairs(state.tree.nodes[id].children) do
-			if matches(c) then return true end
-		end
-		return false
-	end
-
-	renderList = function ()
-		rows:Reset()
-		local tree = state.tree
-		if not tree then return end
-		local width = math.max(100, (list:GetWidth() or 220) - 4)
-		local y = 0
-		local function add(id, depth, isOverview)
-			local n = tree.nodes[id]
-			local b = rows:Get()
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", lc, "TOPLEFT", depth * INDENT, y)
-			b:SetWidth(width - depth * INDENT)
-			local hasChildren = not isOverview and #n.children > 0
-			local open = state.open[id] or (state.hits ~= nil)
-			local label = isOverview and "Overview" or n.label
-			if hasChildren then
-				label = (open and "|cffffd200-|r " or "|cffffd200+|r ") .. label
-			end
-			b.text:SetText(label)
-			if depth == 0 then b.text:SetFontObject(GameFontNormal) else b.text:SetFontObject(GameFontHighlightSmall) end
-			if state.hits and state.hits[id] and not isOverview then
-				b.text:SetTextColor(0.4, 1, 0.4)
-			elseif depth == 0 then
-				b.text:SetTextColor(1, 0.82, 0)
-			else
-				b.text:SetTextColor(1, 1, 1)
-			end
-			setShown(b.sel, state.selected == id)
-			b:SetScript("OnClick", function ()
-				if hasChildren and state.selected == id then state.open[id] = not state.open[id] elseif hasChildren then state.open[id] = true end
-				select(id)
-			end)
-			y = y - ROW_HEIGHT
-			if hasChildren and open then
-				for _, c in ipairs(n.children) do
-					if matches(c) then add(c, depth + 1) end
-				end
-			end
-		end
-		if tree.nodes[tree.root] and not state.hits then add(tree.root, 0, true) end
-		for _, id in ipairs(tree.top) do
-			if matches(id) then add(id, 0) end
-		end
-		list:SetContentHeight(-y + 4)
-	end
-
-	local function layoutPage(id, text)
+	local function draw(id, text)
 		local tree = state.tree
 		local n = tree.nodes[id]
 		local width = math.max(200, (page:GetWidth() or 500) - 8)
 		links:Reset()
-		local path = pathOf(id)
-		local names = {}
-		for i = 1, #path - 1 do table.insert(names, path[i].label) end
-		crumb:SetText(#names > 0 and table.concat(names, "  >  ") or "What's new in Azeroth?")
-		title:ClearAllPoints()
-		title:SetPoint("TOPLEFT", crumb, "BOTTOMLEFT", 0, -4)
+		writer.reset()
+		crumb:SetText(pathOf(tree, id, true))
 		title:SetWidth(width)
-		title:SetText(id == tree.root and "What's new in Azeroth?" or n.label)
+		title:SetText(n.name)
+		local y = crumb:GetStringHeight() + 4 + title:GetStringHeight() + 10
+		local named = {}
+		y = writer.write(parse(text), y, width, named)
 
-		-- The story paragraph, then what changed from stock (the pages put a blank line between them).
-		local first, rest = text, ""
-		local cut = text:find("\n%s*\n")
-		if cut then
-			first = text:sub(1, cut - 1)
-			rest = text:sub(cut):gsub("^%s+", "")
-		end
-		lore:ClearAllPoints()
-		lore:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-		lore:SetWidth(width)
-		lore:SetText(first)
-		local y = -(crumb:GetStringHeight() + 4 + title:GetStringHeight() + 10 + lore:GetStringHeight())
-		plain:ClearAllPoints()
-		plain:SetWidth(width)
-		plain:SetPoint("TOPLEFT", pc, "TOPLEFT", 0, y - 12)
-		plain:SetText(rest)
-		setShown(plain, rest ~= "")
-		if rest ~= "" then y = y - 12 - plain:GetStringHeight() end
-
-		if #n.children > 0 then
-			y = y - 18
-			linksHead:ClearAllPoints()
-			linksHead:SetPoint("TOPLEFT", pc, "TOPLEFT", 0, y)
-			linksHead:SetText(id == tree.root and "Categories" or "Pages")
-			linksHead:Show()
-			y = y - 20
-			for _, c in ipairs(n.children) do
+		local function linkRows(head, ids)
+			if #ids == 0 then return end
+			y = writer.write({ { kind = "head", text = head } }, y + 16, width) + 4
+			for _, to in ipairs(ids) do
 				local b = links:Get()
 				b:ClearAllPoints()
-				b:SetPoint("TOPLEFT", pc, "TOPLEFT", 0, y)
+				b:SetPoint("TOPLEFT", pc, "TOPLEFT", 0, -y)
 				b:SetWidth(width)
-				b.text:SetText("|cffffd200>|r  " .. tree.nodes[c].label)
-				b:SetScript("OnClick", function ()
-					state.open[id] = true
-					select(c)
-				end)
-				y = y - 20
+				b.text:SetText("|cffffd200>|r  " .. tree.nodes[to].name)
+				b:SetScript("OnClick", function () select(to) end)
+				y = y + 20
 			end
-		else
-			linksHead:Hide()
 		end
-		page:SetContentHeight(-y + 12)
-		page:ScrollToTop()
+		linkRows("Pages", n.children)
+		local seen, also = { [id] = true }, {}
+		for _, c in ipairs(n.children) do seen[c] = true end
+		for _, name in ipairs(named) do
+			local to = findLink(tree, id, name)
+			if to and not seen[to] then
+				seen[to] = true
+				table.insert(also, to)
+			end
+		end
+		linkRows("See Also", also)
+		page:SetContentHeight(y + 12)
 	end
 
-	renderPage = function ()
+	local function renderPage()
 		local tree, id = state.tree, state.selected
-		if not tree or not id or not tree.nodes[id] then return end
-		local text = state.pages[id]
-		if text then
-			layoutPage(id, text)
+		if not tree or not tree.nodes[id] then return end
+		page:ScrollToTop()
+		if state.texts[id] then
+			draw(id, state.texts[id])
 			return
 		end
-		layoutPage(id, "Loading...")
-		loadPage(id, function (t, generation)
-			if not t then return end
-			if generation ~= tree.generation then
-				-- The pages were reloaded: start over.
-				refresh()
+		draw(id, "Loading...")
+		loadPage(id, function (text, generation)
+			if state.tree ~= tree then return end
+			if not text then
+				if state.selected == id then draw(id, "This page couldn't be loaded. Pick it again in a moment.") end
 				return
 			end
-			state.pages[id] = t
-			if state.selected == id and state.tree == tree then layoutPage(id, t) end
+			-- The files were reloaded: start over.
+			if generation ~= tree.generation then refresh() return end
+			state.texts[id] = text
+			if state.selected == id then draw(id, text) end
 		end)
 	end
 
 	select = function (id)
 		state.selected = id
-		for _, n in ipairs(pathOf(id)) do
-			if n.id ~= id then state.open[n.id] = true end
-		end
-		renderList()
+		renderRail()
 		renderPage()
+	end
+
+	local function say(text)
+		body:Hide()
+		status:SetText(text)
+		status:Show()
 	end
 
 	local function render()
-		if not J.serverReady then
-			body:Hide()
-			status:SetText(J.noServer and "The journal's server part isn't answering." or "Loading...")
-			status:Show()
-			return
-		end
 		local tree = state.tree
-		if not tree then
-			body:Hide()
-			status:SetText("Loading the server's pages...")
-			status:Show()
-			if state.loading then return end
-			state.loading = true
-			loadTree(function (t)
-				state.loading = false
-				if not t then
-					status:SetText("The server's pages couldn't be loaded. Try again in a moment.")
-					return
-				end
-				if not state.generation or state.generation ~= t.generation then
-					-- A new menu: node ids may mean other pages now.
-					state.pages, state.open, state.hits = {}, {}, nil
-					state.selected = nil
-				end
-				state.generation = t.generation
-				state.tree = t
-				render()
-			end)
-			return
-		end
-		if not tree.available then
-			body:Hide()
-			status:SetText("This server has no pages yet.")
-			status:Show()
-			return
-		end
-		if #tree.order == 0 then
-			body:Hide()
-			status:SetText("There are no pages to show right now.")
-			status:Show()
-			return
-		end
+		if not tree.available then say("The Wiki isn't on this server yet.") return end
+		if #tree.order == 0 then say("The Wiki has no pages right now.") return end
 		status:Hide()
 		body:Show()
-		if not state.selected or not tree.nodes[state.selected] then
-			state.selected = tree.nodes[tree.root] and tree.root or tree.top[1]
-		end
-		renderList()
+		if not tree.nodes[state.selected] then state.selected = tree.top[1] end
+		renderRail()
 		renderPage()
 	end
 
+	-- Asks for the tree (one small answer while it hasn't changed) and draws.
 	refresh = function ()
-		state.tree = nil
-		render()
+		if not J.serverReady then
+			say(J.noServer and "The journal's server part isn't answering." or "Loading...")
+			return
+		end
+		if state.loading then return end
+		state.loading = true
+		if not state.tree then say("Loading the Wiki...") end
+		loadTree(state.tree, function (tree)
+			state.loading = false
+			if not tree then
+				if not state.tree then say("The Wiki couldn't be loaded. Try again in a moment.") end
+				return
+			end
+			if tree ~= state.tree then
+				-- New files: the ids may mean other pages now. The shown page is found again by its place in the tree.
+				local path = state.tree and state.selected and pathOf(state.tree, state.selected)
+				state.tree, state.texts, state.hits, state.selected = tree, {}, nil, nil
+				searchBox:SetText("")
+				for _, id in ipairs(tree.order) do
+					if path and pathOf(tree, id) == path then state.selected = id break end
+				end
+			end
+			render()
+		end)
 	end
 
 	searchBox:SetScript("OnEditFocusGained", function (self) self.hint:Hide() end)
-	searchBox:SetScript("OnEditFocusLost", function (self) setShown(self.hint, self:GetText() == "") end)
+	searchBox:SetScript("OnEditFocusLost", function (self) J.SetShown(self.hint, self:GetText() == "") end)
 	searchBox:SetScript("OnTextChanged", function (self)
-		local value = self:GetText() or ""
+		J.SetShown(self.hint, self:GetText() == "" and not self:HasFocus())
 		J.Debounce("tofu-server-search", 0.4, function ()
-			if value ~= (searchBox:GetText() or "") then return end
+			local value = searchBox:GetText() or ""
 			if #value < 2 then
-				state.hits = nil
-				renderList()
+				if state.hits then
+					state.hits = nil
+					renderRail()
+				end
 				return
 			end
 			search(value, function (hits, generation)
 				if (searchBox:GetText() or "") ~= value or not state.tree then return end
-				if generation ~= state.tree.generation then refresh() return end
+				if hits and generation ~= state.tree.generation then refresh() return end
 				state.hits = hits or {}
-				renderList()
+				renderRail()
 			end)
 		end)
 	end)
 
-	panel.Render = function ()
-		-- The pages can change with .reload config while the tab is closed: ask for the tree each time it opens (pages stay cached while the generation is the same).
-		if not state.loading then state.tree = nil end
-		render()
-	end
-
-	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
-	J.On("CACHE_RESET", function ()
-		state.pages = {}
-	end)
+	-- The files can change with .reload config while the tab is closed, so each opening asks.
+	panel.Render = refresh
+	J.On("READY", function () if panel:IsVisible() then refresh() end end)
+	J.On("CACHE_RESET", function () state.texts = {} end)
 end
 
 Journal.TofuTab("server", {

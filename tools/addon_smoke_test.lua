@@ -416,6 +416,12 @@ local function list(code, req, meta, rows)
 end
 
 local counts = {}
+-- The Wiki: page texts as sent, escaped (none has a %XX at a cut).
+local wikiGeneration = 1
+local wikiTexts = {
+	[1] = "All of it.",
+	[3] = "A tavern tale about boxes.%0A%0APlain words with `/journal` and [[Leveling > Challenge Rewards]].%0A%0A**Chances**%0A%7C Mount %7C Chance %7C%0A%7C Riding Turtle %7C 3.5%25 %7C%0A%0A- One%0A  - Deeper [[pet box]]%0A%0ALast [[No Such Page]].",
+}
 local trophyOrb = false -- Tofu (C8): the fake server's trophy slot for Orb of Deception
 local sent = {}
 -- Sync's fake server state (TofuSync.lua), and the game's pop-up frame it mutes
@@ -447,6 +453,14 @@ local function serve(msg)
 		list("SVCS", req, servicesState and (#servicesState .. ":1") or "0:0", servicesState or {})
 	elseif cmd == "SVCX" then
 		list("SVCX", req, "0:1", {})
+	elseif cmd == "SRVT" then
+		list("SRVT", req, "0:1:" .. wikiGeneration .. ":0", tonumber(args[3]) ~= wikiGeneration and {
+			"N,1,0,Collections,INV_Misc_Bag_10", "N,2,1,Codes,-", "N,3,2,Landro's Gift Box,-", "N,4,2,Pet Box,-", "N,5,0,Leveling,-", "N,6,5,Challenge Rewards,INV_Misc_Gift_02" } or {})
+	elseif cmd == "SRVP" then
+		local text = wikiTexts[tonumber(args[3])]
+		list("SRVP", req, "1:" .. wikiGeneration .. ":" .. args[3], text and { "1," .. text:sub(1, 40), "2," .. text:sub(41, 200), "3," .. text:sub(201) } or {})
+	elseif cmd == "SRVS" then
+		list("SRVS", req, "2:" .. wikiGeneration, args[3] == "box" and { "4", "3", "1" } or {})
 	elseif cmd == "PNTL" then
 		list("PNTL", req, #patchRows .. ":" .. patchGeneration, patchRows)
 	elseif cmd == "PNTP" then
@@ -1885,6 +1899,46 @@ step("character services: Unstuck is gray only on cooldown or while it is off", 
 	servicesState = nil
 	J.OpenSection("dungeons", true)
 	tick(0.5)
+end)
+
+step("wiki: categories, a page's markup, links, search, and a reload", function ()
+	local function button(text) return find(function (f) return f.__kind == "Button" and f:IsVisible() and (type(rawget(f, "label")) == "table" and f.label.__text == text or type(rawget(f, "text")) == "table" and f.text.__text == text) end) end
+	local function click(text) local b = assert(button(text), "no button " .. text) b.__scripts.OnClick(b) tick(1) end
+	J.OpenSection("server", true)
+	tick(1)
+	assert(button("Collections") and button("Leveling") and textShown("All of it.", true), "the first category isn't shown")
+	assert(button("Codes") and not button("Challenge Rewards"), "only the picked category is open")
+	click("Codes")
+	click("Landro's Gift Box")
+	assert(textShown("A tavern tale about boxes.", true) and textShown("Collections  >  Codes", true), "the page and its place")
+	assert(textShown("Plain words with |cff69ccf0/journal|r and |cffffd200Challenge Rewards|r.", true), "inline markup")
+	assert(textShown("^Chances$") and textShown("^Riding Turtle$") and textShown("^3.5%%$"), "the heading and the table")
+	assert(textShown("Deeper |cffffd200pet box|r", true), "the deeper bullet")
+	assert(button("|cffffd200>|r  Pet Box") and not button("|cffffd200>|r  No Such Page"), "See Also")
+	click("|cffffd200>|r  Challenge Rewards")
+	assert(textShown("^Leveling$"), "a link to another category")
+	local box = find(function (f) return f.__kind == "EditBox" and type(rawget(f, "hint")) == "table" and f.hint.__text == "Search the Wiki" end)
+	box:SetText("box")
+	tick(1)
+	assert(button("Pet Box") and button("Landro's Gift Box") and not button("Leveling"), "the search results")
+	click("Pet Box")
+	box:SetText("zzz")
+	tick(1)
+	assert(textShown("Nothing found.", true), "an empty search")
+	box:SetText("")
+	tick(1)
+	assert(button("Leveling"), "the categories after a search")
+	-- Opened again: the same generation keeps the tree and the texts; a new one asks again and stays on the page.
+	local pages = counts.SRVP
+	J.OpenSection("patches", true)
+	J.OpenSection("server", true)
+	tick(1)
+	assert(button("Pet Box") and counts.SRVP == pages, "the tree wasn't kept")
+	wikiGeneration = 2
+	J.OpenSection("patches", true)
+	J.OpenSection("server", true)
+	tick(1)
+	assert(button("Pet Box") and counts.SRVP == pages + 1, "a reload wasn't noticed")
 end)
 
 step("patch notes: the tab, and the pop-up once per client", function ()
