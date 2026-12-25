@@ -76,10 +76,15 @@ end
 -----------------------------------------
 -- data
 
+-- The seconds left now of a time in an answer of P.LoadPvp, counted from when it came in.
+function P.Left(data, seconds)
+	return math.max(0, seconds - (GetTime() - (data.at or GetTime())))
+end
+
 function P.LoadPvp(done)
 	J.Request("PVP", nil, function (result)
 		if not result then done(nil) return end
-		local out = { team = tostring(result.meta[2] or "A"), teams = {}, bySlot = {}, battlegrounds = {}, zones = {}, currencies = {}, callToArms = {}, maxGroup = {}, arena = { locked = false, era = 0 } }
+		local out = { at = GetTime(), team = tostring(result.meta[2] or "A"), teams = {}, bySlot = {}, battlegrounds = {}, zones = {}, currencies = {}, callToArms = {}, maxGroup = {}, arena = { locked = false, era = 0 } }
 		for _, r in ipairs(result.rows) do
 			local kind = r[1]
 			if kind == "S" then
@@ -88,7 +93,9 @@ function P.LoadPvp(done)
 				-- Rate.Honor, which the game's reward amounts leave out (1 from a server before forever-journal's battleground descriptions commit)
 				out.honorRate = r[10] and n(r[10]) / 100 or 1
 			elseif kind == "W" then
-				out.wg = { loaded = n(r[2]) == 1, defender = tostring(r[3] or "N"), war = n(r[4]) == 1, seconds = n(r[5]), locked = n(r[6]) == 1, era = n(r[7]) }
+				out.wg = { loaded = n(r[2]) == 1, defender = tostring(r[3] or "N"), war = n(r[4]) == 1, seconds = n(r[5]), locked = n(r[6]) == 1, era = n(r[7]),
+					-- joining it from here (not from an older server): the least level, and whether this character is in the battle or the queue
+					minLevel = n(r[8]), canJoin = n(r[9]) == 1, inBattle = n(r[10]) == 1, queued = n(r[11]) == 1 }
 			elseif kind == "T" then
 				local t = { slot = n(r[2]), size = n(r[3]), rating = n(r[4]), weekGames = n(r[5]), weekWins = n(r[6]), seasonGames = n(r[7]), seasonWins = n(r[8]), rank = n(r[9]), name = J.Unescape(tostring(r[10] or "-")), members = {} }
 				table.insert(out.teams, t)
@@ -108,7 +115,7 @@ function P.LoadPvp(done)
 				out.gurubashi = { valid = n(r[2]) == 1, running = n(r[3]) == 1, seconds = n(r[4]), chests = n(r[5]), locked = n(r[6]) == 1, era = n(r[7]) }
 			elseif kind == "V" then
 				local name = J.Unescape(tostring(r[5] or "-")):gsub("^Call to Arms:%s*", ""):gsub("!$", "")
-				table.insert(out.callToArms, { id = n(r[2]), active = n(r[3]) == 1, seconds = n(r[4]), name = name })
+				table.insert(out.callToArms, { id = n(r[2]), active = n(r[3]) == 1, seconds = n(r[4]), name = name, lasts = n(r[6]) })
 			elseif kind == "Q" then
 				out.maxGroup[n(r[2])] = n(r[3])
 			elseif kind == "C" then
@@ -1088,12 +1095,12 @@ end
 -----------------------------------------
 -- queues and statistics
 
--- Wintergrasp's card, for the Battlegrounds page (Chris, 2026-12-23: it is no world objective). Draws at x from pg.y down, w wide, and moves pg.y: its marks, who holds it, the battle timer, the Vault of Archavon, the workshops captured and towers destroyed (the Journal's own counts), and its achievements (box WG). data: P.LoadPvp's answer; marks: { H = , A = }, P.LoadMarks's answers; ach: P.LoadAchievements's; redraw: draws the page again when the box opens or closes; figures, view: P.LoadFigures's answer (nil while it loads) and the view they are shown for. Returns whether every achievement is earned. The page then makes the card frame (pg:Card) and puts pg:Screens with P.WINTERGRASP_SCREEN behind it.
+-- Wintergrasp's card, for the Battlegrounds page (Chris, 2026-12-23: it is no world objective). Draws at x from pg.y down, w wide, and moves pg.y: its marks, who holds it, the battle timer, the Vault of Archavon, the workshops captured and towers destroyed (the Journal's own counts), and its achievements (box WG). data: P.LoadPvp's answer; marks: { H = , A = }, P.LoadMarks's answers; ach: P.LoadAchievements's; redraw: draws the page again when the box opens or closes; figures, view: P.LoadFigures's answer (nil while it loads) and the view they are shown for. head(x, w): draws the title in place of the plain one and moves down past it (the page's Join buttons). Returns whether every achievement is earned. The page then makes the card frame (pg:Card) and puts pg:Screens with P.WINTERGRASP_SCREEN behind it.
 P.WINTERGRASP_SCREEN = "Interface\\Glues\\LoadingScreens\\LoadScreenWintergrasp"
 
-function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view)
+function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view, head)
 	local wg = data.wg or {}
-	pg:Header("Wintergrasp", "wintergrasp", x, w)
+	if head then head(x, w) else pg:Header("Wintergrasp", "wintergrasp", x, w) end
 	local cx = x
 	for _, c in ipairs(data.currencies) do
 		if c.group == "WG" then
@@ -1113,7 +1120,7 @@ function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view)
 	if not wg.loaded then
 		pg:Line("Off on this server.", GameFontHighlightSmall, x, 0.8, 0.8, 0.8, w)
 	else
-		pg:Line("Held by " .. P.Crest(wg.defender) .. " " .. P.FactionText(wg.defender) .. (wg.war and (". The battle is on: " .. J.Duration(wg.seconds) .. " left.") or (". Next battle in " .. J.Duration(wg.seconds) .. ".")), GameFontHighlight, x, nil, nil, nil, w)
+		pg:Line("Held by " .. P.Crest(wg.defender) .. " " .. P.FactionText(wg.defender) .. (wg.war and (". The battle is on: " .. J.Duration(P.Left(data, wg.seconds)) .. " left.") or (". Next battle in " .. J.Duration(P.Left(data, wg.seconds)) .. ".")), GameFontHighlight, x, nil, nil, nil, w)
 		-- the character's own faction, whatever the view: it is who can enter
 		local text = "|cffff5555Vault of Archavon: closed to your faction until it takes Wintergrasp.|r"
 		if wg.war then
@@ -1143,6 +1150,13 @@ function P.WintergraspCard(pg, x, w, data, marks, ach, redraw, figures, view)
 	local box = pg:AchBox("pvpbg-WG", "Achievements", ach.entries("WG"), ach.view, x, redraw, w)
 	local done, total = box:GetCounts()
 	return total > 0 and done >= total
+end
+
+-- Joins the Wintergrasp battle or its queue (PVPW), alone or with the group; done gets the server's word (TofuBattlefieldJoin.h of mod-tofubots-adjustments, with "stage" and "bad"), or nil without an answer.
+function P.JoinWintergrasp(group, done)
+	J.Request("PVPW", { group and "G" or "S" }, function (result)
+		done(result and tostring(result.meta[1] or "bad") or nil)
+	end)
 end
 
 -- The character's battleground and arena queues, a line each.

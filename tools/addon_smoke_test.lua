@@ -684,10 +684,10 @@ local function serve(msg)
 	elseif cmd == "PVP" then
 		-- Tofu (PvP silo build 1): the record, two battlegrounds, a zone, marks, Wintergrasp, the Gurubashi chest, and a Call to Arms weekend.
 		list("PVP", req, "13:H", {
-			"S,1200,75000,40,10000,612,14,31,8", "W,1,H,0,4320,0,13",
+			"S,1200,75000,40,10000,612,14,31,8", "W,1,H," .. (fakePvp and fakePvp.war or "0,4320") .. ",0,13,75,1,0," .. (fakePvp and fakePvp.queued or "0"),
 			"B,2,489,10,80,0,0,0,0,Warsong Gulch", "B,9,607,71,80,0,0,0,13,Strand of the Ancients",
 			"A,0,8", "Z,EP,139,1,0,0,Eastern Plaguelands", "C,20558,20,2,Warsong Gulch Mark of Honor", "C,43589,0,WG,Wintergrasp Mark of Honor",
-			"T,0,2,1512,10,6,72,40,41,Tofu Tactics", "M,0,4,1530,72,40,6,1,Zhaal", "M,0,2,1498,70,39,6,0,Velyra", "G,1,0,6000,0,0,0", "V,20,1,90000,Call to Arms: Arathi Basin!",
+			"T,0,2,1512,10,6,72,40,41,Tofu Tactics", "M,0,4,1530,72,40,6,1,Zhaal", "M,0,2,1498,70,39,6,0,Velyra", "G,1,0,6000,0,0,0", fakePvp and fakePvp.cta or "V,20,1,90000,Call to Arms: Arathi Basin!,345600",
 		})
 	elseif cmd == "PVPK" then
 		local team = args[3] == "A" and "A" or "H"
@@ -785,6 +785,9 @@ local function serve(msg)
 	elseif cmd == "PVPQ" then
 		reply("PVPQR:" .. req .. ":" .. (args[4] == "R" and "team" or "ok"))
 		reply("PVPQE:" .. req)
+	elseif cmd == "PVPW" then
+		reply("PVPWR:" .. req .. ":" .. (fakePvp and fakePvp.join or "early"))
+		reply("PVPWE:" .. req)
 	elseif cmd == "PVPF" then
 		reply("PVPFR:" .. req .. ":1:Bip Nigstrom%2C 40 yards away")
 		reply("PVPFE:" .. req)
@@ -2164,6 +2167,66 @@ step("PvP top tab: sub-tabs, faction toggle, completion, and Sync", function ()
 	assert(sent[#sent]:find("^PVPA:%d+:H$"), "Arena kept the achievements of the faction it was loading: " .. sent[#sent])
 	J.Pvp.SetView("A")
 	tick(1)
+	J.OpenSection("dungeons", true)
+	tick(0.5)
+end)
+
+step("PvP Battlegrounds: the Call to Arms card, the next one, and joining Wintergrasp", function ()
+	date = date or os.date
+	local function open()
+		J.OpenSection("dungeons", true)
+		tick(0.5)
+		J.OpenSection("pvpbg", true)
+		tick(2)
+		assert(not textShown("couldn't be drawn"), tostring((find(function (f) return f.__kind == "FontString" and f.__text:find("couldn't be drawn") end) or {}).__text))
+	end
+	-- the buttons of Wintergrasp's card are the last pair on the page
+	local function last(text)
+		local out
+		find(function (f)
+			if f.__kind == "Button" and f:IsVisible() and tostring(rawget(f, "__fs") and f.__fs.__text or f.__text or "") == text then out = f end
+		end)
+		return out
+	end
+	local savedParty, savedLeader = GetNumPartyMembers, IsPartyLeader
+	J.SetMasterView("E")
+	-- a Call to Arms runs: its card, and no slim one
+	fakePvp = { cta = "V,20,1,90000,Call to Arms: Warsong Gulch!,345600" }
+	open()
+	assert(textShown("^Call to Arms: Warsong Gulch$") and not textShown("Next Call to Arms"), "the running Call to Arms has no card")
+	-- none runs: the slim card with its start and length, and the battleground's own card under its plain name; no battle for over 15 minutes
+	fakePvp = { cta = "V,20,0,9840,Call to Arms: Warsong Gulch!,345600", war = "0,6720" }
+	open()
+	assert(textShown("^Next Call to Arms: Warsong Gulch$") and textShown("^Starts in 2h %d+m, lasts 4 days$"), "the next Call to Arms is not named with its start and length")
+	assert(not textShown("^Call to Arms: "), "a battleground without a running Call to Arms is titled as one")
+	assert(textShown("^%(75%-80%)$"), "Wintergrasp's levels are missing")
+	-- the queue opens while the page is open
+	fakePvp.war = "0,905"
+	open()
+	local before = #sent
+	tick(7)
+	fakePvp.join = "queued"
+	local join = last("Join")
+	assert(join, "no Join button")
+	join.__scripts.OnClick(join)
+	tick(1)
+	local asked
+	for i = before + 1, #sent do asked = asked or sent[i]:find("^PVPW:%d+:S$") end
+	assert(asked, "Join didn't ask to join Wintergrasp alone")
+	-- a battle: with a party the leader brings the group
+	fakePvp.war, fakePvp.join = "1,1200", "ok"
+	GetNumPartyMembers, IsPartyLeader = function () return 3 end, function () return 1 end
+	open()
+	assert(textShown("The battle is on"), "the battle isn't shown")
+	before = #sent
+	local group = last("Group Join")
+	group.__scripts.OnClick(group)
+	tick(1)
+	asked = nil
+	for i = before + 1, #sent do asked = asked or sent[i]:find("^PVPW:%d+:G$") end
+	assert(asked, "Group Join didn't ask to join Wintergrasp with the group")
+	GetNumPartyMembers, IsPartyLeader = savedParty, savedLeader
+	fakePvp = nil
 	J.OpenSection("dungeons", true)
 	tick(0.5)
 end)

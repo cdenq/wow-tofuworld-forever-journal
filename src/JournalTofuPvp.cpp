@@ -5,7 +5,7 @@
  *
  *   PVP:<req>  -> PVPR:<req>:<rows>:<team A|H>, PVPD rows, PVPE
  *       S,<honor>,<honor cap>,<arena points>,<arena cap>,<lifetime honorable kills>,<today>,<yesterday>,<arena season>,<Rate.Honor x 100>  (Player::RewardHonor multiplies every honor gain by Rate.Honor, battleground bonuses included)
- *       W,<loaded 0/1>,<defender A|H|N>,<war 0/1>,<seconds to the next change>,<locked 0/1>,<era>          Wintergrasp (BattlefieldMgr)
+ *       W,<loaded 0/1>,<defender A|H|N>,<war 0/1>,<seconds to the next change>,<locked 0/1>,<era>,<min level>,<can be joined from here 0/1>,<in the battle 0/1>,<in the queue 0/1>  Wintergrasp (BattlefieldMgr)
  *       T,<slot>,<size>,<rating>,<week games>,<week wins>,<season games>,<season wins>,<rank>,<name>      an arena team of the character
  *       M,<slot>,<class>,<personal rating>,<season games>,<season wins>,<week games>,<online 0/1>,<name>  a member of that team
  *       B,<type>,<map>,<min level>,<max level>,<played statistic>,<won statistic>,<locked 0/1>,<era>,<name>  a battleground
@@ -13,7 +13,7 @@
  *       Z,<key>,<zone>,<loaded 0/1>,<locked 0/1>,<era>,<name>,<holder A|H|N>,<Horde's>,<Alliance's>,<of>      a world PvP zone (OutdoorPvPMgr) and who holds it (HolderOf)
  *       C,<item>,<count>,<group>,<name>                                                                    a PvP currency the character holds or can earn
  *       G,<valid 0/1>,<run on 0/1>,<seconds to the next run>,<chests up>,<locked 0/1>,<era>               the Gurubashi Arena chest (game event 16)
- *       V,<event>,<on 0/1>,<seconds to its end, or to its next start>,<name>                              a Call to Arms battleground weekend
+ *       V,<event>,<on 0/1>,<seconds to its end, or to its next start>,<name>,<seconds it lasts>            a Call to Arms battleground weekend
  *       Q,<type>,<max group size>                                                                          the largest party or raid that may join a battleground as a group (BattlemasterList.dbc maxGroupSize, which the core checks in Group::CanJoinBattlegroundQueue); the six and the Random Battleground (32)
  *
  *       R,<type>,<played>,<won>                                                                            from the played and won statistics' criteria in character_achievement_progress; an online character's figures are those of its last save
@@ -30,6 +30,7 @@
  *
  *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, Bounties, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
  *   PVPL: Faction Bosses: the enemy city leaders, killed or not (JournalTofuPvpBosses.cpp).
+ *   PVPW:<req>:<S|G> -> PVPWR:<req>:<result word>, PVPWE: joins the Wintergrasp battle, or its queue in the last 15 minutes before one, alone (S) or with the group (G). mod-tofubots-adjustments does it (TofuBattlefieldJoin.h, which lists the words), so that the player's own bots follow by its pull; "stage" and "bad" are this file's. Built without that module, the W row says that joining isn't possible.
  *   PVPG: the PvP statistics the pages show, the Journal's own counts, and the honor gained from duels, by character and faction (JournalTofuPvpFigures.cpp).
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
@@ -90,6 +91,11 @@
 #if __has_include("TofuBuffVendorRanks.h")
 #include "TofuBuffVendorRanks.h"
 #define TOFU_PVP_HAS_BUFFIAN 1
+#endif
+
+#if __has_include("TofuBattlefieldJoin.h")
+#include "TofuBattlefieldJoin.h"
+#define TOFU_PVP_HAS_WINTERGRASP_JOIN 1
 #endif
 
 #if __has_include("TofuAutonomousAlt.h") && __has_include("RandomPlayerbotMgr.h")
@@ -323,6 +329,13 @@ namespace
         if (toEnd && into < int64(e.Length) * MINUTE)
             return int64(e.Length) * MINUTE - into;
         return period - into;
+    }
+
+    // Seconds an event lasts each time.
+    int64 EventLength(uint16 id)
+    {
+        GameEventMgr::GameEventDataMap const& events = sGameEventMgr->GetEventMap();
+        return id < events.size() ? int64(events[id].Length) * MINUTE : 0;
     }
 
     bool EventValid(uint16 id)
@@ -587,6 +600,26 @@ namespace
         });
     }
 
+#ifdef TOFU_PVP_HAS_WINTERGRASP_JOIN
+    constexpr bool WINTERGRASP_JOIN = true;
+#else
+    constexpr bool WINTERGRASP_JOIN = false;
+#endif
+
+    void HandleWintergraspJoin(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        char const how = PvpWire::WintergraspJoin(args);
+        char const* result = "bad";
+        if (how && Era::Locked(player, Era::Zone(571, AREA_WINTERGRASP)))
+            result = "stage";
+#ifdef TOFU_PVP_HAS_WINTERGRASP_JOIN
+        else if (how)
+            result = TofuBattlefield::JoinWintergrasp(player, how == 'G');
+#endif
+        Send(player, "PVPWR:" + req + ":" + result);
+        Send(player, "PVPWE:" + req);
+    }
+
     void HandlePvp(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
     {
         if (command == "PVPK")
@@ -648,6 +681,11 @@ namespace
             PvpArena::HandleQueue(player, req, args);
             return;
         }
+        if (command == "PVPW")
+        {
+            HandleWintergraspJoin(player, req, args);
+            return;
+        }
         if (command == "PVPT")
         {
             PvpArena::HandleRecord(player, req);
@@ -675,7 +713,10 @@ namespace
             Battlefield* wg = sBattlefieldMgr->GetBattlefieldByBattleId(BATTLEFIELD_BATTLEID_WG);
             bool loaded = wg && wg->IsEnabled();
             rows.push_back(std::string("W,") + (loaded ? "1" : "0") + "," + (loaded ? TeamLetter(wg->GetDefenderTeam()) : 'N') + "," + (loaded && wg->IsWarTime() ? "1" : "0")
-                + "," + std::to_string(loaded ? wg->GetTimer() / IN_MILLISECONDS : 0) + "," + LockFields(player, Era::Zone(571, AREA_WINTERGRASP)));
+                + "," + std::to_string(loaded ? wg->GetTimer() / IN_MILLISECONDS : 0) + "," + LockFields(player, Era::Zone(571, AREA_WINTERGRASP))
+                + "," + std::to_string(sWorld->getIntConfig(CONFIG_WINTERGRASP_PLR_MIN_LVL)) + "," + (WINTERGRASP_JOIN ? "1" : "0")
+                + "," + (loaded && wg->GetPlayersInWarSet(player->GetTeamId()).count(player->GetGUID()) ? "1" : "0")
+                + "," + (loaded && wg->GetPlayersQueueSet(player->GetTeamId()).count(player->GetGUID()) ? "1" : "0"));
         }
 
         for (uint8 slot = 0; slot < MAX_ARENA_SLOT; ++slot)
@@ -742,7 +783,7 @@ namespace
             int64 delay = EventDelay(id, active);
             if (delay < 0)
                 continue;
-            rows.push_back("V," + std::to_string(id) + "," + (active ? "1" : "0") + "," + std::to_string(delay) + "," + Escape(EventName(id), 50));
+            rows.push_back("V," + std::to_string(id) + "," + (active ? "1" : "0") + "," + std::to_string(delay) + "," + Escape(EventName(id), 50) + "," + std::to_string(EventLength(id)));
         }
 
         Send(player, "PVPR:" + req + ":" + std::to_string(rows.size()) + ":" + TeamLetter(player->GetTeamId()));
@@ -844,7 +885,7 @@ namespace
 
 void AddJournalTofuPvp()
 {
-    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPG, PVPK, PVPL, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPY), read live each time a sub-tab opens.
+    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPG, PVPK, PVPL, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPW, PVPY), read live each time a sub-tab opens.
     Journal::RegisterCommand("PVP", HandlePvp, 2.0f);
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();

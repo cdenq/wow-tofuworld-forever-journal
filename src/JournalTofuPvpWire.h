@@ -87,6 +87,12 @@ namespace Journal::PvpWire
         char const size = Letter(args, 0, "235");
         return { static_cast<unsigned char>(size ? size - '0' : 0), Letter(args, 1, "SGR") };
     }
+
+    // PVPW: S to join Wintergrasp alone, G with the group; 0 when missing or wrong.
+    inline char WintergraspJoin(Args const& args)
+    {
+        return Letter(args, 0, "SG");
+    }
 }
 
 #endif

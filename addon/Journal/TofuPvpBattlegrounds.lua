@@ -1,8 +1,9 @@
--- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPG (the figures of Results by Battleground, by P.LoadFigures), PVPY bg (Sync).
+-- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPG (the figures of Results by Battleground, by P.LoadFigures), PVPY bg (Sync), PVPW (joining Wintergrasp).
 --
--- From the top: the Sync row (core's J.CreateSyncBar), the queue, the general achievements, then two columns of cards. Row 1: the Call to Arms battleground (its own card, titled "Call to Arms: <name>", or "Next Call to Arms: <name>" with its start and no bonus while none runs, with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard).
+-- From the top: the Sync row (core's J.CreateSyncBar), the queue, the general achievements, while no Call to Arms runs a slim card that says which is next, when it starts, and how long it lasts, then two columns of cards. Row 1: the Call to Arms battleground while one runs (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard).
 -- A battleground card: its loading screen behind it at one brightness, its name and levels with Join and Group Join at the right, its mark (P.MarkCounts), the first win of the day, the game's description, its achievement box (core's, by P.BoxView), and its lore behind a link. The Call to Arms and Random cards add the game's win and loss rewards as icons, each from its own client call.
 -- Results by Battleground, the last section: one card per battleground with the view's win rate and statistics (P.Figure), and the figures of all battlegrounds at the right of the heading. No statistic is on the cards above. Another character's figures are as of its last save.
+-- Wintergrasp's Join and Group Join go to the server (P.JoinWintergrasp), which joins the battle or, in the last 15 minutes before one, its queue. Join leaves the player's own bots where they are; Group Join brings them. The page asks for the PVP answer again when the battle's state changes.
 -- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
 -- The descriptions are the stock window's, kept here (DESCRIPTIONS); the reward amounts are the game's times the server's Rate.Honor (the S row), as the server pays them.
 
@@ -74,6 +75,29 @@ local JOIN_WIDTH, GROUP_WIDTH, BUTTON_GAP = 60, 88, 6
 -- The battlegrounds after the first row, in the stock order.
 local ORDER = { 2, 3, 1, 7, 9, 30 }
 local RANDOM = 32 -- the game's type of Random Battleground
+-- The core opens Wintergrasp's queue this many seconds before a battle.
+local QUEUE_OPENS = 15 * 60
+-- What the server says to a Wintergrasp join (P.JoinWintergrasp).
+local WG_RESULT = {
+	ok = "You join the battle for Wintergrasp.",
+	queued = "You're in the queue for Wintergrasp. The game asks you in when the battle starts.",
+	off = "Wintergrasp is off on this server.",
+	early = "Wintergrasp's queue opens 15 minutes before the battle.",
+	already = "You're already in the battle or its queue.",
+	stage = "Wintergrasp isn't open at your progression stage yet.",
+	level = "Your level is too low for Wintergrasp.",
+	gm = "Turn GM mode off first (.gm off).",
+	dead = "You can't join Wintergrasp while dead.",
+	combat = "You can't join Wintergrasp while in combat.",
+	flight = "You can't join Wintergrasp on a flight path.",
+	instance = "You can't join Wintergrasp from a dungeon, raid, battleground, or arena.",
+	busy = "You can't join Wintergrasp right now. Try again in a moment.",
+	alone = "You're not in a group.",
+	leader = "Only the party or raid leader can join as a group.",
+	full = "There isn't enough room on your side for that many players.",
+	failed = "Wintergrasp didn't take you. Try again in a moment.",
+	bad = "The server didn't understand the request.",
+}
 local ALL_SCREENS = {}
 for i, t in ipairs(ORDER) do ALL_SCREENS[i] = ART[t] end
 
@@ -121,6 +145,7 @@ local function build(panel)
 	local inFlight = false            -- a list asked for and not yet in
 	local pending                     -- a Join waiting for its battleground's list: { index, group, asked }
 	local asked
+	local reloading = false           -- the PVP answer asked for again
 
 	local function request(index)
 		if not RequestBattlegroundInstanceInfo then return end
@@ -194,15 +219,25 @@ local function build(panel)
 		end, tip, enabled and size > 1 and canGroup and true or false)
 	end
 
-	-- A card's first line: its framed icon, its name, the levels beside it (under it when they don't fit), a "?" with help(x, y), and the buttons at the right.
-	local function titleLine(icon, text, levels, help, x, cw)
+	-- A card's first line: its framed icon, its name, the levels beside it (under it when they don't fit), a "?" with help(x, y), and the buttons at the right. whole: no buttons on this line, so the name has all of it, in a smaller font when it still doesn't fit.
+	local function titleLine(icon, text, levels, help, x, cw, whole)
 		local top = pg.y
 		pg:FramedIcon(icon, x + 2, top + 1, 22)
 		x, cw = x + 34, cw - 34
-		local w = cw - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10
-		local h, fs = pg:Cell(text, x, top, w, GameFontNormalLarge, 1, 0.82, 0)
-		local after = fs:GetStringWidth() or 0
+		local w = whole and cw or cw - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10
 		local extra = (levels and 52 or 0) + (help and 22 or 0)
+		local h, fs = pg:Cell(text, x, top, w, GameFontNormalLarge, 1, 0.82, 0)
+		if whole then
+			-- the width of the whole name on one line (0 is no limit)
+			fs:SetWidth(0)
+			if (fs:GetStringWidth() or 0) + 6 + extra > w then
+				fs:SetFontObject(GameFontNormal)
+				fs:SetTextColor(1, 0.82, 0)
+			end
+			fs:SetWidth(w)
+			h = fs:GetStringHeight()
+		end
+		local after = fs:GetStringWidth() or 0
 		local ex, ey = x + after + 6, top - 3
 		local under = extra > 0 and after + 6 + extra > w
 		if under then ex, ey = x, top - h - 2 end
@@ -271,14 +306,14 @@ local function build(panel)
 		end
 		pg:Link("|cffffd200(?)|r", nil, nil, function (tip)
 			tip:AddLine("Call to Arms")
-			if now then tip:AddLine(now.name .. ": " .. J.Duration(now.seconds) .. " left.", 1, 1, 1) end
-			if nextOne then tip:AddLine("Next: " .. nextOne.name .. " in " .. J.Duration(nextOne.seconds) .. ".", 1, 1, 1) end
+			if now then tip:AddLine(now.name .. ": " .. J.Duration(P.Left(data, now.seconds)) .. " left.", 1, 1, 1) end
+			if nextOne then tip:AddLine("Next: " .. nextOne.name .. " in " .. J.Duration(P.Left(data, nextOne.seconds)) .. ".", 1, 1, 1) end
 			tip:AddLine("A win here pays extra honor, and its own first win of the day.", 0.8, 0.8, 0.8, true)
 		end, { x, top, 30 })
 	end
 
-	-- A battleground card (bg: the server's B row; e: the client's entry; cta: "now" for the running Call to Arms, "next" for the coming one while none runs, starts its seconds). Returns its lowest line.
-	local function bgCard(bg, e, cta, starts, x, cw, top)
+	-- A battleground card (bg: the server's B row; e: the client's entry; cta: it is the running Call to Arms). Returns its lowest line.
+	local function bgCard(bg, e, cta, x, cw, top)
 		pg.y = top
 		local level = UnitLevel and UnitLevel("player") or 80
 		local lockLine
@@ -287,16 +322,20 @@ local function build(panel)
 		elseif bg.minLevel > 0 and level < bg.minLevel then
 			lockLine = string.format("|cffff5555Opens at level %d (you are %d).|r", bg.minLevel, level)
 		end
-		joinButtons(e, bg.type, x, cw, top, e and e.canEnter ~= false and not lockLine)
-		titleLine(ICON[bg.type] or "battlegrounds", (cta == "now" and "Call to Arms: " or cta == "next" and "Next Call to Arms: " or "") .. bg.name, string.format("(%d-%d)", bg.minLevel, bg.maxLevel), cta and ctaHelp, x, cw)
-		markLink(bg, x, cw)
-		local bonus = cta == "now" and bonuses(false)
+		local open = e and e.canEnter ~= false and not lockLine
+		if not cta then joinButtons(e, bg.type, x, cw, top, open) end
+		titleLine(ICON[bg.type] or "battlegrounds", (cta and "Call to Arms: " or "") .. bg.name, string.format("(%d-%d)", bg.minLevel, bg.maxLevel), cta and ctaHelp, x, cw, cta)
+		-- the Call to Arms card's longer title needs its whole line, so its buttons are on the mark's (Chris, 2026-12-24)
+		local under = pg.y
+		if cta then joinButtons(e, bg.type, x, cw, under, open) end
+		markLink(bg, x, cta and cw - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10 or cw)
+		if cta then pg.y = math.min(pg.y, under - 24) end
+		local bonus = cta and bonuses(false)
 		firstWin(bonus, x, cw)
-		if cta == "next" then pg:Line("Starts in " .. J.Duration(starts) .. ". No bonus until then.", GameFontHighlightSmall, x, 1, 0.82, 0, cw) end
 		if lockLine then pg:Line(lockLine, GameFontHighlightSmall, x, nil, nil, nil, cw) end
 		pg.y = pg.y - 6
 		local tx, tw = x + PAD_TEXT, cw - 2 * PAD_TEXT
-		if cta == "now" then
+		if cta then
 			pg:Line(BATTLEGROUND_HOLIDAY_EXPLANATION or CTA_TEXT, GameFontHighlightSmall, tx, 1, 0.82, 0, tw)
 			pg.y = pg.y - 4
 		end
@@ -329,7 +368,89 @@ local function build(panel)
 		return pg.y, false
 	end
 
-	-- This week's Call to Arms by battleground type: the client's entry, else the server's running event; without one, the event that starts next. Returns type, "now" or "next", and the seconds until it starts.
+	-- Whether the player leads its party or raid.
+	local function leads()
+		if GetNumRaidMembers and GetNumRaidMembers() > 0 then return IsRaidLeader and IsRaidLeader() and true or false end
+		return IsPartyLeader and IsPartyLeader() and true or false
+	end
+
+	-- Asks for the PVP answer again: the state of the battle and the Call to Arms changed. What is on screen stays until it comes.
+	local function reloadData()
+		if reloading or loading or not J.serverReady then return end
+		reloading = true
+		P.LoadPvp(function (d)
+			reloading = false
+			if not d then return end
+			data = d
+			if panel:IsVisible() then render() end
+		end)
+	end
+
+	local function joinWintergrasp(group)
+		P.JoinWintergrasp(group, function (result)
+			if not result then
+				J.Print("The server didn't answer. Try again in a moment.")
+				return
+			end
+			local good = result == "ok" or result == "queued"
+			J.Print((good and "|cff40ff40" or "|cffff5555") .. (WG_RESULT[result] or WG_RESULT.failed) .. "|r")
+			reloadData()
+		end)
+	end
+
+	-- Wintergrasp's title line, as a battleground card's: Join and Group Join work during a battle and in the 15 minutes before one, when they join its queue.
+	local function wintergraspHead(x, cw)
+		local wg = data.wg
+		-- an older server can't be asked to join
+		if not wg.canJoin then
+			titleLine("wintergrasp", "Wintergrasp", nil, nil, x, cw)
+			return
+		end
+		local top, left = pg.y, P.Left(data, wg.seconds)
+		local off
+		if not wg.loaded then
+			off = "Wintergrasp is off on this server."
+		elseif wg.locked then
+			off = WG_RESULT.stage
+		elseif (UnitLevel and UnitLevel("player") or 80) < wg.minLevel then
+			off = "Opens at level " .. wg.minLevel .. "."
+		elseif wg.inBattle then
+			off = "You're in the battle."
+		elseif wg.queued and not wg.war then
+			off = "You're in the queue. The game asks you in when the battle starts."
+		elseif not wg.war and left > QUEUE_OPENS then
+			off = "The queue opens 15 minutes before the battle, in " .. J.Duration(left - QUEUE_OPENS) .. "."
+		end
+		local size = groupSize()
+		local noGroup = size <= 1 and "You're not in a group." or not leads() and WG_RESULT.leader or nil
+		local function button(text, bx, width, group, reason, tip)
+			pg:Button(text, bx, top, width, function () joinWintergrasp(group) end, function (t)
+				t:AddLine(text .. ": Wintergrasp")
+				if reason then t:AddLine(reason, 1, 0.3, 0.3, true) end
+				t:AddLine(tip, 1, 1, 1, true)
+			end, not reason)
+		end
+		local groupX = x + cw - GROUP_WIDTH
+		button("Join", groupX - BUTTON_GAP - JOIN_WIDTH, JOIN_WIDTH, false, off, wg.war and "Teleports you into the battle alone. You stay in your group, and your bots don't come along." or "Queues you alone. When the battle starts, accept the game's pop-up to be teleported in. Your bots don't come along.")
+		button("Group Join", groupX, GROUP_WIDTH, true, off or noGroup, (wg.war and "Teleports you and your bots into the battle. " or "Queues you with your group. Your bots follow when you enter the battle. ") .. "Other players in the group get the game's own pop-up. Your side needs room for the whole group.")
+		titleLine("wintergrasp", "Wintergrasp", string.format("(%d-80)", wg.minLevel), nil, x, cw)
+	end
+
+	-- While no Call to Arms runs: which one is next, when it starts, and how long it lasts, in one slim card over the others (Chris, 2026-12-24). The battleground keeps its own card.
+	local function nextCallToArms(bg, starts, lasts)
+		local start = pg.y
+		pg:FramedIcon(ICON[bg.type] or "battlegrounds", 2, start - 1, 20)
+		pg:Cell("Next Call to Arms: " .. bg.name, 32, start - 3, pg.width - 32 - 300, GameFontNormalLarge, 1, 0.82, 0)
+		local days = math.floor((lasts or 0) / 86400 + 0.5)
+		local text = "Starts in " .. J.Duration(P.Left(data, starts)) .. (days > 0 and string.format(", lasts %d day%s", days, days == 1 and "" or "s") or "")
+		local _, fs = pg:Cell(text, pg.width - 300, start - 5, 300, GameFontHighlight)
+		fs:SetJustifyH("RIGHT")
+		table.insert(rightAligned, fs)
+		pg.y = start - 23
+		pg:Box(start)
+	end
+
+	-- This week's Call to Arms by battleground type: the client's entry, else the server's running event; without one, the event that starts next. Returns type, "now" or "next", the seconds until it starts, and how long it lasts.
 	local function callToArms(list, byType)
 		local running = list.holiday and list.holiday.id
 		if running and byType[running] then return running, "now" end
@@ -338,13 +459,13 @@ local function build(panel)
 				if c.name:find(bg.name, 1, true) then return t end
 			end
 		end
-		local soonest, nextType
+		local soonest, nextType, lasts
 		for _, c in ipairs(data.callToArms) do
 			local t = typeOf(c)
 			if t and c.active then return t, "now" end
-			if t and (not soonest or c.seconds < soonest) then soonest, nextType = c.seconds, t end
+			if t and (not soonest or c.seconds < soonest) then soonest, nextType, lasts = c.seconds, t, c.lasts end
 		end
-		if nextType then return nextType, "next", soonest end
+		if nextType then return nextType, "next", soonest, lasts end
 	end
 
 	-- "56% (22 / 39)" of a won and a played statistic in a view, or a dash without a game.
@@ -468,12 +589,16 @@ local function build(panel)
 		pg:AchBox("pvpbg-ANYBG", "Achievements", boxes.entries("ANYBG"), boxes.view, 0, render)
 		if pg.y ~= start then pg:Box(start) end
 
-		-- the cards: row 1 Call to Arms and Random, then the stock order without the Call to Arms one
+		-- the cards: row 1 the running Call to Arms and Random, then the stock order without the Call to Arms one
 		local byType = {}
 		for _, bg in ipairs(data.battlegrounds) do byType[bg.type] = bg end
-		local ctaType, cta, starts = callToArms(list, byType)
+		local ctaType, cta, starts, lasts = callToArms(list, byType)
+		if cta == "next" then
+			nextCallToArms(byType[ctaType], starts, lasts)
+			ctaType = nil
+		end
 		local cards = {}
-		if ctaType then table.insert(cards, { kind = "bg", type = ctaType, cta = cta }) end
+		if ctaType then table.insert(cards, { kind = "bg", type = ctaType, cta = true }) end
 		if list.random then table.insert(cards, { kind = "random" }) end
 		for _, t in ipairs(ORDER) do
 			if t ~= ctaType and byType[t] then table.insert(cards, { kind = "bg", type = t }) end
@@ -493,13 +618,13 @@ local function build(panel)
 						low, complete = randomCard(list.random, x + PAD_SIDE, w2, inner)
 					elseif c.kind == "wg" then
 						pg.y = inner
-						complete = P.WintergraspCard(pg, x + PAD_SIDE, w2, data, marks, boxes, render, figures, J.ViewFor("pvpbg"))
+						complete = P.WintergraspCard(pg, x + PAD_SIDE, w2, data, marks, boxes, render, figures, J.ViewFor("pvpbg"), wintergraspHead)
 						low = pg.y
 					else
-						low, complete = bgCard(byType[c.type], list.byType[c.type], c.cta, starts, x + PAD_SIDE, w2, inner)
+						low, complete = bgCard(byType[c.type], list.byType[c.type], c.cta, x + PAD_SIDE, w2, inner)
 					end
 					bottom = math.min(bottom, low - PAD_TOP)
-					table.insert(frames, { x = x, screens = c.kind == "random" and ALL_SCREENS or { c.kind == "wg" and P.WINTERGRASP_SCREEN or ART[c.type] }, complete = complete, cta = c.cta == "now" })
+					table.insert(frames, { x = x, screens = c.kind == "random" and ALL_SCREENS or { c.kind == "wg" and P.WINTERGRASP_SCREEN or ART[c.type] }, complete = complete, cta = c.cta })
 				end
 			end
 			pg.y = bottom
@@ -603,6 +728,26 @@ local function build(panel)
 			if J.serverReady then loadFigures() end
 		end
 		if panel:IsVisible() and data then J.Debounce("pvpbg", 0.3, render) end
+	end)
+	-- The times on the page: drawn again once a minute; and when Wintergrasp's queue opens, a battle starts or ends, or a Call to Arms does, the server is asked again, at most every 10 seconds.
+	local sinceLook, sinceDraw, sinceAsk = 0, 0, 0
+	CreateFrame("Frame", nil, panel):SetScript("OnUpdate", function (_, elapsed)
+		sinceLook, sinceDraw, sinceAsk = sinceLook + elapsed, sinceDraw + elapsed, sinceAsk + elapsed
+		if sinceLook < 1 then return end
+		sinceLook = 0
+		if not data then return end
+		local due = data.wg and data.wg.loaded and P.Left(data, data.wg.seconds) <= 0
+		for _, c in ipairs(data.callToArms) do due = due or P.Left(data, c.seconds) <= 0 end
+		if due and sinceAsk >= 10 then
+			sinceAsk = 0
+			reloadData()
+		end
+		local wg = data.wg
+		local queueOpen = wg and not wg.war and P.Left(data, wg.seconds) <= QUEUE_OPENS or false
+		if sinceDraw >= 60 or queueOpen ~= panel.queueOpen then
+			sinceDraw, panel.queueOpen = 0, queueOpen
+			if not loading then render() end
+		end
 	end)
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)
 	J.On("PVP_VIEW", function () if panel:IsVisible() then boxes = nil render() end end)
