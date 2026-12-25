@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's Honor Rank sub-tab (key pvp; PvP silo V6, faction split in build 1, views in the Honor Rank rework). Shared code: TofuPvp.lua. Server: PVPK and PVPS (src/JournalTofuPvp.cpp).
 --
 -- Views (the master view, P.RankView): Account, Horde, or Alliance; no Character view. The rank is always a faction's: the summed lifetime honorable kills of the account's characters of that faction, against the Journal's rank thresholds (Journal::PvpRank); the account view shows both side by side, Horde first.
--- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view); the rank of the view's faction, or both (icon, "Rank N: <title>", the bar "<faction>: n / m kills"); four cards (the view's total, this character, today, and yesterday); the Rank Ladder (both factions' icons and titles on the account view; each rank's kills, twink unlocks, and what its achievement mails); and Contributions, the view's characters. The arrow before the last two opens and closes them.
+-- From the top: the Sync row (core's J.CreateSyncBar), its red text shown only while this character's rank titles are behind its own faction's rank or it lacks one of its faction's honorable kill achievements; the achievements box (core's box: the view's faction's 14 rank achievements, or all 28 on the account view); the rank of the view's faction, or both (icon, "Rank N: <title>", the bar "<faction>: n / m kills"); four cards (the view's total, this character, today, and yesterday); the Rank Ladder (both factions' icons and titles on the account view; each rank's kills, twink unlocks, and what its achievement mails); and Contributions, the view's characters. The arrow before the last two opens and closes them.
 -- Sync (the row at the top of the page) gives this character its own faction's rank titles and rank achievements in every view but the other faction's; its Auto-sync is on by default.
 
 local J = Journal
@@ -58,6 +58,15 @@ local function build(panel)
 			if ownRank and (rk.view == "E" or rk.view == own) and rk.held < ownRank then
 				return "This character's Honor Rank is outdated; sync to gain the appropriate unlocks."
 			end
+			if not ach or P.View() ~= own then return end
+			local open = {}
+			for _, e in ipairs(ach.entries("HONOR")) do
+				if not J.StageLocked(e.era) then table.insert(open, e) end
+			end
+			local missing = P.MissingHere({ open })
+			if missing > 0 then
+				return string.format("This character is missing %d honorable kill achievement%s your %s characters have; sync to get %s.", missing, missing == 1 and "" or "s", P.NAME[own], missing == 1 and "it" or "them")
+			end
 		end,
 		blocked = function ()
 			local own = P.NAME[P.Own()]
@@ -74,14 +83,18 @@ local function build(panel)
 			return "Gives this character the honor rank your " .. P.NAME[P.Own()] .. " characters have reached together: each rank's title and its rank achievement, up to that rank. It also gives the honorable kill achievements they have earned. Nothing is taken away, and honor and honorable kills stay with each character."
 		end,
 		run = function ()
-			P.SyncRank(true, nil, function (granted, _, _, achievements)
+			P.SyncRank(true, nil, function (granted, _, _, achievements, held, gm)
 				if achievements and achievements > 0 then P.Forget() end
 				if granted == nil then
 					J.Print("Sync didn't answer. Try again in a moment.")
+				elseif gm then
+					J.Print("Sync gives no achievements in GM mode. Type .gm off, then Sync again.")
 				elseif achievements > 0 then
 					J.Print(string.format("Sync: %d rank title%s and %d honorable kill achievement%s added to this character.", granted, granted == 1 and "" or "s", achievements, achievements == 1 and "" or "s"))
 				elseif granted > 0 then
 					J.Print(string.format("Sync: %d rank title%s added to this character.", granted, granted == 1 and "" or "s"))
+				elseif held and held > 0 then
+					J.Print(string.format("Sync: nothing to add right now. %d honorable kill achievement%s past this character's progression stage, so Sync again after advancing.", held, held == 1 and " is" or "s are"))
 				else
 					J.Print("Sync: this character already has every rank title and honorable kill achievement your " .. P.NAME[P.Own()] .. " characters have earned.")
 				end
@@ -178,11 +191,12 @@ local function build(panel)
 			pg:Stats({ { "kills", J.Number(kills), function (tip)
 				tip:AddLine("Honorable Kills")
 				tip:AddLine(label .. ".", 1, 1, 1)
+				if i > 2 then tip:AddLine(P.DAY_LINE, 0.7, 0.7, 0.7, true) end
 			end } }, x + 48, col - 48, 14)
 			pg.y = start - 35
 			pg:Stats({ { "honor", J.Number(honor) .. (cap and " / " .. J.Number(cap) or ""), function (tip)
 				tip:AddLine(i > 2 and "Honor Gained" or "Honor")
-				if i > 2 then tip:AddLine(label .. ".", 1, 1, 1) else tip:AddLine("View in Currency tab.", 1, 1, 1) end
+				if i > 2 then tip:AddLine(label .. ".", 1, 1, 1) tip:AddLine(P.DAY_LINE, 0.7, 0.7, 0.7, true) else tip:AddLine("View in Currency tab.", 1, 1, 1) end
 			end, i <= 2 and P.OpenCurrency or nil } }, x + 48, col - 48, 14)
 			pg.y = start - 52
 			pg:Card(start, x, col)

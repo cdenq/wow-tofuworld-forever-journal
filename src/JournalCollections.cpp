@@ -1463,7 +1463,6 @@ namespace Journal::Collections
                 case 726: case 905: case 1243: case 1257:                       // Mr. Pinchy, Old Man Barlowned, Fish Don't Leave Footprints, The Scavenger (Zangarmarsh)
                 case 877: case 906: case 1800: case 1801:                       // The Cake Is Not A Lie, Kickin' It Up a Notch, The Outland Gourmet, Captain Rumsey's Lager
                 case 890: case 892:                                             // flying: Into The Wild Blue Yonder, The Right Stuff
-                case 908: case 909:                                             // Call to Arms!, Eye of the Storm included
                 case 968: case 969: case 1030: case 1033: case 1282:            // holidays in Outland
                 case 1165:                                                      // My Sack is "Gigantique"
                 case 1786:                                                      // School of Hard Knocks, Eye of the Storm included
@@ -1483,6 +1482,8 @@ namespace Journal::Collections
                 case 1998: case 1999: case 2000: case 2001: case 2002: case 3296:                       // Dalaran cooking
                 case 1958: case 3217: case 3218:                                // Dalaran fishing and turtles
                 case 2016: case 2017:                                           // Grizzled Veteran
+                case 699:                                                       // World Wide Winner: level 80, Dalaran Sewers, and The Ring of Valor
+                case 908: case 909:                                             // Call to Arms!: its quests ask for level 71
                 case Journal::Goals::EVERY_BANNER_A: case Journal::Goals::EVERY_BANNER_H: // Every Banner on the Map: Venture Bay
                 case 2018: case 2019: case 4784: case 4785:                     // Timear Foresees, Proof of Demise, Emblematic
                 case 3838: case 3839: case 3840: case 3841: case 3842: case 3843: case 3844: case 3876: case 4316: // Dungeon and raid emblems
@@ -1533,7 +1534,8 @@ namespace Journal::Collections
             uint8 era = std::max(AchievementCategoryEra(ach->categoryId), AchievementListedEra(id));
             AchievementEntry const* ref = ach->refAchievement ? sAchievementStore.LookupEntry(ach->refAchievement) : nullptr;
             for (AchievementEntry const* a : { ach, ref })
-                if (a && a->mapID >= 0)
+                // Killed in Quel'Thalas and Putting Out the Light: Silvermoon and the Exodar are on Outland's map and open from the start (WorldEra).
+                if (a && a->mapID >= 0 && a->ID != 613 && a->ID != 618)
                     era = std::max(era, Index::MapEra(uint32(a->mapID)));
 
             auto questEra = [&](uint32 questId) -> uint8

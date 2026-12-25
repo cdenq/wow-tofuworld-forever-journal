@@ -3,7 +3,7 @@
  *
  * Wire (prefix SYNC, cost 2); <what> is what to sync, so far only "ach":
  *   SYNCS:<req>:<what>             the state. SYNCSR:<req>:<Auto-sync 0/1>:<missing>:<held back by the progression stage>, SYNCSE
- *   SYNCY:<req>:<what>:<now|auto>  Sync now, or the same at login (does nothing with Auto-sync off). SYNCYR:<req>:<copied>:<held back>:<in GM mode 0/1>, SYNCYE
+ *   SYNCY:<req>:<what>:<now|auto>  Sync now, or the same at login (does nothing with Auto-sync off, and leaves out the achievements of each PvP sub-tab whose own Auto-sync is off). SYNCYR:<req>:<copied>:<held back>:<in GM mode 0/1>, SYNCYE
  *   SYNCU:<req>:<what>:<0|1>       turns Auto-sync off or on. SYNCUR:<req>:<Auto-sync 0/1>, SYNCUE
  *
  * The addon asks for the login run itself (addon/Journal/TofuSync.lua), because only it can mute the pop-ups while the copies arrive.
@@ -21,6 +21,7 @@
 #include "JournalTofu.h"
 #include "JournalTofuAchievements.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuPvpProgress.h"
 #include "Log.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -47,10 +48,10 @@ namespace
     thread_local WorldSession const* sGranting = nullptr;
     thread_local uint32 sGranted = 0; // achievements it completed, the ones made of others included
 
-    // PvP as TofuAccomplish.lua's setScopes has it: the category and everything under it, and the three holiday achievements earned by fighting players.
+    // PvP as TofuAccomplish.lua's setScopes has it: the category and everything under it, the three holiday achievements earned by fighting players, and Tilted! (Argent Tournament), a duel.
     bool IsPvp(AchievementEntry const* ach)
     {
-        if (ach->ID == 252 || ach->ID == 1261 || ach->ID == 1786)
+        if (ach->ID == 252 || ach->ID == 1261 || ach->ID == 1786 || ach->ID == 2772)
             return true;
         uint32 category = ach->categoryId;
         for (uint8 depth = 0; depth < 4; ++depth)
@@ -190,7 +191,8 @@ namespace
             Missing const missing = MissingOf(viewer, snap);
             sGranted = 0;
             for (AchievementEntry const* ach : missing.ready)
-                Sync::Grant(viewer, ach);
+                if (!automatic || PvpProgress::MayAutoSync(viewer, ach->ID))
+                    Sync::Grant(viewer, ach);
             uint32 const copied = sGranted;
             if (copied)
                 LOG_INFO("module", "mod-forever-journal: achievement {}: {} got {} achievement(s) from its account, {} held back by its progression stage", automatic ? "Auto-sync" : "Sync", viewer->GetName(), copied, missing.held);

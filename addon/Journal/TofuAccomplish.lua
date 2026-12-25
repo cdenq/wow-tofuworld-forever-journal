@@ -248,9 +248,9 @@ function A.RewardOf(id)
 	return rewards[id] or false
 end
 
--- PvP is not the same for both factions, so an achievement of it both can earn counts once for each (core's "faction" scope): on the account view it is done when both have it. Everything else both can earn counts once for the account. The three world event ones are earned by fighting players.
+-- PvP is not the same for both factions, so an achievement of it both can earn counts once for each (core's "faction" scope): on the account view it is done when both have it. Everything else both can earn counts once for the account. The four of world events and the Argent Tournament are earned by fighting players.
 local PVP_CATEGORY = 95
-local PVP_ELSEWHERE = { [252] = true, [1261] = true, [1786] = true }
+local PVP_ELSEWHERE = { [252] = true, [1261] = true, [1786] = true, [2772] = true }
 local pvpCategory = {}
 local function isPvpCategory(id)
 	if not id then return false end

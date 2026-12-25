@@ -215,7 +215,7 @@ local function build(panel)
 					sync:Refresh()
 				end)
 			end,
-			tip = "Runs the same Sync each time you log in with this character.",
+			tip = "Runs the same Sync each time you log in with this character. The achievements of a PvP page follow the Auto-sync on that page: off there, none of them come by themselves.",
 		},
 	})
 

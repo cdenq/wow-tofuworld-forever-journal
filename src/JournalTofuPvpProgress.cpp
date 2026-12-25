@@ -4,7 +4,7 @@
  * Wire (one registration PVP, in JournalTofuPvp.cpp; <team> is A or H, missing = the player's own):
  *
  *   PVPA:<req>:<team>  -> PVPAR:<req>:<rows>:<team>:<objectives tracked 0/1>, PVPAD rows, PVPAE: the achievement boxes and world PvP objectives
- *       X,<box>,<achievement>,<done by the team 0/1>,<first date>,<first by>        an achievement the team can earn
+ *       X,<box>,<achievement>,<done by the team 0/1>,<first date>,<first by>,<stage it opens at>,<earned by one of the team, not only copied 0/1>        an achievement the team can earn
  *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010: then only SI and GURU are recorded)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
  *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, combat, bosses
@@ -31,7 +31,7 @@
  * Stored per character in mod_forever_journal_tofu_pvp_objectives (captures, first and last time); random and addclass bots are never recorded.
  * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
  * character of the team; bounty = enemy targets (map gankers, assassins, and elites) killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills), of all of them, plus the bounty achievements; bosses = the city leaders the team hunts killed at least once by one of its characters (not their achievements, which would count the same kills twice), plus the achievements of City Raids and Defense.
- * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Journal::Sync::Grant (titles, points,
+ * Sync: every achievement of the tab's boxes that another character of the player's own team earned (a copy is no source) and the player lacks, through Journal::Sync::Grant (titles, points,
  * and mailed item rewards come with it), except those past the player's own progression stage: an achievement's stage is the later of Era::Achievement's and its box's (BoxStage),
  * because arena and some battleground and Wintergrasp criteria name no map. Auto-sync (one switch per sub-tab and character, on by default; Chris, 2026-12-21): at login, the same
  * Sync for each achievement sub-tab whose switch is on, in one account read, silent apart from the player's own achievement pop-ups and the reward mail, skipped in GM mode and for
@@ -406,13 +406,13 @@ namespace
         return c && c->team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE;
     }
 
-    // The earliest record of a team's character for an entry, or nullptr.
-    Account::Done const* DoneOnTeam(Snapshot const& snap, Account::Kind kind, uint32 id, TeamId team)
+    // The earliest record of a team's character for an entry, or nullptr. earned: leaves out what Sync copied, which is never a source for another Sync.
+    Account::Done const* DoneOnTeam(Snapshot const& snap, Account::Kind kind, uint32 id, TeamId team, bool earned = false)
     {
         if (std::vector<Account::Done> const* who = snap.Who(kind, id))
             for (Account::Done const& d : *who)
                 if (Account::Character const* c = snap.Find(d.guid))
-                    if (CharacterTeam(c) == team)
+                    if (CharacterTeam(c) == team && !(earned && d.copied))
                         return &d;
         return nullptr;
     }
@@ -675,10 +675,10 @@ namespace Journal::PvpProgress
                     AchievementEntry const* a = sAchievementStore.LookupEntry(id);
                     if (!a || !ForTeam(a, team))
                         continue;
-                    // last, the stage it opens at, by the same rule as Sync (PullTab)
+                    // last, the stage it opens at and whether one of them earned it itself, by the same rules as Sync (PullTab)
                     Account::Done const* d = DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team);
                     rows.push_back("X," + b.key + "," + std::to_string(id) + "," + (d ? "1" : "0") + "," + std::to_string(d ? d->date : 0) + "," + Escape(d ? NameOf(snap, d->guid) : std::string("-"), 16)
-                        + "," + std::to_string(StageOf(b, id)));
+                        + "," + std::to_string(StageOf(b, id)) + "," + (DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team, true) ? "1" : "0"));
                 }
             }
             std::unordered_map<uint32, ObjectiveDone> objectives = ObjectivesDone(Guids(snap, team));
@@ -789,8 +789,6 @@ namespace Journal::PvpProgress
     }
 
     // One sub-tab's Sync on a loaded snapshot (Sync now and Auto-sync): the achievements of its boxes the player's own team has and the player lacks, up to the player's stage. The caller checks GM mode first.
-    struct Pulled { uint32 granted = 0; uint32 heldBack = 0; };
-
     Pulled PullTab(Player* viewer, Snapshot const& snap, Tab tab, char const* how)
     {
         Pulled out;
@@ -803,7 +801,7 @@ namespace Journal::PvpProgress
             for (uint32 id : b.ids)
             {
                 AchievementEntry const* a = sAchievementStore.LookupEntry(id);
-                if (!a || !ForTeam(a, team) || viewer->HasAchieved(id) || !DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team))
+                if (!a || !ForTeam(a, team) || viewer->HasAchieved(id) || !DoneOnTeam(snap, Account::KIND_ACHIEVEMENT, id, team, true))
                     continue;
                 if (Era::Locked(viewer, StageOf(b, id)))
                 {
@@ -828,9 +826,9 @@ namespace Journal::PvpProgress
         return {};
     }
 
-    uint32 SyncHonor(Player* viewer, Snapshot const& snap)
+    Pulled SyncHonor(Player* viewer, Snapshot const& snap)
     {
-        return viewer->IsGameMaster() ? 0 : PullTab(viewer, snap, TAB_RANK, "Sync").granted;
+        return viewer->IsGameMaster() ? Pulled{} : PullTab(viewer, snap, TAB_RANK, "Sync");
     }
 
     void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args)
@@ -863,6 +861,21 @@ namespace Journal::PvpProgress
     bool AutoSyncOn(Player* player, uint8 tab)
     {
         return player->GetPlayerSetting(AUTO_SYNC_SETTING, AutoSyncIndex(tab)).value == 0;
+    }
+
+    bool MayAutoSync(Player* player, uint32 achievement)
+    {
+        Build();
+        static std::unordered_map<uint32, Tab> const tabs = []
+        {
+            std::unordered_map<uint32, Tab> out;
+            for (Box const& b : sBoxes)
+                for (uint32 id : b.ids)
+                    out[id] = b.tab;
+            return out;
+        }();
+        auto itr = tabs.find(achievement);
+        return itr == tabs.end() || AutoSyncOn(player, itr->second);
     }
 
     void HandleAutoSync(Player* player, std::string const& req, std::vector<std::string_view> const& args)

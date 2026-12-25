@@ -494,9 +494,9 @@ namespace
         PvpWire::RankSync const wanted = PvpWire::ReadRankSync(args);
         if (wanted.autoSync == '0' || wanted.autoSync == '1')
             player->UpdatePlayerSetting(Journal::PvpProgress::AUTO_SYNC_SETTING, Journal::PvpProgress::AutoSyncIndex(0), wanted.autoSync == '1' ? 0 : 1);
-        auto reply = [req](Player* p, uint32 granted, uint32 achievements = 0)
+        auto reply = [req](Player* p, uint32 granted, PvpProgress::Pulled const& honor = {})
         {
-            Send(p, "PVPSR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(PvpRank::Held(p)) + ":" + (AutoSync(p) ? "1" : "0") + ":" + std::to_string(achievements));
+            Send(p, "PVPSR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(PvpRank::Held(p)) + ":" + (AutoSync(p) ? "1" : "0") + ":" + std::to_string(honor.granted) + ":" + std::to_string(honor.heldBack) + ":" + (p->IsGameMaster() ? "1" : "0"));
             Send(p, "PVPSE:" + req);
         };
         if (!wanted.grant)

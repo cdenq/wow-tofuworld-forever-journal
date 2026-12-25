@@ -57,10 +57,13 @@ namespace Journal::PvpProgress
     inline std::string const AUTO_SYNC_SETTING = "mod-forever-journal-pvp";
     constexpr uint32 AutoSyncIndex(uint8 tab) { return uint32(tab) + 1; }
     bool AutoSyncOn(Player* player, uint8 tab);
+    // Whether an achievement may come by itself: false for one on a PvP sub-tab whose Auto-sync the character turned off. Every other automatic Sync asks this (Journal::Sync).
+    bool MayAutoSync(Player* player, uint32 achievement);
 
-    // The achievements about honorable kills that Honor Rank shows beside the ranks (box HONOR), and their Sync, which goes with the ranks' (JournalTofuPvp.cpp); returns how many were given.
+    // The achievements about honorable kills that Honor Rank shows beside the ranks (box HONOR), and their Sync, which goes with the ranks' (JournalTofuPvp.cpp). Pulled: how many were given, and how many wait for a later progression stage.
+    struct Pulled { uint32 granted = 0; uint32 heldBack = 0; };
     std::vector<uint32> HonorAchievements();
-    uint32 SyncHonor(Player* viewer, Journal::Account::Snapshot const& snap);
+    Pulled SyncHonor(Player* viewer, Journal::Account::Snapshot const& snap);
 
     // PVPU:<req>[:<tab>:<0/1>]: sets one sub-tab's Auto-sync, then answers every sub-tab's.
     void HandleAutoSync(Player* player, std::string const& req, std::vector<std::string_view> const& args);

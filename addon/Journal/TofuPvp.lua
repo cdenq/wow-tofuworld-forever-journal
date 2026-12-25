@@ -177,7 +177,7 @@ function P.SyncRank(grant, auto, done)
 	local autoField = auto == nil and "-" or (auto and "1" or "0")
 	J.Request("PVPS", { grant and "1" or "0", autoField }, function (result)
 		if not result then done(nil) return end
-		done(n(result.meta[1]), n(result.meta[2]), n(result.meta[3]) == 1, n(result.meta[4]))
+		done(n(result.meta[1]), n(result.meta[2]), n(result.meta[3]) == 1, n(result.meta[4]), n(result.meta[5]), n(result.meta[6]) == 1)
 	end)
 end
 
@@ -272,20 +272,23 @@ function P.SyncTab(tab, done)
 	end)
 end
 
--- Achievement boxes for a faction (PVPA): boxes[key] = { { id, done, date, by }, ... }, cached per faction until a Sync or P.Forget().
+-- Achievement boxes for a faction (PVPA): boxes[key] = { { id, done, date, by, stage, copied }, ... } (copied: no character earned it itself, so no Sync gives it), cached per faction until a Sync or P.Forget().
 -- The same answer carries the world PvP objectives: boxes.objectives[zone] = { { id, done, date, by, name }, ... }, and boxes.objectivesTracked (false when the server is built without core patch 0010).
 P.boxes = {}
+local copied = {} -- by faction, the IDs of its boxes' copied achievements
 function P.LoadBoxes(team, done)
 	team = team or P.View()
 	if P.boxes[team] then done(P.boxes[team]) return end
 	J.Request("PVPA", { team }, function (result)
 		if not result then done(nil) return end
+		copied[team] = {}
 		local out = { objectives = {}, objectivesTracked = n(result.meta[3]) == 1 }
 		for _, r in ipairs(result.rows) do
 			if r[1] == "X" then
 				local key = tostring(r[2] or "")
 				out[key] = out[key] or {}
 				table.insert(out[key], { id = n(r[3]), done = n(r[4]) == 1, date = n(r[5]), by = J.Unescape(tostring(r[6] or "-")), stage = n(r[7]) })
+				if n(r[4]) == 1 and r[8] and n(r[8]) == 0 then copied[team][n(r[3])] = true end
 			elseif r[1] == "O" then
 				local zone = tostring(r[2] or "")
 				out.objectives[zone] = out.objectives[zone] or {}
@@ -342,7 +345,7 @@ function P.MissingHere(lists)
 	local own, missing = P.Own(), 0
 	for _, entries in ipairs(lists) do
 		for _, e in ipairs(entries) do
-			if e.by and e.by[own] and GetAchievementInfo then
+			if e.by and e.by[own] and not (copied[own] and copied[own][e.id]) and GetAchievementInfo then
 				local ok, aid, _, _, completed = pcall(GetAchievementInfo, e.id)
 				if ok and aid and not completed then missing = missing + 1 end
 			end
