@@ -22,6 +22,7 @@
  *   ACCT      JournalAccount.cpp            account-wide progress (not a tab)
  *   SYNC      JournalTofuSync.cpp           Sync, from the account to the character (not a tab)
  *   none      JournalTofuGoals.cpp          the server's own achievements, 60018 to 60299 (no commands)
+ *   none      JournalTofuFishing.cpp        Fish caught counts only fish (no commands)
  *
  * Wire format as upstream's: "<COMMAND>:<request id>:<field>...", at most 8 fields in all
  * (Journal.cpp drops longer messages). A registered prefix owns every command that starts with
@@ -88,5 +89,7 @@ void AddJournalTofuAccount();
 void AddJournalTofuSync();
 // Not a tab: records toy and consumable use for the Toys and Consumables tabs (JournalCollections.cpp, T2).
 void AddJournalTofuCollections();
+// Not a tab: Fish caught counts only fish (JournalTofuFishing.cpp).
+void AddJournalTofuFishing();
 
 #endif
