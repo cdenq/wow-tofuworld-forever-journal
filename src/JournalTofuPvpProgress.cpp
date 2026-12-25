@@ -192,16 +192,6 @@ namespace
 #endif
     }
 
-    std::string ObjectiveName(Objective const& o)
-    {
-        if (std::string_view(o.zone) == "SI")
-            return "Silithyst turned in";
-        if (GameObjectTemplate const* t = sObjectMgr->GetGameObjectTemplate(o.id))
-            if (!t->name.empty())
-                return t->name;
-        return "Objective " + std::to_string(o.id);
-    }
-
     bool ObjectiveKnown(uint32 id)
     {
         for (Objective const& o : OBJECTIVES)
@@ -798,7 +788,7 @@ namespace Journal::PvpProgress
                 auto itr = objectives.find(o.id);
                 bool done = itr != objectives.end();
                 rows.push_back(std::string("O,") + o.zone + "," + std::to_string(o.id) + "," + (done ? "1" : "0") + "," + std::to_string(done ? itr->second.first : 0)
-                    + "," + Escape(done ? NameOf(snap, itr->second.by) : std::string("-"), 16) + "," + Escape(ObjectiveName(o), 40));
+                    + "," + Escape(done ? NameOf(snap, itr->second.by) : std::string("-"), 16) + "," + Escape(Goals::ObjectiveName(o.id), 40));
             }
 #ifdef TOFU_CORE_PATCH_0010_OUTDOOR_PVP_CAPTURE
             bool const tracked = true;

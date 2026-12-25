@@ -109,6 +109,8 @@ static void CheckTables(char const* achievements, char const* criteria)
 
 int main(int argc, char** argv)
 {
+    for (uint32 objective : OBJECTIVES)
+        CHECK(std::string(ObjectiveName(objective)) != ObjectiveName(1));
     // Id and PlaceOf undo each other, no two places share an ID, and nothing else in the range has a place.
     std::set<uint32> ids;
     std::set<uint32> criteria;
