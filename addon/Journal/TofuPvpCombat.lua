@@ -122,10 +122,11 @@ local function build(panel)
 		-- the view's total (a character's own faction on Character), this character, today, and yesterday: PvP kills and the honor gained
 		local faction = v == "C" and P.Own() or v
 		local top, w = pg.y, math.floor((pg.width - TILE_GAP * 3) / 4)
+		local function day(tip) tip:AddLine(P.DAY_LINE, 0.7, 0.7, 0.7, true) end
 		local function card(i, icon, title, view, kills, honor, own)
 			cell((i - 1) * (w + TILE_GAP), top, w, icon, title, {
-				figure("kills", "PvP Kills", PVP_KILL, view, of(kills)),
-				figure("honor", "Honor Gained", "Every point of honor gained, spent or not: kills, battlegrounds, quests, and duels.", view, of(honor), own and since or nil),
+				figure("kills", "PvP Kills", PVP_KILL, view, of(kills), not own and day or nil),
+				figure("honor", "Honor Gained", "Every point of honor gained, spent or not: kills, battlegrounds, quests, and duels.", view, of(honor), own and since or day),
 			})
 		end
 		card(1, faction == "E" and "account" or faction == "H" and "leadersH" or "leadersA", faction == "E" and "Account" or P.NAME[faction], faction, P.PVP.ALL, P.OWN.HONOR_EARNED, true)

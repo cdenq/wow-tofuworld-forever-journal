@@ -40,7 +40,7 @@ end
 -----------------------------------------
 -- the Journal's own statistics
 --
--- { key, name, tip }: key is a figure of PVPG ("J5", "duelHonor"; several are added up) or of STATJ ("O182173", "K1", "R2", "C1"). A name of nil is the server's.
+-- { key, name, tip }: key is a figure of PVPG ("J5", "duelHonor", "all", "players"; several are added up) or of STATJ ("O182173", "K1", "R2", "C1"). A name of nil is the server's.
 
 local BLOWS = "Enemy players and bots you landed the killing blow on. NPCs, pets, and enemies too low to give honor don't count."
 local ARENA_BLOWS = "Enemies you landed the killing blow on. Pets don't count."
@@ -86,7 +86,13 @@ local AFTER = {
 -- At the end of a stock category (its client ID), and new sub-categories of one.
 local PVP = 21
 local APPENDED = {
-	[PVP] = { own("J2", "Total honor earned", "Every point of honor earned, spent or not: kills, battlegrounds, quests, and duels. Other characters' as of their last save.") },
+	[PVP] = {
+		own("all", "Total PvP kills", "Enemy players of any level and the enemy faction's NPCs, killed by you or by your group near you. Honorable kills are counted in."),
+		own("players", "Enemy players killed", "Of any level, in the world, battlegrounds, and arenas. Every honorable kill is one."),
+		own("J8", "Enemy NPCs killed", "The enemy faction's guards, townsfolk, soldiers, and leaders, of any level. Wild creatures and monsters don't count."),
+		own("J9", "Deaths to enemy NPCs", "Times one of the enemy faction's NPCs killed you."),
+		own("J2", "Total honor earned", "Every point of honor earned, spent or not: kills, battlegrounds, quests, and duels. Other characters' as of their last save."),
+	},
 }
 local SUBCATEGORIES = {
 	[PVP] = {
@@ -144,7 +150,7 @@ local OWN_CATEGORIES = {
 local EVERY_BLOW = "The game's own count: every creature, NPCs and pets included."
 local EVERY_DEATH = "The game's own count: every death there, falls and NPCs included."
 local NOTES = {}
-for _, id in ipairs({ 1487, 1488, 1490, 1491, 1492, 1493, 1494, 1495, 1496, 1497, 1498, 1499, 4777 }) do NOTES[id] = EVERY_BLOW end
+for _, id in ipairs({ 1487, 1488, 1489, 1490, 1491, 1492, 1493, 1494, 1495, 1496, 1497, 1498, 1499, 1716, 4777 }) do NOTES[id] = EVERY_BLOW end
 for _, id in ipairs({ 56, 57, 59, 1106, 1500 }) do NOTES[id] = EVERY_DEATH end
 
 -----------------------------------------
@@ -294,7 +300,7 @@ local function build(panel)
 	local function ownText(s, view)
 		local n, missing = 0, false
 		for _, key in ipairs(type(s.key) == "table" and s.key or { s.key }) do
-			if key == "duelHonor" or key:find("^J") then
+			if key == "duelHonor" or key == "all" or key == "players" or key:find("^J") then
 				if figures then n = n + J.Pvp.Figure(figures, key, view) else missing = figuresFailed and "?" or "..." end
 			elseif records then
 				n = n + (records[key] and records[key][view] or 0)

@@ -37,6 +37,9 @@ namespace Journal::PvpFigures
     // A player killed another, itself or through a pet (byPet): the killing blow, arena honorable kills, and the victim's death to the opposite faction and to a pet. Map threads.
     void RecordKill(Player* killer, Player* victim, bool byPet);
 
+    // Whether the core gave the killer an honorable kill for this death. Only from the kill hooks of that death; never in an arena.
+    bool GaveHonor(Player* killer, Player* victim);
+
     // A creature died with this player to credit, or killed the player: counts when it belongs to the enemy faction. Map threads.
     void RecordNpcKill(Player* player, Creature* killed);
     void RecordNpcDeath(Creature* killer, Player* killed);

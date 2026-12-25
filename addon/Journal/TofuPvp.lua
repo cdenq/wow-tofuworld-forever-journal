@@ -212,6 +212,9 @@ function P.LoadFigures(done)
 	end)
 end
 
+-- The hover line of every figure of today and yesterday: the core counts its honor days in UTC.
+P.DAY_LINE = "A new day starts at midnight UTC: 7 PM Eastern, 8 PM in summer."
+
 -- PvP kills and honor by day (P rows): keys of P.Figure. PvP kills are honorable kills and every other kill of the enemy faction, NPCs too (JournalTofuPvpFigures.cpp).
 P.PVP = { ALL = "all", PLAYERS = "players", TODAY = "today", YESTERDAY = "yesterday", HONOR_TODAY = "honor-today", HONOR_YESTERDAY = "honor-yesterday" }
 

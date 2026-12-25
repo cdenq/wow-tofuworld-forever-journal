@@ -290,7 +290,8 @@ namespace
     {
         auto give = [&](Player* player)
         {
-            if (!player->IsAlive() || SideOf(player) != EnemyOf(victimSide) || !Account::Tracked(player))
+            // The dead share only in an arena, where the scoreboard counts them too.
+            if ((!player->IsAlive() && !player->InArena()) || SideOf(player) != EnemyOf(victimSide) || !Account::Tracked(player))
                 return;
             bool const counted = honorable(player);
             if (!counted)
@@ -320,22 +321,21 @@ namespace
 
     // ---- honor earned ----
 
-    // The core's honor of today and of yesterday as last looked at, by online character.
-    struct HonorSeen { uint32 today = 0; uint32 yesterday = 0; };
+    // The core's honor of today and of yesterday as last looked at, and the day it was, by online character; random and addclass bots have none.
+    struct HonorSeen { uint32 today = 0; uint32 yesterday = 0; uint32 day = 0; };
     std::mutex sHonorLock;
     std::unordered_map<uint32, HonorSeen> sHonorSeen;
 
     HonorSeen ReadHonor(Player* player)
     {
-        return { player->GetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION), player->GetUInt32Value(PLAYER_FIELD_YESTERDAY_CONTRIBUTION) };
+        return { player->GetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION), player->GetUInt32Value(PLAYER_FIELD_YESTERDAY_CONTRIBUTION), Today() };
     }
 
-    // The honor earned between two looks. A new day moves today into yesterday (Player::UpdateHonorFields), so what is above the last look is then in yesterday and all of today is new.
+    // The honor earned between two looks, each taken right after Player::UpdateHonorFields. A new day moves today into yesterday there, so what is above the last look is then in yesterday and all of today is new.
     uint32 Earned(HonorSeen const& before, HonorSeen const& now)
     {
-        bool const newDay = now.today < before.today || (now.yesterday != before.yesterday && now.yesterday >= before.today);
-        if (!newDay)
-            return now.today - before.today;
+        if (now.day == before.day)
+            return now.today > before.today ? now.today - before.today : 0;
         return now.today + (now.yesterday > before.today ? now.yesterday - before.today : 0);
     }
 
@@ -346,15 +346,21 @@ namespace
         std::lock_guard<std::mutex> guard(sHonorLock);
         auto itr = sHonorSeen.find(player->GetGUID().GetCounter());
         if (itr == sHonorSeen.end())
-        {
-            if (look)
-                sHonorSeen[player->GetGUID().GetCounter()] = now;
             return 0;
-        }
         uint32 const earned = Earned(itr->second, now);
         if (look)
             itr->second = now;
         return earned;
+    }
+
+    // The core leaves today's honor standing for a character that was away for a whole day or more (the last branch of Player::UpdateHonorFields clears only the kills and yesterday), so an old day's would show as today's. No kills, nothing yesterday, and honor today is what that leaves; a battleground without a kill looks the same, so the last logout decides. Before the first save, which writes a new one.
+    void DropOldDay(Player* player)
+    {
+        if (!player->GetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION) || player->GetUInt32Value(PLAYER_FIELD_YESTERDAY_CONTRIBUTION) || player->GetUInt32Value(PLAYER_FIELD_KILLS))
+            return;
+        if (QueryResult result = CharacterDatabase.Query("SELECT `logout_time` FROM `characters` WHERE `guid` = {}", player->GetGUID().GetCounter()))
+            if (result->Fetch()[0].Get<uint32>() / DAY + 1 < Today())
+                player->SetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION, 0);
     }
 
     class JournalTofuPvpHonor : public PlayerScript
@@ -364,6 +370,9 @@ namespace
 
         void OnPlayerLogin(Player* player) override
         {
+            if (!Account::Tracked(player))
+                return;
+            DropOldDay(player);
             HonorSeen const now = ReadHonor(player);
             std::lock_guard<std::mutex> guard(sHonorLock);
             sHonorSeen[player->GetGUID().GetCounter()] = now;
@@ -371,6 +380,13 @@ namespace
 
         void OnPlayerSave(Player* player) override
         {
+            // Forgotten for good: a bot may no longer be known as one at its logout's save.
+            if (!Account::Tracked(player))
+            {
+                std::lock_guard<std::mutex> guard(sHonorLock);
+                sHonorSeen.erase(player->GetGUID().GetCounter());
+                return;
+            }
             if (uint32 const earned = EarnedSince(player, true))
                 Account::Record(player, Account::KIND_PVP_FIGURE, PvpFigures::HONOR_EARNED, earned);
         }
@@ -419,6 +435,11 @@ namespace Journal::PvpFigures
         for (auto const& [guid, player] : bg->GetPlayers())
             if (player && player->GetBgTeamId() == killer->GetBgTeamId() && (player == killer || player->IsAtGroupRewardDistance(victim)))
                 Account::Record(player, Account::KIND_PVP_FIGURE, ARENA_KILLS + bg->GetArenaType());
+    }
+
+    bool GaveHonor(Player* killer, Player* victim)
+    {
+        return killer && victim && Honorable(killer, victim);
     }
 
     void RecordNpcKill(Player* player, Creature* killed)
@@ -477,9 +498,9 @@ namespace Journal::PvpFigures
                         own[criterion->ID] = p->counter;
                 }
 
-            uint32 const unsaved = EarnedSince(viewer, false);
             // Rolls today's kills and honor over if the day changed since the last honor or save, as Honor Rank does.
             viewer->UpdateHonorFields();
+            uint32 const unsaved = EarnedSince(viewer, false);
             auto totals = std::make_shared<std::unordered_map<uint32, PvpProgress::Totals>>(PvpProgress::LoadTotals(snap.characters));
 
             // Three parts with the same columns: 1 the duel honor (guid, 0, count), 3 the Journal's own counts (guid, figure, count), 2 the statistics' progress of the characters but the viewer (guid, criterion, counter).
