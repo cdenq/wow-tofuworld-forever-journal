@@ -6,6 +6,10 @@
  *           first kill: the earliest recorded kill or achievement that proves one, 0 when no date is known
  *           kills, kills by: the most kills one character of the team has, and who. Never a sum: every group member near a kill is credited with it, so adding characters up would count one kill several times. 0 and - when the only proof is an achievement from before recording began
  *           stage: the progression stage the boss's zone opens at
+ *       M,<creature>,<level>,<health>,<min damage>,<max damage>,<attack time ms>
+ *           one melee swing as the core works it out for a creature with no auras, before the target's armor and other reductions
+ *       S,<creature>,<spell>
+ *           a spell the boss casts in combat (CASTS), in the order the card shows them; none for a boss that only swings
  *
  * Kills are the ones Bounty records from install in mod_forever_journal_tofu_bounty_kill (JournalTofuBounty.cpp); nothing is stored here. Horde and Alliance never mix: a request reads only the account's characters of one team.
  *
@@ -23,6 +27,8 @@
 #include "JournalTofuPvpProgress.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "SpellMgr.h"
+#include "World.h"
 #include "WorldSession.h"
 #include <algorithm>
 #include <memory>
@@ -31,6 +37,48 @@
 namespace
 {
     using namespace Journal;
+
+    // What a boss casts in combat, read in its script's UpdateAI and JustEngagedWith (AzerothCore, src/server/scripts, zone_*.cpp; 2026-12-25). Only a script makes these bosses cast: the core never uses the spells creature_template_spell lists for them, so those are not shown. Varian, Tyrande, Velen, and Lor'themar have scripts that only swing, Mekkatorque and Vol'jin have none. A boss that gets new combat casts needs its rows here.
+    struct Cast
+    {
+        uint32 boss;
+        uint32 spell;
+    };
+
+    constexpr Cast CASTS[] =
+    {
+        { 2784, 19135 },   // Magni: Avatar
+        { 2784, 20686 },   // Knock Away
+        { 2784, 20685 },   // Storm Bolt
+        { 4949, 16033 },   // Thrall: Chain Lightning
+        { 4949, 16034 },   // Shock
+        { 3057, 16636 },   // Cairne: Berserker Charge
+        { 3057, 22916 },   // Uppercut
+        { 3057, 23931 },   // Thunderclap
+        { 3057, 16856 },   // Mortal Strike
+        { 3057, 16044 },   // Cleave
+        { 10181, 59710 },  // Sylvanas: Shoot
+        { 10181, 59713 },  // Multi-Shot
+        { 10181, 59712 },  // Black Arrow
+        { 10181, 59711 },  // Summon Skeleton
+        { 10181, 20672 },  // Fade
+        { 10181, 29211 },  // Blink, cast with Fade
+    };
+
+    // The M row: level, health, and one melee swing, by Creature::SelectLevel and Creature::CalculateMinMaxDamage. DamageModifier already holds the damage rate of the creature's rank (ObjectMgr, at load); the health rate is applied here.
+    std::string MeleeRow(CreatureTemplate const* t)
+    {
+        CreatureBaseStats const* stats = sObjectMgr->GetCreatureBaseStats(t->maxlevel, uint8(t->unit_class));
+        if (!stats)
+            return "";
+        float health = float(stats->GenerateHealth(t));
+        if (t->rank == CREATURE_ELITE_WORLDBOSS)
+            health *= sWorld->getRate(RATE_CREATURE_ELITE_WORLDBOSS_HP);
+        float const weapon = stats->GenerateBaseDamage(t);
+        float const power = float(stats->AttackPower) / 14.0f * t->BaseVariance;
+        float const factor = t->DamageModifier * float(t->BaseAttackTime) / 1000.0f;
+        return "M," + std::to_string(t->Entry) + "," + std::to_string(t->maxlevel) + "," + std::to_string(uint32(health)) + "," + std::to_string(uint32((weapon + power) * factor)) + "," + std::to_string(uint32((weapon * 1.5f + power) * factor)) + "," + std::to_string(t->BaseAttackTime);
+    }
 
     // Achievement -> the bosses it asks for.
     std::unordered_map<uint32, std::vector<uint32>> sNames;
@@ -195,6 +243,11 @@ namespace Journal::PvpBosses
                     rows.push_back("L," + std::to_string(b.entry) + "," + (killed ? "1" : "0") + "," + std::to_string(killed ? first->second.date : 0) + "," + (killed ? name(first->second.guid) : std::string("-"))
                         + "," + std::to_string(m.kills) + "," + name(m.guid) + "," + std::to_string(home ? uint32(Era::Zone(map, zone)) : 0)
                         + "," + Escape(home ? Index::AreaName(zone) : std::string(), 36) + "," + Escape(t ? t->Name : "Creature " + std::to_string(b.entry), 40));
+                    if (std::string melee = t ? MeleeRow(t) : ""; !melee.empty())
+                        rows.push_back(std::move(melee));
+                    for (Cast const& c : CASTS)
+                        if (c.boss == b.entry && sSpellMgr->GetSpellInfo(c.spell))
+                            rows.push_back("S," + std::to_string(c.boss) + "," + std::to_string(c.spell));
                 }
                 Send(asker, "PVPLR:" + req + ":" + std::to_string(rows.size()) + ":" + (team == TEAM_HORDE ? "H" : "A"));
                 SendRows(asker, "PVPLD:" + req, rows);

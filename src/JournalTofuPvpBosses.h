@@ -57,7 +57,7 @@ namespace Journal::PvpBosses
     // The first kill of a boss by a team's characters: the earliest of the recorded kills (KIND_KILL) and the achievements that prove one (KIND_ACHIEVEMENT); the snapshot must hold both for Entries() and Achievements(). False when none has killed it; the date is 0 when none is known.
     bool FirstKill(Account::Snapshot const& snap, uint32 entry, TeamId team, Account::Done& out);
 
-    // PVPL:<req>:<team>: the bosses the team hunts, with its first kills and kill counts.
+    // PVPL:<req>:<team>: the bosses the team hunts, with its first kills, kill counts, melee damage, and combat spells.
     void Handle(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 }
 
