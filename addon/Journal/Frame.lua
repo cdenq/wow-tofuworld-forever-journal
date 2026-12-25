@@ -144,9 +144,6 @@ frame:HookScript("OnShow", updateViewButton)
 -- Tofu (Shell, K16): the Filter button, right of the view button, in the same spot on every sub-tab (Chris, 2026-12-23). Each sub-tab gives it its own categories (J.RegisterFilter, Widgets.lua); on one with none it is grayed. It reads "Filter (on)" while a choice differs from the page's default.
 --   J.UpdateFilterButton()      after a category's when() changes (a page's own sections); it also runs at every sub-tab change and FILTER_CHANGED
 
--- Pages that still draw a Filter button of their own, so this one stays hidden on them. J.RegisterFilter ends that; delete the key when its page has moved.
-local OWN_FILTER = { achievements = true, titles = true }
-
 local MENU_PAD, MENU_ROW, MENU_HEAD, MENU_TOP, MENU_GAP, MENU_COLUMN = 12, 20, 20, 32, 6, 440
 
 local filterButton = J.CreateDropdown(titleLeft, 90)
@@ -285,7 +282,6 @@ local function updateFilterButton()
 	local key = J.view and J.view.section
 	local cats = J.FilterOf(key)
 	if filterMenu:IsShown() and filterMenu.key ~= key then filterMenu:Hide() end
-	J.SetShown(filterButton, cats ~= nil or not OWN_FILTER[key])
 	J.SetEnabled(filterButton, cats ~= nil)
 	filterButton:SetText(cats and #J.FiltersChanged(key) > 0 and "Filter |cff40ff40(on)|r" or "Filter")
 end
@@ -1141,6 +1137,7 @@ J.On("LOGIN", function ()
 	local saved = JournalCharDB and JournalCharDB.view
 	if saved then for k, val in pairs(saved) do J.view[k] = val end end
 	J.view.section = J.view.section or (J.view.raids and "raids" or "dungeons")
+	if J.view.section == "progression" then J.view.section = "challenges" end -- one sub-tab since 2026-12-25
 end)
 
 -----------------------------------------

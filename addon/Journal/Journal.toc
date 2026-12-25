@@ -51,6 +51,7 @@ TofuPvpCombat.lua
 TofuPvpBosses.lua
 TofuLfd.lua
 TofuServices.lua
+TofuStats.lua
 TofuServer.lua
 TofuPatches.lua
 TofuRedirect.lua

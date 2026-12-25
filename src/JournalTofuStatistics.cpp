@@ -26,6 +26,7 @@
 #include "Journal.h"
 #include "JournalAccount.h"
 #include "JournalTofu.h"
+#include "JournalTofuGoals.h"
 #include "JournalTofuCounters.h"
 #include "AchievementMgr.h"
 #include "Config.h"
@@ -191,15 +192,6 @@ namespace
         return out;
     }
 
-    std::string ObjectiveName(uint32 id)
-    {
-        if (id == SILITHYST_ALLIANCE)
-            return "Silithyst";
-        if (GameObjectTemplate const* t = sObjectMgr->GetGameObjectTemplate(id); t && !t->name.empty())
-            return t->name;
-        return "Objective " + std::to_string(id);
-    }
-
     // What the second query's rows are.
     enum Part : uint8 { PART_OBJECTIVE = 1, PART_BOUNTY, PART_RANK, PART_TOY };
 
@@ -292,7 +284,7 @@ namespace
             rows.push_back(Acore::StringFormat("{}{},{},{},{},{}", key, id, f[COL_CHARACTER], f[COL_ALLIANCE], f[COL_HORDE], f[COL_ACCOUNT]) + (name.empty() ? "" : "," + Escape(name)));
         };
         for (uint32 id : OBJECTIVES)
-            add('O', id, objectives[id], ObjectiveName(id));
+            add('O', id, objectives[id], Goals::ObjectiveName(id));
         for (uint8 tier = 0; tier < TIER_COUNT; ++tier)
         {
             add('K', tier, kills[tier]);

@@ -144,13 +144,13 @@ local function started(e, view)
 	return not J.DoneIn(e, view) and ((J.CountIn(e, view)) > 0 or (not J.StageLocked(e.era) and (A.AmountIn(e, view) or 0) > 0))
 end
 
-local CATS = {
+-- The Filter in the title bar (core's, Widgets.lua). Which faction's achievements are listed is the master view's choice, not a filter.
+J.RegisterFilter(KEY, {
 	{ key = "earned", text = "Earned", test = function (e, view) return J.DoneIn(e, view) end },
 	{ key = "progress", text = "In progress", test = function (e, view) return started(e, view) end },
 	{ key = "notStarted", text = "Not started", test = function (e, view) return not J.DoneIn(e, view) and not J.StageLocked(e.era) and not started(e, view) end },
 	{ key = "locked", text = "Locked by a later stage", test = function (e, view) return J.StageLocked(e.era) and not J.DoneIn(e, view) and not started(e, view) end },
-	{ key = "otherFaction", text = "Other faction", test = function (e, view) return (view == "E" or view == nil) and J.OtherFaction(e) end }, -- a faction view holds only its own faction's
-}
+})
 
 -- The sub-tab's label and the window title: each achievement once, a PvP one both factions can earn once for each on the account view.
 local function report()
@@ -272,9 +272,6 @@ local function build(panel)
 	headerName:SetPoint("LEFT", header, "LEFT", 2, 0)
 	local headerCount = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	headerCount:SetPoint("LEFT", headerName, "RIGHT", 8, 0)
-	local filter = J.CreateDropdown(header, 90, function () return J.FilterMenuItems(KEY, CATS, function () render() end) end)
-	filter:SetText("Filter")
-	filter:SetPoint("RIGHT", header, "RIGHT", 0, 0)
 	local listHost = CreateFrame("Frame", nil, stage)
 	listHost:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, -26)
 	listHost:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
@@ -817,7 +814,7 @@ local function build(panel)
 		page.Show()
 		local v = view()
 		local shown = {}
-		for _, e in ipairs(J.FilterEntries(A.entries, KEY, CATS, v)) do shown[e.id] = true end
+		for _, e in ipairs(J.FilterEntries(A.entries, KEY, nil, v)) do shown[e.id] = true end
 		local top, byId = A.Tree(false, function (e) return select(2, J.CountIn(e, v)) > 0 end)
 		for category in pairs(SPLITS) do splitCategory(byId, category) end
 		local function count(c)
@@ -862,7 +859,7 @@ local function build(panel)
 		local e = A.byId and A.byId[id]
 		if not e then return end
 		if select(2, J.CountIn(e, view())) == 0 then J.SetMasterView("E", KEY) end
-		if #J.FilterEntries({ e }, KEY, CATS, view()) == 0 then J.ShowAll(KEY, CATS) end
+		if #J.FilterEntries({ e }, KEY, nil, view()) == 0 then J.ShowAll(KEY) end
 		db.category = A.Info(id).category or "other"
 		db.category = sectionOf(e, db.category) or db.category
 		if state.selected ~= id then state.open = false end
@@ -911,6 +908,7 @@ local function build(panel)
 		end
 	end)
 	J.On("MASTER_VIEW", function () if panel:IsVisible() then render(true) drawDetail(true) end end)
+	J.On("FILTER_CHANGED", function (scope) if scope == KEY and panel:IsVisible() then render() end end)
 	J.On("READY", function () if panel:IsVisible() then load() end end)
 	J.On("SYNCED", function (what, copied)
 		if what ~= "ach" or not panel:IsVisible() then return end

@@ -221,6 +221,35 @@ namespace Journal::Goals
     constexpr uint32 FIRST_OBJECTIVE_CRITERION_A = 60060;
     constexpr uint32 FIRST_OBJECTIVE_CRITERION_H = 60078;
 
+    // What the player reads for an objective, by its place: the game's own names are its designers' (Doodad_BattlefieldBanner_State_Base_Plaguelands03) or shared by a zone's banners (Terokkar Banner). The places are those of the core's OutdoorPvP scripts. A new objective gets its name here (tools/goals_test.cpp checks).
+    constexpr char const* ObjectiveName(uint32 objective)
+    {
+        switch (objective)
+        {
+            case 182175: return "Broken Hill Banner";
+            case 182174: return "The Overlook Banner";
+            case 182173: return "The Stadium Banner";
+            case 182523: return "East Beacon Banner";
+            case 182522: return "West Beacon Banner";
+            case 183104: return "Northwest Spirit Tower Banner";
+            case 183411: return "North Spirit Tower Banner";
+            case 183412: return "Northeast Spirit Tower Banner";
+            case 183413: return "Southeast Spirit Tower Banner";
+            case 183414: return "South Spirit Tower Banner";
+            case 182210: return "Halaa Banner";
+            case 182097: return "Eastwall Tower Banner";
+            case 181899: return "Northpass Tower Banner";
+            case 182098: return "Plaguewood Tower Banner";
+            case 182096: return "Crown Guard Tower Banner";
+            case 0:
+            case SILITHYST_A:
+            case SILITHYST_H: return "Silithyst turned in";
+            case 189310: return "Venture Bay Lighthouse Banner";
+            case 179697: return "Arena Treasure Chest";
+            default: return "World objective";
+        }
+    }
+
     // The criterion of an objective for a team, or 0.
     constexpr uint32 ObjectiveCriterion(uint32 objective, TeamId team)
     {

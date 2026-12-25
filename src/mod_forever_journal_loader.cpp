@@ -35,5 +35,8 @@ void Addmod_forever_journalScripts()
     AddJournalTofuRedirect();
     AddJournalTofuServer();
     AddJournalTofuPatches();
+    AddJournalTofuStats();
     AddJournalTofuCollections();
+    // Tofu: Fish caught counts only fish.
+    AddJournalTofuFishing();
 }
