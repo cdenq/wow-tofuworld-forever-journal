@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the Achievements (Y), PvP (H), and Dungeon Finder (I) keys and micro buttons open the matching Journal tab instead of the stock window (batch dec18-journal, T7), and so does the menu bar's question mark (Help Request, with the Knowledge Base): it opens Character Services (I5). Not a tab: the Dungeon Finder tab is TofuLfd.lua, the PvP tab TofuPvp.lua, the Achievements tab TofuAchievements.lua. No server side.
 --
--- Keys: override bindings (SetOverrideBinding) on whatever keys the player bound to the stock actions, pointed at hidden buttons, so the player's own key set and Bindings.xml are untouched. Micro buttons: their scripts are wrapped. The stock Toggle functions are never replaced, so the Stock button and every other way into the stock windows (achievement links, the minimap eye, gossip) open them as before.
+-- Keys: override bindings (SetOverrideBinding) on whatever keys the player bound to the stock actions, pointed at hidden buttons, so the player's own key set and Bindings.xml are untouched. Micro buttons: their scripts are wrapped. The pop-up of an earned achievement opens it in the Journal too. The stock Toggle functions are never replaced, so the Stock button and every other way into the stock windows (achievement links, the minimap eye, gossip) open them as before.
 --
 -- Setting: JournalDB.tofuRedirect[key] = false turns one window's redirect off (account-wide; missing means on). The "Open with <key>" check box in the title bar and /jredirect change it, and both exist only while the server reveals them (Journal.StockToggle.Show = 1, sent as J.HELLO_STOCK_TOGGLE). Otherwise every redirect is on whatever was saved, so the Stock button is the way to a stock window (Chris, 2026-12-21).
 
@@ -101,6 +101,19 @@ owner:SetScript("OnEvent", function (self, event)
 		if GetTime() - lastApplied > 1 then J.Debounce("tofuRedirectBindings", 0.2, applyBindings) end
 	end
 end)
+
+-----------------------------------------
+-- the achievement pop-up
+
+-- A click on an earned achievement's pop-up opens the Journal on it (Chris, 2026-12-25). The stock template's OnClick looks AchievementAlertFrame_OnClick up by name at each click, so replacing the global is enough. The stock window opens as before while the redirect is off, or when the Journal can't show the achievement.
+local stockAlertClick = AchievementAlertFrame_OnClick
+if type(stockAlertClick) == "function" then
+	function AchievementAlertFrame_OnClick(self, ...)
+		local id = self and self.id
+		if id and isOn("achievements") and Journal.OpenAchievement and Journal.OpenAchievement(id) then return end
+		return stockAlertClick(self, ...)
+	end
+end
 
 -----------------------------------------
 -- micro buttons
