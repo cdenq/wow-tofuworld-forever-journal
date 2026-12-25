@@ -1023,14 +1023,12 @@ namespace
     }
 
     // The item and title of every achievement that has one.
-    // The permanent buff an achievement stands for: one challenge, every challenge, Progression through its last raid, or every challenge and Progression. 0 while the buffs are off.
+    // The permanent buff an achievement stands for: one challenge, every challenge, or Progression through its last raid. 0 while the buffs are off.
     uint32 StatusBuffOf([[maybe_unused]] uint32 achievement)
     {
 #ifdef TOFU_JOURNAL_HAS_CHALLENGES
         if (!sChallengeModes->enabled() || !sChallengeModes->statusBuffEnabled)
             return 0;
-        if (achievement == Goals::FULL_RUN)
-            return CHALLENGE_BUFF_BOTH;
         if (sChallengeModes->masterAchievementId && achievement == sChallengeModes->masterAchievementId)
             return CHALLENGE_BUFF_CHALLENGES;
         for (uint8 i = 0; i < CHALLENGE_MODE_COUNT; ++i)

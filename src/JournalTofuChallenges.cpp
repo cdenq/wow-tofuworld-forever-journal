@@ -15,7 +15,7 @@
  *           one per character of the account, the viewer first. active and completed are masks, bit 1 << index; dead: a Hardcore character that died; master: it has the master achievement; tier: its progression tier, only for a character on Progression, else -1
  *
  *   CHLT:<req>:<index>  -> CHLTR:<req>:<ok|no>:<reason>, CHLTE   takes a challenge for good; the reason is a sentence for the player, - when it was taken
- *   CHLB:<req>:<player guid>  -> CHLBR:<req>:<rows>, CHLBD rows, CHLBE   the lines of an online player's status buff (ChallengeModes::statusLines), one L,<text> each; none for a buff without a list, or no buff
+ *   CHLB:<req>:<player guid>:<spell>  -> CHLBR:<req>:<rows>, CHLBD rows, CHLBE   the lines of one of an online player's status buffs (ChallengeModes::statusLines), one L,<text> each; none for a buff without a list, or no buff
  *
  * The addon counts from the S rows by character, faction, account, and class. The viewer's state comes from memory, every other character's from the database, so an online altbot lags until its next save.
  *
@@ -245,11 +245,11 @@ namespace
         Send(player, "CHLTE:" + req);
     }
 
-    void SendStatusLines(Player* player, std::string const& req, uint32 guid)
+    void SendStatusLines(Player* player, std::string const& req, uint32 guid, uint32 spell)
     {
         std::vector<std::string> rows;
         if (Player* target = ObjectAccessor::FindPlayerByLowGUID(guid))
-            for (std::string const& line : sChallengeModes->statusLines(target))
+            for (std::string const& line : sChallengeModes->statusLines(target, ChallengeStatusBuff(spell)))
                 rows.push_back("L," + Escape(line, 90));
         Send(player, "CHLBR:" + req + ":" + std::to_string(rows.size()));
         SendRows(player, "CHLBD:" + req, rows);
@@ -266,15 +266,15 @@ namespace
     void HandleChallenges(Player* player, std::string_view command, std::string const& req, [[maybe_unused]] std::vector<std::string_view> const& args)
     {
 #ifdef TOFU_JOURNAL_HAS_CHALLENGES
-        uint32 number = 0;
+        uint32 number = 0, spell = 0;
         if (command == "CHLT" || command == "CHLB")
         {
-            if (args.size() < 3 || !ParseUInt(args[2], number))
+            if (args.size() < 3 || !ParseUInt(args[2], number) || (command == "CHLB" && (args.size() < 4 || !ParseUInt(args[3], spell))))
                 SendError(player, req, "bad");
             else if (command == "CHLT")
                 TakeChallenge(player, req, number);
             else
-                SendStatusLines(player, req, number);
+                SendStatusLines(player, req, number, spell);
             return;
         }
 #endif

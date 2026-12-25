@@ -219,21 +219,22 @@ local function addStatusLines(tip, unit, index, filter)
 	local id = UnitGUID(unit)
 	local guid = id and tonumber(id:sub(-8), 16)
 	if not guid then return end
-	shownBuff = { tip = tip, owner = tip:GetOwner(), unit = unit, index = index, filter = filter, guid = guid }
-	local known = statusOf[guid]
+	local key = guid .. ":" .. spell
+	shownBuff = { tip = tip, owner = tip:GetOwner(), unit = unit, index = index, filter = filter, key = key }
+	local known = statusOf[key]
 	if known and known.lines then
 		for _, line in ipairs(known.lines) do tip:AddLine("> " .. line, 1, 1, 1) end
 		tip:Show()
 	end
 	if known and GetTime() - known.at < STATUS_FRESH then return end
-	statusOf[guid] = { at = GetTime(), lines = known and known.lines }
-	J.Request("CHLB", { guid }, function (result)
+	statusOf[key] = { at = GetTime(), lines = known and known.lines }
+	J.Request("CHLB", { guid, spell }, function (result)
 		if not result then return end
 		local lines = {}
 		for _, r in ipairs(result.rows) do table.insert(lines, J.Unescape(tostring(r[2] or "-"))) end
-		statusOf[guid] = { at = GetTime(), lines = lines }
+		statusOf[key] = { at = GetTime(), lines = lines }
 		local s = shownBuff
-		if s and s.guid == guid and s.tip:IsShown() and s.owner and s.tip:IsOwned(s.owner) then s.tip:SetUnitAura(s.unit, s.index, s.filter) end
+		if s and s.key == key and s.tip:IsShown() and s.owner and s.tip:IsOwned(s.owner) then s.tip:SetUnitAura(s.unit, s.index, s.filter) end
 	end)
 end
 
