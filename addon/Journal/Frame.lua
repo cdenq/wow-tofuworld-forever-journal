@@ -145,7 +145,7 @@ frame:HookScript("OnShow", updateViewButton)
 --   J.UpdateFilterButton()      after a category's when() changes (a page's own sections); it also runs at every sub-tab change and FILTER_CHANGED
 
 -- Pages that still draw a Filter button of their own, so this one stays hidden on them. J.RegisterFilter ends that; delete the key when its page has moved.
-local OWN_FILTER = { quests = true, achievements = true, titles = true }
+local OWN_FILTER = { achievements = true, titles = true }
 
 local MENU_PAD, MENU_ROW, MENU_HEAD, MENU_TOP, MENU_GAP, MENU_COLUMN = 12, 20, 20, 32, 6, 440
 

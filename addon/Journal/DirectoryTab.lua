@@ -6,36 +6,32 @@ local J = Journal
 local setShown = J.SetShown
 local Unescape = J.Unescape
 
-local LIST_WIDTH = 220
-local ROW_HEIGHT = 20
-local ROWS = 21
 local RESULT_HEIGHT = 34
-local RESULTS = 12
 
 -- The numbers are the server's categories (src/JournalDirectory.cpp).
 local CLASS_TRAINER = 1
 local MAIN = {
-	{ id = 5, name = "Flight master" },
-	{ id = 6, name = "Innkeeper" },
-	{ id = 7, name = "Bank" },
-	{ id = 8, name = "Auction house" },
-	{ id = 9, name = "Mailbox" },
-	{ id = 10, name = "Repairs" },
+	{ id = 5, name = "Flight master", icon = "Ability_Mount_Wyvern_01" },
+	{ id = 6, name = "Innkeeper", icon = "INV_Misc_Rune_01" },
+	{ id = 7, name = "Bank", icon = "INV_Misc_Bag_08" },
+	{ id = 8, name = "Auction house", icon = "INV_Misc_Coin_01" },
+	{ id = 9, name = "Mailbox", icon = "Mail_GMIcon" },
+	{ id = 10, name = "Repairs", icon = "Ability_Repair" },
 }
 local MORE = {
-	{ id = 2, name = "Riding trainer" },
-	{ id = 3, name = "Weapon master" },
-	{ id = 4, name = "Pet trainer", class = "HUNTER" },
-	{ id = 11, name = "Stable master", class = "HUNTER" },
-	{ id = 12, name = "Guild master" },
-	{ id = 13, name = "Tabard designer" },
-	{ id = 14, name = "Guild vault" },
-	{ id = 15, name = "Battlemaster" },
-	{ id = 16, name = "Barber" },
-	{ id = 17, name = "Reagents" },
-	{ id = 18, name = "Food and drink" },
-	{ id = 19, name = "General goods" },
-	{ id = 20, name = "Poisons", class = "ROGUE" },
+	{ id = 2, name = "Riding trainer", icon = "Ability_Mount_RidingHorse" },
+	{ id = 3, name = "Weapon master", icon = "INV_Sword_27" },
+	{ id = 4, name = "Pet trainer", icon = "Ability_Hunter_BeastCall", class = "HUNTER" },
+	{ id = 11, name = "Stable master", icon = "Ability_Mount_JungleTiger", class = "HUNTER" },
+	{ id = 12, name = "Guild master", icon = "INV_BannerPVP_02" },
+	{ id = 13, name = "Tabard designer", icon = "INV_Shirt_GuildTabard_01" },
+	{ id = 14, name = "Guild vault", icon = "INV_Crate_01" },
+	{ id = 15, name = "Battlemaster", icon = "Achievement_BG_winWSG" },
+	{ id = 16, name = "Barber", icon = "Ability_Rogue_Disguise" },
+	{ id = 17, name = "Reagents", icon = "INV_Misc_Dust_02" },
+	{ id = 18, name = "Food and drink", icon = "INV_Misc_Food_11" },
+	{ id = 19, name = "General goods", icon = "INV_Misc_Coin_02" },
+	{ id = 20, name = "Poisons", icon = "Ability_Poisons", class = "ROGUE" },
 }
 local PROFESSIONS = {
 	{ skill = 171, name = "Alchemy" }, { skill = 164, name = "Blacksmithing" }, { skill = 333, name = "Enchanting" },
@@ -142,11 +138,11 @@ end
 local function build(panel)
 	local db = JournalCharDB.directory or {}
 	JournalCharDB.directory = db
-	db.collapsed = db.collapsed or { professions = true, more = true }
+	db.collapsed = nil
 
 	local _, playerClass = UnitClass("player")
 	local className = (UnitClass("player"))
-	local state = { selected = nil, entries = {}, places = {}, picked = nil, ranks = {} }
+	local state = { selected = nil, places = {}, picked = nil, ranks = {} }
 	local lastText = "" -- the search text last acted on
 
 	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -165,24 +161,14 @@ local function build(panel)
 	local left = CreateFrame("Frame", nil, body)
 	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
 	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
-	left:SetWidth(LIST_WIDTH)
+	left:SetWidth(J.RAIL_WIDE)
 
-	local search = J.CreateEditBox(left, LIST_WIDTH - 16)
+	local search = J.CreateEditBox(left, J.RAIL_WIDE - 16)
 	search:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -4)
 	search.hint = search:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	search.hint:SetPoint("LEFT", search, "LEFT", 2, 0)
 	search.hint:SetText("Search name, title or zone")
 	search.hint:SetTextColor(0.6, 0.6, 0.6)
-
-	local listInset = J.CreateInset(left)
-	listInset:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -30)
-	listInset:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", 0, 0)
-
-	local scrollName = J.UniqueName("DirectoryListScroll")
-	local scroll = CreateFrame("ScrollFrame", scrollName, listInset, "FauxScrollFrameTemplate")
-	scroll:SetPoint("TOPLEFT", listInset, "TOPLEFT", 4, -4)
-	scroll:SetPoint("BOTTOMRIGHT", listInset, "BOTTOMRIGHT", -26, 4)
-	J.SkinScrollBar(scroll, scrollName)
 
 	-----------------------------------------
 	-- right: the places
@@ -231,113 +217,38 @@ local function build(panel)
 		renderRight()
 	end
 
-	local rows = {}
-	for i = 1, ROWS do
-		local b = CreateFrame("Button", nil, listInset)
-		b:SetHeight(ROW_HEIGHT)
-		b:SetPoint("TOPLEFT", listInset, "TOPLEFT", 6, -6 - (i - 1) * ROW_HEIGHT)
-		b:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
-		b.expand = b:CreateTexture(nil, "ARTWORK")
-		b.expand:SetSize(J.CARET_SIZE, J.CARET_SIZE)
-		b.expand:SetPoint("LEFT", b, "LEFT", 2, 0)
-		b.right = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		b.right:SetPoint("RIGHT", b, "RIGHT", -4, 0)
-		b.right:SetJustifyH("RIGHT")
-		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		b.name:SetPoint("LEFT", b, "LEFT", 20, 0)
-		b.name:SetPoint("RIGHT", b.right, "LEFT", -6, 0)
-		b.name:SetJustifyH("LEFT")
-		b.selectedBg = b:CreateTexture(nil, "BACKGROUND")
-		b.selectedBg:SetAllPoints(b)
-		b.selectedBg:SetTexture("Interface\\QuestFrame\\UI-QuestLogTitleHighlight")
-		b.selectedBg:SetBlendMode("ADD")
-		b.selectedBg:SetVertexColor(1, 0.82, 0, 0.5)
-		local hl = b:CreateTexture(nil, "HIGHLIGHT")
-		hl:SetAllPoints(b)
-		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-		hl:SetBlendMode("ADD")
-		b:SetScript("OnClick", function (self)
-			local e = self.entry
-			if not e then return end
-			if e.group then
-				db.collapsed[e.group] = not db.collapsed[e.group] or nil
-				renderList()
-			else
-				selectEntry(e)
-			end
-		end)
-		rows[i] = b
-	end
+	local byKey = {}
+	local rail = J.CreateRail(left, function (key) if byKey[key] then selectEntry(byKey[key]) end end, { top = 30, width = J.RAIL_WIDE, folders = true })
 
-	-- Every entry of the list, groups expanded or not; byKey finds a remembered one.
-	local all, byKey = {}, {}
-	local function add(e)
-		table.insert(all, e)
-		if e.key then byKey[e.key] = e end
+	-- The sidebar's rows; byKey finds a remembered one.
+	local tree = {}
+	local function add(list, e, icon, coords)
+		e.id, e.icon, e.coords = e.key, icon, coords
+		byKey[e.key] = e
+		table.insert(list, e)
 	end
-	add({ key = "c" .. CLASS_TRAINER, category = CLASS_TRAINER, name = (className or "Class") .. " trainer" })
-	for _, c in ipairs(MAIN) do add({ key = "c" .. c.id, category = c.id, name = c.name }) end
-	add({ group = "professions", name = "Profession trainers" })
-	for _, p in ipairs(PROFESSIONS) do add({ key = "p" .. p.skill, skill = p.skill, name = p.name, under = "professions" }) end
-	add({ group = "more", name = "More" })
+	local function iconOf(c) return "Interface\\Icons\\" .. c.icon end
+	add(tree, { key = "c" .. CLASS_TRAINER, category = CLASS_TRAINER, name = (className or "Class") .. " trainer" }, J.NameIcon(playerClass))
+	for _, c in ipairs(MAIN) do add(tree, { key = "c" .. c.id, category = c.id, name = c.name }, iconOf(c)) end
+	local professions = { id = "professions", name = "Profession trainers", icon = "Interface\\Icons\\Trade_BlackSmithing", children = {} }
+	table.insert(tree, professions)
+	for _, p in ipairs(PROFESSIONS) do add(professions.children, { key = "p" .. p.skill, skill = p.skill, name = p.name }, J.NameIcon(p.name)) end
+	local more = { id = "more", name = "More", icon = "Interface\\Icons\\INV_Misc_Map02", children = {} }
+	table.insert(tree, more)
 	for _, c in ipairs(MORE) do
-		if not c.class or c.class == playerClass then add({ key = "c" .. c.id, category = c.id, name = c.name, under = "more" }) end
+		if not c.class or c.class == playerClass then add(more.children, { key = "c" .. c.id, category = c.id, name = c.name }, iconOf(c)) end
 	end
 
-	local function buildEntries()
-		local out = {}
-		for _, e in ipairs(all) do
-			if not e.under or not db.collapsed[e.under] or e == state.selected then table.insert(out, e) end
-		end
-		return out
-	end
-
-	local function renderRows()
-		local offset = FauxScrollFrame_GetOffset(scroll)
-		local ranks = state.ranks
-		local searching = search:GetText() ~= ""
-		for i = 1, ROWS do
-			local b = rows[i]
-			local e = state.entries[offset + i]
-			b.entry = e
-			if not e then
-				b:Hide()
-			else
-				b:Show()
-				if e.group then
-					J.SetCaret(b.expand, not db.collapsed[e.group])
-					b.expand:Show()
-					b.name:SetFontObject(GameFontNormal)
-					b.name:SetTextColor(1, 0.82, 0)
-					b.right:SetText("")
-					b.selectedBg:Hide()
-				else
-					b.expand:Hide()
-					b.name:SetFontObject(GameFontHighlightSmall)
-					b.name:SetTextColor(1, 1, 1)
-					b.right:SetText(e.skill and ranks[e.skill] and ("|cff808080" .. ranks[e.skill] .. "|r") or "")
-					setShown(b.selectedBg, e == state.selected and not searching)
-				end
-				b.name:SetText(e.name)
-			end
-		end
-		FauxScrollFrame_Update(scroll, #state.entries, ROWS, ROW_HEIGHT)
-	end
-
-	scroll:SetScript("OnVerticalScroll", function (self, offset)
-		FauxScrollFrame_OnVerticalScroll(self, offset, ROW_HEIGHT, renderRows)
-	end)
-
-	renderList = function ()
-		state.entries = buildEntries()
-		renderRows()
+	renderList = function (reveal)
+		for _, e in ipairs(professions.children) do e.note = state.ranks[e.skill] end
+		rail:Set(tree, search:GetText() == "" and state.selected and state.selected.id or nil, reveal)
 	end
 
 	-----------------------------------------
 	-- the places on the right
 
 	local results = {}
-	for i = 1, RESULTS do
+	local function makeResult(i)
 		local b = CreateFrame("Button", nil, right)
 		b:SetHeight(RESULT_HEIGHT)
 		b:SetPoint("TOPLEFT", right, "TOPLEFT", 10, -44 - (i - 1) * RESULT_HEIGHT)
@@ -397,12 +308,13 @@ local function build(panel)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
-		results[i] = b
+		return b
 	end
 
 	renderResults = function ()
 		local offset = FauxScrollFrame_GetOffset(resultScroll)
-		for i = 1, RESULTS do
+		local count = J.FitRows(results, right, RESULT_HEIGHT, makeResult, renderResults, 52)
+		for i = 1, count do
 			local b = results[i]
 			local p = state.places[offset + i]
 			b.place = p
@@ -418,7 +330,7 @@ local function build(panel)
 				setShown(b.selectedBg, state.picked ~= nil and state.picked.place == p.place)
 			end
 		end
-		FauxScrollFrame_Update(resultScroll, #state.places, RESULTS, RESULT_HEIGHT)
+		FauxScrollFrame_Update(resultScroll, #state.places, count, RESULT_HEIGHT)
 	end
 
 	resultScroll:SetScript("OnVerticalScroll", function (self, offset)
@@ -508,7 +420,7 @@ local function build(panel)
 		lastText = text
 		search:SetText(text)
 		setShown(search.hint, false)
-		renderRows()
+		renderList()
 		renderRight()
 	end
 
@@ -529,10 +441,10 @@ local function build(panel)
 		J.DirectoryRanks(function (ranks)
 			if ranks then
 				state.ranks = ranks
-				renderRows()
+				renderList()
 			end
 		end)
-		renderList()
+		renderList(true)
 		if pending then
 			searchFor(pending)
 		else
@@ -548,7 +460,7 @@ local function build(panel)
 		J.Debounce("directory-search", 0.4, function ()
 			if search:GetText() ~= text then return end
 			if text == "" or searchText(text) then
-				renderRows()
+				renderList()
 				renderRight()
 			end
 		end)

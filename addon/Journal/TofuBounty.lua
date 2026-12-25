@@ -9,18 +9,16 @@ local Unescape = J.Unescape
 local STATE_KILLED, STATE_KILLED_ACH, STATE_LOVED, STATE_LOVED_ACH = 0x1, 0x2, 0x4, 0x8
 local RANK_ELITE, RANK_RARE_ELITE, RANK_BOSS, RANK_RARE = 1, 2, 3, 4
 
-local GROUP_WIDTH = 200
-local GROUP_ROW = 18
-local GROUP_ROWS = 25
 local ENTRY_ROW = 36
-local ENTRY_ROWS = 12
 local LIST_WIDTH = 330
 
 local SECTIONS = {
-	{ key = "R", name = "Rares" },
-	{ key = "W", name = "World bosses" },
-	{ key = "C", name = "Critters" },
+	{ key = "R", name = "Rares", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
+	{ key = "W", name = "World Bosses", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_Black" },
+	{ key = "C", name = "Critters", icon = "Interface\\Icons\\Spell_Magic_PolymorphRabbit" },
 }
+
+local PLACE_ICONS = { ["Dungeons and raids"] = "Interface\\Icons\\Achievement_Boss_EdwinVancleef", ["Summoned"] = "Interface\\Icons\\INV_Misc_Rune_01" }
 
 local KEY = "bounty"
 
@@ -173,11 +171,11 @@ local function build(panel)
 	JournalCharDB.tofuBounty = db
 	if not db.section or db.section == "L" then db.section = "R" end -- L was the faction leaders
 	db.filters = nil -- the choices of the page's old Filter button
-	db.collapsed = db.collapsed or {}
+	db.collapsed = nil
 	db.groups = db.groups or {}
 
 	local state = {
-		overview = nil, loading = false, rows = {}, entries = {}, cache = {},
+		overview = nil, loading = false, entries = {}, cache = {},
 		selectedGroup = db.groups[db.section], selected = nil, where = nil, searchResults = nil,
 	}
 
@@ -189,93 +187,30 @@ local function build(panel)
 	body:SetAllPoints(panel)
 
 	-----------------------------------------
-	-- top: the sections, the totals, the search
+	-- left: the search, and the sections with their groups
 
 	local renderAll, renderGroups, renderList, renderDetail, selectGroup, refresh
-	local sectionTabs = {}
-	local prevTab
-	for _, s in ipairs(SECTIONS) do
-		local t = J.CreateTab(body, s.name, function ()
-			db.section = s.key
-			state.selectedGroup = db.groups[s.key]
-			state.selected = nil
-			state.where = nil
-			renderAll()
-			J.UpdateFilterButton()
-		end)
-		if prevTab then t:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) else t:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -2) end
-		sectionTabs[s.key] = t
-		prevTab = t
-	end
+	local left = CreateFrame("Frame", nil, body)
+	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
+	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
+	left:SetWidth(J.RAIL_WIDE)
 
-	local searchBox = J.CreateEditBox(body, 150)
-	searchBox:SetPoint("TOPRIGHT", body, "TOPRIGHT", -10, -4)
+	local searchBox = J.CreateEditBox(left, J.RAIL_WIDE - 16)
+	searchBox:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -4)
 	searchBox.hint = searchBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	searchBox.hint:SetPoint("LEFT", searchBox, "LEFT", 2, 0)
 	searchBox.hint:SetText("Search name or ID")
 	searchBox.hint:SetTextColor(0.6, 0.6, 0.6)
 
-	local totals = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	totals:SetPoint("RIGHT", searchBox, "LEFT", -14, 0)
-	totals:SetJustifyH("RIGHT")
-
-	-----------------------------------------
-	-- left: the groups
-
-	local left = J.CreateInset(body)
-	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -30)
-	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
-	left:SetWidth(GROUP_WIDTH)
-
-	local groupScrollName = J.UniqueName("TofuBountyGroupScroll")
-	local groupScroll = CreateFrame("ScrollFrame", groupScrollName, left, "FauxScrollFrameTemplate")
-	groupScroll:SetPoint("TOPLEFT", left, "TOPLEFT", 4, -4)
-	groupScroll:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -26, 4)
-	J.SkinScrollBar(groupScroll, groupScrollName)
-
-	local groupRows = {}
-	for i = 1, GROUP_ROWS do
-		local b = CreateFrame("Button", nil, left)
-		b:SetHeight(GROUP_ROW)
-		b:SetPoint("TOPLEFT", left, "TOPLEFT", 6, -6 - (i - 1) * GROUP_ROW)
-		b:SetPoint("RIGHT", groupScroll, "RIGHT", 0, 0)
-		b.expand = b:CreateTexture(nil, "ARTWORK")
-		b.expand:SetSize(J.CARET_SIZE, J.CARET_SIZE)
-		b.expand:SetPoint("LEFT", b, "LEFT", 2, 0)
-		b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		b.count:SetPoint("RIGHT", b, "RIGHT", -2, 0)
-		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-		b.name:SetPoint("RIGHT", b.count, "LEFT", -4, 0)
-		b.name:SetJustifyH("LEFT")
-		b.lock = b:CreateTexture(nil, "OVERLAY")
-		b.lock:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
-		b.lock:SetTexCoord(0, 0.71875, 0, 0.875)
-		b.lock:SetSize(10, 12)
-		b.lock:SetPoint("RIGHT", b.count, "LEFT", -2, 0)
-		b.selectedBg = b:CreateTexture(nil, "BACKGROUND")
-		b.selectedBg:SetAllPoints(b)
-		b.selectedBg:SetTexture("Interface\\QuestFrame\\UI-QuestLogTitleHighlight")
-		b.selectedBg:SetBlendMode("ADD")
-		b.selectedBg:SetVertexColor(1, 0.82, 0, 0.5)
-		local hl = b:CreateTexture(nil, "HIGHLIGHT")
-		hl:SetAllPoints(b)
-		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-		hl:SetBlendMode("ADD")
-		b:SetScript("OnClick", function (self)
-			local row = self.row
-			if not row then return end
-			if row.header then
-				local key = db.section .. ":" .. row.header
-				db.collapsed[key] = not db.collapsed[key] or nil
-				renderGroups()
-				return
-			end
-			if searchBox:GetText() ~= "" then searchBox:SetText("") searchBox:ClearFocus() end
-			state.searchResults = nil
-			selectGroup(row.group.id)
-		end)
-		groupRows[i] = b
-	end
+	local rail = J.CreateRail(left, function (id)
+		local g = state.overview and state.overview.byId[id]
+		if not g then return end
+		if searchBox:GetText() ~= "" then searchBox:SetText("") searchBox:ClearFocus() end
+		state.searchResults = nil
+		db.section = g.section
+		J.UpdateFilterButton() -- Loved and Not loved are for Critters only
+		selectGroup(g.id)
+	end, { top = 30, width = J.RAIL_WIDE, folders = true })
 
 	-----------------------------------------
 	-- middle: the creatures
@@ -296,7 +231,7 @@ local function build(panel)
 	empty:SetWidth(280)
 
 	local entryRows = {}
-	for i = 1, ENTRY_ROWS do
+	local function makeEntryRow(i)
 		local b = CreateFrame("Button", nil, middle)
 		b:SetHeight(ENTRY_ROW)
 		b:SetPoint("TOPLEFT", middle, "TOPLEFT", 6, -6 - (i - 1) * ENTRY_ROW)
@@ -346,7 +281,7 @@ local function build(panel)
 				renderDetail()
 			end)
 		end)
-		entryRows[i] = b
+		return b
 	end
 
 	-----------------------------------------
@@ -387,87 +322,54 @@ local function build(panel)
 	-----------------------------------------
 	-- rendering
 
-	local function groupCount(g)
-		if g.section == "C" then return g.loved .. "/" .. g.total end
-		return g.killed .. "/" .. g.total
-	end
+	local ORDER = { ["Eastern Kingdoms"] = 1, ["Kalimdor"] = 2, ["Outland"] = 3, ["Northrend"] = 4, ["Dungeons and raids"] = 6, ["Summoned"] = 7 }
 
-	-- The section's groups under their headers: continents (in game order), then dungeons and raids, then summoned.
-	local function visibleRows()
-		local out = {}
-		if not state.overview then return out end
-		local headers, byHeader = {}, {}
-		for _, g in ipairs(state.overview.groups) do
-			if g.section == db.section then
-				local header = g.parent
-				if not byHeader[header] then
-					byHeader[header] = {}
-					table.insert(headers, header)
-				end
-				table.insert(byHeader[header], g)
-			end
-		end
-		local ORDER = { ["Eastern Kingdoms"] = 1, ["Kalimdor"] = 2, ["Outland"] = 3, ["Northrend"] = 4, ["Dungeons and raids"] = 6, ["Summoned"] = 7 }
-		table.sort(headers, function (a, b)
-			local oa, ob = ORDER[a] or 5, ORDER[b] or 5
-			if oa ~= ob then return oa < ob end
-			return a < b
-		end)
-		for _, header in ipairs(headers) do
-			local groups = byHeader[header]
-			table.sort(groups, function (a, b) return a.label < b.label end)
-			local done, total = 0, 0
-			for _, g in ipairs(groups) do
-				done = done + (g.section == "C" and g.loved or g.killed)
-				total = total + g.total
-			end
-			table.insert(out, { header = header, count = done .. "/" .. total })
-			if not db.collapsed[db.section .. ":" .. header] then
-				for _, g in ipairs(groups) do table.insert(out, { group = g, depth = 1 }) end
-			end
-		end
-		return out
-	end
-
-	renderGroups = function ()
-		state.rows = visibleRows()
-		local offset = FauxScrollFrame_GetOffset(groupScroll)
-		for i = 1, GROUP_ROWS do
-			local b = groupRows[i]
-			local row = state.rows[offset + i]
-			b.row = row
-			if not row then
-				b:Hide()
-			else
-				b:Show()
-				b.name:ClearAllPoints()
-				b.name:SetPoint("RIGHT", b.count, "LEFT", -4, 0)
-				if row.header then
-					J.SetCaret(b.expand, not db.collapsed[db.section .. ":" .. row.header])
-					b.expand:Show()
-					b.name:SetPoint("LEFT", b, "LEFT", 16, 0)
-					b.name:SetText(row.header)
-					b.name:SetTextColor(1, 0.82, 0)
-					b.count:SetText("|cff808080" .. row.count .. "|r")
-					b.lock:Hide()
-					b.selectedBg:Hide()
-				else
-					local g = row.group
-					b.expand:Hide()
-					b.name:SetPoint("LEFT", b, "LEFT", 6 + row.depth * 12, 0)
-					b.name:SetText(g.label)
-					b.name:SetTextColor(0.9, 0.9, 0.9)
-					b.count:SetText("|cff808080" .. groupCount(g) .. "|r")
-					setShown(b.lock, lockedEra(g.era))
-					setShown(b.selectedBg, g.id == state.selectedGroup and not state.searchResults)
+	-- The sections, each with its groups under their headers: continents (in game order), then dungeons and raids, then summoned. Critters count the loved ones.
+	local function buildTree()
+		local tree, t = {}, state.overview.totals
+		for _, s in ipairs(SECTIONS) do
+			local loves = s.key == "C"
+			local top = { id = s.key, name = s.name, icon = s.icon, total = t[s.key].total, done = loves and t.C.loved or t[s.key].killed, children = {},
+				tip = loves and ("Loved. Killed: " .. J.Number(t.C.killed) .. " / " .. J.Number(t.C.total)) or "Killed" }
+			local byHeader = {}
+			for _, g in ipairs(state.overview.groups) do
+				if g.section == s.key then
+					local head = byHeader[g.parent]
+					if not head then
+						head = { id = s.key .. ":" .. g.parent, name = g.parent, icon = PLACE_ICONS[g.parent] or J.NameIcon(g.parent), done = 0, total = 0, children = {} }
+						byHeader[g.parent] = head
+						table.insert(top.children, head)
+					end
+					local done = loves and g.loved or g.killed
+					head.done, head.total = head.done + done, head.total + g.total
+					table.insert(head.children, { id = g.id, name = g.label, icon = J.NameIcon(g.label), done = done, total = g.total, locked = lockedEra(g.era), tip = function (tip)
+						tip:AddLine(loves and ("Loved. Killed: " .. g.killed .. " / " .. g.total) or "Killed", 1, 1, 1)
+						if lockedEra(g.era) then tip:AddLine("Opens at progression stage " .. g.era, 1, 0.33, 0.33) end
+					end })
 				end
 			end
+			table.sort(top.children, function (a, b)
+				local oa, ob = ORDER[a.name] or 5, ORDER[b.name] or 5
+				if oa ~= ob then return oa < ob end
+				return a.name < b.name
+			end)
+			for _, head in ipairs(top.children) do table.sort(head.children, function (a, b) return a.name < b.name end) end
+			table.insert(tree, top)
 		end
-		FauxScrollFrame_Update(groupScroll, #state.rows, GROUP_ROWS, GROUP_ROW)
+		return tree
 	end
-	groupScroll:SetScript("OnVerticalScroll", function (self, offset)
-		FauxScrollFrame_OnVerticalScroll(self, offset, GROUP_ROW, renderGroups)
-	end)
+
+	renderGroups = function (reveal)
+		if state.overview then rail:Set(buildTree(), not state.searchResults and state.selectedGroup or nil, reveal) end
+	end
+
+	-- The first group of the sidebar, for a player who has picked none yet.
+	local function firstGroup()
+		for _, top in ipairs(buildTree()) do
+			local head = top.children[1]
+			if head and head.children[1] then return head.children[1].id end
+		end
+	end
 
 	local function sourceEntries()
 		if state.searchResults then return state.searchResults end
@@ -478,7 +380,8 @@ local function build(panel)
 		local list = sourceEntries()
 		state.entries = J.FilterEntries(list or {}, KEY)
 		local offset = FauxScrollFrame_GetOffset(listScroll)
-		for i = 1, ENTRY_ROWS do
+		local count = J.FitRows(entryRows, middle, ENTRY_ROW, makeEntryRow, renderList)
+		for i = 1, count do
 			local b = entryRows[i]
 			local e = state.entries[offset + i]
 			b.entry = e
@@ -510,7 +413,7 @@ local function build(panel)
 				setShown(b.selectedBg, state.selected == e)
 			end
 		end
-		FauxScrollFrame_Update(listScroll, #state.entries, ENTRY_ROWS, ENTRY_ROW)
+		FauxScrollFrame_Update(listScroll, #state.entries, count, ENTRY_ROW)
 		if not list then
 			empty:SetText(state.selectedGroup and "Loading..." or "Pick a zone or dungeon on the left.")
 			empty:Show()
@@ -645,20 +548,7 @@ local function build(panel)
 		end)
 	end
 
-	local function renderTotals()
-		local t = state.overview and state.overview.totals
-		if not t then totals:SetText("") return end
-		report(t)
-		if db.section == "C" then
-			totals:SetText(string.format("Loved %d/%d   Killed %d/%d", t.C.loved, t.C.total, t.C.killed, t.C.total))
-		else
-			local s = t[db.section]
-			totals:SetText(string.format("Killed %d/%d", s.killed, s.total))
-		end
-	end
-
 	renderAll = function ()
-		for key, t in pairs(sectionTabs) do t:SetSelected(key == db.section) end
 		if not J.serverReady then
 			body:Hide()
 			status:SetText("Waiting for the server...")
@@ -674,8 +564,14 @@ local function build(panel)
 		end
 		status:Hide()
 		body:Show()
-		renderTotals()
-		renderGroups()
+		report(state.overview.totals)
+		if not state.selectedGroup then
+			state.selectedGroup = firstGroup()
+			local g = state.overview.byId[state.selectedGroup]
+			if g then db.section = g.section J.UpdateFilterButton() end
+		end
+		renderGroups(not state.revealed)
+		state.revealed = true
 		renderList()
 		renderDetail()
 		if state.selectedGroup and not state.cache[state.selectedGroup] and not state.searchResults then

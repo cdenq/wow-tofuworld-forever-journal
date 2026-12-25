@@ -1714,14 +1714,79 @@ end
 -----------------------------------------
 -- the sidebar
 
--- The one sidebar of every page that lists categories at its left (Chris, 2026-12-24; claude/cj/core.md, Sidebar): stock achievement buttons on parchment, one branch open at a time, an icon on every row, a green bar under each with its count on hover.
+-- Icons by the name a page lists (a continent, zone, city, class, profession, or quest heading). The zones' are those of the "Explore <zone>" achievements; every file is in the client's SpellIcon.dbc.
+local NAME_ICONS = {
+	["Eastern Kingdoms"] = "Achievement_Zone_EasternKingdoms_01", ["Kalimdor"] = "Achievement_Zone_Kalimdor_01", ["Outland"] = "Achievement_Zone_Outland_01", ["Northrend"] = "Achievement_Zone_Northrend_01",
+	["Alterac Mountains"] = "Achievement_Zone_AlteracMountains_01", ["Arathi Highlands"] = "Achievement_Zone_ArathiHighlands_01", ["Badlands"] = "Achievement_Zone_Badlands_01", ["Blasted Lands"] = "Achievement_Zone_BlastedLands_01", ["Burning Steppes"] = "Achievement_Zone_BurningSteppes_01", ["Deadwind Pass"] = "Achievement_Zone_DeadwindPass",
+	["Dun Morogh"] = "Achievement_Zone_DunMorogh", ["Duskwood"] = "Achievement_Zone_Duskwood", ["Eastern Plaguelands"] = "Achievement_Zone_EasternPlaguelands", ["Elwynn Forest"] = "Achievement_Zone_ElwynnForest", ["Eversong Woods"] = "Achievement_Zone_EversongWoods", ["Ghostlands"] = "Achievement_Zone_Ghostlands",
+	["Hillsbrad Foothills"] = "Achievement_Zone_HillsbradFoothills", ["The Hinterlands"] = "Achievement_Zone_Hinterlands_01", ["Isle of Quel'Danas"] = "Achievement_Zone_IsleOfQuelDanas", ["Loch Modan"] = "Achievement_Zone_LochModan", ["Redridge Mountains"] = "Achievement_Zone_RedridgeMountains", ["Searing Gorge"] = "Achievement_Zone_SearingGorge_01",
+	["Silverpine Forest"] = "Achievement_Zone_Silverpine_01", ["Stranglethorn Vale"] = "Achievement_Zone_Stranglethorn_01", ["Swamp of Sorrows"] = "Achievement_Zone_SwampSorrows_01", ["Tirisfal Glades"] = "Achievement_Zone_TirisfalGlades_01", ["Western Plaguelands"] = "Achievement_Zone_WesternPlaguelands_01", ["Westfall"] = "Achievement_Zone_WestFall_01", ["Wetlands"] = "Achievement_Zone_Wetlands_01",
+	["Ashenvale"] = "Achievement_Zone_Ashenvale_01", ["Azshara"] = "Achievement_Zone_Azshara_01", ["Azuremyst Isle"] = "Achievement_Zone_AzuremystIsle_01", ["The Barrens"] = "Achievement_Zone_Barrens_01", ["Bloodmyst Isle"] = "Achievement_Zone_BloodmystIsle_01", ["Darkshore"] = "Achievement_Zone_Darkshore_01", ["Desolace"] = "Achievement_Zone_Desolace",
+	["Durotar"] = "Achievement_Zone_Durotar", ["Dustwallow Marsh"] = "Achievement_Zone_DustwallowMarsh", ["Felwood"] = "Achievement_Zone_Felwood", ["Feralas"] = "Achievement_Zone_Feralas", ["Moonglade"] = "Spell_Arcane_TeleportMoonglade", ["Mulgore"] = "Achievement_Zone_Mulgore_01", ["Silithus"] = "Achievement_Zone_Silithus_01",
+	["Stonetalon Mountains"] = "Achievement_Zone_Stonetalon_01", ["Tanaris"] = "Achievement_Zone_Tanaris_01", ["Teldrassil"] = "Achievement_Zone_Darnassus", ["Thousand Needles"] = "Achievement_Zone_ThousandNeedles_01", ["Un'Goro Crater"] = "Achievement_Zone_UnGoroCrater_01", ["Winterspring"] = "Achievement_Zone_Winterspring",
+	["Blade's Edge Mountains"] = "Achievement_Zone_BladesEdgeMtns_01", ["Hellfire Peninsula"] = "Achievement_Zone_HellfirePeninsula_01", ["Nagrand"] = "Achievement_Zone_Nagrand_01", ["Netherstorm"] = "Achievement_Zone_Netherstorm_01", ["Shadowmoon Valley"] = "Achievement_Zone_Shadowmoon", ["Terokkar Forest"] = "Achievement_Zone_Terrokar", ["Zangarmarsh"] = "Achievement_Zone_Zangarmarsh",
+	["Borean Tundra"] = "Achievement_Zone_BoreanTundra_01", ["Crystalsong Forest"] = "Achievement_Zone_CrystalSong_01", ["Dragonblight"] = "Achievement_Zone_DragonBlight_01", ["Grizzly Hills"] = "Achievement_Zone_GrizzlyHills_01", ["Howling Fjord"] = "Achievement_Zone_HowlingFjord_01", ["Icecrown"] = "Achievement_Zone_IceCrown_01",
+	["Sholazar Basin"] = "Achievement_Zone_Sholazar_01", ["The Storm Peaks"] = "Achievement_Zone_StormPeaks_01", ["Zul'Drak"] = "Achievement_Zone_ZulDrak_03", ["Wintergrasp"] = "Achievement_Win_Wintergrasp",
+	["Stormwind City"] = "Spell_Arcane_TeleportStormWind", ["Ironforge"] = "Spell_Arcane_TeleportIronForge", ["Darnassus"] = "Spell_Arcane_TeleportDarnassus", ["The Exodar"] = "Spell_Arcane_TeleportExodar", ["Orgrimmar"] = "Spell_Arcane_TeleportOrgrimmar", ["Undercity"] = "Spell_Arcane_TeleportUnderCity", ["Thunder Bluff"] = "Spell_Arcane_TeleportThunderBluff",
+	["Silvermoon City"] = "Spell_Arcane_TeleportSilvermoon", ["Shattrath City"] = "Spell_Arcane_TeleportShattrath", ["Dalaran"] = "Spell_Arcane_TeleportDalaran",
+	["Alchemy"] = "Trade_Alchemy", ["Blacksmithing"] = "Trade_BlackSmithing", ["Enchanting"] = "Trade_Engraving", ["Engineering"] = "Trade_Engineering", ["Herbalism"] = "Spell_Nature_NatureTouchGrow", ["Inscription"] = "INV_Inscription_Tradeskill01", ["Jewelcrafting"] = "INV_Misc_Gem_01", ["Leatherworking"] = "INV_Misc_ArmorKit_17",
+	["Mining"] = "Trade_Mining", ["Skinning"] = "INV_Misc_Pelt_Wolf_01", ["Tailoring"] = "Trade_Tailoring", ["Cooking"] = "INV_Misc_Food_15", ["First Aid"] = "Spell_Holy_SealOfSacrifice", ["Fishing"] = "Trade_Fishing",
+	["Midsummer"] = "INV_SummerFest_Symbol_High", ["Lunar Festival"] = "Achievement_WorldEvent_Lunar", ["Love is in the Air"] = "Achievement_WorldEvent_Valentine", ["Brewfest"] = "INV_Holiday_BrewfestBuff_01", ["Noblegarden"] = "Achievement_Noblegarden_Chocolate_Egg", ["Pilgrim's Bounty"] = "Achievement_WorldEvent_Thanksgiving", ["Argent Tournament"] = "INV_Spear_05",
+}
+local CLASS_BY_NAME = { Warrior = "WARRIOR", Paladin = "PALADIN", Hunter = "HUNTER", Rogue = "ROGUE", Priest = "PRIEST", ["Death Knight"] = "DEATHKNIGHT", Shaman = "SHAMAN", Mage = "MAGE", Warlock = "WARLOCK", Druid = "DRUID" }
+
+-- J.NameIcon(name) gives the icon, and its coords when it is part of a larger texture; nil for a name it doesn't know. A class may be given by its token too ("MAGE").
+function J.NameIcon(name)
+	local file = NAME_ICONS[name]
+	if file then return "Interface\\Icons\\" .. file end
+	local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[CLASS_BY_NAME[name] or name]
+	if coords then return "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes", coords end
+end
+
+-- How many rows of a list fit in host, less pad for its border. rows grows to that many, make(i) making each, and the ones past it are hidden; the caller hides the ones it has no entry for. Asked at every draw: before the window is first laid out host has no height and 10 is the answer, and redraw() runs when it gets another height.
+function J.FitRows(rows, host, rowHeight, make, redraw, pad)
+	local height = host:GetHeight() or 0
+	local n = height > 1 and math.max(1, math.floor((height - (pad or 12)) / rowHeight)) or 10
+	for i = #rows + 1, n do rows[i] = make(i) end
+	for i = n + 1, #rows do rows[i]:Hide() end
+	rows.fits = height
+	if not rows.watched then
+		rows.watched = true
+		local function resized(self) if math.abs((self:GetHeight() or 0) - rows.fits) > 1 then redraw() end end
+		if host:GetScript("OnSizeChanged") then host:HookScript("OnSizeChanged", resized) else host:SetScript("OnSizeChanged", resized) end
+	end
+	return n
+end
+
+-- The one button that opens or closes everything a page can fold: "Expand all" while isOpen() is false, else "Collapse all"; toggle(open) does it. button:Update() after isOpen's answer changed otherwise.
+function J.CreateFoldButton(parent, isOpen, toggle)
+	local b = J.CreateButton(parent, "", 104, 22)
+	b.caret = b:CreateTexture(nil, "OVERLAY")
+	b.caret:SetSize(J.CARET_SIZE, J.CARET_SIZE)
+	b.caret:SetPoint("LEFT", b, "LEFT", 8, 0)
+	function b:Update()
+		local open = isOpen() and true or false
+		J.SetCaret(self.caret, open)
+		self:SetText(open and "   Collapse all" or "   Expand all")
+	end
+	b:SetScript("OnClick", function (self)
+		PlaySound("igMainMenuOptionCheckBoxOn")
+		toggle(not isOpen())
+		self:Update()
+	end)
+	b:Update()
+	return b
+end
+
+-- The one sidebar of every page that lists categories at its left (Chris, 2026-12-24 and 2026-12-25; claude/cj/core/sidebar.md): stock achievement buttons on parchment, an icon on every row, a green bar under each with its count on hover, and core's arrow on every row that opens. One branch is open at a time at each level. The scroll bar shows when the rows don't fit.
 --
--- J.CreateRail(parent, onSelect, opts) fills the parent's left side; onSelect(id) runs at a click. opts: top (how far below the parent's top it starts, 0 by default), width (J.RAIL_WIDTH by default), icons (textures by row id, for rows that bring none).
--- rail:Set(tree, selected): tree = { { id, name, icon, coords, color, done, total, tip, children = { the same } } }. A row without an icon has its parent's, else a question mark; one without a total has no bar. The branch that holds selected is open.
-J.RAIL_WIDTH = 196
+-- J.CreateRail(parent, onSelect, opts) fills the parent's left side; onSelect(id) runs at a click. opts: top (how far below the parent's top it starts, 0 by default), width (J.RAIL_WIDTH by default; J.RAIL_WIDE for lists of zones), icons (textures by row id, for rows that bring none), folders (true: a row with children only opens and closes; without it such a row is a page of its own, and a second click on it closes it).
+-- rail:Set(tree, selected, reveal): tree = { { id, name, icon, coords, color, note, locked, done, total, tip, children = { the same } } }. A row without an icon has its parent's, else a question mark; one without a total has no bar. note is a short gray text at the right; locked draws the padlock and grays the name; tip is a line of the hover, or fn(tooltip). The branch that holds selected opens when selected changes; reveal opens it again and scrolls to it.
+J.RAIL_WIDTH, J.RAIL_WIDE = 196, 230
 local RAIL_ROW = 30
 local RAIL_ART = "Interface\\AchievementFrame\\"
 local RAIL_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+local RAIL_CROP = { 0.07, 0.93, 0.07, 0.93 }
 
 function J.CreateRail(parent, onSelect, opts)
 	opts = opts or {}
@@ -1737,8 +1802,10 @@ function J.CreateRail(parent, onSelect, opts)
 	local area = J.CreateScrollArea(rail)
 	area:SetPoint("TOPLEFT", rail, "TOPLEFT", 6, -7)
 	area:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -8, 6)
-	local scrollBar = _G[area:GetName() .. "ScrollBar"]
-	if scrollBar then scrollBar:SetAlpha(0) scrollBar:EnableMouse(false) end -- the wheel scrolls it; the list is seldom longer than the pane
+	rail.area = area
+
+	local opened = {} -- [parent row's id, "" at the top] = the id of the row open under it
+	local click
 
 	local rows = J.CreatePool(function ()
 		local b = CreateFrame("Button", nil, area.content)
@@ -1758,8 +1825,12 @@ function J.CreateRail(parent, onSelect, opts)
 		b.bg:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
 		b.bg:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
 		b.bg:SetHeight(32)
+		b.caret = b:CreateTexture(nil, "OVERLAY")
+		b.caret:SetSize(J.CARET_SIZE, J.CARET_SIZE)
 		b.icon = b:CreateTexture(nil, "ARTWORK")
 		b.icon:SetSize(16, 16)
+		b.note = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		b.note:SetJustifyH("RIGHT")
 		b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		b.label:SetHeight(14) -- one line; a name that does not fit ends in dots, and the hover has all of it
 		b.label:SetJustifyH("LEFT")
@@ -1777,64 +1848,122 @@ function J.CreateRail(parent, onSelect, opts)
 		b.chosen:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, -7)
 		b:SetScript("OnClick", function (self)
 			PlaySound("igMainMenuOptionCheckBoxOn")
-			onSelect(self.category.id)
+			click(self)
 		end)
 		J.SetTooltip(b, function (tip, self)
 			local c = self.category
 			if not c then return end
 			tip:AddLine(c.name)
 			if (c.total or 0) > 0 then tip:AddLine(J.Number(c.done or 0) .. " / " .. J.Number(c.total), 1, 1, 1) end
-			if c.tip then tip:AddLine(c.tip, 1, 1, 1, true) end
+			if type(c.tip) == "function" then c.tip(tip) elseif c.tip then tip:AddLine(c.tip, 1, 1, 1, true) end
 		end)
 		return b
 	end)
 
-	local function holds(c, id)
-		if c.id == id then return true end
-		for _, child in ipairs(c.children or {}) do if holds(child, id) then return true end end
+	local function hasChildren(c) return c.children ~= nil and #c.children > 0 end
+
+	-- Opens every branch on the way to a row, and the row's own.
+	local function openTo(list, key, id)
+		for _, c in ipairs(list) do
+			if c.id == id or openTo(c.children or {}, c.id, id) then
+				if hasChildren(c) or not opts.folders then opened[key] = c.id end -- a plain row leaves the open branch of a list of folders open
+				return true
+			end
+		end
 		return false
 	end
 
-	function rail:Set(tree, selected)
+	local function draw(reveal)
 		rows:Reset()
-		local y = 0
-		local function add(c, depth, parentRow)
-			local b = rows:Get()
-			b.category = c
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", area.content, "TOPLEFT", depth * 14, -y)
-			b:SetPoint("RIGHT", area.content, "RIGHT", 0, 0)
-			y = y + RAIL_ROW
-			local shade = depth > 0 and 0.6 or 1
-			b.bg:SetVertexColor(shade, shade, shade)
-			b.label:SetFontObject(depth > 0 and GameFontHighlight or GameFontNormal)
-			if c.color then b.label:SetTextColor(c.color.r, c.color.g, c.color.b) end
-			local counted = (c.total or 0) > 0
-			local lift = counted and 3 or -1
-			b.icon:ClearAllPoints()
-			b.icon:SetPoint("LEFT", b, "LEFT", 9, lift)
-			b.label:ClearAllPoints()
-			b.label:SetPoint("LEFT", b, "LEFT", 29, lift)
-			b.label:SetPoint("RIGHT", b, "RIGHT", -9, lift)
-			b.label:SetText(c.name)
-			b.progress:SetMinMaxValues(0, math.max(1, c.total or 0))
-			b.progress:SetValue(c.done or 0)
-			J.SetShown(b.progress, counted)
-			local icon = c.icon or opts.icons and opts.icons[c.id]
-			if icon or not parentRow then
-				b.shownIcon, b.shownCoords = icon or RAIL_ICON, c.icon and c.coords or { 0.07, 0.93, 0.07, 0.93 }
-			else
-				b.shownIcon, b.shownCoords = parentRow.shownIcon, parentRow.shownCoords
-			end
-			b.icon:SetTexture(b.shownIcon)
-			b.icon:SetTexCoord(b.shownCoords[1], b.shownCoords[2], b.shownCoords[3], b.shownCoords[4])
-			J.SetShown(b.chosen, c.id == selected)
-			if holds(c, selected) then
-				for _, child in ipairs(c.children or {}) do add(child, depth + 1, b) end
+		local y, chosenAt = 0, nil
+		local function add(list, key, depth, parentRow)
+			local gutter = 0
+			for _, c in ipairs(list) do if hasChildren(c) then gutter = 14 end end
+			for _, c in ipairs(list) do
+				local b = rows:Get()
+				b.category, b.parentKey = c, key
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", area.content, "TOPLEFT", depth * 14, -y)
+				b:SetPoint("RIGHT", area.content, "RIGHT", 0, 0)
+				if c.id == rail.selected then chosenAt = y end
+				y = y + RAIL_ROW
+				local shade = depth > 0 and 0.6 or 1
+				b.bg:SetVertexColor(shade, shade, shade)
+				local counted = (c.total or 0) > 0
+				local lift = counted and 3 or -1
+				local open = hasChildren(c) and opened[key] == c.id
+				J.SetShown(b.caret, hasChildren(c))
+				if hasChildren(c) then
+					J.SetCaret(b.caret, open)
+					b.caret:ClearAllPoints()
+					b.caret:SetPoint("LEFT", b, "LEFT", 8, lift)
+				end
+				b.icon:ClearAllPoints()
+				b.icon:SetPoint("LEFT", b, "LEFT", 9 + gutter, lift)
+				b.note:ClearAllPoints()
+				b.note:SetPoint("RIGHT", b, "RIGHT", -10, lift)
+				b.note:SetText(c.note or "")
+				J.SetLocked(b, c.locked, { size = 12, point = { "CENTER", b.icon, "BOTTOMRIGHT", -1, 3 } })
+				b.label:SetFontObject(depth > 0 and GameFontHighlight or GameFontNormal)
+				local color = c.locked and { r = 0.6, g = 0.6, b = 0.6 } or c.color or depth > 0 and { r = 1, g = 1, b = 1 } or { r = 1, g = 0.82, b = 0 }
+				b.label:SetTextColor(color.r, color.g, color.b)
+				b.label:ClearAllPoints()
+				b.label:SetPoint("LEFT", b, "LEFT", 29 + gutter, lift)
+				if c.note and c.note ~= "" then b.label:SetPoint("RIGHT", b.note, "LEFT", -4, 0) else b.label:SetPoint("RIGHT", b, "RIGHT", -9, lift) end
+				b.label:SetText(c.name)
+				b.progress:SetMinMaxValues(0, math.max(1, c.total or 0))
+				b.progress:SetValue(c.done or 0)
+				J.SetShown(b.progress, counted)
+				local icon = c.icon or opts.icons and opts.icons[c.id]
+				if icon or not parentRow then
+					b.shownIcon, b.shownCoords = icon or RAIL_ICON, c.icon and c.coords or RAIL_CROP
+				else
+					b.shownIcon, b.shownCoords = parentRow.shownIcon, parentRow.shownCoords
+				end
+				b.icon:SetTexture(b.shownIcon)
+				b.icon:SetTexCoord(b.shownCoords[1], b.shownCoords[2], b.shownCoords[3], b.shownCoords[4])
+				J.SetShown(b.chosen, rail.selected ~= nil and c.id == rail.selected)
+				if open then add(c.children, c.id, depth + 1, b) end
 			end
 		end
-		for _, c in ipairs(tree) do add(c, 0) end
-		area:SetContentHeight(y + 8)
+		add(rail.tree or {}, "", 0)
+		local height, view = y + 8, area:GetHeight() or 0
+		rail.drawnAt = view
+		area:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", view > 0 and height > view and -28 or -8, 6) -- room for the scroll bar
+		area:SetContentHeight(height)
+		rail.wantReveal = view <= 1 and (reveal or rail.wantReveal) -- no height yet: when it has one
+		if reveal and chosenAt and view > 1 then
+			local at = area:GetVerticalScroll() or 0
+			if chosenAt < at or chosenAt + RAIL_ROW > at + view then area:SetVerticalScroll(math.max(0, math.min(chosenAt - RAIL_ROW * 2, height - view))) end
+		end
+	end
+
+	-- The window's first layout gives the sidebar its height.
+	area:HookScript("OnSizeChanged", function (self)
+		if rail.tree and math.abs((self:GetHeight() or 0) - (rail.drawnAt or 0)) > 1 then draw(rail.wantReveal) end
+	end)
+
+	click = function (b)
+		local c = b.category
+		if hasChildren(c) and (opts.folders or c.id == rail.selected) then
+			opened[b.parentKey] = opened[b.parentKey] ~= c.id and c.id or nil
+			rail.browsing = true -- the player's own opening and closing stays until another row is picked
+			draw()
+		else
+			onSelect(c.id)
+		end
+	end
+
+	function rail:Set(tree, selected, reveal)
+		self.tree = tree
+		if reveal or selected ~= self.selected then self.browsing = false end
+		if selected == nil then
+			if not opts.folders then opened = {} end
+		elseif not self.browsing then
+			openTo(tree, "", selected)
+		end
+		self.selected = selected
+		draw(reveal)
 	end
 	return rail
 end

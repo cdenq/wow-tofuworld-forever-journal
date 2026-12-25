@@ -9,19 +9,15 @@ local setShown = J.SetShown
 local Unescape = J.Unescape
 local band = bit.band
 
-local TIER_WIDTH = 200
-local TIER_ROW = 18
-local TIER_ROWS = 25
 local CARD_ROW = 34
-local CARD_ROWS = 13
 local CARD_WIDTH = 290
 local PIECE_ROW = 22
 
 local GROUPS = {
-	{ key = "R", name = "Raid tiers" },
-	{ key = "D", name = "Dungeon sets" },
-	{ key = "P", name = "PvP" },
-	{ key = "L", name = "Legendaries" },
+	{ key = "R", name = "Raid Tiers", icon = "Interface\\Icons\\INV_Chest_Plate16" },
+	{ key = "D", name = "Dungeon Sets", icon = "Interface\\Icons\\Achievement_Boss_EdwinVancleef" },
+	{ key = "P", name = "PvP", icon = "Interface\\Icons\\Achievement_BG_winWSG" },
+	{ key = "L", name = "Legendaries", icon = "Interface\\Icons\\INV_Hammer_Unique_Sulfuras" },
 }
 
 -- InventoryType, in the order the pieces are listed (src/JournalTofuGear.cpp folds robes into chest).
@@ -255,7 +251,7 @@ local function build(panel)
 	db.classes, db.faction, db.show = nil, nil, nil -- the choices of the page's old Filter button
 
 	local classMask = playerClassMask()
-	local state = { loading = false, tiers = {}, cards = {}, selected = nil, detail = nil, variant = 1, item = nil, details = {}, search = nil }
+	local state = { loading = false, cards = {}, selected = nil, detail = nil, variant = 1, item = nil, details = {}, search = nil }
 
 	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	status:SetPoint("CENTER", panel, "CENTER", 0, 20)
@@ -267,44 +263,32 @@ local function build(panel)
 	local renderAll, renderTiers, renderCards, renderDetail, selectCard, refresh
 
 	-----------------------------------------
-	-- top: groups, totals, search
+	-- left: the search, and the groups with their tiers (seasons for PvP, expansions for legendaries)
 
-	local groupTabs, prevTab = {}, nil
-	for _, g in ipairs(GROUPS) do
-		local t = J.CreateTab(body, g.name, function ()
-			db.group = g.key
-			state.selected, state.detail, state.item = nil, nil, nil
-			renderAll()
-		end)
-		if prevTab then t:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) else t:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -2) end
-		groupTabs[g.key] = t
-		prevTab = t
-	end
+	local left = CreateFrame("Frame", nil, body)
+	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
+	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
+	left:SetWidth(J.RAIL_WIDE)
 
-	local searchBox = J.CreateEditBox(body, 140)
-	searchBox:SetPoint("TOPRIGHT", body, "TOPRIGHT", -10, -4)
+	local searchBox = J.CreateEditBox(left, J.RAIL_WIDE - 16)
+	searchBox:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -4)
 	searchBox.hint = searchBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	searchBox.hint:SetPoint("LEFT", searchBox, "LEFT", 2, 0)
 	searchBox.hint:SetText("Search set name")
 	searchBox.hint:SetTextColor(0.6, 0.6, 0.6)
 
-	local totals = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	totals:SetPoint("RIGHT", searchBox, "LEFT", -14, 0)
-	totals:SetJustifyH("RIGHT")
-
-	-----------------------------------------
-	-- left: tiers (seasons for PvP, expansions for legendaries)
-
-	local left = J.CreateInset(body)
-	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -30)
-	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
-	left:SetWidth(TIER_WIDTH)
-
-	local tierScrollName = J.UniqueName("TofuGearTierScroll")
-	local tierScroll = CreateFrame("ScrollFrame", tierScrollName, left, "FauxScrollFrameTemplate")
-	tierScroll:SetPoint("TOPLEFT", left, "TOPLEFT", 4, -4)
-	tierScroll:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -26, 4)
-	J.SkinScrollBar(tierScroll, tierScrollName)
+	local rail = J.CreateRail(left, function (id)
+		local group, tier = id:match("^(%a):(.*)$")
+		if not group then return end
+		if searchBox:GetText() ~= "" then searchBox:SetText("") searchBox:ClearFocus() end
+		state.search = nil
+		db.group = group
+		db.tiers[group] = tier
+		state.selected, state.detail, state.item = nil, nil, nil
+		renderTiers()
+		renderCards()
+		renderDetail()
+	end, { top = 30, width = J.RAIL_WIDE, folders = true })
 
 	local function highlightRow(b)
 		b.selectedBg = b:CreateTexture(nil, "BACKGROUND")
@@ -326,32 +310,6 @@ local function build(panel)
 		return lock
 	end
 
-	local tierRows = {}
-	for i = 1, TIER_ROWS do
-		local b = CreateFrame("Button", nil, left)
-		b:SetHeight(TIER_ROW)
-		b:SetPoint("TOPLEFT", left, "TOPLEFT", 6, -6 - (i - 1) * TIER_ROW)
-		b:SetPoint("RIGHT", tierScroll, "RIGHT", 0, 0)
-		b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		b.count:SetPoint("RIGHT", b, "RIGHT", -2, 0)
-		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-		b.name:SetPoint("LEFT", b, "LEFT", 4, 0)
-		b.name:SetPoint("RIGHT", b.count, "LEFT", -4, 0)
-		b.name:SetJustifyH("LEFT")
-		highlightRow(b)
-		b:SetScript("OnClick", function (self)
-			if not self.tier then return end
-			if searchBox:GetText() ~= "" then searchBox:SetText("") searchBox:ClearFocus() end
-			state.search = nil
-			db.tiers[db.group] = self.tier.label
-			state.selected, state.detail, state.item = nil, nil, nil
-			renderTiers()
-			renderCards()
-			renderDetail()
-		end)
-		tierRows[i] = b
-	end
-
 	-----------------------------------------
 	-- middle: the cards
 
@@ -371,7 +329,7 @@ local function build(panel)
 	empty:SetWidth(250)
 
 	local cardRows = {}
-	for i = 1, CARD_ROWS do
+	local function makeCardRow(i)
 		local b = CreateFrame("Button", nil, middle)
 		b:SetHeight(CARD_ROW)
 		b:SetPoint("TOPLEFT", middle, "TOPLEFT", 6, -6 - (i - 1) * CARD_ROW)
@@ -396,7 +354,7 @@ local function build(panel)
 		b.desc:SetTextColor(0.7, 0.7, 0.7)
 		highlightRow(b)
 		b:SetScript("OnClick", function (self) if self.card then selectCard(self.card) end end)
-		cardRows[i] = b
+		return b
 	end
 
 	-----------------------------------------
@@ -535,9 +493,14 @@ local function build(panel)
 	-----------------------------------------
 	-- filtering
 
-	-- In the group and the view. The counts are over these, whatever the filter hides.
+	-- In the view. The counts are over these, whatever the filter hides.
+	local function inView(c)
+		return J.InView(c, J.ViewFor(KEY))
+	end
+
+	-- A search looks through every group.
 	local function cardListed(c)
-		return c.group == db.group and J.InView(c, J.ViewFor(KEY))
+		return (state.search ~= nil or c.group == db.group) and inView(c)
 	end
 
 	local function sortCards(list)
@@ -548,56 +511,48 @@ local function build(panel)
 		end)
 	end
 
+	-- The groups, each with its tiers in order; a tier shows while the filter leaves a set of it.
+	local tree = {}
 	local function buildTiers()
-		state.tiers = {}
+		tree = {}
 		if not catalog then return end
-		local byLabel, all, passes = {}, {}, J.FilterTest(KEY)
-		for _, c in ipairs(catalog.cards) do
-			if cardListed(c) then
-				local t = byLabel[c.tier]
-				if not t then
-					t = { label = c.tier, sort = c.sort, total = 0, complete = 0, era = c.era }
-					byLabel[c.tier] = t
-					table.insert(all, t)
+		local passes, own = J.FilterTest(KEY), J.ViewFor(KEY) == "C"
+		for _, g in ipairs(GROUPS) do
+			local byLabel, all = {}, {}
+			local top = { id = g.key, name = g.name, icon = g.icon, done = 0, total = 0, tip = own and "Complete sets" or "Sets this character has complete", children = {} }
+			for _, c in ipairs(catalog.cards) do
+				if c.group == g.key and inView(c) then
+					local t = byLabel[c.tier]
+					if not t then
+						t = { id = g.key .. ":" .. c.tier, name = c.tier, label = c.tier, sort = c.sort, total = 0, done = 0, era = c.era, tip = top.tip }
+						byLabel[c.tier] = t
+						table.insert(all, t)
+					end
+					t.total, top.total = t.total + 1, top.total + 1
+					if passes(c) then t.shown = true end
+					if complete(c) then t.done, top.done = t.done + 1, top.done + 1 end
+					if c.era < t.era then t.era = c.era end
 				end
-				t.total = t.total + 1
-				if passes(c) then t.shown = true end
-				if complete(c) then t.complete = t.complete + 1 end
-				if c.era < t.era then t.era = c.era end
 			end
+			for _, t in ipairs(all) do
+				t.locked = lockedEra(t.era)
+				if t.shown then table.insert(top.children, t) end
+			end
+			table.sort(top.children, function (a, b)
+				if a.sort ~= b.sort then return a.sort < b.sort end
+				return a.label < b.label
+			end)
+			local found = false
+			for _, t in ipairs(top.children) do if t.label == db.tiers[g.key] then found = true end end
+			if not found then db.tiers[g.key] = top.children[1] and top.children[1].label or nil end
+			if top.total > 0 then table.insert(tree, top) end
 		end
-		for _, t in ipairs(all) do if t.shown then table.insert(state.tiers, t) end end
-		table.sort(state.tiers, function (a, b)
-			if a.sort ~= b.sort then return a.sort < b.sort end
-			return a.label < b.label
-		end)
-		local saved = db.tiers[db.group]
-		local found = false
-		for _, t in ipairs(state.tiers) do if t.label == saved then found = true end end
-		if not found then db.tiers[db.group] = state.tiers[1] and state.tiers[1].label or nil end
 	end
 
-	renderTiers = function ()
-		local offset = FauxScrollFrame_GetOffset(tierScroll)
-		for i = 1, TIER_ROWS do
-			local b = tierRows[i]
-			local t = state.tiers[offset + i]
-			b.tier = t
-			if not t then
-				b:Hide()
-			else
-				b:Show()
-				b.name:SetText(t.label)
-				b.name:SetTextColor(lockedEra(t.era) and 0.6 or 0.95, lockedEra(t.era) and 0.6 or 0.95, lockedEra(t.era) and 0.6 or 0.95)
-				b.count:SetText("|cff808080" .. t.complete .. "/" .. t.total .. "|r")
-				setShown(b.selectedBg, not state.search and db.tiers[db.group] == t.label)
-			end
-		end
-		FauxScrollFrame_Update(tierScroll, #state.tiers, TIER_ROWS, TIER_ROW)
+	renderTiers = function (reveal)
+		local tier = db.tiers[db.group]
+		rail:Set(tree, not state.search and tier and (db.group .. ":" .. tier) or nil, reveal)
 	end
-	tierScroll:SetScript("OnVerticalScroll", function (self, offset)
-		FauxScrollFrame_OnVerticalScroll(self, offset, TIER_ROW, renderTiers)
-	end)
 
 	renderCards = function ()
 		state.cards = {}
@@ -611,7 +566,8 @@ local function build(panel)
 		end
 		sortCards(state.cards)
 		local offset = FauxScrollFrame_GetOffset(cardScroll)
-		for i = 1, CARD_ROWS do
+		local count = J.FitRows(cardRows, middle, CARD_ROW, makeCardRow, renderCards)
+		for i = 1, count do
 			local b = cardRows[i]
 			local c = state.cards[offset + i]
 			b.card = c
@@ -634,7 +590,7 @@ local function build(panel)
 				setShown(b.selectedBg, state.selected == c)
 			end
 		end
-		FauxScrollFrame_Update(cardScroll, #state.cards, CARD_ROWS, CARD_ROW)
+		FauxScrollFrame_Update(cardScroll, #state.cards, count, CARD_ROW)
 		if not catalog then
 			empty:SetText("Loading...")
 			empty:Show()
@@ -867,21 +823,7 @@ local function build(panel)
 		end)
 	end
 
-	local function renderTotals()
-		if not catalog then totals:SetText("") return end
-		report()
-		local total, done = 0, 0
-		for _, c in ipairs(catalog.cards) do
-			if cardListed(c) then
-				total = total + 1
-				if complete(c) then done = done + 1 end
-			end
-		end
-		totals:SetText(string.format("%s %d/%d", J.ViewFor(KEY) == "C" and "Complete" or "This character: complete", done, total))
-	end
-
 	renderAll = function ()
-		for key, t in pairs(groupTabs) do t:SetSelected(key == db.group) end
 		if not J.serverReady then
 			body:Hide()
 			status:SetText("Waiting for the server...")
@@ -898,8 +840,9 @@ local function build(panel)
 		status:Hide()
 		body:Show()
 		buildTiers()
-		renderTotals()
-		renderTiers()
+		report()
+		renderTiers(not state.revealed)
+		state.revealed = true
 		renderCards()
 		renderDetail()
 	end
@@ -948,7 +891,7 @@ local function build(panel)
 	panel.Open = function (group, tier)
 		if group then db.group = group end
 		if tier then db.tiers[db.group] = tier end
-		state.selected, state.detail, state.item, state.search = nil, nil, nil, nil
+		state.selected, state.detail, state.item, state.search, state.revealed = nil, nil, nil, nil, nil
 		searchBox:SetText("")
 		if panel:IsVisible() then renderAll() end
 	end
@@ -959,7 +902,6 @@ local function build(panel)
 		if not panel:IsVisible() or not catalog then return end
 		local c = state.selected
 		if c and not (cardListed(c) and J.FilterTest(KEY)(c)) then state.selected, state.detail, state.item = nil, nil, nil end
-		FauxScrollFrame_SetOffset(tierScroll, 0)
 		FauxScrollFrame_SetOffset(cardScroll, 0)
 		renderAll()
 	end

@@ -93,8 +93,8 @@ local function namesOf(ids, nameOf)
 	return table.concat(names, ", ", 1, #names - 1) .. ", or " .. names[#names]
 end
 
-local function raceNames(q) return namesOf(idsOf(q.races, RACES), function (id) return J.Pvp and J.Pvp.RACE_NAME[id] end) end
-local function classNames(q) return namesOf(idsOf(q.classes, CLASSES), function (id) return J.Pvp and J.Pvp.ClassName(id) end) end
+local function raceNames(q) return namesOf(idsOf(q.races, RACES), function (id) return J.RACE_NAME[id] end) end
+local function classNames(q) return namesOf(idsOf(q.classes, CLASSES), function (id) return J.ClassName(id) end) end
 
 local function an(word)
 	return (word:match("^[AEIOU]") and "an " or "a ") .. word
@@ -102,7 +102,7 @@ end
 
 local function playerClassId()
 	local _, token = UnitClass("player")
-	for id, file in pairs(J.Pvp and J.Pvp.CLASS_FILE or {}) do if file == token then return id end end
+	for id, file in pairs(J.CLASS_FILE) do if file == token then return id end end
 	return 0
 end
 
@@ -173,7 +173,7 @@ end
 local function nameColor(q)
 	if q.team then return unpack(TEAM[q.team].color) end
 	local classes = idsOf(q.classes, CLASSES)
-	local file = #classes == 1 and J.Pvp and J.Pvp.CLASS_FILE[classes[1]]
+	local file = #classes == 1 and J.CLASS_FILE[classes[1]]
 	local c = file and RAID_CLASS_COLORS and RAID_CLASS_COLORS[file]
 	if c then return c.r, c.g, c.b end
 	return 0.95, 0.92, 0.87
@@ -359,11 +359,8 @@ end
 local function placeMarks(r, q, width)
 	local marks, tags = {}, tagsOf(q)
 	if q.team then table.insert(marks, { crest = TEAM[q.team].crest, tip = TEAM[q.team].name .. " only" }) end
-	local P = J.Pvp
-	if P then
-		for _, id in ipairs(idsOf(q.races, RACES)) do table.insert(marks, { text = P.RaceIcon(id, 0, 16), tip = raceNames(q) .. " only" }) end
-		for _, id in ipairs(idsOf(q.classes, CLASSES)) do table.insert(marks, { text = P.ClassIcon(id, 16), tip = classNames(q) .. " only" }) end
-	end
+	for _, id in ipairs(idsOf(q.races, RACES)) do table.insert(marks, { text = J.RaceIcon(id, 0, 16), tip = raceNames(q) .. " only" }) end
+	for _, id in ipairs(idsOf(q.classes, CLASSES)) do table.insert(marks, { text = J.ClassIcon(id, 16), tip = classNames(q) .. " only" }) end
 	local taken = #marks * 18
 	for n, text in ipairs(tags) do
 		local t = tagOf(r, n)

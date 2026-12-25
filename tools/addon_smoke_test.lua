@@ -27,7 +27,7 @@ end
 local frameMeta = {}
 local allFrames = {}
 local function newObject(kind, name, parent)
-	local o = { __kind = kind, __name = name, __scripts = {}, __shown = true, __text = "", __width = 100, __height = 20,
+	local o = { __kind = kind, __name = name, __scripts = {}, __shown = true, __text = "", __width = 100, __height = 500,
 		__parent = parent, __enabled = true }
 	setmetatable(o, frameMeta)
 	if name then _G[name] = o end
@@ -895,6 +895,17 @@ local function buttonShown(text)
 		or find(function (f) return f.__kind == "Button" and rawget(f, "__fs") and f.__fs.__text == text and f:IsVisible() end)
 end
 
+-- A row of a page's sidebar, by its id.
+local function railRow(id)
+	return find(function (f) return f.__kind == "Button" and type(rawget(f, "category")) == "table" and f.category.id == id and f:IsVisible() end)
+end
+local function clickRail(id)
+	local b = assert(railRow(id), "no sidebar row " .. tostring(id))
+	b.__scripts.OnClick(b)
+	tick(0.5)
+	return b
+end
+
 step("login, hello, key binding", function ()
 	fire("ADDON_LOADED", "Journal")
 	fire("PLAYER_LOGIN")
@@ -1570,7 +1581,8 @@ step("quests tab: headings, where you are, chains, era, search, filters", functi
 	assert(sent[#sent]:match("^Z:%d+:40:E:Z$"), "the heading you're in (Westfall) not opened: " .. sent[#sent])
 	assert(textShown("^Eastern Kingdoms$") and textShown("^Outland$") and textShown("^Miscellaneous$") and not textShown("^Classes$"), "group rows missing")
 	assert(textShown("^Westfall"), "zone row missing")
-	assert(textShown("Quests done: |cffffffff34|r / 367"), "overall count wrong")
+	assert(subLabel("Quests"):find("34/367", 1, true), "overall count wrong: " .. subLabel("Quests"))
+	assert(railRow("ZE").category.done == 31 and railRow("ZE").category.total == 72 and railRow(40).note:GetText() == "10-20" and railRow(3483) == nil, "the sidebar's continent, levels, or closed branches")
 	-- Tofu: a chain is one group under a header, closed until clicked; its breadcrumb (from
 	-- another zone) counts in it and shows first; a repeatable done before is tagged.
 	assert(textShown("^The Defias Brotherhood") and textShown("0/3 done"), "chain group header missing")
@@ -1592,24 +1604,35 @@ step("quests tab: headings, where you are, chains, era, search, filters", functi
 	tick(0.5)
 	assert(sent[#sent]:match("^M:%d+:Q:167$"), "giver map flag not asked")
 	-- a heading in the tree
-	local elwynn = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.heading
-		and f.entry.heading.id == 12 and f:IsVisible() end)
-	elwynn.__scripts.OnClick(elwynn)
-	tick(0.5)
+	clickRail(12)
 	assert(sent[#sent]:match("^Z:%d+:12:E:Z$"), "clicking Elwynn didn't ask for its quests")
 	assert(JournalCharDB.questTab.heading == 12, "selection not remembered")
 	-- collapse a group
-	local ek = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.group
-		and f.entry.group.key == "E" and f:IsVisible() end)
-	ek.__scripts.OnClick(ek)
-	assert(not textShown("^Westfall"), "collapsed group still lists its zones")
-	ek.__scripts.OnClick(ek)
-	-- filters
-	JournalCharDB.questTab.onlyAvailable = true
-	J.Fire("QUESTS_CHANGED")
-	tick(6)
-	assert(not textShown("Needs an earlier quest"), "only-available filter")
-	JournalCharDB.questTab.onlyAvailable = nil
+	clickRail("ZE")
+	assert(not railRow(40) and railRow("ZE"), "collapsed group still lists its zones")
+	J.Fire("SECTION_SERVER")
+	tick(0.5)
+	assert(not railRow(40), "a refresh opened the group the player closed")
+	clickRail("ZE")
+	clickRail("ZO")
+	assert(railRow(3483) and railRow(3483).tofuLocked and not railRow(40), "one continent at a time, a later stage's zone with a padlock")
+	clickRail("ZE")
+	-- Expand all and Collapse all
+	local fold = find(function (f) return f.__kind == "Button" and rawget(f, "caret") and f.Update and f:IsVisible() and (f.__text or ""):find("Expand all") end)
+	fold.__scripts.OnClick(fold)
+	assert(fold:GetText():find("Collapse all") and textShown("%(Part 2"), "Expand all")
+	fold.__scripts.OnClick(fold)
+	assert(fold:GetText():find("Expand all") and not textShown("%(Part 2"), "Collapse all")
+	-- the title bar's Filter
+	J.SetFilterShown("quests", "later", false)
+	assert(not textShown("Needs an earlier quest") and textShown("Done before, can repeat"), "Not ready yet")
+	J.ResetFilters("quests")
+	J.SetFilterShown("quests", "daily", false)
+	assert(not textShown("Done before, can repeat") and textShown("^The Defias Brotherhood"), "Daily and weekly")
+	J.ResetFilters("quests")
+	J.SetFilterShown("quests", "locked", false)
+	assert(not textShown("Progression stage 8"), "Locked by a later stage")
+	J.ResetFilters("quests")
 	-- search
 	local box = find(function (f) return f.__kind == "EditBox" and rawget(f, "hint") and f.hint:GetText() == "Search quests" end)
 	box:SetText("defias")
@@ -1626,10 +1649,8 @@ step("quests tab: views, Organize, restrictions, tags, and marks", function ()
 		return find(function (f) return f.__kind == "Button" and type(rawget(f, "quest")) == "table" and f.quest.id == id and f:IsVisible() end)
 	end
 	local function pick(id)
-		local b = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.heading and f.entry.heading.id == id and f:IsVisible() end)
-		assert(b, "heading " .. id .. " not in the list")
-		b.__scripts.OnClick(b)
-		tick(0.5)
+		if not railRow(id) then clickRail(id == 17 and "ZK" or id == 300000 and "ZX" or "ZE") end
+		clickRail(id)
 	end
 	local function tips(row)
 		local out = {}
@@ -1681,13 +1702,13 @@ step("quests tab: views, Organize, restrictions, tags, and marks", function ()
 	JournalCharDB.questTab.order = "S"
 	J.Fire("SECTION_SERVER")
 	tick(0.5)
-	assert(textShown("^World$") and textShown("^Dungeons$") and textShown("^Classes$") and textShown("^The Deadmines"), "by source: groups missing")
+	assert(textShown("^World$") and textShown("^Dungeons$") and textShown("^Classes$") and railRow(1581) and not railRow(17), "by source: groups missing")
 	assert(sent[#sent]:match("^Z:%d+:300000:E:S$"), "by source not asked: " .. sent[#sent])
-	local world = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.group and f.entry.group.key == "World" and f:IsVisible() end)
-	assert(textShown("^Kalimdor$"), "the world has no continents")
-	world.__scripts.OnClick(world)
+	assert(not textShown("^Kalimdor$"), "a closed world lists its continents")
+	clickRail("SWorld")
+	assert(textShown("^Kalimdor$") and not railRow(1581), "an opened world lists no continents, or two branches are open")
+	clickRail("SWorld")
 	assert(not textShown("^Kalimdor$") and textShown("^Dungeons$"), "a closed world still lists its continents")
-	world.__scripts.OnClick(world)
 	JournalCharDB.questTab.order = "Z"
 	JournalCharDB.questTab.heading = 40
 	J.Fire("SECTION_SERVER")
@@ -1697,7 +1718,7 @@ step("quests tab: views, Organize, restrictions, tags, and marks", function ()
 end)
 
 step("Journal.InstanceLevels for other addons", function ()
-	assert(Journal.API == 3, "Journal.API not bumped")
+	assert(Journal.API == 4, "Journal.API not bumped")
 	local called = 0
 	Journal.OnInstanceLevels(function () called = called + 1 end)
 	J.Fire("INSTANCES_LOADED")
@@ -1723,7 +1744,7 @@ step("quests: Journal.OpenQuest, chain starts", function ()
 	assert(J.view.section == "dungeons", "an unlisted quest opened the Quests tab")
 	-- picked on Elwynn, with a filter that hides the quest: it still opens on it
 	JournalCharDB.questTab.heading = 12
-	JournalCharDB.questTab.onlyAvailable = true
+	J.SetFilterShown("quests", "later", false)
 	assert(Journal.OpenQuest(167, function (ok) table.insert(results, ok) end), "OpenQuest refused a listed quest")
 	tick(1)
 	assert(J.view.section == "quests", "OpenQuest didn't open the Quests tab")
@@ -1737,7 +1758,7 @@ step("quests: Journal.OpenQuest, chain starts", function ()
 	local asked = false
 	for _, m in ipairs(sent) do if m:match("^QD:%d+:167$") then asked = true end end
 	assert(asked, "the quest wasn't opened")
-	JournalCharDB.questTab.onlyAvailable = nil
+	J.ResetFilters("quests")
 	J.OpenSection("dungeons", true)
 	tick(0.5)
 end)
@@ -1761,22 +1782,17 @@ step("directory tab: class trainer, professions, search, map flag, Town Guide", 
 	assert(chatShown("Flagged on your map"), "map flag answer not printed")
 	-- professions are under a group, with your rank
 	assert(not textShown("^Tailoring$"), "Profession trainers not collapsed at first")
-	local professions = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.group == "professions" and f:IsVisible() end)
-	professions.__scripts.OnClick(professions)
-	local tailoring = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.skill == 197 and f:IsVisible() end)
-	assert(tailoring, "profession entries not shown")
+	clickRail("professions")
+	assert(railRow("p197"), "profession entries not shown")
 	assert(textShown("Expert"), "your own profession rank missing")
-	tailoring.__scripts.OnClick(tailoring)
+	clickRail("p197")
 	tick(0.5)
 	assert(sent[#sent]:match("^N:%d+:P:197$"), "profession not asked: " .. sent[#sent])
 	assert(textShown("up to Artisan"), "trainer rank missing")
 	assert(JournalCharDB.directory.selected == "p197", "selection not remembered")
 	-- the More group starts collapsed
 	assert(not textShown("^Barber$"), "More group not collapsed")
-	professions.__scripts.OnClick(professions)
-	assert(textShown("^Tailoring$"), "the picked profession hidden by its collapsed group")
-	local more = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.group == "more" and f:IsVisible() end)
-	more.__scripts.OnClick(more)
+	clickRail("more")
 	assert(textShown("^Barber$"), "More group didn't open")
 	-- search
 	local box = find(function (f) return f.__kind == "EditBox" and rawget(f, "hint") and f.hint:GetText() == "Search name, title or zone" end)
@@ -1786,8 +1802,7 @@ step("directory tab: class trainer, professions, search, map flag, Town Guide", 
 	assert(textShown("^Search: aldwin$") and textShown("^Aldwin Laughlin"), "search result missing")
 	-- picking a category while searching clears the box and asks once
 	local before = counts.N
-	local bank = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.category == 7 and f:IsVisible() end)
-	bank.__scripts.OnClick(bank)
+	clickRail("c7")
 	tick(1)
 	assert(box:GetText() == "", "picking a category didn't clear the search")
 	assert(counts.N == before + 1, "a category picked while searching was asked " .. (counts.N - before) .. " times")
@@ -1989,7 +2004,7 @@ step("lore tab: zones, entries, reading, discovery banner", function ()
 	SlashCmdList.JOURNALLORE()
 	tick(1)
 	assert(J.view.section == "lore", "/lore didn't open the Lore tab")
-	assert(textShown("^Lore found:"), "lore count missing")
+	assert(railRow("library") and railRow(12).category.total > 0, "the Library or a zone's count missing")
 	assert(textShown("^Elwynn Forest$") and textShown("^Goldshire$"), "zone or its entries missing")
 	assert(textShown("^Places$") and textShown("^People$"), "kind headings missing")
 	assert(sent[#sent]:match("^V:%d+:12000$"), "zone overview not opened first: " .. sent[#sent])
@@ -2056,22 +2071,16 @@ step("lore tab: zones, entries, reading, discovery banner", function ()
 	assert(textShown("^Read in Stormwind City$"), "where it was read missing")
 	assert(JournalCharDB.loreRead.b1001, "reading a book didn't mark it read")
 	-- an empty Library, then back to a zone: the zone's entry shows again
-	local elwynn = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.zone
-		and f.entry.zone.id == 12 and f:IsVisible() end)
-	elwynn.__scripts.OnClick(elwynn)
-	tick(0.5)
+	clickRail(12)
 	local function loreText() return textShown("^The town at the crossroads") or textShown("^Green hills, old forest%.$") end
 	assert(loreText(), "Elwynn's entry not reopened")
 	emptyLibrary = true
 	tick(6) -- past the shelf's few seconds of grace
-	local libraryRow = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.zone
-		and f.entry.zone.library and f:IsVisible() end)
-	libraryRow.__scripts.OnClick(libraryRow)
+	clickRail("library")
 	tick(1.5)
 	assert(textShown("^Your library is empty"), "empty Library message missing")
 	emptyLibrary = false
-	elwynn.__scripts.OnClick(elwynn)
-	tick(0.5)
+	clickRail(12)
 	assert(loreText() and not textShown("^Your library is empty"), "the reader stayed blank after the empty Library")
 	-- a book read while playing: its banner opens it
 	J.OpenSection("dungeons", true)
@@ -2899,8 +2908,7 @@ step("the Filter button: one spot, each page's own menu, views, and restriction 
 	assert(not J.filterMenu:IsShown(), "a grayed Filter opened")
 	J.OpenSection("quests", true)
 	tick(0.5)
-	assert(not fb:IsVisible() and buttonShown("Filter"), "two Filter buttons on Quests, or none")
-	for _, key in ipairs({ "mounts", "pets", "toys", "consumables", "appearance", "gear", "professions", "bounty", "pvpbounty" }) do
+	for _, key in ipairs({ "quests", "mounts", "pets", "toys", "consumables", "appearance", "gear", "professions", "bounty", "pvpbounty" }) do
 		J.OpenSection(key, true)
 		tick(0.5)
 		assert(fb:IsVisible() and fb:IsEnabled() and fb:GetText() == "Filter", "no Filter on " .. key)
@@ -2937,14 +2945,22 @@ step("the Filter button: one spot, each page's own menu, views, and restriction 
 	-- Gear: the views list, the count is over the view whatever the filter hides, and the marks name faction and class.
 	J.OpenSection("gear", true)
 	tick(0.5)
-	assert(textShown("^Lawbringer Armor$") and textShown("^The Earthfury$") and textShown("^This character: complete 1/5$"), "Gear on Account")
+	assert(textShown("^Lawbringer Armor$") and textShown("^The Earthfury$") and railRow("R").category.done == 1 and railRow("R").category.total == 5, "Gear on Account")
 	J.SetMasterView("A")
-	assert(textShown("^Lawbringer Armor$") and not textShown("^The Earthfury$") and textShown("complete 1/4$"), "Gear on Alliance")
+	assert(textShown("^Lawbringer Armor$") and not textShown("^The Earthfury$") and railRow("R").category.total == 4, "Gear on Alliance")
 	J.SetMasterView("C")
-	assert(textShown("^Battlegear of Might$") and not textShown("^Lawbringer Armor$") and textShown("^Complete 1/2$"), "Gear on Character")
+	assert(textShown("^Battlegear of Might$") and not textShown("^Lawbringer Armor$") and railRow("R").category.total == 2, "Gear on Character")
 	J.SetFilterShown("gear", "complete", false)
-	assert(not textShown("^Battlegear of Might$") and textShown("^Complete 1/2$") and textShown("^Tier 2$") and not textShown("^Tier 1$"), "Gear's Complete")
+	assert(not textShown("^Battlegear of Might$") and railRow("R").category.total == 2 and textShown("^Tier 2$") and not textShown("^Tier 1$"), "Gear's Complete")
 	J.SetMasterView("E")
+	local gearBox = find(function (f) return f.__kind == "EditBox" and rawget(f, "hint") and f.hint:GetText() == "Search set name" end)
+	JournalCharDB.tofuGear.group = "P"
+	gearBox:SetText("wrath")
+	tick(0.5)
+	assert(textShown("^Battlegear of Wrath$"), "a search doesn't look through every group")
+	JournalCharDB.tofuGear.group = "R"
+	gearBox:SetText("")
+	tick(0.5)
 	J.SetFilterShown("gear", "locked", false)
 	assert(not textShown("^Tier 5$"), "Gear's Locked")
 	J.ResetFilters("gear")
@@ -2954,8 +2970,7 @@ step("the Filter button: one spot, each page's own menu, views, and restriction 
 	fb.__scripts.OnClick(fb)
 	assert(check("Killed") and not check("Loved"), "love filters outside Critters")
 	J.filterMenu:Hide()
-	local function group(name) local fs = textShown("^" .. name .. "$") fs.__parent.__scripts.OnClick(fs.__parent) tick(0.5) end
-	group("Westfall")
+	assert(railRow("R").category.total == 2 and railRow("W") and railRow("C") and railRow(1) and not railRow(2), "Rares, World Bosses, and Critters in the sidebar, and the first group picked")
 	assert(textShown("^Slark$") and textShown("^Master Digger$"), "Bounty's list")
 	J.SetFilterShown("bounty", "killed", false)
 	assert(not textShown("^Slark$") and textShown("^Master Digger$"), "Bounty's Killed")
@@ -2965,10 +2980,10 @@ step("the Filter button: one spot, each page's own menu, views, and restriction 
 	J.ResetFilters("bounty")
 	J.SetFilterShown("bounty", "loved", false) -- unticked for Critters: no effect here
 	assert(fb:GetText() == "Filter" and textShown("^Slark$"), "a love filter acts on Rares")
-	local critters = buttonShown("Critters")
-	critters.__scripts.OnClick(critters)
+	clickRail("C")
+	clickRail("C:Eastern Kingdoms")
+	clickRail(2)
 	assert(fb:GetText():find("on"), "the label didn't follow the section")
-	group("Elwynn Forest")
 	assert(not textShown("^Rabbit$") and textShown("^Deer$"), "Bounty's Loved")
 	J.ResetFilters("bounty")
 	-- Professions: a recipe from several sources shows while one is ticked; a locked one has no filter.

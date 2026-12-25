@@ -7,21 +7,18 @@ local J = Journal
 local setShown = J.SetShown
 local LORE = J.LORE
 
-local ZONE_WIDTH = 220
 local ENTRY_WIDTH = 250
 local ROW_HEIGHT = 20
-local ZONE_ROWS = 22
-local ENTRY_ROWS = 23
 
 local GROUPS = {
 	{ key = "E", name = "Eastern Kingdoms" },
 	{ key = "K", name = "Kalimdor" },
 	{ key = "O", name = "Outland" },
 	{ key = "N", name = "Northrend" },
-	{ key = "D", name = "Dungeons" },
-	{ key = "R", name = "Raids" },
-	{ key = "B", name = "Battlegrounds" },
-	{ key = "X", name = "Other" },
+	{ key = "D", name = "Dungeons", icon = "Interface\\Icons\\Achievement_Boss_EdwinVancleef" },
+	{ key = "R", name = "Raids", icon = "Interface\\Icons\\Achievement_Boss_LichKing" },
+	{ key = "B", name = "Battlegrounds", icon = "Interface\\Icons\\Achievement_BG_winWSG" },
+	{ key = "X", name = "Other", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
 }
 
 -- Stands in the zones list for the Library; its "entries" are your books.
@@ -45,7 +42,7 @@ local function progressText(known, total)
 end
 
 -- A list of rows in a faux scroll frame: rows get .entry, render(b, e) draws one.
-local function makeList(parent, nameBase, count, onClick, onEnter, render)
+local function makeList(parent, nameBase, onClick, onEnter, render)
 	local scrollName = J.UniqueName(nameBase)
 	local scroll = CreateFrame("ScrollFrame", scrollName, parent, "FauxScrollFrameTemplate")
 	scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -4)
@@ -53,14 +50,11 @@ local function makeList(parent, nameBase, count, onClick, onEnter, render)
 	J.SkinScrollBar(scroll, scrollName)
 
 	local list = { scroll = scroll, rows = {}, entries = {}, scrollName = scrollName }
-	for i = 1, count do
+	local function make(i)
 		local b = CreateFrame("Button", nil, parent)
 		b:SetHeight(ROW_HEIGHT)
 		b:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -6 - (i - 1) * ROW_HEIGHT)
 		b:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
-		b.expand = b:CreateTexture(nil, "ARTWORK")
-		b.expand:SetSize(J.CARET_SIZE, J.CARET_SIZE)
-		b.expand:SetPoint("LEFT", b, "LEFT", 2, 0)
 		b.lock = b:CreateTexture(nil, "ARTWORK")
 		b.lock:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
 		b.lock:SetSize(14, 14)
@@ -84,11 +78,12 @@ local function makeList(parent, nameBase, count, onClick, onEnter, render)
 			b:SetScript("OnEnter", function (self) if self.entry then onEnter(self, self.entry) end end)
 			b:SetScript("OnLeave", function () GameTooltip:Hide() end)
 		end
-		list.rows[i] = b
+		return b
 	end
+	local function fitting() return J.FitRows(list.rows, parent, ROW_HEIGHT, make, function () list:Render() end) end
 
 	function list:Render()
-		local offset = FauxScrollFrame_GetOffset(self.scroll)
+		local offset, count = FauxScrollFrame_GetOffset(self.scroll), fitting()
 		for i = 1, count do
 			local b = self.rows[i]
 			local e = self.entries[offset + i]
@@ -108,7 +103,7 @@ local function makeList(parent, nameBase, count, onClick, onEnter, render)
 
 	-- Scrolls so the i-th entry shows.
 	function list:Reveal(i)
-		local offset = FauxScrollFrame_GetOffset(self.scroll)
+		local offset, count = FauxScrollFrame_GetOffset(self.scroll), fitting()
 		if i > offset and i <= offset + count then return end
 		local target = math.max(0, math.min(i - 3, #self.entries - count))
 		local bar = _G[self.scrollName .. "ScrollBar"]
@@ -126,7 +121,7 @@ end
 local function build(panel)
 	local db = JournalCharDB.loreTab or {}
 	JournalCharDB.loreTab = db
-	db.collapsed = db.collapsed or {}
+	db.collapsed = nil
 
 	local state = { zones = nil, zone = nil, entries = nil, entry = nil }
 
@@ -145,16 +140,7 @@ local function build(panel)
 	local left = CreateFrame("Frame", nil, body)
 	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
 	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
-	left:SetWidth(ZONE_WIDTH)
-
-	local count = left:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	count:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -8)
-	count:SetPoint("RIGHT", left, "RIGHT", -8, 0)
-	count:SetJustifyH("LEFT")
-
-	local zoneInset = J.CreateInset(left)
-	zoneInset:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -24)
-	zoneInset:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", 0, 0)
+	left:SetWidth(J.RAIL_WIDE)
 
 	-- middle: the zone's entries
 
@@ -201,9 +187,8 @@ local function build(panel)
 	local renderZones, renderEntries, showEntry
 
 	-----------------------------------------
-	-- the zones list
+	-- the zones
 
-	local zones
 	local function selectZone(z)
 		state.zone = z
 		db.zone = z and z.id or nil
@@ -211,74 +196,18 @@ local function build(panel)
 		renderEntries()
 	end
 
-	zones = makeList(zoneInset, "LoreZoneScroll", ZONE_ROWS,
-		function (e)
-			if e.group then
-				db.collapsed[e.group.key] = not db.collapsed[e.group.key] or nil
-				renderZones()
-			else
-				selectZone(e.zone)
-			end
-		end,
-		function (b, e)
-			if not e.zone then return end
-			local z = e.zone
-			GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-			GameTooltip:SetText(z.name, 1, 0.82, 0)
-			if z.library then
-				GameTooltip:AddLine("Every book, plaque and letter you've read in the world, to read again.", 1, 1, 1, true)
-				GameTooltip:Show()
-				return
-			end
-			GameTooltip:AddLine(z.known .. " of " .. z.total .. " entries found", 1, 1, 1)
-			if eraLocked(z.era) then GameTooltip:AddLine("Opens at progression stage " .. z.era, 1, 0.33, 0.33) end
-			GameTooltip:Show()
-		end,
-		function (b, e)
-			if e.group then
-				J.SetCaret(b.expand, not db.collapsed[e.group.key])
-				b.expand:Show()
-				b.lock:Hide()
-				b.name:SetPoint("LEFT", b, "LEFT", 20, 0)
-				b.name:SetFontObject(GameFontNormal)
-				b.name:SetText(e.group.name)
-				b.name:SetTextColor(1, 0.82, 0)
-				b.right:SetText(progressText(e.known, e.total))
-				b.selectedBg:Hide()
-			elseif e.zone.library then
-				b.expand:Hide()
-				b.lock:Hide()
-				b.name:SetPoint("LEFT", b, "LEFT", 4, 0)
-				b.name:SetFontObject(GameFontNormal)
-				b.name:SetText("|TInterface\\Icons\\INV_Misc_Book_09:16:16:0:0|t Library")
-				b.name:SetTextColor(1, 0.82, 0)
-				b.right:SetText(LIBRARY.known > 0 and tostring(LIBRARY.known) or "")
-				setShown(b.selectedBg, state.zone == LIBRARY)
-			else
-				local z = e.zone
-				b.expand:Hide()
-				local locked = eraLocked(z.era)
-				setShown(b.lock, locked)
-				if locked then
-					b.lock:SetPoint("LEFT", b, "LEFT", 18, 0)
-					b.name:SetPoint("LEFT", b.lock, "RIGHT", 2, 0)
-					b.name:SetTextColor(0.6, 0.6, 0.6)
-				else
-					b.name:SetPoint("LEFT", b, "LEFT", 20, 0)
-					b.name:SetTextColor(1, 1, 1)
-				end
-				b.name:SetFontObject(GameFontHighlightSmall)
-				b.name:SetText(z.name)
-				b.right:SetText(progressText(z.known, z.total))
-				setShown(b.selectedBg, z == state.zone)
-			end
-		end)
+	local rail = J.CreateRail(left, function (id)
+		local z = id == LIBRARY.id and LIBRARY or state.zones and state.zones.byId[id]
+		if z then selectZone(z) end
+	end, { width = J.RAIL_WIDE, folders = true })
 
-	renderZones = function ()
+	renderZones = function (reveal)
 		if not state.zones then return end
-		local out, byGroup = {}, {}
-		if J.Has(J.HELLO_LIBRARY) then table.insert(out, { zone = LIBRARY }) end
-		local known = {}
+		local tree, byGroup, known = {}, {}, {}
+		if J.Has(J.HELLO_LIBRARY) then
+			table.insert(tree, { id = LIBRARY.id, name = LIBRARY.name, icon = "Interface\\Icons\\INV_Misc_Book_09", note = LIBRARY.known > 0 and tostring(LIBRARY.known) or nil,
+				tip = "Every book, plaque and letter you've read in the world, to read again." })
+		end
 		for _, g in ipairs(GROUPS) do known[g.key] = true end
 		for _, z in ipairs(state.zones.list) do
 			local key = known[z.group] and z.group or "X"
@@ -289,33 +218,25 @@ local function build(panel)
 			local list = byGroup[g.key]
 			if list then
 				table.sort(list, function (a, b) return a.name < b.name end)
-				local entry = { group = g, known = 0, total = 0 }
-				table.insert(out, entry)
+				local row = { id = g.key, name = g.name, icon = g.icon or J.NameIcon(g.name), done = 0, total = 0, tip = "Entries found", children = {} }
 				for _, z in ipairs(list) do
-					entry.known = entry.known + z.known
-					entry.total = entry.total + z.total
+					row.done, row.total = row.done + z.known, row.total + z.total
+					table.insert(row.children, { id = z.id, name = z.name, icon = J.NameIcon(z.name), done = z.known, total = z.total, locked = eraLocked(z.era), tip = function (tip)
+						tip:AddLine("Entries found", 1, 1, 1)
+						if eraLocked(z.era) then tip:AddLine("Opens at progression stage " .. z.era, 1, 0.33, 0.33) end
+					end })
 				end
-				if not db.collapsed[g.key] then
-					for _, z in ipairs(list) do table.insert(out, { zone = z }) end
-				end
+				table.insert(tree, row)
 			end
 		end
-		zones.entries = out
 		report(state.zones)
-		count:SetText(string.format("Lore found: |cffffffff%s|r / %s", J.Number(state.zones.known), J.Number(state.zones.total)))
-		zones:Render()
-	end
-
-	local function revealZone()
-		for i, e in ipairs(zones.entries) do
-			if e.zone and e.zone == state.zone then zones:Reveal(i) return end
-		end
+		rail:Set(tree, state.zone and state.zone.id or nil, reveal)
 	end
 
 	-----------------------------------------
 	-- the entries list
 
-	local entries = makeList(middle, "LoreEntryScroll", ENTRY_ROWS,
+	local entries = makeList(middle, "LoreEntryScroll",
 		function (e)
 			if e.entry then showEntry(e.entry) end
 			if e.book then showEntry(e.book) end
@@ -344,7 +265,6 @@ local function build(panel)
 			GameTooltip:Show()
 		end,
 		function (b, e)
-			b.expand:Hide()
 			if e.book then
 				b.lock:Hide()
 				b.name:SetPoint("LEFT", b, "LEFT", 6, 0)
@@ -516,7 +436,7 @@ local function build(panel)
 					book.state = J.LORE.FOUND
 				end
 				fillEntries()
-				zones:Render()
+				renderZones()
 				if #state.entries == 0 then
 					state.entry = nil
 					clearReader("Your library is empty.\n\nBooks, plaques, tablets and letters you read in the world are kept "
@@ -615,9 +535,7 @@ local function build(panel)
 				or out.list[1]
 			state.zone = pick
 			db.zone = pick and pick.id or nil
-			if pick and pick.group then db.collapsed[pick.group] = nil end
-			renderZones()
-			if first or J.loreTarget then revealZone() end
+			renderZones(first or J.loreTarget ~= nil)
 			renderEntries()
 		end, force)
 	end

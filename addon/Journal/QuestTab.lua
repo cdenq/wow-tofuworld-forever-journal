@@ -6,18 +6,18 @@
 -- Tofu: core's master view (the Viewing button) picks whose quests are listed and whose progress
 -- counts: Character only what this character can do, a faction what it can do, Account everything.
 -- The Organize button picks how the left side is sorted: by zone (continents and zones, then
--- Miscellaneous) or by source (the world, dungeons, raids, PvP, classes, ...).
+-- Miscellaneous) or by source (the world, dungeons, raids, PvP, classes, ...). The left side is core's
+-- sidebar, and the Filter button is the title bar's (J.RegisterFilter below).
 
 local J = Journal
 local setShown = J.SetShown
 local Q = J.QUEST
 
-local LIST_WIDTH = 270
-local ROW_HEIGHT = 20
-local ROWS = 19
+local LIST_WIDTH = J.RAIL_WIDE
 
 -- Tofu: the groups of the left side for each order the server sorts by (Z by zone, S by source), and
--- the groups inside a group.
+-- the groups inside a group. A group's icon is its name's (J.NameIcon) or its own.
+local ICONS = "Interface\\Icons\\"
 local CONTINENTS = {
 	{ key = "E", name = "Eastern Kingdoms" },
 	{ key = "K", name = "Kalimdor" },
@@ -26,17 +26,17 @@ local CONTINENTS = {
 }
 local ORDERS = {
 	Z = { name = "By zone", tip = "Continents and their zones. A dungeon's or class's quest is in the zone of its entrance or its giver.",
-		groups = { CONTINENTS[1], CONTINENTS[2], CONTINENTS[3], CONTINENTS[4], { key = "X", name = "Miscellaneous" } } },
+		groups = { CONTINENTS[1], CONTINENTS[2], CONTINENTS[3], CONTINENTS[4], { key = "X", name = "Miscellaneous", icon = ICONS .. "INV_Misc_Bag_08" } } },
 	S = { name = "By source", tip = "Where a quest comes from: the world, a dungeon, a raid, PvP, a class, a profession, or an event.",
 		groups = {
-			{ key = "World", name = "World", groups = CONTINENTS },
-			{ key = "D", name = "Dungeons" },
-			{ key = "R", name = "Raids" },
-			{ key = "B", name = "PvP" },
-			{ key = "C", name = "Classes" },
-			{ key = "P", name = "Professions" },
-			{ key = "W", name = "World Events" },
-			{ key = "X", name = "Miscellaneous" },
+			{ key = "World", name = "World", icon = ICONS .. "INV_Misc_Map02", groups = CONTINENTS },
+			{ key = "D", name = "Dungeons", icon = ICONS .. "Achievement_Boss_EdwinVancleef" },
+			{ key = "R", name = "Raids", icon = ICONS .. "Achievement_Boss_LichKing" },
+			{ key = "B", name = "PvP", icon = ICONS .. "Achievement_BG_winWSG" },
+			{ key = "C", name = "Classes", icon = ICONS .. "Ability_DualWield" },
+			{ key = "P", name = "Professions", icon = ICONS .. "Trade_BlackSmithing" },
+			{ key = "W", name = "World Events", icon = ICONS .. "INV_Holiday_Christmas_Present_01" },
+			{ key = "X", name = "Miscellaneous", icon = ICONS .. "INV_Misc_Bag_08" },
 		} },
 }
 local TERRITORY = { A = "Alliance", H = "Horde" }
@@ -76,6 +76,48 @@ local function isZone(h)
 	return h.group == "E" or h.group == "K" or h.group == "O" or h.group == "N"
 end
 
+-- The Filter button's categories (claude/cj/world.md, Decisions). A quest is in one of Progress, in at most one of Progression, and in Type once for how often it is done and once for how many players it takes; it hides when one it is in is unticked.
+local band = bit.band
+local function progressOf(q)
+	if q.state == Q.ACTIVE or q.state == Q.COMPLETE then return "log" end
+	if q.state == Q.MISSED or band(q.bits or 0, 2) ~= 0 then return "missed" end
+	if band(q.flags or 0, 128) ~= 0 then return "again" end
+	if q.state == Q.DONE then return "done" end
+	if q.state == Q.AVAILABLE then return "now" end
+	return "later"
+end
+local function stageOf(q)
+	if q.state == Q.ERA then return "locked" end
+	if (q.endStage or 0) == 0 or q.state == Q.DONE then return nil end
+	return (J.state or 18) < q.endStage and "leaves" or "passed"
+end
+local function kindOf(q)
+	local flags = q.flags or 0
+	if band(flags, 3) ~= 0 then return "daily" end
+	if band(flags, 4) ~= 0 then return "repeatable" end
+	return "once"
+end
+local GROUP_TYPES = { [1] = true, [62] = true, [81] = true, [85] = true, [88] = true, [89] = true, [1001] = true, [1002] = true, [1003] = true }
+local function byStage() return J.Has(J.HELLO_PROGRESSION) end
+local function category(section, of, key, text, when, tip)
+	return { key = key, section = section, text = text, when = when, tip = tip, test = function (q) return of(q) == key end }
+end
+J.RegisterFilter("quests", {
+	category("Progress", progressOf, "now", "Can do now"),
+	category("Progress", progressOf, "log", "In my quest log"),
+	category("Progress", progressOf, "later", "Not ready yet"),
+	category("Progress", progressOf, "done", "Done", nil, "Unticked, zones and other headings you've finished leave the sidebar too."),
+	category("Progress", progressOf, "again", "Done before, repeatable"),
+	category("Progress", progressOf, "missed", "Missed"),
+	category("Progression", stageOf, "locked", "Locked by a later stage", byStage),
+	category("Progression", stageOf, "leaves", "Leaves at a later stage", byStage),
+	category("Progression", stageOf, "passed", "Gone since an earlier stage", byStage),
+	category("Type", kindOf, "once", "One-time"),
+	category("Type", kindOf, "daily", "Daily and weekly"),
+	category("Type", kindOf, "repeatable", "Other repeatable"),
+	{ key = "group", section = "Type", text = "Group, dungeon, and raid", test = function (q) return GROUP_TYPES[q.type or 0] or band(q.flags or 0, 56) ~= 0 end },
+})
+
 local function headingColor(h)
 	if locked(h) then return 0.6, 0.6, 0.6 end
 	local c = h.territory and J.QUEST_TEAM_COLOR[h.territory]
@@ -94,23 +136,18 @@ end
 -- Journal.OpenQuest's quest, until the tab has picked its heading: { id, heading, name, done }.
 local pendingOpen
 
-local function progressText(done, countable)
-	if not countable or countable == 0 then return "" end
-	if done >= countable then return "|cff40ff40" .. done .. "/" .. countable .. "|r" end
-	return done .. "/" .. countable
-end
-
 local function build(panel)
 	local db = JournalCharDB.questTab or {}
 	JournalCharDB.questTab = db
-	db.collapsed = db.collapsed or {}
 	if not ORDERS[db.order] then db.order = "Z" end
-	-- Tofu: a group open or closed is kept per order.
-	local function collapseKey(g) return db.order == "Z" and g.key or (db.order .. g.key) end
+	-- The choices of the page's old Filter button.
+	if db.hideDone then J.SetFilterShown("quests", "done", false) end
+	if db.hideMissed then J.SetFilterShown("quests", "missed", false) end
+	db.hideDone, db.hideMissed, db.onlyAvailable, db.hideFinished, db.collapsed = nil, nil, nil, nil, nil
 
 	-- keep: the quest Journal.OpenQuest opened, shown whatever the filters; focus: that quest, to
 	-- scroll to once its heading's quests are in.
-	local state = { headings = nil, selected = nil, entries = {}, keep = nil, focus = nil }
+	local state = { headings = nil, selected = nil, keep = nil, focus = nil }
 	local lastText = ""
 
 	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -123,14 +160,14 @@ local function build(panel)
 	local body = CreateFrame("Frame", nil, panel)
 	body:SetAllPoints(panel)
 
-	-- left: search, filters, count, headings
+	-- left: search, Organize, headings
 
 	local left = CreateFrame("Frame", nil, body)
 	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
 	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
 	left:SetWidth(LIST_WIDTH)
 
-	local search = J.CreateEditBox(left, LIST_WIDTH - 104)
+	local search = J.CreateEditBox(left, LIST_WIDTH - 110)
 	search:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -4)
 	search.hint = search:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	search.hint:SetPoint("LEFT", search, "LEFT", 2, 0)
@@ -139,31 +176,8 @@ local function build(panel)
 
 	local renderList, renderRight, load
 
-	local filter = J.CreateDropdown(left, 90, function ()
-		local function toggle(key)
-			return function ()
-				db[key] = not db[key] or nil
-				renderList()
-				renderRight()
-			end
-		end
-		return {
-			{ text = "Hide quests I've done", checked = db.hideDone and true or false, keepShownOnClick = true, func = toggle("hideDone") },
-			{ text = "Hide quests I've missed", checked = db.hideMissed and true or false, keepShownOnClick = true, func = toggle("hideMissed") },
-			{ text = "Only quests I can do now", checked = db.onlyAvailable and true or false, keepShownOnClick = true,
-				func = toggle("onlyAvailable") },
-			{ text = "Hide headings I've finished", checked = db.hideFinished and true or false, keepShownOnClick = true,
-				func = toggle("hideFinished") },
-			-- Tofu: open or close every quest chain group.
-			{ text = "Expand all chains", notCheckable = true, func = function () J.SetAllQuestGroups(true) renderRight() end },
-			{ text = "Collapse all chains", notCheckable = true, func = function () J.SetAllQuestGroups(false) renderRight() end },
-		}
-	end)
-	filter:SetPoint("LEFT", search, "RIGHT", 6, 0)
-	filter:SetText("Filter")
-
 	-- Tofu: how the left side is sorted.
-	local organize = J.CreateDropdown(left, LIST_WIDTH - 8, function ()
+	local organize = J.CreateDropdown(left, 96, function ()
 		local items = {}
 		for _, key in ipairs({ "Z", "S" }) do
 			table.insert(items, { text = ORDERS[key].name, checked = db.order == key, tooltipTitle = ORDERS[key].name, tooltipText = ORDERS[key].tip,
@@ -176,26 +190,17 @@ local function build(panel)
 		end
 		return items
 	end)
-	organize:SetPoint("TOPLEFT", left, "TOPLEFT", 2, -28)
+	organize:SetPoint("TOPRIGHT", left, "TOPRIGHT", 0, -3)
 	J.SetTooltip(organize, function (tip)
 		tip:SetText("Organize: " .. ORDERS[db.order].name, 1, 0.82, 0)
 		tip:AddLine(ORDERS[db.order].tip, 1, 1, 1, true)
 	end)
 
-	local count = left:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	count:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -54)
-	count:SetPoint("RIGHT", left, "RIGHT", -8, 0)
-	count:SetJustifyH("LEFT")
-
-	local listInset = J.CreateInset(left)
-	listInset:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -70)
-	listInset:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", 0, 0)
-
-	local scrollName = J.UniqueName("QuestHeadingScroll")
-	local scroll = CreateFrame("ScrollFrame", scrollName, listInset, "FauxScrollFrameTemplate")
-	scroll:SetPoint("TOPLEFT", listInset, "TOPLEFT", 4, -4)
-	scroll:SetPoint("BOTTOMRIGHT", listInset, "BOTTOMRIGHT", -26, 4)
-	J.SkinScrollBar(scroll, scrollName)
+	local selectHeading
+	local rail = J.CreateRail(left, function (id)
+		local h = state.headings and state.headings.byId[id]
+		if h then selectHeading(h) end
+	end, { top = 30, width = LIST_WIDTH, folders = true })
 
 	-- right: the heading's quests
 
@@ -205,12 +210,19 @@ local function build(panel)
 
 	local title = right:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	title:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -10)
-	title:SetPoint("RIGHT", right, "RIGHT", -12, 0)
+	title:SetPoint("RIGHT", right, "RIGHT", -124, 0)
 	title:SetJustifyH("LEFT")
 	local subtitle = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
 	subtitle:SetPoint("RIGHT", right, "RIGHT", -12, 0)
 	subtitle:SetJustifyH("LEFT")
+
+	local fold = J.CreateFoldButton(right, function () return JournalCharDB.questGroupsOpen end, function (open)
+		J.SetAllQuestGroups(open)
+		renderRight()
+	end)
+	fold:SetPoint("TOPRIGHT", right, "TOPRIGHT", -10, -9)
+	J.SetTooltip(fold, "Opens or closes every quest chain on this page.")
 
 	local list = J.CreateQuestList(right, true)
 	list.scroll:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -44)
@@ -221,9 +233,9 @@ local function build(panel)
 	empty:SetWidth(380)
 
 	-----------------------------------------
-	-- the headings list
+	-- the headings
 
-	local function selectHeading(h)
+	selectHeading = function (h)
 		if state.selected ~= h then list:Reset() end
 		state.keep, state.focus = nil, nil
 		state.selected = h
@@ -236,189 +248,75 @@ local function build(panel)
 		renderRight()
 	end
 
-	local rows = {}
-	for i = 1, ROWS do
-		local b = CreateFrame("Button", nil, listInset)
-		b:SetHeight(ROW_HEIGHT)
-		b:SetPoint("TOPLEFT", listInset, "TOPLEFT", 6, -6 - (i - 1) * ROW_HEIGHT)
-		b:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
-		b.expand = b:CreateTexture(nil, "ARTWORK")
-		b.expand:SetSize(J.CARET_SIZE, J.CARET_SIZE)
-		b.expand:SetPoint("LEFT", b, "LEFT", 2, 0)
-		b.lock = b:CreateTexture(nil, "ARTWORK")
-		b.lock:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
-		b.lock:SetSize(14, 14)
-		b.right = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		b.right:SetPoint("RIGHT", b, "RIGHT", -4, 0)
-		b.right:SetJustifyH("RIGHT")
-		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		b.name:SetPoint("RIGHT", b.right, "LEFT", -6, 0)
-		b.name:SetJustifyH("LEFT")
-		b.selectedBg = b:CreateTexture(nil, "BACKGROUND")
-		b.selectedBg:SetAllPoints(b)
-		b.selectedBg:SetTexture("Interface\\QuestFrame\\UI-QuestLogTitleHighlight")
-		b.selectedBg:SetBlendMode("ADD")
-		b.selectedBg:SetVertexColor(1, 0.82, 0, 0.5)
-		local hl = b:CreateTexture(nil, "HIGHLIGHT")
-		hl:SetAllPoints(b)
-		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-		hl:SetBlendMode("ADD")
-		b:SetScript("OnClick", function (self)
-			local e = self.entry
-			if not e then return end
-			if e.group then
-				db.collapsed[collapseKey(e.group)] = not db.collapsed[collapseKey(e.group)] or nil
-				renderList()
-			else
-				selectHeading(e.heading)
-			end
-		end)
-		b:SetScript("OnEnter", function (self)
-			local e = self.entry
-			if not e or not e.heading then return end
-			local h = e.heading
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			GameTooltip:SetText(h.name, 1, 0.82, 0)
-			if isZone(h) then
-				local c = h.territory and J.QUEST_TEAM_COLOR[h.territory] or { 1, 1, 1 }
-				GameTooltip:AddLine(territoryOf(h) .. (SANCTUARY[h.id] and "" or " territory"), c[1], c[2], c[3])
-			end
-			if levelText(h) ~= "" then GameTooltip:AddLine("Level " .. levelText(h), 1, 1, 1) end
-			GameTooltip:AddLine(h.total .. " quests" .. (h.countable > 0 and (", " .. h.done .. " of " .. h.countable .. " done") or ""),
-				0.8, 0.8, 0.8)
-			-- Tofu: repeatables count once turned in, and missed quests count as not done.
-			GameTooltip:AddLine("Repeatable quests count once they've been turned in. A quest missed for good still counts as not done.", 0.6, 0.6, 0.6, true)
-			if locked(h) then GameTooltip:AddLine("Opens at progression stage " .. h.era, 1, 0.33, 0.33) end
-			GameTooltip:Show()
-		end)
-		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
-		rows[i] = b
-	end
-
 	local function finished(h)
 		return h.countable > 0 and h.done >= h.countable
 	end
 
-	-- Tofu: a tree of any depth: groups hold headings, or groups (By source: World holds the continents).
-	local function buildEntries()
-		local out, byGroup = {}, {}
+	local function headingRow(h)
+		local r, g, b = headingColor(h)
+		local icon, coords = J.NameIcon(h.name)
+		return { id = h.id, name = h.name, icon = icon, coords = coords, done = h.done, total = h.countable, note = levelText(h), locked = locked(h),
+			color = r and { r = r, g = g, b = b } or nil, tip = function (tip)
+				if isZone(h) then
+					local c = h.territory and J.QUEST_TEAM_COLOR[h.territory] or { 1, 1, 1 }
+					tip:AddLine(territoryOf(h) .. (SANCTUARY[h.id] and "" or " territory"), c[1], c[2], c[3])
+				end
+				if levelText(h) ~= "" then tip:AddLine("Level " .. levelText(h), 1, 1, 1) end
+				-- Tofu: repeatables count once turned in, and missed quests count as not done.
+				tip:AddLine("Repeatable quests count once they've been turned in. A quest missed for good still counts as not done.", 0.6, 0.6, 0.6, true)
+				if locked(h) then tip:AddLine("Opens at progression stage " .. h.era, 1, 0.33, 0.33) end
+			end }
+	end
+
+	-- Tofu: a tree of any depth: groups hold headings, or groups (By source: World holds the continents). A group with nothing in it is left out.
+	local function buildTree()
+		local byGroup, hideFinished = {}, not J.FilterShown("quests", "done")
 		for _, h in ipairs(state.headings.list) do
 			byGroup[h.group] = byGroup[h.group] or {}
 			table.insert(byGroup[h.group], h)
 		end
-		local function add(g, depth, open)
-			local entry = { group = g, depth = depth, done = 0, countable = 0, any = false }
-			local at = #out + 1
-			if open then table.insert(out, entry) end
-			local inside = open and not db.collapsed[collapseKey(g)]
+		local function add(g)
+			local icon, coords = g.icon, nil
+			if not icon then icon, coords = J.NameIcon(g.name) end
+			local row = { id = state.order .. g.key, name = g.name, icon = icon, coords = coords, done = 0, total = 0, children = {} }
+			local any = false
 			for _, sub in ipairs(g.groups or {}) do
-				local e = add(sub, depth + 1, inside)
-				entry.done, entry.countable, entry.any = entry.done + e.done, entry.countable + e.countable, entry.any or e.any
+				local child = add(sub)
+				if child then
+					any = true
+					row.done, row.total = row.done + child.done, row.total + child.total
+					table.insert(row.children, child)
+				end
 			end
 			for _, h in ipairs(not g.groups and byGroup[g.key] or {}) do
-				entry.done, entry.countable, entry.any = entry.done + h.done, entry.countable + h.countable, true
-				if inside and (not (db.hideFinished and finished(h)) or h == state.selected) then
-					table.insert(out, { heading = h, depth = depth + 1 })
-				end
+				any = true
+				row.done, row.total = row.done + h.done, row.total + h.countable
+				if not (hideFinished and finished(h)) or h == state.selected then table.insert(row.children, headingRow(h)) end
 			end
-			if open and not entry.any then table.remove(out, at) end
-			return entry
+			return any and row or nil
 		end
-		for _, g in ipairs(ORDERS[state.order].groups) do add(g, 0, true) end
-		return out
+		local tree = {}
+		for _, g in ipairs(ORDERS[state.order].groups) do
+			local row = add(g)
+			if row then table.insert(tree, row) end
+		end
+		return tree
 	end
 
-	local function renderRows()
-		local offset = FauxScrollFrame_GetOffset(scroll)
-		for i = 1, ROWS do
-			local b = rows[i]
-			local e = state.entries[offset + i]
-			b.entry = e
-			if not e then
-				b:Hide()
-			else
-				b:Show()
-				b.name:ClearAllPoints()
-				b.lock:ClearAllPoints()
-				if e.group then
-					b.expand:ClearAllPoints()
-					b.expand:SetPoint("LEFT", b, "LEFT", 2 + e.depth * 14, 0)
-					J.SetCaret(b.expand, not db.collapsed[collapseKey(e.group)])
-					b.expand:Show()
-					b.lock:Hide()
-					b.name:SetPoint("LEFT", b, "LEFT", 20 + e.depth * 14, 0)
-					b.name:SetPoint("RIGHT", b.right, "LEFT", -6, 0)
-					b.name:SetFontObject(GameFontNormal)
-					b.name:SetText(e.group.name)
-					b.name:SetTextColor(1, 0.82, 0)
-					b.right:SetText(progressText(e.done, e.countable))
-					b.selectedBg:Hide()
-				else
-					local h = e.heading
-					b.expand:Hide()
-					local isLocked = locked(h)
-					setShown(b.lock, isLocked)
-					if isLocked then
-						b.lock:SetPoint("LEFT", b, "LEFT", 4 + e.depth * 14, 0)
-						b.name:SetPoint("LEFT", b.lock, "RIGHT", 2, 0)
-					else
-						b.name:SetPoint("LEFT", b, "LEFT", 6 + e.depth * 14, 0)
-					end
-					b.name:SetPoint("RIGHT", b.right, "LEFT", -6, 0)
-					b.name:SetFontObject(GameFontHighlightSmall)
-					local lv = levelText(h)
-					b.name:SetText(h.name .. (lv ~= "" and ("  |cff808080" .. lv .. "|r") or ""))
-					local cr, cg, cb = headingColor(h)
-					b.name:SetTextColor(cr or 1, cg or 1, cb or 1)
-					b.right:SetText(progressText(h.done, h.countable))
-					setShown(b.selectedBg, h == state.selected and search:GetText() == "")
-				end
-			end
-		end
-		FauxScrollFrame_Update(scroll, #state.entries, ROWS, ROW_HEIGHT)
-	end
-
-	scroll:SetScript("OnVerticalScroll", function (self, offset)
-		FauxScrollFrame_OnVerticalScroll(self, offset, ROW_HEIGHT, renderRows)
-	end)
-
-	renderList = function ()
+	renderList = function (reveal)
 		if not state.headings then return end
-		state.entries = buildEntries()
-		local done, countable = report(state.headings)
-		count:SetText(string.format("Quests done: |cffffffff%s|r / %s", J.Number(done), J.Number(countable)))
-		renderRows()
-	end
-
-	-- Scrolls the headings list so the selected one shows.
-	local function scrollToSelected()
-		for i, e in ipairs(state.entries) do
-			if e.heading and e.heading == state.selected then
-				local offset = FauxScrollFrame_GetOffset(scroll)
-				if i <= offset or i > offset + ROWS then
-					local target = math.max(0, math.min(i - 3, #state.entries - ROWS))
-					local bar = _G[scrollName .. "ScrollBar"]
-					if bar then bar:SetValue(target * ROW_HEIGHT) end
-					FauxScrollFrame_SetOffset(scroll, target)
-					renderRows()
-				end
-				return
-			end
-		end
+		report(state.headings)
+		local searching = #(search:GetText() or "") >= 3
+		rail:Set(buildTree(), not searching and state.selected and state.selected.id or nil, reveal)
 	end
 
 	-----------------------------------------
 	-- the quests
 
 	local function filtered(quests)
-		local out = {}
+		local passes, out = J.FilterTest("quests"), {}
 		for _, q in ipairs(quests) do
-			local keep = true
-			if db.hideDone and q.state == Q.DONE then keep = false end
-			if db.hideMissed and q.state == Q.MISSED then keep = false end
-			if db.onlyAvailable and q.state ~= Q.AVAILABLE and q.state ~= Q.ACTIVE and q.state ~= Q.COMPLETE then keep = false end
-			if q.id == state.keep then keep = true end
-			if keep then table.insert(out, q) end
+			if q.id == state.keep or passes(q, state.view) then table.insert(out, q) end
 		end
 		return out
 	end
@@ -436,7 +334,7 @@ local function build(panel)
 		list.view = state.view -- Tofu
 		list:Render(shown, quests)
 		if #shown == 0 then
-			empty:SetText(#quests == 0 and none or "No quests here match the filters.")
+			empty:SetText(#quests == 0 and none or "No quests here match the filter.")
 			empty:Show()
 		else
 			empty:Hide()
@@ -453,7 +351,7 @@ local function build(panel)
 				lastText = f.name
 				search:SetText(f.name)
 				search.hint:Hide()
-				renderRows()
+				renderList()
 				renderRight()
 			else
 				f.done(false)
@@ -519,7 +417,7 @@ local function build(panel)
 	end
 
 	load = function (force)
-		organize:SetText("Organize: |cffffd200" .. ORDERS[db.order].name .. "|r")
+		organize:SetText(ORDERS[db.order].name)
 		local view, order = viewNow(), db.order
 		local problem, sub = J.ServerStatus()
 		if not problem and not J.Has(J.HELLO_QUESTS) then
@@ -538,7 +436,7 @@ local function build(panel)
 			status:Hide()
 			statusSub:Hide()
 			body:Show()
-			local first = not state.headings
+			local first, reordered = not state.headings, state.order ~= order
 			state.headings, state.view, state.order = out, view, order
 			-- Where you are, when that changed since you last looked; else what you had open.
 			local pick
@@ -559,10 +457,6 @@ local function build(panel)
 			if pick and state.selected and pick.id ~= state.selected.id then list:Reset() end
 			state.selected = pick
 			db.heading = pick and pick.id or nil
-			if pick and (first or open or pick.id == out.here) then
-				db.collapsed[collapseKey({ key = pick.group })] = nil
-				if order == "S" and isZone(pick) then db.collapsed[collapseKey({ key = "World" })] = nil end
-			end
 			if open then
 				list:Reset()
 				list.open, list.highlight = open.id, open.id
@@ -571,8 +465,7 @@ local function build(panel)
 				search:SetText("")
 				search:ClearFocus()
 			end
-			renderList()
-			if first or open then scrollToSelected() end
+			renderList(first or reordered or open ~= nil)
 			renderRight()
 		end, force, view, order)
 	end
@@ -585,7 +478,7 @@ local function build(panel)
 		J.Debounce("quest-search", 0.4, function ()
 			if search:GetText() ~= text then return end
 			list:Reset()
-			renderRows()
+			renderList()
 			renderRight()
 		end)
 	end)
@@ -600,6 +493,11 @@ local function build(panel)
 	-- Quest log changes come often (every kill of a quest's creature): asked again a little later.
 	J.On("QUESTS_STALE", function () if shown() then J.Debounce("quest-tab", 5.0, function () if shown() then load() end end) end end)
 	J.On("SECTION_SERVER", function () if shown() then load() end end)
+	J.On("FILTER_CHANGED", function (scope)
+		if scope ~= "quests" or not shown() or not state.headings then return end
+		renderList()
+		renderRight()
+	end)
 	J.On("MASTER_VIEW", function () if shown() then list:Reset() load() end end) -- Tofu
 
 	return load
