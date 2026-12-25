@@ -1,8 +1,8 @@
--- Tofu Worldview fork: the PvP top tab's Bounties sub-tab (key pvpbounty; Chris, 2026-12-23; once named World Bounties, and before that the Bounty List). Shared code: TofuPvp.lua. Server: PVPB, by P.LoadBounty.
+-- Tofu Worldview fork: the PvP top tab's Bounties sub-tab (key pvpbounty; Chris, 2026-12-23; once named World Bounties, and before that the Bounty List). Shared code: TofuPvp.lua. Server: PVPB, by P.LoadBounty; PVPA (achievement boxes BOUNTIES, GANKERS, ASSASSINS, ELITES) and PVPY bounty (Sync).
 --
--- The bots that hunt players, a card per guild: Gankers (map gankers), Assassins, and Elites, each with its killed count and a table of its members. A faction view lists that faction's enemies, the account view both factions' (every target is the enemy of one faction only, so its numbers never mix two). A target is done once killed. Killed rows have a green background; a hunting target's zone is orange.
--- Above the page: Hide Killed. The rest is in the Filter button of the title bar (J.RegisterFilter). Hide Killed is the menu's Killed entry turned around, so the two always agree.
--- There is no Sync: kills stay with the character that made them, and this page has no achievements.
+-- From the top: the Sync row; All Bounties, with the achievement for every kind of target; then the bots that hunt players, a card per guild: Gankers (map gankers), Assassins, and Elites, each with its killed count, its achievements, and a table of its members that the arrow opens and closes. A faction view lists that faction's enemies, the account view both factions' (every target is the enemy of one faction only, so its numbers never mix two). A target is done once killed. Killed rows have a green background; a hunting target's zone is orange.
+-- Under the Sync row: Hide Killed. The rest is in the Filter button of the title bar (J.RegisterFilter). Hide Killed is the menu's Killed entry turned around, so the two always agree.
+-- Kills are never synced; the Sync row copies the achievements.
 
 local J = Journal
 local P = J.Pvp
@@ -15,9 +15,9 @@ local ROW_HEIGHT = 20
 local CREST, CREST_COORDS = J.FACTION_CREST, J.FACTION_CREST_COORDS
 
 local GROUPS = {
-	{ tier = "M", title = "Gankers", icon = "gankers", guild = "Clanker Gankers" },
-	{ tier = "A", title = "Assassins", icon = "assassins", guild = "The Dark Brotherhood" },
-	{ tier = "E", title = "Elites", icon = "elites", guild = "Method" },
+	{ tier = "M", title = "Gankers", icon = "gankers", guild = "Clanker Gankers", box = "GANKERS" },
+	{ tier = "A", title = "Assassins", icon = "assassins", guild = "The Dark Brotherhood", box = "ASSASSINS" },
+	{ tier = "E", title = "Elites", icon = "elites", guild = "Method", box = "ELITES" },
 }
 
 -- The Filter button's categories (title bar). Whose enemies are listed is the view's, so none is about faction.
@@ -54,16 +54,16 @@ end
 
 local function build(panel)
 	local pg = P.Page(panel)
-	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - TOP_HEIGHT)
+	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT - TOP_HEIGHT)
 	local lists, loading = {}, false   -- lists[faction]: that faction's enemies (P.LoadBounty)
-	local collapsed = {}
+	local ach
 	local render
 
 	local hide = J.CreateCheck(panel, "Hide Killed")
 	hide:SetScript("OnClick", function (self) J.SetFilterShown(KEY, "killed", not self:GetChecked()) end)
 	J.SetTooltip(hide, "Leaves out the targets you have already killed. The killed counts stay the same.")
 	hide.label:ClearAllPoints()
-	hide.label:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, -11)
+	hide.label:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, -11 - J.SYNC_BAR_HEIGHT)
 	hide:SetPoint("RIGHT", hide.label, "LEFT", -2, 0)
 
 	-- Every text of the page goes through cell or line: the page's texts are pooled, so each use sets its side and height again. one = cut to one line.
@@ -137,9 +137,7 @@ local function build(panel)
 				if t.kills > 0 then done, side[1] = done + 1, side[1] + 1 end
 			end
 		end
-		local open = not collapsed[g.tier]
-		pg:Button(open and "-" or "+", 0, start - 2, 22, function () collapsed[g.tier] = open render() end, open and "Collapse this group." or "Expand this group.")
-		local title, titleX = pg:Header(g.title, g.icon, 28, 260)
+		local title, titleX, open = pg:FoldHeader("bounty-" .. g.tier, g.title, g.icon, render, "The enemies in this guild.")
 		title:SetJustifyH("LEFT")
 		title:SetHeight(0)
 		cell("<" .. (guild or g.guild) .. ">", titleX + title:GetStringWidth() + 8, start - 5, 260, GameFontHighlight, 0.9, 0.84, 0.67)
@@ -156,6 +154,9 @@ local function build(panel)
 		end, { w - 260, start - 4, 260 })
 		l:ClearAllPoints()
 		l:SetPoint("TOPRIGHT", pg.content, "TOPLEFT", w, start - 4)
+		-- over the title's line, which is a button
+		l:SetFrameLevel(pg.content:GetFrameLevel() + 3)
+		pg:AchBox(KEY .. "-" .. g.box, "Achievements", ach.entries(g.box), ach.view, 0, render)
 		if open then
 			local rows = J.FilterEntries(all, KEY)
 			if #rows == 0 then
@@ -194,8 +195,51 @@ local function build(panel)
 			for _, t in ipairs(list.targets) do table.insert(targets, t) end
 		end
 		if not on then line("Gankers are off on this server right now.", 1, 0.5, 0.2) end
+		-- the achievement for every kind of target
+		local start = pg.y
+		if #ach.entries("BOUNTIES") > 0 then
+			local title = pg:Header("All Bounties", "bounties")
+			title:SetJustifyH("LEFT")
+			title:SetHeight(0)
+			pg:AchBox(KEY .. "-BOUNTIES", "Achievements", ach.entries("BOUNTIES"), ach.view, 0, render)
+			pg:Box(start)
+		end
 		for _, g in ipairs(GROUPS) do group(g, targets, guilds[g.tier]) end
 	end
+
+	-- The Sync row.
+	local sync = P.TabSyncSpec("bounty", "bounty achievement", "", function () panel.Render() end)
+	J.CreateSyncBar(panel, {
+		-- achievements the player's faction has that this character lacks and its stage allows (not on the other faction's view, where Sync is off)
+		notice = function ()
+			if not ach or P.View() ~= P.Own() then return end
+			local open = {}
+			for _, key in ipairs({ "BOUNTIES", "GANKERS", "ASSASSINS", "ELITES" }) do
+				for _, e in ipairs(ach.entries(key)) do
+					if not J.StageLocked(e.era) then table.insert(open, e) end
+				end
+			end
+			local missing = P.MissingHere({ open })
+			if missing > 0 then
+				return string.format("This character is missing %d achievement%s your %s characters have; sync to get %s.", missing, missing == 1 and "" or "s", P.NAME[P.Own()], missing == 1 and "it" or "them")
+			end
+		end,
+		blocked = function ()
+			local own = P.NAME[P.Own()]
+			if P.View() ~= P.Own() then
+				return string.format("You're on a %s character, so Sync works only on the %s view. Pick %s at the top left to sync.", own, own, own)
+			end
+		end,
+		auto = {
+			get = function () return P.auto and P.auto.bounty end,
+			set = function (on) P.LoadAutoSync("bounty", on) end,
+			tip = "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
+		},
+		tip = function ()
+			return "Gives this character the bounty achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles, mounts, and rewards come with them). Kills stay with each character. Nothing is taken away."
+		end,
+		run = sync.run,
+	})
 
 	render = function ()
 		if not panel:IsVisible() then return end
@@ -219,6 +263,20 @@ local function build(panel)
 				return
 			end
 		end
+		local boxView = P.BoxView(KEY)
+		if not ach or ach.view ~= boxView then
+			pg:Status("Loading Bounties...")
+			if loading then return end
+			loading = true
+			P.LoadAchievements(boxView, function (a)
+				loading = false
+				if not a then pg:Status("Bounties couldn't be loaded. Try again in a moment.") return end
+				ach = a
+				P.RefreshSyncBar()
+				render()
+			end)
+			return
+		end
 		pg:Begin()
 		local ok, err = pcall(draw)
 		if not ok then pg:Line("This page couldn't be drawn: " .. tostring(err), GameFontHighlightSmall, 0, 1, 0.3, 0.3) end
@@ -226,7 +284,7 @@ local function build(panel)
 	end
 
 	panel.Render = function ()
-		lists = {}
+		lists, ach = {}, nil
 		render()
 	end
 	J.On("READY", function () if panel:IsVisible() then panel.Render() end end)

@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the PvP top tab's shared code (PvP silo; build 1, 2026-12-20). Server prefix PVP (src/JournalTofuPvp.cpp and JournalTofuPvpProgress.cpp).
 --
--- The PvP top tab has seven sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), Objectives (TofuPvpWorld.lua, pvpworld), Bounties (TofuPvpBounty.lua, pvpbounty), Combat (TofuPvpCombat.lua, pvpcombat), and Faction Bosses (TofuPvpBosses.lua, pvpbosses). This file holds what they share, as Journal.Pvp (J.Pvp):
+-- The PvP top tab has seven sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), Objectives (TofuPvpWorld.lua, pvpworld), Bounties (TofuPvpBounty.lua, pvpbounty), Combat (TofuPvpCombat.lua, pvpcombat), and Cities (TofuPvpBosses.lua, pvpbosses). This file holds what they share, as Journal.Pvp (J.Pvp):
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). Which views a sub-tab has: J.RegisterViews below and in its own file. Horde and Alliance never mix.
 --   Sync: each sub-tab with achievements has a Sync row at its top (core's J.CreateSyncBar) with its own Sync (P.TabSyncSpec, or Honor Rank's P.SyncRank) and Auto-sync (P.LoadAutoSync, PVPU), both grayed out while the other faction is shown. A sub-tab calls P.OnShow(key) and P.OnHide(key).
 --   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count, both factions' on the account view (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
@@ -148,7 +148,10 @@ function P.LoadRank(view, done)
 					out.rankTeam = tostring(r[20])
 				end
 			elseif kind == "R" then
-				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")), achievement = n(r[6]), otherName = r[7] and J.Unescape(tostring(r[7])) or nil, otherAchievement = n(r[8]) }
+				out.ranks[n(r[2])] = { rank = n(r[2]), need = n(r[3]), title = n(r[4]), name = J.Unescape(tostring(r[5] or "-")), achievement = n(r[6]), otherName = r[7] and J.Unescape(tostring(r[7])) or nil, otherAchievement = n(r[8]),
+					-- what the rank's achievement mails, and the other faction's (nil: nothing, or an older server)
+					reward = n(r[9]) > 0 and { item = n(r[9]), quality = n(r[10]), name = J.Unescape(tostring(r[11] or "-")) } or nil,
+					otherReward = n(r[12]) > 0 and { item = n(r[12]), quality = n(r[13]), name = J.Unescape(tostring(r[14] or "-")) } or nil }
 			elseif kind == "U" then
 				out.unlocks[n(r[2])] = J.Unescape(tostring(r[3] or "-"))
 			elseif kind == "I" then
@@ -228,7 +231,7 @@ function P.FindOrganizer(done)
 	end)
 end
 
--- A sub-tab's achievement Sync (tab bg, arena, world, or combat). done(granted, reputations raised, held back by the progression stage) or done(nil).
+-- A sub-tab's achievement Sync (tab bg, arena, world, bounty, combat, or bosses). done(granted, reputations raised, held back by the progression stage) or done(nil).
 function P.SyncTab(tab, done)
 	J.Request("PVPY", { tab }, function (result)
 		if not result then done(nil) return end
@@ -350,7 +353,7 @@ function P.LoadBounty(team, done)
 	end)
 end
 
--- Faction Bosses for a faction (PVPL): the enemy city leaders it hunts, in the order the page shows them. first and firstBy: its first kill (first 0 without a known date); most and mostBy: the most kills one of its characters has, 0 when only an achievement proves the kill.
+-- Cities for a faction (PVPL): the enemy city leaders it hunts, in the order the page shows them. first and firstBy: its first kill (first 0 without a known date); most and mostBy: the most kills one of its characters has, 0 when only an achievement proves the kill.
 function P.LoadBosses(team, done)
 	J.Request("PVPL", { team }, function (result)
 		if not result then done(nil) return end
@@ -388,9 +391,9 @@ local TIPS = {
 	bg = "Counts the battleground, Call to Arms, and Wintergrasp achievements your %s characters have earned.",
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
 	world = "Counts the Gurubashi Arena and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, a Silithyst turn-in, and the Gurubashi Arena chest).",
-	bounty = "Counts the enemy gankers, assassins, and elites your %s characters have killed at least once.",
+	bounty = "Counts the enemy gankers, assassins, and elites your %s characters have killed at least once, and the bounty achievements they have earned.",
 	combat = "Counts the dueling and world combat achievements your %s characters have earned.",
-	bosses = "Counts the enemy city leaders your %s characters have killed at least once.",
+	bosses = "Counts the enemy city leaders your %s characters have killed at least once, and the city raid and defense achievements they have earned.",
 }
 
 P.completion = nil
@@ -513,7 +516,7 @@ function P.OnHide(key)
 	if currentKey == key then currentKey = nil end
 end
 
--- Honor Rank, Objectives, Bounties, and Faction Bosses show the account, Horde, or Alliance; Battlegrounds, Arena, and Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView).
+-- Honor Rank, Objectives, Bounties, and Cities show the account, Horde, or Alliance; Battlegrounds, Arena, and Combat all four views (their achievement boxes follow them; the Character view counts the player's own faction, P.BoxView).
 for _, t in ipairs(TABS) do
 	local views = { A = true, H = true }
 	if t.tab == "rank" or t.tab == "world" or t.tab == "bounty" or t.tab == "bosses" then views.E = true end
@@ -558,7 +561,7 @@ function P.ReportSync(granted, raised, what, held)
 	J.Print("Sync: " .. table.concat(parts, " and ") .. " for this character." .. (later and " " .. later or ""))
 end
 
--- A sub-tab's achievement Sync spec (tab bg, arena, world, combat, bosses); after it, onDone() redraws the sub-tab.
+-- A sub-tab's achievement Sync spec (tab bg, arena, world, bounty, combat, bosses); after it, onDone() redraws the sub-tab.
 function P.TabSyncSpec(tab, what, tip, onDone)
 	return {
 		tip = function () return tip end,
@@ -590,7 +593,7 @@ P.ICON = {
 	account = ICONS .. "INV_Misc_GroupLooking", today = ICONS .. "INV_Misc_PocketWatch_01", yesterday = ICONS .. "INV_Misc_PocketWatch_02",
 	battlegrounds = ICONS .. "Achievement_BG_masterofallBGs", wintergrasp = ICONS .. "INV_EssenceOfWintergrasp", world = ICONS .. "INV_BannerPVP_03",
 	gankers = ICONS .. "Ability_Rogue_Ambush", assassins = ICONS .. "Ability_Stealth", elites = ICONS .. "Ability_Hunter_MarkedForDeath",
-	leadersA = ICONS .. "INV_BannerPVP_02", leadersH = ICONS .. "INV_BannerPVP_01",
+	bounties = ICONS .. "INV_Misc_Note_02", cities = ICONS .. "Achievement_Leader_King_Varian_Wrynn", leadersA = ICONS .. "INV_BannerPVP_02", leadersH = ICONS .. "INV_BannerPVP_01",
 }
 
 -- The honor icon of a faction (H or A; the player's own without one).
@@ -814,6 +817,7 @@ function P.Page(panel)
 	-- A clickable text; at = { x, top, w } places it without moving down the page.
 	function pg:Link(str, x, onClick, tip, at)
 		local b = links:Get()
+		b.fold = nil
 		b:SetFrameLevel(content:GetFrameLevel() + 1)
 		local w = at and at[3] or (self.width - (x or 0))
 		b:ClearAllPoints()
@@ -1040,6 +1044,35 @@ function P.Page(panel)
 		local _, fs = self:Cell(str, x + 32, top - 3, (w or self.width) - 32, GameFontNormalLarge, 1, 0.82, 0)
 		self.y = top - 30
 		return fs, x + 32
+	end
+
+	-- Whether the card named key is open; open until closed, kept per character.
+	function pg:IsOpen(key)
+		local closed = JournalCharDB and JournalCharDB.pvpClosed
+		return not (closed and closed[key])
+	end
+
+	-- pg:Header with the Journal's arrow before it, for a card that opens and closes; the whole line up to w is the button, tip its hover's first line. Returns pg:Header's values and whether the card is open.
+	pg.FOLD_WIDTH = J.CARET_SIZE + 8
+	function pg:FoldHeader(key, str, icon, redraw, tip, w)
+		local top, open = self.y, self:IsOpen(key)
+		w = w or self.width
+		J.SetCaret(self:Texture(nil, 0, top - 5, J.CARET_SIZE, J.CARET_SIZE), open)
+		local fs, x = self:Header(str, icon, self.FOLD_WIDTH, w - self.FOLD_WIDTH)
+		local b = self:Link("", nil, function ()
+			if not JournalCharDB then return end
+			JournalCharDB.pvpClosed = JournalCharDB.pvpClosed or {}
+			JournalCharDB.pvpClosed[key] = open or nil
+			redraw()
+		end, function (t)
+			t:AddLine(str)
+			if tip then t:AddLine(tip, 1, 1, 1, true) end
+			t:AddLine(open and "Click to hide it." or "Click to show it.", 0.6, 0.6, 0.6)
+		end, { 0, top + 2, w })
+		b:SetWidth(w)
+		b:SetHeight(26)
+		b.fold = key   -- for tools/addon_smoke_test.lua
+		return fs, x, open
 	end
 
 	-- Figures side by side from x, w wide, on the next line when one doesn't fit: { icon, text, hover, onClick }. The icon says what a figure is and the hover names it. Moves down past them.

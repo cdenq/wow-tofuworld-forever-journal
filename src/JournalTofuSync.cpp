@@ -68,7 +68,7 @@ namespace
     // Whether an achievement is ever copied, whoever asks.
     bool Copyable(AchievementEntry const* ach)
     {
-        if (!ach || Goals::IsChallenge(ach->ID) || Goals::IsServiceRecord(ach->ID) || (ach->flags & (ACHIEVEMENT_FLAG_COUNTER | ACHIEVEMENT_FLAG_HIDDEN | ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL)))
+        if (!ach || Goals::IsChallenge(ach->ID) || (ach->flags & (ACHIEVEMENT_FLAG_COUNTER | ACHIEVEMENT_FLAG_HIDDEN | ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL)))
             return false;
         if (AchievementCriteriaEntryList const* criteria = sAchievementMgr->GetAchievementCriteriaByAchievement(ach->refAchievement ? ach->refAchievement : ach->ID))
             for (AchievementCriteriaEntry const* c : *criteria)

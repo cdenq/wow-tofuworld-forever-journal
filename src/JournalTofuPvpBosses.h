@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the PvP tab's Faction Bosses, the city leaders each faction hunts (Chris, 2026-12-24).
+ * mod-forever-journal, Tofu Worldview fork: the PvP tab's Cities, the city leaders each faction hunts (Chris, 2026-12-24).
  * This header is the one home of the list. Wire and rules: the header of JournalTofuPvpBosses.cpp. Who uses it: JournalTofuBounty.cpp records every kill of a boss and knows its spawn, JournalTofuPvpProgress.cpp counts the bosses for completion and gathers their achievements in the LEADERS box, and JournalTofuPvp.cpp dispatches PVPL.
  *
  * Released under the MIT License.

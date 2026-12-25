@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the PvP tab's Faction Bosses, server side (Chris, 2026-12-24). Addon side: addon/Journal/TofuPvpBosses.lua. The list of bosses: JournalTofuPvpBosses.h.
+ * mod-forever-journal, Tofu Worldview fork: the PvP tab's Cities, server side (Chris, 2026-12-24). Addon side: addon/Journal/TofuPvpBosses.lua. The list of bosses: JournalTofuPvpBosses.h.
  *
  *   PVPL:<req>:<team>  -> PVPLR:<req>:<rows>:<team>, PVPLD rows, PVPLE: the bosses a team hunts (dispatched by JournalTofuPvp.cpp)
  *       L,<creature>,<killed 0/1>,<first kill>,<first by>,<kills>,<kills by>,<stage>,<zone>,<name>

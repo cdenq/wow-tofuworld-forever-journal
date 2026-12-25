@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the rules, counters, and grants of the server's own achievements, 60010 to 60299 (IDs: JournalTofuGoals.h).
+ * mod-forever-journal, Tofu Worldview fork: the rules, counters, and grants of the server's own achievements, 60018 to 60299 (IDs: JournalTofuGoals.h).
  *
  * Guard (CanCheckCriteria): they progress only for characters whose progress is recorded (Journal::Account::Tracked: altbots count, random and addclass bots never), the level 19 ones only at level 19 or lower, and a class's only on that class. mod-retail-achievements asks through the same hook at each login and holds back every other module's criteria of the type it goes through, nested completions included; the login check here runs after it (LOGIN_CHECK_DELAY), so what it held back is counted then.
  *
@@ -458,7 +458,7 @@ namespace
         achievement(FULL_RUN, ACHIEVEMENT_FACTION_ANY);
         madeUp(FULL_RUN_CRITERION, FULL_RUN);
         if (!wrong.empty())
-            LOG_ERROR("module", "mod-forever-journal: achievements 60010 to 60299: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
+            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60299: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
     }
 
     // Whether the vendors still sell what VENDOR_ITEMS says, when mod-tofu-buff-vendor's conf is loaded.

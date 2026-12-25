@@ -416,12 +416,12 @@ function A.CreateRail(parent, onSelect, opts)
 end
 
 -- The Recently earned card, A.SUMMARY high; the page places it. recent:Set(list) shows the first five of list, { name, icon, who, click, tip(tooltip) }.
-A.SUMMARY = 86
+A.SUMMARY = 100
 function A.CreateRecent(parent)
 	local recent = J.CreateInset(parent)
 	recent:SetHeight(A.SUMMARY)
 	local title = recent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	title:SetPoint("TOPLEFT", recent, "TOPLEFT", 10, -7)
+	title:SetPoint("TOPLEFT", recent, "TOPLEFT", 10, -9)
 	title:SetText("Recently earned")
 	local none = recent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	none:SetPoint("CENTER", recent, "CENTER", 0, -6)
@@ -429,7 +429,7 @@ function A.CreateRecent(parent)
 	local tiles = {}
 	for i = 1, 5 do
 		local b = CreateFrame("Button", nil, recent)
-		b:SetHeight(A.SUMMARY - 28)
+		b:SetHeight(A.SUMMARY - 36)   -- 26 above, 10 below, as at the sides
 		b:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, edgeSize = 10, tileSize = 16, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
 		b:SetBackdropBorderColor(0.4, 0.4, 0.4)
 		b.icon = b:CreateTexture(nil, "ARTWORK")
@@ -454,7 +454,7 @@ function A.CreateRecent(parent)
 		for i, b in ipairs(tiles) do
 			b:SetWidth(width)
 			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", recent, "TOPLEFT", 10 + (i - 1) * (width + 6), -22)
+			b:SetPoint("TOPLEFT", recent, "TOPLEFT", 10 + (i - 1) * (width + 6), -26)
 		end
 	end)
 	function recent:Set(list)
@@ -1177,7 +1177,7 @@ function A.CreateDetail(body, top)
 					arrow.block = b
 					arrow:ClearAllPoints()
 					arrow:SetPoint("LEFT", f, "RIGHT", 3, 0)
-					arrow.arrow:SetTexture(b.toggle.open and "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up" or "Interface\\ChatFrame\\ChatFrameExpandArrow") -- the shared achievement box's caret
+					J.SetCaret(arrow.arrow, b.toggle.open)
 				end
 				f:SetMinMaxValues(0, math.max(1, b.need))
 				f:SetValue(b.have)

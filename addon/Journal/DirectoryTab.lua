@@ -238,7 +238,7 @@ local function build(panel)
 		b:SetPoint("TOPLEFT", listInset, "TOPLEFT", 6, -6 - (i - 1) * ROW_HEIGHT)
 		b:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
 		b.expand = b:CreateTexture(nil, "ARTWORK")
-		b.expand:SetSize(14, 14)
+		b.expand:SetSize(J.CARET_SIZE, J.CARET_SIZE)
 		b.expand:SetPoint("LEFT", b, "LEFT", 2, 0)
 		b.right = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		b.right:SetPoint("RIGHT", b, "RIGHT", -4, 0)
@@ -305,8 +305,7 @@ local function build(panel)
 			else
 				b:Show()
 				if e.group then
-					b.expand:SetTexture(db.collapsed[e.group] and "Interface\\Buttons\\UI-PlusButton-Up"
-						or "Interface\\Buttons\\UI-MinusButton-Up")
+					J.SetCaret(b.expand, not db.collapsed[e.group])
 					b.expand:Show()
 					b.name:SetFontObject(GameFontNormal)
 					b.name:SetTextColor(1, 0.82, 0)

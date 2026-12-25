@@ -38,7 +38,6 @@ local GENERAL_SECTIONS = {
 }
 local PVP_SECTIONS = {
 	{ id = "K", name = "Honorable Kills", icon = ICONS .. "Achievement_PVP_P_01" },
-	{ id = "R", name = "Honor Ranks", icon = ICONS .. "Achievement_PVP_P_14" },
 	{ id = "A", name = "All Battlegrounds", icon = ICONS .. "Achievement_BG_masterofallBGs" },
 	{ id = "Y", name = "City Raids and Defense", icon = ICONS .. "Achievement_Leader_King_Varian_Wrynn" },
 	{ id = "B", name = "Bounties", icon = ICONS .. "Ability_Hunter_BeastCall02" },

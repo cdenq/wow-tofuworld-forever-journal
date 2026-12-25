@@ -707,14 +707,14 @@ local function serve(msg)
 		local team = args[3] == "A" and "A" or "H"
 		list("PVPK", req, "4:" .. team, {
 			"K,1,6,2890,41250,612,8400,75000,14,410,31,980,4,1,0",
-			"R,5,1600,19,First Sergeant,452", "R,6,2500,20,Stone Guard,451", "R,7,3500,21,Blood Guard,449",
+			"R,5,1600,19,First Sergeant,452", "R,6,2500,20,Stone Guard,451", "R,7,3500,21,Blood Guard,449,Knight-Lieutenant,472,412479,3,Bucketshell,412478,3,Sir Snips",
 			"P,1,19,4,612,8400,3,1,Zhaal", "P,2,19,6,1402,18900,4,0,Grimtusk",
 		})
 	elseif cmd == "PVPS" then
 		reply("PVPSR:" .. req .. ":2:6:" .. (args[4] == "0" and "0" or "1"))
 		reply("PVPSE:" .. req)
 	elseif cmd == "PVPA" then
-		list("PVPA", req, "6:" .. (args[3] or "H") .. ":1", { "X,WS,166,1,1700000000,Zhaal", "X,WS,201,0,0,-", "X,COMBAT,398,1,0,Grimtusk", "X,LEADERS,614,0,0,-",
+		list("PVPA", req, "11:" .. (args[3] or "H") .. ":1", { "X,WS,166,1,1700000000,Zhaal", "X,WS,201,0,0,-", "X,COMBAT,398,1,0,Grimtusk", "X,LEADERS,614,0,0,-", "X,CITIES,388,1,0,Grimtusk", "X,BOUNTIES,60028,0,0,-", "X,GANKERS,60024,1,0,Zhaal", "X,ASSASSINS,60026,0,0,-", "X,ELITES,60027,0,0,-",
 			"O,EP,182097,1,1766200000,Zhaal,Crown Guard Tower", "O,EP,181899,0,0,-,Northpass Tower" })
 	elseif cmd == "PVPM" then
 		list("PVPM", req, "2:" .. (args[3] or "H"), { "M,20558,20,64", "M,43589,0,3" })
@@ -2285,13 +2285,45 @@ step("PvP Battlegrounds: the Call to Arms card, the next one, and joining Winter
 	tick(0.5)
 end)
 
-step("PvP Faction Bosses: both factions' targets, models, Map, and the sub-tab names", function ()
+step("PvP cards that open and close, the bounty achievements, and the ladder's mailed rewards", function ()
+	date = date or os.date
+	J.SetMasterView("H")
+	J.OpenSection("pvpbounty", true)
+	tick(1)
+	assert(not textShown("couldn't be"), "Bounties wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
+	assert(textShown("Brannoc"), "ganker row missing")
+	assert(textShown("^All Bounties$") and textShown("^Gankers$"), "All Bounties and the guilds' cards")
+	assert(#findAll(function (f) return f.__kind == "FontString" and f:IsVisible() and f.__text:find("Achievements %d / %d") end) == 4, "an achievement box on each of the four cards")
+	local function fold(key) return find(function (f) return f.__kind == "Button" and rawget(f, "fold") == key and f:IsVisible() end) end
+	fold("bounty-M").__scripts.OnClick(fold("bounty-M"))
+	tick(1)
+	assert(not textShown("Brannoc") and textShown("^Gankers$") and JournalCharDB.pvpClosed["bounty-M"], "a closed guild still lists its members")
+	fold("bounty-M").__scripts.OnClick(fold("bounty-M"))
+	tick(1)
+	assert(textShown("Brannoc") and not JournalCharDB.pvpClosed["bounty-M"], "an opened guild lists nobody")
+	J.OpenSection("pvp", true)
+	tick(1)
+	assert(not textShown("couldn't be"), "Honor Rank wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
+	assert(textShown("Reward by Mail") and textShown("Bucketshell") and textShown("Blood Guard"), "the ladder's mailed rewards")
+	fold("ladder").__scripts.OnClick(fold("ladder"))
+	fold("contributions").__scripts.OnClick(fold("contributions"))
+	tick(1)
+	assert(not textShown("Reward by Mail") and not textShown("Personal Rank") and textShown("^Rank Ladder$") and textShown("^Contributions$"), "the closed cards")
+	fold("ladder").__scripts.OnClick(fold("ladder"))
+	fold("contributions").__scripts.OnClick(fold("contributions"))
+	J.SetMasterView("E")
+	tick(1)
+	assert(not textShown("couldn't be") and textShown("Reward by Mail") and not textShown("Bucketshell"), "the account view shows the rewards as icons")
+	assert(J.Pvp.auto.bounty == true, "Bounties has no Auto-sync")
+end)
+
+step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", function ()
 	date = date or os.date
 	J.SetMasterView("E")
 	J.Pvp.RefreshCompletion()
 	J.OpenSection("pvpbosses", true)
 	tick(1)
-	assert(subLabel("Faction Bosses") == "Faction Bosses (2/5 | 1/5)", "the shown label on Account: " .. subLabel("Faction Bosses"))
+	assert(subLabel("Cities") == "Cities (2/5 | 1/5)", "the shown label on Account: " .. subLabel("Cities"))
 	assert(subLabel("Bounties") == "Bounties (20% | 0%)" and subLabel("Objectives"):find("^Objectives %(") and subLabel("Combat") ~= "not shown", "the other sub-tabs' names")
 	assert(not textShown("couldn't be"), "the page wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
 	for _, name in ipairs({ "Alliance Leaders", "Horde Leaders", "King Magni Bronzebeard", "High Tinker Mekkatorque", "Cairne Bloodhoof", "Vol'jin", "Thunder Bluff" }) do assert(textShown("^" .. name .. "$"), name .. " not shown") end
@@ -2305,9 +2337,9 @@ step("PvP Faction Bosses: both factions' targets, models, Map, and the sub-tab n
 	J.SetMasterView("H")
 	tick(1)
 	assert(#modelsShown() == 5 and textShown("^Alliance Leaders$") and not textShown("^Horde Leaders$"), "the Horde view: " .. #modelsShown() .. " models")
-	assert(subLabel("Faction Bosses") == "Faction Bosses (2/5, 40%)", "the shown label on a faction view: " .. subLabel("Faction Bosses"))
-	area:SetVerticalScroll(60)
-	area.__scripts.OnVerticalScroll(area, 60)
+	assert(subLabel("Cities") == "Cities (2/5, 40%)", "the shown label on a faction view: " .. subLabel("Cities"))
+	area:SetVerticalScroll(80)
+	area.__scripts.OnVerticalScroll(area, 80)
 	assert(#modelsShown() == 0, "models over a scrolled page")
 	area:SetVerticalScroll(0)
 	area.__scripts.OnVerticalScroll(area, 0)
@@ -2315,6 +2347,8 @@ step("PvP Faction Bosses: both factions' targets, models, Map, and the sub-tab n
 	J.SetMasterView("E")
 	tick(1)
 	assert(#modelsShown() == 10, "the account view: " .. #modelsShown() .. " models")
+	assert(textShown("^City Raids and Defense$"), "the city achievements' card")
+	assert(find(function (f) return f.__kind == "Texture" and f:IsVisible() and tostring(f:GetTexture()):find("banner_gnome") end), "Mekkatorque's banner")
 	-- Map flags the boss's own spawn.
 	local maps = findAll(function (f) return f.__kind == "Button" and f.__text == "Map" and f:IsVisible() end)
 	assert(#maps == 10, #maps .. " Map buttons")
@@ -2601,7 +2635,7 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	for _, n in ipairs(names) do saved[n] = _G[n] or false end
 	local client = {
 		[6] = { "Level 10", 10, "Reach level 10.", 92, "" }, [2143] = { "Leading the Cavalry", 10, "Obtain 50 mounts.", 92, "Reward: Albino Drake" }, [60007] = { "Warrior at 80", 10, "Reach level 80 as a warrior.", 92, "" },
-		[60010] = { "First Stripes", 10, "Be a Sergeant.", 95, "" }, [60011] = { "First Stripes", 10, "Be a Sergeant.", 95, "" }, [60023] = { "The Full Flagg", 10, "Use any 2 of the 3 lists.", 95, "" }, [399] = { "Unsorted PvP", 10, "Fight.", 95, "" }, [60019] = { "Nineteen Flags", 10, "Capture 19 flags.", 14804, "" },
+		[60035] = { "First Stripes", 10, "Be a Sergeant.", 95, "" }, [60036] = { "First Stripes", 10, "Be a Sergeant.", 95, "" }, [60023] = { "The Full Flagg", 10, "Use any 2 of the 3 lists.", 95, "" }, [399] = { "Unsorted PvP", 10, "Fight.", 95, "" }, [60019] = { "Nineteen Flags", 10, "Capture 19 flags.", 14804, "" },
 		[60166] = { "Azeroth Reclaimed: Warrior", 10, "Clear Azeroth.", 15207, "" }, [60266] = { "Azeroth Reclaimed: Warrior", 10, "Clear Azeroth.", 15207, "" }, [60176] = { "Azeroth Reclaimed", 50, "Every class.", 15207, "" }, [60276] = { "Azeroth Reclaimed", 50, "Every class.", 15207, "" },
 		[60100] = { "The Unfallen: Warrior", 10, "Hardcore.", 15201, "" }, [60299] = { "Making the Impossible Possible", 100, "Everything at once.", 15200, "" },
 	}
@@ -2621,8 +2655,8 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	GetAchievementCriteriaInfo = function (id, i) return ({ "Scrolls", "Potions", "Runes" })[i], 0, false, 0, 1, "", 0, 0, "", 60022 + i end
 	local A = J.Accomplish
 	overhaul = {
-		ACH = { "6,0,-,0,-", "2143,0,-,0,U", "60007,0,-,0,E", "60010,0,A,0,R", "60011,0,H,0,R", "60023,0,-,0,N", "399,0,-,0,-", "60019,0,A,0,-", "60100,8,A,0,-", "60166,8,A,0,-", "60266,8,H,0,-", "60176,8,A,0,-", "60276,8,H,0,-", "60299,8,-,0,-" },
-		ACHT = { "60010,60011", "60166,60266", "60176,60276" }, ACHN = {}, ACHP = { "60023,N,2,3,1,1,1,0,0,1,1,1,0,1" }, ACHA = { "60266,0,0,2,1766016000,0", "60276,0,0,2,1766016000,0" },
+		ACH = { "6,0,-,0,-", "2143,0,-,0,U", "60007,0,-,0,E", "60035,0,A,0,Y", "60036,0,H,0,Y", "60023,0,-,0,N", "399,0,-,0,-", "60019,0,A,0,-", "60100,8,A,0,-", "60166,8,A,0,-", "60266,8,H,0,-", "60176,8,A,0,-", "60276,8,H,0,-", "60299,8,-,0,-" },
+		ACHT = { "60035,60036", "60166,60266", "60176,60276" }, ACHN = {}, ACHP = { "60023,N,2,3,1,1,1,0,0,1,1,1,0,1" }, ACHA = { "60266,0,0,2,1766016000,0", "60276,0,0,2,1766016000,0" },
 		ACHW = { "60023,0,U,16060023,1,1,Some Creature,No fixed spawn: summoned or scripted,-", "60024,0,U,16060024,1,0,-,No fixed spawn: summoned or scripted,-", "60025,0,U,639,1,1,Edwin,Westfall,-" }, ACHC = { "60023,1,0,0,0,0" },
 	}
 	J.SetMasterView("E")
@@ -2670,12 +2704,12 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	assert(cells("Level 10") == 1 and cells("Leading the Cavalry") == 0 and rail("General").category.total == 3, "General's own list")
 	-- Player vs. Player: beside the client's subcategories, a section with nothing in it left out
 	press(rail("Player vs. Player"))
-	assert(rail("Warsong Gulch") and rail("Honor Ranks") and rail("Level 19 Bracket") and not rail("Bounties"), "PvP's sections")
+	assert(rail("Warsong Gulch") and rail("City Raids and Defense") and rail("Level 19 Bracket") and not rail("Bounties"), "PvP's sections")
 	assert(cells("Unsorted PvP") == 1 and cells("First Stripes") == 0, "PvP's own list")
 	-- a faction pair counts once each, one both can earn once for each faction
-	assert(rail("Honor Ranks").category.total == 2 and rail("Level 19 Bracket").category.total == 2 and rail("Player vs. Player").category.total == 7, "PvP's totals: " .. rail("Player vs. Player").category.total)
-	press(rail("Honor Ranks"))
-	assert(cells("First Stripes") == 1, "an honor rank's pair on one card")
+	assert(rail("City Raids and Defense").category.total == 2 and rail("Level 19 Bracket").category.total == 2 and rail("Player vs. Player").category.total == 7, "PvP's totals: " .. rail("Player vs. Player").category.total)
+	press(rail("City Raids and Defense"))
+	assert(cells("First Stripes") == 1, "a city achievement's pair on one card")
 
 	-- made-up creature criteria: the criterion's own words, never a creature, a place, or a map flag
 	Journal.OpenAchievement(60023)

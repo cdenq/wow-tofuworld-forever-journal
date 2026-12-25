@@ -128,7 +128,7 @@ int main(int argc, char** argv)
                 CHECK(criteria.insert(CriterionOf(goal, cls, team)).second);
                 Place const place = PlaceOf(id);
                 CHECK(place && place.goal == goal && place.classId == cls && place.team == team && place.IsAllClasses() == (cls == ALL_CLASSES));
-                CHECK(IsOurs(id) && IsClassGoal(id) && IsChallenge(id) && !IsPvp(id) && !IsServiceRecord(id) && !IsLevel19(id));
+                CHECK(IsOurs(id) && IsClassGoal(id) && IsChallenge(id) && !IsPvp(id) && !IsLevel19(id));
             }
             CHECK((ChallengeOf(goal) != 0) != (StageOf(goal) != 0));
         }
@@ -140,7 +140,7 @@ int main(int argc, char** argv)
 
     // The range tests.
     CHECK(IsChallenge(60000) && IsChallenge(60005) && !IsChallenge(60006) && !IsChallenge(60010) && !IsChallenge(60046) && IsChallenge(FULL_RUN) && !IsChallenge(60300) && !IsChallenge(9300));
-    CHECK(!IsOurs(60005) && IsOurs(60010) && IsOurs(60046) && !IsOurs(60047) && !IsOurs(60099) && IsOurs(FULL_RUN) && !IsOurs(60300));
+    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && !IsOurs(60047) && !IsOurs(60099) && IsOurs(FULL_RUN) && !IsOurs(60300));
     CHECK(!IsMadeUpAsset(7937) && !IsMadeUpAsset(900044) && IsMadeUpAsset(FULL_RUN_ASSET));
     CHECK(ObjectiveCriterion(SILITHYST_A, TEAM_ALLIANCE) == 60075 && ObjectiveCriterion(SILITHYST_H, TEAM_HORDE) == 60093 && ObjectiveCriterion(SILITHYST_H, TEAM_ALLIANCE) == 0 && ObjectiveCriterion(0, TEAM_HORDE) == 0);
     CHECK(FigureCriterion(2, TEAM_ALLIANCE) == 0 && FigureCriterion(5, TEAM_HORDE) == 0);

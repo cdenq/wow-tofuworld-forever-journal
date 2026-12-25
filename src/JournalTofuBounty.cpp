@@ -7,7 +7,7 @@
  *   World bosses     every boss-rank creature (creature_template.rank 3) with a reachable open-world spawn whose faction is hostile to every player (so the faction leaders and friendly city NPCs are not in it)
  *   Critters         every critter (creature_template.type 8) players can reach, by spawn or by a SmartAI or summon group summon (companion pets have neither, so they stay out); one row per creature entry
  *
- * The faction bosses (JournalTofuPvpBosses.h) are recorded and placed here too, but listed only by PvP's Faction Bosses (Chris, 2026-12-24): they are in no group, total, or search answer of this tab.
+ * The faction bosses (JournalTofuPvpBosses.h) are recorded and placed here too, but listed only by PvP's Cities (Chris, 2026-12-24): they are in no group, total, or search answer of this tab.
  *
  * Grouped by where they are: open world by continent and zone, dungeons and raids by instance. A creature that lives in several zones is in each of their groups and counted once in the totals. Difficulty versions count as their normal creature.
  *

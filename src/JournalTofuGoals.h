@@ -1,13 +1,13 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60010 to 60299: PvP, and Challenges and Progression by class. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
+ * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60299: PvP, and Challenges and Progression by class. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
  *
  * IDs:
  *   60000 to 60005   the challenge runs, one achievement each (mod-challenge-modes grants them): Hardcore, Self Crafted, Green Quality, One Rate, Quest Only, and Master of Challenges for all five
- *   60010 to 60046   PvP
+ *   60018 to 60046   PvP
  *   60100 to 60298   Challenges and Progression: 60100 + 100 for the Horde + 11 x goal + slot. Slots 0 to 9 are the classes in the order of CLASSES, slot 10 is the goal finished with every class (ALL_CLASSES). A death knight starts past Classic, so 60171 and 60271 do not exist and the all-classes one of Classic asks for nine
  *   60299            Making the Impossible Possible: all five challenges and Progression on one character, held until the final raid; mod-challenge-modes advances it
  *
- * Criteria: 60010 to 60131 for PvP and 60300 to 60656 for the rest, in the order of the achievements. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
+ * Criteria: 60018 to 60131 for PvP and 60300 to 60656 for the rest, in the order of the achievements. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
  *
  * The rows are made from the same table in the internal repo; the startup check (JournalTofuGoals.cpp) logs every ID below that the server's data lacks or files differently, and tools/goals_test.cpp checks the arithmetic.
  *
@@ -47,7 +47,7 @@ namespace Journal::Goals
 
     constexpr uint32 FIRST_CHALLENGE = 60000;
     constexpr uint32 LAST_CHALLENGE = 60005;
-    constexpr uint32 FIRST_PVP = 60010;
+    constexpr uint32 FIRST_PVP = 60018;
     constexpr uint32 LAST_PVP = 60046;
     constexpr uint32 FIRST_CLASS_GOAL = 60100;
     constexpr uint32 LAST_CLASS_GOAL = 60298;
@@ -163,8 +163,6 @@ namespace Journal::Goals
 
     enum Pvp : uint32
     {
-        SERVICE_RECORD_FIRST = 60010, // four steps, Alliance and Horde in turn, to SERVICE_RECORD_LAST
-        SERVICE_RECORD_LAST  = 60017,
         NINETEEN_WINS        = 60018,
         NINETEEN_FLAGS_A     = 60019,
         NINETEEN_FLAGS_H     = 60020,
@@ -196,7 +194,6 @@ namespace Journal::Goals
         TOTAL_WAR_H          = 60046,
     };
 
-    constexpr bool IsServiceRecord(uint32 achievement) { return achievement >= SERVICE_RECORD_FIRST && achievement <= SERVICE_RECORD_LAST; }
     // Counts only what a character does at MAX_LEVEL_19 or lower.
     constexpr bool IsLevel19(uint32 achievement) { return achievement >= NINETEEN_WINS && achievement <= BIG_FISH_H; }
     constexpr uint8 MAX_LEVEL_19 = 19;

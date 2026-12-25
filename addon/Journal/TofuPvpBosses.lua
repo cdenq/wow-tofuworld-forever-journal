@@ -1,6 +1,6 @@
--- Tofu Worldview fork: the PvP top tab's Faction Bosses sub-tab (key pvpbosses; Chris, 2026-12-24). Shared code: TofuPvp.lua. Server: PVPL (the bosses, by P.LoadBosses), PVPA (achievement box LEADERS), PVPY bosses (Sync), and BTYM (the map flag, J.FlagSpot in TofuBounty.lua). Docs: claude/cj/pvp.md, Faction Bosses.
+-- Tofu Worldview fork: the PvP top tab's Cities sub-tab (key pvpbosses; Chris, 2026-12-24; Faction Bosses before). Shared code: TofuPvp.lua. Server: PVPL (the bosses, by P.LoadBosses), PVPA (achievement boxes LEADERS and CITIES), PVPY bosses (Sync), and BTYM (the map flag, J.FlagSpot in TofuBounty.lua). Docs: claude/cj/pvp.md, Cities.
 --
--- Views (the master view): Account, Horde, and Alliance. A card per enemy faction, the Horde's targets first on the account view: its five city leaders side by side, each with its model, name, city, first kill, by whom, kills, and a Map button, then the achievements for killing them. A boss counts once a character of the faction killed it; killed ones are green.
+-- Views (the master view): Account, Horde, and Alliance. A card per enemy faction, the Horde's targets first on the account view: its five city leaders side by side, each with its race's banner and city, model, name, first kill, by whom, kills, and a Map button, then the achievements for killing them. Last, City Raids and Defense: the achievements for fighting in the cities. A boss counts once a character of the faction killed it; killed ones are green.
 -- Kills are never synced; the Sync row copies the achievements.
 
 local J = Journal
@@ -10,7 +10,15 @@ local KEY = "pvpbosses"
 local PER_ROW = 5
 local GAP = 8
 local MODEL_HEIGHT = 96
-local TEXT_HEIGHT = 74
+local TEXT_HEIGHT = 58
+-- the banner and the city, above the model
+local TOP_LINE = 24
+
+-- The tournament banner of each leader's race, by creature entry.
+local BANNER = {
+	[29611] = "human", [2784] = "dwarf", [7999] = "nightelf", [17468] = "draenei", [7937] = "gnome",
+	[4949] = "orc", [3057] = "tauren", [10181] = "scourge", [16802] = "bloodelf", [10540] = "troll",
+}
 
 -- The card of the bosses a faction hunts: its title and icon.
 local TARGETS = {
@@ -90,7 +98,10 @@ local function build(panel)
 	end
 
 	local function bossCell(b, x, top, w)
-		pg:CellCard(x, top, w, MODEL_HEIGHT + TEXT_HEIGHT, { complete = b.killed })
+		pg:CellCard(x, top, w, TOP_LINE + MODEL_HEIGHT + TEXT_HEIGHT, { complete = b.killed })
+		if BANNER[b.entry] then pg:Texture("Interface\\Icons\\INV_Misc_Tournaments_banner_" .. BANNER[b.entry], x + 8, top - 6, 18, 18, { 0.07, 0.93, 0.07, 0.93 }) end
+		cell(b.zone, x + 32, top - 8, w - 38, GameFontHighlightSmall, 0.85, 0.77, 0.56)
+		top = top - TOP_LINE
 		local m = models:Get()
 		m:SetFrameLevel(pg.content:GetFrameLevel() + 3)
 		m:ClearAllPoints()
@@ -100,18 +111,17 @@ local function build(panel)
 
 		local tx, tw, y = x + 8, w - 14, top - MODEL_HEIGHT - 4
 		cell(b.name, tx, y, tw, GameFontNormalSmall, 1, 1, 1)
-		cell(b.zone, tx, y - 15, tw, GameFontHighlightSmall, 0.85, 0.77, 0.56)
 		if b.killed then
 			local d = P.Date(b.first)
-			cell(d and "Killed " .. d or "Killed", tx, y - 32, tw - 46, GameFontHighlightSmall, 0.25, 1, 0.25)
-			cell("by " .. b.firstBy .. (b.most > 0 and ", " .. times(b.most) or ""), tx, y - 48, tw, GameFontHighlightSmall, 0.8, 0.76, 0.68)
+			cell(d and "Killed " .. d or "Killed", tx, y - 16, tw - 46, GameFontHighlightSmall, 0.25, 1, 0.25)
+			cell("by " .. b.firstBy .. (b.most > 0 and ", " .. times(b.most) or ""), tx, y - 32, tw, GameFontHighlightSmall, 0.8, 0.76, 0.68)
 		else
-			cell("Not Killed", tx, y - 32, tw - 46, GameFontHighlightSmall, 0.65, 0.62, 0.56)
+			cell("Not Killed", tx, y - 16, tw - 46, GameFontHighlightSmall, 0.65, 0.62, 0.56)
 		end
-		local hover = pg:Link("", nil, nil, bossTip(b), { x + 4, top - MODEL_HEIGHT, w - 8 })
+		local hover = pg:Link("", nil, nil, bossTip(b), { x + 4, top + TOP_LINE - 4, w - 8 })
 		hover:SetWidth(w - 8)
-		hover:SetHeight(TEXT_HEIGHT - 4)
-		pg:Button("Map", x + w - 52, y - 28, 44, function () J.FlagSpot(b.entry, b.name, 0, 0) end, "Flags " .. b.name .. " on your map, when you are on the same continent.")
+		hover:SetHeight(TOP_LINE + MODEL_HEIGHT + TEXT_HEIGHT - 8)
+		pg:Button("Map", x + w - 52, y - 12, 44, function () J.FlagSpot(b.entry, b.name, 0, 0) end, "Flags " .. b.name .. " on your map, when you are on the same continent.")
 	end
 
 	-- What a faction hunts.
@@ -132,10 +142,10 @@ local function build(panel)
 		local w = math.floor((pg.width - GAP * (PER_ROW - 1)) / PER_ROW)
 		for i, b in ipairs(list) do
 			local column = (i - 1) % PER_ROW
-			if i > 1 and column == 0 then pg.y = pg.y - MODEL_HEIGHT - TEXT_HEIGHT - GAP end
+			if i > 1 and column == 0 then pg.y = pg.y - TOP_LINE - MODEL_HEIGHT - TEXT_HEIGHT - GAP end
 			bossCell(b, column * (w + GAP), pg.y, w)
 		end
-		pg.y = pg.y - MODEL_HEIGHT - TEXT_HEIGHT - 6
+		pg.y = pg.y - TOP_LINE - MODEL_HEIGHT - TEXT_HEIGHT - 6
 
 		-- this faction's achievements; on the account view each card has its own
 		local entries = {}
@@ -146,15 +156,28 @@ local function build(panel)
 		pg:Box(start, { complete = #list > 0 and done == #list })
 	end
 
+	-- The achievements for fighting in the cities.
+	local function raids()
+		if #ach.entries("CITIES") == 0 then return end
+		local start = pg.y
+		local title = pg:Header("City Raids and Defense", "cities")
+		title:SetJustifyH("LEFT")
+		title:SetHeight(0)
+		pg:AchBox(KEY .. "-CITIES", "Achievements", ach.entries("CITIES"), ach.view, 0, render)
+		pg:Box(start)
+	end
+
 	-- The Sync row.
-	local sync = P.TabSyncSpec("bosses", "faction boss achievement", "", function () panel.Render() end)
+	local sync = P.TabSyncSpec("bosses", "city achievement", "", function () panel.Render() end)
 	J.CreateSyncBar(panel, {
 		-- achievements the player's faction has that this character lacks and its stage allows (not on the other faction's view, where Sync is off)
 		notice = function ()
 			if not ach or P.View() ~= P.Own() then return end
 			local open = {}
-			for _, e in ipairs(ach.entries("LEADERS")) do
-				if not J.StageLocked(e.era) then table.insert(open, e) end
+			for _, key in ipairs({ "LEADERS", "CITIES" }) do
+				for _, e in ipairs(ach.entries(key)) do
+					if not J.StageLocked(e.era) then table.insert(open, e) end
+				end
 			end
 			local missing = P.MissingHere({ open })
 			if missing > 0 then
@@ -173,7 +196,7 @@ local function build(panel)
 			tip = "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
 		},
 		tip = function ()
-			return "Gives this character the faction boss achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles, mounts, and rewards come with them). Kills stay with each character. Nothing is taken away."
+			return "Gives this character the city achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles, mounts, and rewards come with them). Kills stay with each character. Nothing is taken away."
 		end,
 		run = sync.run,
 	})
@@ -195,12 +218,12 @@ local function build(panel)
 		end
 		local function failed()
 			loading = false
-			status("Faction Bosses couldn't be loaded. Try again in a moment.")
+			status("Cities couldn't be loaded. Try again in a moment.")
 		end
 		-- another view needs only what it has not shown yet
 		for _, f in ipairs(factions()) do
 			if not bosses[f] then
-				status("Loading Faction Bosses...")
+				status("Loading Cities...")
 				if loading then return end
 				loading = true
 				P.LoadBosses(f, function (list)
@@ -213,7 +236,7 @@ local function build(panel)
 			end
 		end
 		if not ach or ach.view ~= view() then
-			status("Loading Faction Bosses...")
+			status("Loading Cities...")
 			if loading then return end
 			loading = true
 			P.LoadAchievements(view(), function (a)
@@ -227,7 +250,7 @@ local function build(panel)
 		end
 		clearModels()
 		pg:Begin()
-		local ok, err = pcall(function () for _, f in ipairs(factions()) do targets(f) end end)
+		local ok, err = pcall(function () for _, f in ipairs(factions()) do targets(f) end raids() end)
 		if not ok then pg:Line("This page couldn't be drawn: " .. tostring(err), GameFontHighlightSmall, 0, 1, 0.3, 0.3) end
 		pg:Finish()
 		placeModels()
@@ -244,6 +267,7 @@ end
 
 Journal.TofuTab(KEY, {
 	enabled = true,
+	name = "Cities",
 	icon = "Interface\\Icons\\INV_Misc_Head_Human_01",
 	build = build,
 	onShow = function (p)

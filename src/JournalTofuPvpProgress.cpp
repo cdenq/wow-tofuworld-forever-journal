@@ -8,7 +8,7 @@
  *       O,<zone>,<objective>,<done by the team 0/1>,<first date>,<first by>,<name>   a world PvP objective (tracked 0 when built without core patch 0010: then only SI and GURU are recorded)
  *   PVPC:<req>         -> PVPCR:<req>:<rows>, PVPCD rows, PVPCE: completion of each sub-tab for both teams
  *       P,<tab>,<Alliance done>,<Alliance total>,<Horde done>,<Horde total>          tab: rank, bg, arena, world, bounty, combat, bosses
- *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, combat, or bosses)
+ *   PVPY:<req>:<tab>   -> PVPYR:<req>:<achievements granted>:<reputations raised>:<achievements held back by the progression stage>, PVPYE: Sync (tab bg, arena, world, bounty, combat, or bosses)
  *   PVPU:<req>[:<tab>:<0/1>] -> PVPUR:<req>:<rank>:<bg>:<arena>:<world>:<bounty>:<combat>:<bosses>, PVPUE: sets one sub-tab's Auto-sync (tab rank, bg, arena, world, bounty, combat, or bosses), then answers each one's, 1 on
  *   PVPM:<req>:<team>  -> PVPMR:<req>:<rows>:<team>, PVPMD rows, PVPME: marks and tokens
  *       M,<item>,<this character's count>,<the team's account total>
@@ -19,18 +19,18 @@
  * Achievement boxes (built at the first request): the game's PvP achievement categories (from recall, each checked to be a child of Player vs. Player, 95, with a log error when not):
  * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
  * split into the general box and one box per team size by the highest team or personal rating criterion's team type. Named boxes (achievements matched by their English name
- * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. The server's own achievements go in by ID (OWN_BOXES), after the box's others: Service Record in Honor Rank's, the level 19 ones, All Fronts, and Total War in Any Battleground, Every Banner on the Map in Objectives, the city ones in Faction Leaders, and the duel ones in Dueling; Nineteen Flags and Siege Engineer come with their categories, and the bounty ones are Combat's, as every other achievement filed under Player vs. Player. Faction Leaders also takes every achievement for killing the faction bosses, found by its criteria (JournalTofuPvpBosses.h). Combat: every other achievement filed
+ * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. City Raids and Defense and the four Bounties boxes are lists of IDs. The server's own achievements go in by ID (OWN_BOXES), after the box's others: the level 19 ones, All Fronts, and Total War in Any Battleground, Every Banner on the Map in Objectives, No Crown in Faction Leaders, Hold the Gates in City Raids and Defense, the bounty ones in Bounties' boxes, and the duel ones in Dueling; Nineteen Flags and Siege Engineer come with their categories. Faction Leaders also takes every achievement for killing the faction bosses, found by its criteria (JournalTofuPvpBosses.h). Combat: every other achievement filed
  * directly under Player vs. Player, except those earned only by winning or playing battlegrounds, which are Any Battleground's. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
  * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena, Venture Bay, and Objectives (WORLD), plus the world PvP objectives;
- * combat = Dueling and Combat; bosses = Faction Leaders. Bounties has no achievements and no Sync.
+ * bounty = All Bounties, Gankers, Assassins, and Elites; combat = Dueling and Combat; bosses (Cities) = Faction Leaders and City Raids and Defense.
  * World PvP objectives (since core patch 0010, Tofu.OutdoorPvP.CaptureHook = 1 in worldserver.conf): a capture point counts for a team once one of its characters stood at it
  * when it turned to that team (OnPlayerOutdoorPvPCapture: Hellfire Peninsula's 3 towers, Eastern Plaguelands' 4, Terokkar Forest's 5, Zangarmarsh's 2 beacons, Halaa,
  * Venture Bay); Silithyst counts once one of its characters turned some in (area triggers 4162 Alliance and 4168 Horde, read before the core's world PvP handler takes it).
  * the Gurubashi Arena chest (gameobject 179697) counts once one of its characters looted it (OnPlayerLootItem, once per chest).
  * Stored per character in mod_forever_journal_tofu_pvp_objectives (captures, first and last time); random and addclass bots are never recorded.
  * Completion: rank = the team's account rank (summed lifetime honorable kills against Journal::PvpRank) of 14; each achievement tab = its boxes' achievements done by any
- * character of the team; bounty = enemy targets (map gankers, assassins, and elites) killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills), of all of them; bosses = the faction bosses the team hunts killed at least once by one of its characters (not their achievements, which would count the same kills twice).
+ * character of the team; bounty = enemy targets (map gankers, assassins, and elites) killed at least once by a character of the team (mod_forever_journal_tofu_pvp_kills), of all of them, plus the bounty achievements; bosses = the city leaders the team hunts killed at least once by one of its characters (not their achievements, which would count the same kills twice), plus the achievements of City Raids and Defense.
  * Sync: every achievement of the tab's boxes that another character of the player's own team has and the player lacks, through Journal::Sync::Grant (titles, points,
  * and mailed item rewards come with it), except those past the player's own progression stage: an achievement's stage is the later of Era::Achievement's and its box's (BoxStage),
  * because arena and some battleground and Wintergrasp criteria name no map. Auto-sync (one switch per sub-tab and character, on by default; Chris, 2026-12-21): at login, the same
@@ -132,17 +132,30 @@ namespace
         { "ANYBG", TAB_BG, { "The Grim Reaper", "Damage Control", "Wrecking Ball", "The Justicar", "The Conqueror", "Battlemaster" } },
         { "GURU", TAB_WORLD, { "Gurubashi Arena Master", "Gurubashi Arena Grand Master" } },
         { "GH", TAB_WORLD, { "Grizzled Veteran" } },   // Venture Bay, Grizzly Hills: its PvP dailies; the key is the objective zone's
-        { "LEADERS", TAB_BOSSES, { "For The Horde!", "For The Alliance!" } },   // and every achievement for killing the faction bosses (BuildNow)
+        { "LEADERS", TAB_BOSSES, { "For The Horde!", "For The Alliance!" } },   // and every achievement for killing the city leaders (BuildNow)
+        { "CITIES", TAB_BOSSES, {} },   // City Raids and Defense
+        { "BOUNTIES", TAB_BOUNTY, {} },   // all bounties, then one box per guild of targets
+        { "GANKERS", TAB_BOUNTY, {} },
+        { "ASSASSINS", TAB_BOUNTY, {} },
+        { "ELITES", TAB_BOUNTY, {} },
         { "DUEL", TAB_COMBAT, { "Duel-icious", "Tilted!" } },
         { "WORLD", TAB_WORLD, {} },
     };
 
-    // The server's own achievements that belong in a box their category or criteria don't say (IDs: JournalTofuGoals.h), in the order the box shows them.
+    // City Defender and Wrath of the Horde and of the Alliance, Alliance and Horde.
+    constexpr uint32 CITY_DEFENDER_A = 388, CITY_DEFENDER_H = 1006, WRATH_OF_THE_HORDE = 603, WRATH_OF_THE_ALLIANCE = 604;
+
+    // The achievements that belong in a box their category or criteria don't say, in the order the box shows them: the server's own (IDs: JournalTofuGoals.h) and the city ones.
     struct OwnBox { char const* key; std::vector<uint32> ids; };
     std::vector<OwnBox> const OWN_BOXES =
     {
         { "ANYBG", { Goals::NINETEEN_WINS, Goals::BIG_FISH_A, Goals::BIG_FISH_H, Goals::FULL_FLAGG, Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H, Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H, Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } },
-        { "LEADERS", { Goals::HOLD_THE_GATES_A, Goals::HOLD_THE_GATES_H, Goals::NO_CROWN_A, Goals::NO_CROWN_H } },
+        { "LEADERS", { Goals::NO_CROWN_A, Goals::NO_CROWN_H } },
+        { "CITIES", { CITY_DEFENDER_A, CITY_DEFENDER_H, WRATH_OF_THE_HORDE, WRATH_OF_THE_ALLIANCE, Goals::HOLD_THE_GATES_A, Goals::HOLD_THE_GATES_H } },
+        { "BOUNTIES", { Goals::BOUNTY_BOARD } },
+        { "GANKERS", { Goals::CLANKERS_DOZEN, Goals::OUT_OF_ORDER } },
+        { "ASSASSINS", { Goals::BROTHERHOOD } },
+        { "ELITES", { Goals::METHOD } },
         { "DUEL", { Goals::TEN_PACES_TURN, Goals::TEN_PACES_DRAW } },
         { "WORLD", { Goals::EVERY_BANNER_A, Goals::EVERY_BANNER_H } },
     };
@@ -311,8 +324,8 @@ namespace
                 if (!found)
                     LOG_ERROR("module", "mod-forever-journal: PvP tab: no achievement named \"{}\" for the {} box", name, nb.key);
             }
-            // The bosses' own achievements before the metas, in the order the page shows the bosses.
-            if (nb.tab == TAB_BOSSES)
+            // The leaders' own achievements before the metas, in the order the page shows the leaders.
+            if (box.key == "LEADERS")
             {
                 std::vector<uint32> own;
                 for (uint32 id : PvpBosses::Achievements())
@@ -347,7 +360,7 @@ namespace
         std::size_t const anyBattleground = std::size_t(std::find_if(sBoxes.begin(), sBoxes.end(), [](Box const& b) { return b.key == "ANYBG"; }) - sBoxes.begin());
         sBoxes.push_back(Box{ "COMBAT", TAB_COMBAT, {} });
 
-        // RANK: the 28 rank Feats of Strength (one per rank title and faction; their criterion is ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK with the rank as its asset), rank 1 to 14, Horde before Alliance, and Service Record. Honor Rank shows them; they stay out of the completion count and of every achievement Sync, because they come only with the faction's rank (PvpRank::Grant).
+        // RANK: the 28 rank Feats of Strength (one per rank title and faction; their criterion is ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK with the rank as its asset), rank 1 to 14, Horde before Alliance. Honor Rank shows them; they stay out of the completion count and of every achievement Sync, because they come only with the faction's rank (PvpRank::Grant).
         {
             std::vector<std::pair<uint32, uint32>> ranks;   // (rank * 2 + Alliance, achievement)
             for (uint32 id = 0; id < sAchievementCriteriaStore.GetNumRows(); ++id)
@@ -363,10 +376,6 @@ namespace
             Box box{ "RANK", TAB_RANK, {} };
             for (auto const& [order, id] : ranks)
                 box.ids.push_back(id);
-            // Service Record, which follows them.
-            for (uint32 id = Goals::SERVICE_RECORD_FIRST; id <= Goals::SERVICE_RECORD_LAST; ++id)
-                if (Countable(sAchievementStore.LookupEntry(id)) && claimed.insert(id).second)
-                    box.ids.push_back(id);
             sBoxes.push_back(box);
         }
 
@@ -828,10 +837,10 @@ namespace Journal::PvpProgress
                     ++c.done;
             }
 
-            // Honor Rank counts ranks and Faction Bosses bosses (above), not their boxes.
+            // Honor Rank counts ranks and Cities leaders (above), not the boxes of the same things.
             for (Box const& b : sBoxes)
             {
-                if (b.tab == TAB_RANK || b.tab == TAB_BOSSES)
+                if (b.tab == TAB_RANK || b.key == "LEADERS")
                     continue;
                 // A series counts once, at its last step, as the addon's boxes list it (J.Series.Rows).
                 for (uint8 t = 0; t < 2; ++t)
@@ -923,7 +932,7 @@ namespace Journal::PvpProgress
     {
         Build();
         Tab tab = TabFromArg(PvpWire::Tab(args));
-        if (tab == TAB_COUNT || tab == TAB_RANK || tab == TAB_BOUNTY)
+        if (tab == TAB_COUNT || tab == TAB_RANK)
         {
             SendError(player, req, "tab");
             return;

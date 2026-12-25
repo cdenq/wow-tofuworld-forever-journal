@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: World's Rares and Critters tab (key bounty, once named Bounty; batch dec18-journal, T6). Server prefix BTY (src/JournalTofuBounty.cpp).
 --
--- Three checklists: every rare players can reach, every world boss, and every critter, each creature entry its own row. The faction leaders are on PvP's Faction Bosses (TofuPvpBosses.lua), which flags them on the map through J.FlagSpot below. Rares and critters are grouped by where they live: open world by continent and zone, dungeons and raids by instance. Each shows whether this character killed it (and, for critters, gave it a /love), counting from install plus what its achievements already prove, and every spawn with its zone map coordinates and a Map button.
+-- Three checklists: every rare players can reach, every world boss, and every critter, each creature entry its own row. The faction leaders are on PvP's Cities (TofuPvpBosses.lua), which flags them on the map through J.FlagSpot below. Rares and critters are grouped by where they live: open world by continent and zone, dungeons and raids by instance. Each shows whether this character killed it (and, for critters, gave it a /love), counting from install plus what its achievements already prove, and every spawn with its zone map coordinates and a Map button.
 
 local J = Journal
 local setShown = J.SetShown
@@ -240,7 +240,7 @@ local function build(panel)
 		b:SetPoint("TOPLEFT", left, "TOPLEFT", 6, -6 - (i - 1) * GROUP_ROW)
 		b:SetPoint("RIGHT", groupScroll, "RIGHT", 0, 0)
 		b.expand = b:CreateTexture(nil, "ARTWORK")
-		b.expand:SetSize(12, 12)
+		b.expand:SetSize(J.CARET_SIZE, J.CARET_SIZE)
 		b.expand:SetPoint("LEFT", b, "LEFT", 2, 0)
 		b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		b.count:SetPoint("RIGHT", b, "RIGHT", -2, 0)
@@ -443,7 +443,7 @@ local function build(panel)
 				b.name:ClearAllPoints()
 				b.name:SetPoint("RIGHT", b.count, "LEFT", -4, 0)
 				if row.header then
-					b.expand:SetTexture(db.collapsed[db.section .. ":" .. row.header] and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+					J.SetCaret(b.expand, not db.collapsed[db.section .. ":" .. row.header])
 					b.expand:Show()
 					b.name:SetPoint("LEFT", b, "LEFT", 16, 0)
 					b.name:SetText(row.header)

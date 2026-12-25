@@ -20,7 +20,7 @@
  *
  *   PVPK:<req>:<view E|A|H> -> PVPKR:<req>:<rows>:<view>, PVPKD rows, PVPKE: Honor Rank for the account or one team (the player's own when left out)
  *       K,<ranks on 1>,<team rank>,<team kills>,<team honor>,<own kills>,<own honor>,<honor cap>,<today kills>,<today honor>,<yesterday kills>,<yesterday honor>,<held rank>,<auto-sync 0/1>,<unlocks 0/1>
- *       R,<rank>,<kills needed>,<title id>,<title>,<rank achievement>,<other team's title>,<other team's rank achievement>  a rank, 1 to 14, for the ranked team
+ *       R,<rank>,<kills needed>,<title id>,<title>,<rank achievement>,<other team's title>,<other team's rank achievement>,<reward item>,<its quality>,<its name>,<other team's reward item>,<its quality>,<its name>  a rank, 1 to 14, for the ranked team; the item the rank achievement mails, 0 for none
  *       U,<rank>,<text>                                                                                    what a rank unlocks at Buffian (TofuBuffVendorRanks.h)
  *       I,<item>,<rank>                                                                                    an item Buffian sells and the rank it needs
  *       P,<guid>,<level>,<class>,<kills>,<honor>,<own rank>,<viewer 0/1>,<name>,<team A|H>,<race>,<gender>  a character of the account in the view
@@ -29,7 +29,7 @@
  *   PVPS:<req>:<grant 0/1>:<auto 0/1/-> -> PVPSR:<req>:<granted>:<held rank>:<auto 0/1>, PVPSE: Sync (the own team's rank titles) and the Auto-sync setting
  *
  *   PVPA, PVPB, PVPC, PVPM, PVPU, PVPY: achievement boxes, Bounties, completion, marks, each sub-tab's Auto-sync, and the tab Syncs (JournalTofuPvpProgress.cpp).
- *   PVPL: Faction Bosses: the enemy city leaders, killed or not (JournalTofuPvpBosses.cpp).
+ *   PVPL: Cities: the enemy city leaders, killed or not (JournalTofuPvpBosses.cpp).
  *   PVPW:<req>:<S|G> -> PVPWR:<req>:<result word>, PVPWE: joins the Wintergrasp battle, or its queue in the last 15 minutes before one, alone (S) or with the group (G). mod-tofubots-adjustments does it (TofuBattlefieldJoin.h, which lists the words), so that the player's own bots follow by its pull; "stage" and "bad" are this file's. Built without that module, the W row says that joining isn't possible.
  *   PVPG: the PvP statistics the pages show, the Journal's own counts, and the honor gained from duels, by character and faction (JournalTofuPvpFigures.cpp).
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
@@ -566,13 +566,24 @@ namespace
                 auto const it = sRankAchievement.find(title);
                 return std::to_string(it != sRankAchievement.end() ? it->second : 0);
             };
+            // the item a rank's achievement mails: entry, quality, and name
+            auto const rankReward = [](uint32 title)
+            {
+                auto const it = sRankAchievement.find(title);
+                AchievementEntry const* ach = it != sRankAchievement.end() ? sAchievementStore.LookupEntry(it->second) : nullptr;
+                AchievementReward const* reward = ach ? sAchievementMgr->GetAchievementReward(ach) : nullptr;
+                // Without a sender the core mails nothing.
+                ItemTemplate const* item = reward && reward->sender && reward->itemId ? sObjectMgr->GetItemTemplate(reward->itemId) : nullptr;
+                return item ? std::to_string(item->ItemId) + "," + std::to_string(item->Quality) + "," + Escape(item->Name1, 40) : std::string("0,0,-");
+            };
             for (uint8 r = 1; r <= PvpRank::RANKS; ++r)
             {
                 uint32 const title = PvpRank::Title(r, rankTeam);
                 uint32 const otherTitle = PvpRank::Title(r, otherTeam);
                 // last, the other faction's title and rank achievement (the account view shows both factions)
                 rows.push_back("R," + std::to_string(r) + "," + std::to_string(PvpRank::Need(r)) + "," + std::to_string(title) + "," + Escape(TitleName(title, viewer->getGender()), 30)
-                    + "," + rankAchievement(title) + "," + Escape(TitleName(otherTitle, viewer->getGender()), 30) + "," + rankAchievement(otherTitle));
+                    + "," + rankAchievement(title) + "," + Escape(TitleName(otherTitle, viewer->getGender()), 30) + "," + rankAchievement(otherTitle)
+                    + "," + rankReward(title) + "," + rankReward(otherTitle));
             }
 #ifdef TOFU_PVP_HAS_BUFFIAN
             for (uint8 r = 1; r <= 14; ++r)

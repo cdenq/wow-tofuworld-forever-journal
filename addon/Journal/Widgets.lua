@@ -1180,6 +1180,12 @@ end
 --
 -- A row: green done in the view; gold half done (the account view of a neutral achievement only one faction has); gray not done; gray with a padlock when past the character's stage and not done. Its hover: name, description, who earned it first (per faction on the account view), what is missing, the lock line, and "Click to open it in the Achievements tab." A click calls Journal.OpenAchievement(id).
 
+-- The one expand and collapse arrow of the Journal, the achievement box's (Chris, 2026-12-24): right while closed, down while open. texture is square, J.CARET_SIZE across.
+J.CARET_SIZE = 12
+function J.SetCaret(texture, open)
+	texture:SetTexture(open and "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up" or "Interface\\ChatFrame\\ChatFrameExpandArrow")
+end
+
 J.ACH_BOX_HEADER = 20
 J.ACH_BOX_ROW = 16
 
@@ -1300,7 +1306,7 @@ function J.CreateAchievementBox(parent, opts)
 	header:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
 	header:SetHeight(J.ACH_BOX_HEADER)
 	local caret = header:CreateTexture(nil, "OVERLAY")
-	caret:SetSize(12, 12)
+	caret:SetSize(J.CARET_SIZE, J.CARET_SIZE)
 	caret:SetPoint("LEFT", header, "LEFT", 0, 0)
 	local text = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	text:SetPoint("LEFT", caret, "RIGHT", 4, 0)
@@ -1368,7 +1374,7 @@ function J.CreateAchievementBox(parent, opts)
 	function box:Layout()
 		rows:Reset()
 		local open = self:IsOpen()
-		caret:SetTexture(open and "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up" or "Interface\\ChatFrame\\ChatFrameExpandArrow")
+		J.SetCaret(caret, open)
 		if open then
 			local width = math.max(200, self:GetWidth() or 0)
 			local colW = math.floor((width - 14) / 2)
