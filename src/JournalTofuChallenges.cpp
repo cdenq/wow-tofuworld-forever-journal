@@ -249,9 +249,8 @@ namespace
     {
         std::vector<std::string> rows;
         if (Player* target = ObjectAccessor::FindPlayerByLowGUID(guid))
-            if (sChallengeModes->statusBuffFor(target) == CHALLENGE_BUFF_ACTIVE)
-                for (std::string const& line : sChallengeModes->statusLines(target))
-                    rows.push_back("L," + Escape(line, 90));
+            for (std::string const& line : sChallengeModes->statusLines(target))
+                rows.push_back("L," + Escape(line, 90));
         Send(player, "CHLBR:" + req + ":" + std::to_string(rows.size()));
         SendRows(player, "CHLBD:" + req, rows);
         Send(player, "CHLBE:" + req);
