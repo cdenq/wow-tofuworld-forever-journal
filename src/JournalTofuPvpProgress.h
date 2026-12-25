@@ -22,6 +22,7 @@ class Player;
 namespace Journal::Account
 {
     struct Character;
+    struct Snapshot;
 }
 
 namespace Journal::PvpProgress
@@ -57,10 +58,14 @@ namespace Journal::PvpProgress
     constexpr uint32 AutoSyncIndex(uint8 tab) { return uint32(tab) + 1; }
     bool AutoSyncOn(Player* player, uint8 tab);
 
+    // The achievements about honorable kills that Honor Rank shows beside the ranks (box HONOR), and their Sync, which goes with the ranks' (JournalTofuPvp.cpp); returns how many were given.
+    std::vector<uint32> HonorAchievements();
+    uint32 SyncHonor(Player* viewer, Journal::Account::Snapshot const& snap);
+
     // PVPU:<req>[:<tab>:<0/1>]: sets one sub-tab's Auto-sync, then answers every sub-tab's.
     void HandleAutoSync(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
-    // At login: the Sync of each achievement sub-tab (bg, arena, world, combat, bosses) whose Auto-sync is on, in one account read. Rank's runs in JournalTofuPvp.cpp.
+    // At login: the Sync of each sub-tab's achievements whose Auto-sync is on, in one account read. The ranks' own runs in JournalTofuPvp.cpp.
     void AutoSyncAtLogin(Player* player);
 
     // PVPM:<req>:<team>: the player's count and the team's account total of each mark and token in items.

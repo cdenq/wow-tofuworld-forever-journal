@@ -286,6 +286,16 @@ namespace Journal::Goals
         return figure == 3 || figure == 4 ? (team == TEAM_HORDE ? 60106 : 60104) + (figure - 3) : 0;
     }
 
+    // ---- the PvP kill series ----
+
+    // The 16 steps of PvP kills, by criterion (the internal repo's tools/tofu-achievements/kill_steps.tsv): stock and retail achievements whose criteria the achievement SQL made into made-up ones. They follow PvpFigures::PvpKills.
+    struct KillStep { uint32 achievement; uint32 criterion; };
+    constexpr KillStep KILL_STEPS[] =
+    {
+        { 238, 6798 }, { 513, 6797 }, { 9330, 20025 }, { 515, 6796 }, { 516, 6795 }, { 9331, 20026 }, { 512, 6794 }, { 9332, 20027 },
+        { 509, 6793 }, { 9333, 20028 }, { 9334, 20029 }, { 239, 6792 }, { 9335, 20030 }, { 869, 6791 }, { 9336, 20031 }, { 870, 6790 },
+    };
+
     // ---- fishing ----
 
     // The criterion of the statistic Fish caught (1518), which counts only fish (JournalTofuFishing.cpp). The fish achievements follow it, so a character's earlier catches count at its next login.
@@ -300,6 +310,8 @@ namespace Journal::Goals
     void OnBountyKill(Player* killer, Player* victim);
     // A character took part in a world objective. Map threads.
     void OnObjective(Player* player, uint32 objective);
+    // A character got a PvP kill: figure is the one that rose by 1 for it (PvpFigures::PLAYER_KILLS or NPC_KILLS), 0 when it was an honorable kill. Map threads.
+    void OnPvpKill(Player* player, uint32 figure);
     // A character's PvP figure rose by amount. Map threads.
     void OnFigure(Player* player, uint32 figure, uint32 amount = 1);
 }

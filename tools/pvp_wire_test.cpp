@@ -51,6 +51,8 @@ namespace
             Check(PvpWire::View(args) != 0, message + ": no view read");
         else if (command == "PVPA" || command == "PVPM" || command == "PVPB" || command == "PVPL")
             Check(PvpWire::Team(args) != 0, message + ": no team read");
+        else if (command == "PVPV")
+            Check(PvpWire::Points(args) != 0 && (args.size() < 4 || !PvpWire::Vendor(args).empty()), message + ": no points or vendor read");
         else if (command == "PVPS")
             Check(PvpWire::ReadRankSync(args).autoSync != 0, message + ": no Auto-sync field read");
         else if (command == "PVPU")

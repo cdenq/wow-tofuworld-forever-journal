@@ -18,9 +18,9 @@ local J = Journal
 -- This file loads before Frame.lua (Journal.toc), so the map is in place when Frame.lua adds the upstream tabs.
 J.TOP_TABS = {
 	{ key = "achievements", name = "Accomplishments", subs = { "achievements", "titles", "challenges", "progression", "statistics" } },
-	{ key = "world", name = "World", subs = { "quests", "lore", "bounty" } },
-	{ key = "pve", name = "PvE", subs = { "dungeons", "raids", "lfd" } },
-	{ key = "pvp", name = "PvP", subs = { "pvp", "pvpbg", "pvparena", "pvpworld", "pvpbounty", "pvpcombat", "pvpbosses" } },
+	{ key = "world", name = "PvE: World", subs = { "quests", "lore", "bounty" } },
+	{ key = "pve", name = "PvE: Dungeons & Raids", subs = { "dungeons", "raids", "lfd" } },
+	{ key = "pvp", name = "PvP", subs = { "pvpcombat", "pvpbg", "pvparena", "pvp", "pvpworld", "pvpbounty", "pvpbosses" } },
 	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "appearance", "gear" } },
 	{ key = "professions", name = "Professions", subs = { "professions" } },
 	{ key = "info", name = "Server", subs = { "services", "stats", "server", "patches", "directory" } },
@@ -47,7 +47,7 @@ J.TOFU_TABS = {
 	pvparena = { name = "Arena", order = 82, prefixes = {}, file = "TofuPvpArena.lua" },
 	pvpworld = { name = "Objectives", order = 83, prefixes = {}, file = "TofuPvpWorld.lua" },
 	pvpbounty = { name = "Bounties", order = 84, prefixes = {}, file = "TofuPvpBounty.lua" },
-	pvpcombat = { name = "Combat", order = 84, prefixes = {}, file = "TofuPvpCombat.lua" },
+	pvpcombat = { name = "World", order = 84, prefixes = {}, file = "TofuPvpCombat.lua" },
 	pvpbosses = { name = "Faction Bosses", order = 84, prefixes = {}, file = "TofuPvpBosses.lua" },
 	lfd = { name = "Dungeon Finder", order = 85, prefixes = { "LFD" }, file = "TofuLfd.lua" },
 	services = { name = "Character Services", order = 89, prefixes = { "SVC" }, file = "TofuServices.lua" },

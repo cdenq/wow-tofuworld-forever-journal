@@ -215,6 +215,15 @@ namespace
         Raise(player, ObjectiveCriterion(objective, player->GetTeamId(true)), 1);
     }
 
+    // The PvP kill series, to the character's PvP kills: its honorable kills and the recorded ones (figures) that gave none.
+    void RaiseKills(Player* player, std::map<uint32, uint32> const& figures)
+    {
+        auto of = [&figures](uint32 figure) { auto itr = figures.find(figure); return itr == figures.end() ? 0u : itr->second; };
+        uint32 const kills = PvpFigures::PvpKills(player, of(PvpFigures::PLAYER_KILLS) + of(PvpFigures::NPC_KILLS));
+        for (KillStep const& step : KILL_STEPS)
+            Raise(player, step.criterion, kills);
+    }
+
     // The fish achievements, to the character's Fish caught.
     void RaiseFish(Player* player)
     {
@@ -246,6 +255,7 @@ namespace
             RaiseObjective(player, objective);
         for (auto const& [figure, count] : counts.figures)
             Raise(player, FigureCriterion(figure, player->GetTeamId(true)), count);
+        RaiseKills(player, counts.figures);
         for (uint8 list : counts.vendorLists)
             Raise(player, FIRST_VENDOR_LIST_CRITERION + list - 1, 1);
     }
@@ -502,11 +512,13 @@ namespace
             achievement(FIRST_FISHING + step, ACHIEVEMENT_FACTION_ANY);
             madeUp(FIRST_FISH_CRITERION + step, FIRST_FISHING + step);
         }
+        for (KillStep const& step : KILL_STEPS)
+            madeUp(step.criterion, step.achievement);
         achievement(LAST_FISHING, ACHIEVEMENT_FACTION_ANY);
         achievement(FULL_RUN, ACHIEVEMENT_FACTION_ANY);
         madeUp(FULL_RUN_CRITERION, FULL_RUN);
         if (!wrong.empty())
-            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60321: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
+            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60321 and the PvP kill series: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
     }
 
     // Whether the vendors still sell what VENDOR_ITEMS says, when mod-tofu-buff-vendor's conf is loaded.
@@ -737,6 +749,24 @@ namespace Journal::Goals
                 itr->second.objectives.insert(objective);
         }
         RaiseObjective(player, objective);
+    }
+
+    void OnPvpKill(Player* player, uint32 figure)
+    {
+        if (!player || !Account::Tracked(player))
+            return;
+        std::map<uint32, uint32> figures;
+        {
+            std::lock_guard<std::mutex> guard(sCountsLock);
+            auto itr = sCounts.find(player->GetGUID().GetCounter());
+            if (itr == sCounts.end())
+                return;   // not seen logging in; the next login reads the kill
+            if (figure)
+                ++itr->second.figures[figure];
+            for (uint32 id : { uint32(PvpFigures::PLAYER_KILLS), uint32(PvpFigures::NPC_KILLS) })
+                figures[id] = itr->second.figures[id];
+        }
+        RaiseKills(player, figures);
     }
 
     void OnFigure(Player* player, uint32 figure, uint32 amount)

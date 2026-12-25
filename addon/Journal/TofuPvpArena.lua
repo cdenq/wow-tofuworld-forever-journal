@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's Arena sub-tab (key pvparena; views and layout from Chris's draft, 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (arena points, the stage lock), PVPA (achievement boxes), PVPY arena (Sync), PVPG (killing blows and deaths, P.LoadFigures), and PVPF, PVPQ, and PVPT (JournalTofuPvpArena.cpp).
 --
 -- Views (the master view), all four. PVPT brings the whole account's record once, and the page picks from it: Character shows this character's own teams, peaks, and results; Horde, Alliance, and Account show, for each team size, the highest rated team any of the view's characters is on, with those characters' names, and their results added up (a match two of them played on the same side counts once, by the server's repeats). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each achievement once per faction. Every arena achievement is neutral.
--- From the top: the Sync row (core's J.CreateSyncBar); all the arena achievements; this character's arena points with Nearest Arena Organizer; a box per team size with its own queue buttons, the members, that size's figures and achievements; and the results by arena.
+-- From the top: the Sync row (core's J.CreateSyncBar); all the arena achievements; this character's arena points with Nearest Arena Organizer and Where to Spend (pg:PointsCard); a box per team size with its own queue buttons, the members, that size's figures and achievements; and the results by arena.
 -- A box's figures cover all the view's characters, not only the team's: all rated games (the Journal's own record) and deaths (the game's statistic, which counts skirmishes and games from before that record too, as its hover says), and honorable kills and killing blows on players (P.OwnArenaKills and P.OwnArenaBlows, the Journal's own). A size without a team also shows the best ratings those characters reached.
 -- The queue buttons belong to the character played: they are gray on a team it isn't on (Chris: the skirmishes too). Without a team a skirmish still works. The server joins the queue, so no arena battlemaster is needed; entering a ready game stays with the game's own pop-up and minimap icon.
 
@@ -458,22 +458,15 @@ local function build(panel)
 		end)
 	end
 
-	-- This character's arena points, in every view, and the organizer who sells team charters.
+	-- This character's arena points, in every view, the organizer who sells team charters, and the vendors.
 	local function pointsBox()
-		local start = pg.y
-		pg:FramedIcon("arena", 12, start - 9, 38)
-		pg:Cell("Arena Points", 68, start - 6, 200, GameFontNormal, 1, 0.82, 0)
-		local h, fs = pg:Cell(J.Number(data.arenaPoints), 68, start - 24, 300, GameFontNormalHuge or GameFontNormalLarge, 1, 1, 1)
-		local w = fs:GetStringWidth() or 60
-		pg:Cell("/ " .. J.Number(data.arenaCap), 68 + w + 8, start - 24 - math.max(0, h - 14), 150, GameFontHighlight, 0.8, 0.75, 0.6)
-		local open = pg:Link("", nil, P.OpenCurrency, "View in Currency tab.", { 0, start, 60 })
-		open:SetWidth(68 + w + 100)
-		open:SetHeight(56)
-		local b = pg:Button("Nearest Arena Organizer", pg.width - ORGANIZER_WIDTH - 4, start - 16, ORGANIZER_WIDTH, findOrganizer, "Marks the nearest Arena Organizer with a flag on your map. The organizer sells the team charter.")
-		b:SetHeight(26)
-		pg.y = start - 60
-		if data.arena.locked then pg:Line(P.LockText(data.arena.era), GameFontHighlightSmall, 4) end
-		pg:Screens(pg:Box(start), { ART[559] })
+		pg:PointsCard({
+			kind = "P", icon = "arena", label = "Arena Points", value = data.arenaPoints, cap = data.arenaCap, screens = { ART[559] }, redraw = render,
+			buttons = { { "Nearest Arena Organizer", ORGANIZER_WIDTH, findOrganizer, "Marks the nearest Arena Organizer with a flag on your map. The organizer sells the team charter." } },
+			note = function ()
+				if data.arena.locked then pg:Line(P.LockText(data.arena.era), GameFontHighlightSmall, 4) end
+			end,
+		})
 	end
 
 	local function resultsTip(a, size, sum, v)

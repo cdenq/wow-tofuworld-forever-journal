@@ -32,6 +32,7 @@
  *   PVPL: Cities: the enemy city leaders, killed or not (JournalTofuPvpBosses.cpp).
  *   PVPW:<req>:<S|G> -> PVPWR:<req>:<result word>, PVPWE: joins the Wintergrasp battle, or its queue in the last 15 minutes before one, alone (S) or with the group (G). mod-tofubots-adjustments does it (TofuBattlefieldJoin.h, which lists the words), so that the player's own bots follow by its pull; "stage" and "bad" are this file's. Built without that module, the W row says that joining isn't possible.
  *   PVPG: the PvP statistics the pages show, the Journal's own counts, and the honor gained from duels, by character and faction (JournalTofuPvpFigures.cpp).
+ *   PVPV: where to spend honor or arena points (JournalTofuPvpSpend.cpp).
  *   PVPF, PVPQ, PVPT: the nearest Arena Organizer, joining the arena queue, and results by arena with best ranks (JournalTofuPvpArena.cpp).
  *
  * Statistics are counter achievements whose one criterion plays or wins on the battleground's map; the addon reads their values with GetStatistic, as the stock window does. 0 when none is found.
@@ -86,6 +87,7 @@
 #include "JournalTofuPvpFigures.h"
 #include "JournalTofuPvpProgress.h"
 #include "JournalTofuPvpRank.h"
+#include "JournalTofuPvpSpend.h"
 #include "JournalTofuPvpWire.h"
 
 #if __has_include("TofuBuffVendorRanks.h")
@@ -492,9 +494,9 @@ namespace
         PvpWire::RankSync const wanted = PvpWire::ReadRankSync(args);
         if (wanted.autoSync == '0' || wanted.autoSync == '1')
             player->UpdatePlayerSetting(Journal::PvpProgress::AUTO_SYNC_SETTING, Journal::PvpProgress::AutoSyncIndex(0), wanted.autoSync == '1' ? 0 : 1);
-        auto reply = [req](Player* p, uint32 granted)
+        auto reply = [req](Player* p, uint32 granted, uint32 achievements = 0)
         {
-            Send(p, "PVPSR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(PvpRank::Held(p)) + ":" + (AutoSync(p) ? "1" : "0"));
+            Send(p, "PVPSR:" + req + ":" + std::to_string(granted) + ":" + std::to_string(PvpRank::Held(p)) + ":" + (AutoSync(p) ? "1" : "0") + ":" + std::to_string(achievements));
             Send(p, "PVPSE:" + req);
         };
         if (!wanted.grant)
@@ -502,13 +504,14 @@ namespace
             reply(player, 0);
             return;
         }
-        Journal::Account::Load(player, {}, [reply](Player* viewer, Journal::Account::Snapshot const& snap)
+        Journal::Account::Load(player, { { Journal::Account::KIND_ACHIEVEMENT, PvpProgress::HonorAchievements() } }, [reply](Player* viewer, Journal::Account::Snapshot const& snap)
         {
             if (!viewer)
                 return;
             uint32 kills = OwnTeamKills(viewer, snap);
             RememberAccountKills(viewer, kills);
-            reply(viewer, PvpRank::Grant(viewer, PvpRank::For(kills)));
+            uint32 const ranks = PvpRank::Grant(viewer, PvpRank::For(kills));
+            reply(viewer, ranks, PvpProgress::SyncHonor(viewer, snap));
         });
     }
 
@@ -692,6 +695,11 @@ namespace
             PvpArena::HandleQueue(player, req, args);
             return;
         }
+        if (command == "PVPV")
+        {
+            PvpSpend::Handle(player, req, args);
+            return;
+        }
         if (command == "PVPW")
         {
             HandleWintergraspJoin(player, req, args);
@@ -812,6 +820,7 @@ namespace
             {
                 PLAYERHOOK_ON_PVP_KILL,
                 PLAYERHOOK_ON_PLAYER_KILLED_BY_CREATURE,
+                PLAYERHOOK_ON_CREATURE_KILL_CREDIT,
                 PLAYERHOOK_ON_DELETE_FROM_DB,
                 PLAYERHOOK_ON_LOGIN,
                 PLAYERHOOK_ON_VICTIM_REWARD_AFTER,
@@ -848,11 +857,20 @@ namespace
             if (!killer || !Journal::GetConfig().enabled)
                 return;
             Player* owner = killer->GetCharmerOrOwnerPlayerOrPlayerItself();
+            if (!owner)
+                Journal::PvpFigures::RecordNpcDeath(killer, killed);
             if (!owner || owner == killed)
                 return;
             RecordPvpKill(owner, killed);
             Journal::Goals::OnBountyKill(owner, killed);
             Journal::PvpFigures::RecordKill(owner, killed, true);
+        }
+
+        // Once for each creature that dies with a player to credit: the one who tapped it.
+        void OnPlayerCreatureKillCredit(Player* player, Creature* killed) override
+        {
+            if (Journal::GetConfig().enabled)
+                Journal::PvpFigures::RecordNpcKill(player, killed);
         }
 
         void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
@@ -889,6 +907,7 @@ namespace
         {
             if (!Journal::GetConfig().enabled)
                 return;
+            Journal::PvpFigures::ForgetOldDays();
             CharacterDatabase.Execute("DELETE k FROM `mod_forever_journal_tofu_pvp_kills` k LEFT JOIN `characters` c ON c.`guid` = k.`guid` LEFT JOIN `characters` g ON g.`guid` = k.`ganker` WHERE c.`guid` IS NULL OR g.`guid` IS NULL");
         }
     };
@@ -896,7 +915,7 @@ namespace
 
 void AddJournalTofuPvp()
 {
-    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPG, PVPK, PVPL, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPW, PVPY), read live each time a sub-tab opens.
+    // PVP and its sub-commands (PVPA, PVPB, PVPC, PVPF, PVPG, PVPK, PVPL, PVPM, PVPQ, PVPS, PVPT, PVPU, PVPV, PVPW, PVPY), read live each time a sub-tab opens.
     Journal::RegisterCommand("PVP", HandlePvp, 2.0f);
     new JournalTofuPvpPlayer();
     new JournalTofuPvpGameObject();

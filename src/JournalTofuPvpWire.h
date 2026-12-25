@@ -88,6 +88,17 @@ namespace Journal::PvpWire
         return { static_cast<unsigned char>(size ? size - '0' : 0), Letter(args, 1, "SGR") };
     }
 
+    // PVPV: H the vendors that take honor, P arena points; 0 when missing or wrong. Then the vendor to flag on the map, empty for the list.
+    inline char Points(Args const& args)
+    {
+        return Letter(args, 0, "HP");
+    }
+
+    inline std::string_view Vendor(Args const& args)
+    {
+        return Field(args, 1);
+    }
+
     // PVPW: S to join Wintergrasp alone, G with the group; 0 when missing or wrong.
     inline char WintergraspJoin(Args const& args)
     {

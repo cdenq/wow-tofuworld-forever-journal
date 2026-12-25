@@ -716,7 +716,7 @@ local function serve(msg)
 		reply("PVPSR:" .. req .. ":2:6:" .. (args[4] == "0" and "0" or "1"))
 		reply("PVPSE:" .. req)
 	elseif cmd == "PVPA" then
-		list("PVPA", req, "11:" .. (args[3] or "H") .. ":1", { "X,WS,166,1,1700000000,Zhaal", "X,WS,201,0,0,-", "X,COMBAT,398,1,0,Grimtusk", "X,LEADERS,614,0,0,-", "X,CITIES,388,1,0,Grimtusk", "X,BOUNTIES,60028,0,0,-", "X,GANKERS,60024,1,0,Zhaal", "X,ASSASSINS,60026,0,0,-", "X,ELITES,60027,0,0,-",
+		list("PVPA", req, "15:" .. (args[3] or "H") .. ":1", { "X,WS,166,1,1700000000,Zhaal", "X,WS,201,0,0,-", "X,COMBAT,398,1,0,Grimtusk", "X,ANYBG,714,0,0,-", "X,NINETEEN,60018,1,0,Zhaal", "X,HONOR,245,0,0,-", "X,RANK,452,1,0,Zhaal", "X,LEADERS,614,0,0,-", "X,CITIES,388,1,0,Grimtusk", "X,BOUNTIES,60028,0,0,-", "X,GANKERS,60024,1,0,Zhaal", "X,ASSASSINS,60026,0,0,-", "X,ELITES,60027,0,0,-",
 			"O,EP,182097,1,1766200000,Zhaal,Eastwall Tower Banner", "O,EP,181899,0,0,-,Northpass Tower Banner" })
 	elseif cmd == "PVPM" then
 		list("PVPM", req, "2:" .. (args[3] or "H"), { "M,20558,20,64", "M,43589,0,3" })
@@ -739,8 +739,8 @@ local function serve(msg)
 		reply("BTYMR:" .. req .. ":ok:Ironforge (40%2C 55)")
 		reply("BTYME:" .. req)
 	elseif cmd == "PVPT" then
-		list("PVPT", req, "8", { "D,559,Nagrand Arena", "D,562,Blade's Edge Arena", "D,572,Ruins of Lordaeron", "D,617,Dalaran Sewers", "D,618,The Ring of Valor",
-			"B,2,22,1766200000", "G,559,2,20,12,1766200000", "G,572,3,5,2,1766200000" })
+		list("PVPT", req, "10", { "D,559,Nagrand Arena", "D,562,Blade's Edge Arena", "D,572,Ruins of Lordaeron", "D,617,Dalaran Sewers", "D,618,The Ring of Valor",
+			"C,1,H,4,1,Zhaal", "K,1,2,1604,1550", "B,1,2,22,1766200000", "G,1,559,2,20,12,1766200000,0,0,0,0", "G,1,572,3,5,2,1766200000,0,0,0,0" })
 	-- Accomplishments (field order as src/JournalTofuAchievements.cpp, JournalTofuStatistics.cpp, and JournalTofuChallenges.cpp send it).
 	elseif cmd == "ACCT" then
 		list("ACCT", req, "3", { "C,1,Tester,1,1,0,34,0,3,1", "C,2,Zhaal,2,2,0,80,1,18,0", "C,3,Brannoc,3,2,0,20,0,0,0" })
@@ -812,6 +812,13 @@ local function serve(msg)
 	elseif cmd == "PVPW" then
 		reply("PVPWR:" .. req .. ":" .. (fakePvp and fakePvp.join or "early"))
 		reply("PVPWE:" .. req)
+	elseif cmd == "PVPG" then -- field order as src/JournalTofuPvpFigures.cpp sends it
+		list("PVPG", req, "13", { "S,319,3,30,4", "S,320,1,10,2", "S,1501,5,50,6", "D,6,60,8", "J,2,700,7000,900", "J,6,1,2,3", "J,8,40,400,50", "J,9,7,70,9", "P,all,650,3340,120", "P,players,610,2940,70", "P,today,14,21,2", "P,yesterday,31,44,0", "P,honor-today,410,555,60", "P,honor-yesterday,980,1300,0", "H,8400,750000" })
+	elseif cmd == "PVPV" and args[4] then
+		reply("PVPVR:" .. req .. ":" .. (args[4] == "12784" and "ok:Orgrimmar (40%2C 68)" or "none:-"))
+		reply("PVPVE:" .. req)
+	elseif cmd == "PVPV" then -- field order as src/JournalTofuPvpSpend.cpp sends it
+		list("PVPV", req, "3", args[3] == "H" and { "V,900044,20,0,0,GM Island,Perrin Gravecamp,Twink Buffs", "V,12784,5,0,0,Orgrimmar,Raider Bork,War Mount Quartermaster", "V,34043,51,1,13,Orgrimmar,Doris Volanthius,Veteran Armor Quartermaster" } or { "V,33915,129,0,0,Dalaran,Nargle Lashcord,Veteran Arena Vendor" })
 	elseif cmd == "PVPF" then
 		reply("PVPFR:" .. req .. ":1:Bip Nigstrom%2C 40 yards away")
 		reply("PVPFE:" .. req)
@@ -2359,6 +2366,62 @@ step("PvP cards that open and close, the bounty achievements, and the ladder's m
 	assert(J.Pvp.auto.bounty == true, "Bounties has no Auto-sync")
 end)
 
+step("PvP World: honor points and where to spend them, Combat above Duels, and the folded parts of Battlegrounds and Arena", function ()
+	date = date or os.date
+	local function button(text) return find(function (f) return f.__kind == "Button" and f:IsVisible() and tostring(rawget(f, "__fs") and f.__fs.__text or f.__text or "") == text end) end
+	local function press(b) b.__scripts.OnClick(b) tick(1) end
+	local function fold(key) return find(function (f) return f.__kind == "Button" and rawget(f, "fold") == key and f:IsVisible() end) end
+	local function drawn(page) assert(not textShown("couldn't be"), page .. " wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text)) end
+	local function topOf(pattern) local _, _, _, _, y = textShown(pattern):GetPoint() return y end
+	assert(J.TOP_TABS[4].subs[1] == "pvpcombat" and J.TOFU_TABS.pvpcombat.name == "World", "World is not PvP's first page")
+	J.SetMasterView("E")
+	J.OpenSection("pvpcombat", true)
+	tick(1)
+	drawn("World")
+	assert(topOf("^Honor Points$") > topOf("^Combat$") and topOf("^Combat$") > topOf("^Duels$"), "the order of the cards")
+	assert(textShown("^8,400$") and textShown("^/ 750,000$"), "the honor held and its cap")
+	for _, title in ipairs({ "Account", "Character", "Today", "Yesterday", "Players", "NPCs" }) do assert(textShown("^" .. title .. "$"), title .. "'s cell") end
+	-- account: all PvP kills, honor gained, today's, players killed and deaths to them (their pets too), NPCs killed and deaths to them
+	for _, value in ipairs({ "3,460", "7,900", "23", "615", "3,010", "61", "450", "79" }) do assert(find(function (f) return f:IsVisible() and tostring(f.__text or ""):find("|cffffffff" .. value .. "|r", 1, true) end), "the account's " .. value) end
+	assert(not textShown("Faction Leaders") and not textShown("Honorable Kills"), "old labels on World")
+	-- the vendors: asked for when the list opens, one zone once, a locked one says so, and Map flags the one pressed
+	press(button("Where to Spend"))
+	assert(textShown("^Raider Bork$") and textShown("^War Mount Quartermaster$") and textShown("^Perrin Gravecamp$") and #findAll(function (f) return f.__kind == "FontString" and f:IsVisible() and f.__text == "Orgrimmar" end) == 1, "the honor vendors")
+	local maps = findAll(function (f) return f.__kind == "Button" and f.__text == "Map" and f:IsVisible() end)
+	assert(#maps == 3, #maps .. " Map buttons")
+	local before, asked = #sent, false
+	press(maps[2])
+	for i = before + 1, #sent do asked = asked or sent[i]:find("^PVPV:%d+:H:12784$") end
+	assert(asked, "Map didn't ask for the vendor")
+	press(button("Hide Vendors"))
+	assert(not textShown("^Raider Bork$") and button("Where to Spend"), "the list didn't close")
+	J.SetMasterView("C")
+	tick(1)
+	drawn("World on Character")
+	J.OpenSection("pvparena", true)
+	tick(2)
+	drawn("Arena")
+	assert(button("Nearest Arena Organizer"), "the organizer's button is gone")
+	press(button("Where to Spend"))
+	assert(textShown("^Nargle Lashcord$"), "the arena point vendors")
+	press(button("Hide Vendors"))
+	J.SetMasterView("H")
+	J.OpenSection("pvpbg", true)
+	tick(2)
+	drawn("Battlegrounds")
+	assert(textShown("Achievements %(Level 19 Bracket%) 1 / 1"), "the level 19 bracket's own list")
+	assert(not textShown("hosts a constant battle") and fold("lore-2"), "Lore is not closed at first")
+	press(fold("lore-2"))
+	assert(textShown("hosts a constant battle") and textShown("Silverwing Sentinels") and JournalCharDB.pvpOpen["lore-2"], "Lore doesn't open")
+	press(fold("lore-2"))
+	assert(not textShown("hosts a constant battle") and not JournalCharDB.pvpOpen["lore-2"], "Lore doesn't close")
+	J.OpenSection("pvp", true)
+	tick(1)
+	drawn("Honor Rank")
+	J.OpenSection("dungeons", true)
+	tick(0.5)
+end)
+
 step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", function ()
 	date = date or os.date
 	J.SetMasterView("E")
@@ -2366,7 +2429,7 @@ step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", f
 	J.OpenSection("pvpbosses", true)
 	tick(1)
 	assert(subLabel("Cities") == "Cities (2/5 | 1/5)", "the shown label on Account: " .. subLabel("Cities"))
-	assert(subLabel("Bounties") == "Bounties (20% | 0%)" and subLabel("Objectives"):find("^Objectives %(") and subLabel("Combat") ~= "not shown", "the other sub-tabs' names")
+	assert(subLabel("Bounties") == "Bounties (20% | 0%)" and subLabel("Objectives"):find("^Objectives %(") and subLabel("World") ~= "not shown", "the other sub-tabs' names")
 	assert(not textShown("couldn't be"), "the page wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))
 	for _, name in ipairs({ "Alliance Leaders", "Horde Leaders", "King Magni Bronzebeard", "High Tinker Mekkatorque", "Cairne Bloodhoof", "Vol'jin", "Thunder Bluff" }) do assert(textShown("^" .. name .. "$"), name .. " not shown") end
 	assert(textShown("^by Grimtusk, 3 times$") and textShown("^by Zhaal, 1 time$"), "who killed it and how often")
@@ -2844,7 +2907,7 @@ step("sub-tab labels and averaged titles fill in when a top tab opens", function
 	tick(4)
 	assert(subLabel("Lore"):find("^Lore %(%d+/%d+, %d+%%%)$"), "Lore's own label: " .. subLabel("Lore"))
 	assert(subLabel("Quests"):find("^Quests %(%d+%%%)$") and subLabel("Rares and Critters"):find("^Rares and Critters %(50%%%)$"), "World's other labels: " .. subLabel("Quests") .. "; " .. subLabel("Rares and Critters"))
-	assert(JournalFrame.title:GetText():find("^World %(%d+%.%d%%%)$"), "World's title: " .. tostring(JournalFrame.title:GetText()))
+	assert(JournalFrame.title:GetText():find("^PvE: World %(%d+%.%d%%%)$"), "World's title: " .. tostring(JournalFrame.title:GetText()))
 	J.OpenSection("mounts", true)
 	tick(4)
 	assert(subLabel("Mounts"):find("^Mounts %(1/3, 33%%%)$") and subLabel("Pets"):find("^Pets %(%d+%%%)$") and subLabel("Toys"):find("^Toys %(%d+%%%)$") and subLabel("Consumables"):find("^Consumables %(%d+%%%)$") and subLabel("Gear"):find("^Gear %(%d+%%%)$"), "Collections' labels: " .. table.concat({ subLabel("Mounts"), subLabel("Pets"), subLabel("Toys"), subLabel("Consumables"), subLabel("Gear") }, "; "))
@@ -2863,7 +2926,7 @@ step("sub-tab labels and averaged titles fill in when a top tab opens", function
 	end
 	J.OpenSection("dungeons", true)
 	tick(0.5)
-	assert(JournalFrame.title:GetText() == "PvE", "PvE has no percentage")
+	assert(JournalFrame.title:GetText() == "PvE: Dungeons & Raids", "PvE has no percentage")
 	backgroundProgress = false
 end)
 

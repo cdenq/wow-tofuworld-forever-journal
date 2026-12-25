@@ -172,17 +172,17 @@ function P.LoadRank(view, done)
 	end)
 end
 
--- Rank Sync (grant: the own faction's rank titles now) and the Auto-sync setting (auto true or false; nil leaves it). done(granted, held, auto) or done(nil).
+-- Rank Sync (grant: the own faction's rank titles now) and the Auto-sync setting (auto true or false; nil leaves it). done(granted, held, auto, achievements copied) or done(nil).
 function P.SyncRank(grant, auto, done)
 	local autoField = auto == nil and "-" or (auto and "1" or "0")
 	J.Request("PVPS", { grant and "1" or "0", autoField }, function (result)
 		if not result then done(nil) return end
-		done(n(result.meta[1]), n(result.meta[2]), n(result.meta[3]) == 1)
+		done(n(result.meta[1]), n(result.meta[2]), n(result.meta[3]) == 1, n(result.meta[4]))
 	end)
 end
 
 -- The counts the Journal keeps because the game has none, by their key in P.Figure (Figure in JournalTofuPvpFigures.h); the battleground ones by battleground type, the arena ones by team size.
-P.OWN = { FACTION_DEATHS = "J1", HONOR_EARNED = "J2", WORKSHOPS = "J3", TOWERS = "J4", WORLD_BLOWS = "J5", PET_DEATHS = "J6" }
+P.OWN = { FACTION_DEATHS = "J1", HONOR_EARNED = "J2", WORKSHOPS = "J3", TOWERS = "J4", WORLD_BLOWS = "J5", PET_DEATHS = "J6", NPC_KILLS = "J8", NPC_DEATHS = "J9" }
 function P.OwnBattlegroundBlows(battleground) return "J" .. (100 + battleground) end
 function P.OwnBattlegroundDeaths(battleground) return "J" .. (400 + battleground) end
 function P.OwnArenaBlows(size) return "J" .. (200 + size) end
@@ -194,12 +194,16 @@ P.OWN_SINCE = "The game keeps no such count, so the Journal does, from the day i
 function P.LoadFigures(done)
 	J.Request("PVPG", nil, function (result)
 		if not result then done(nil) return end
-		local out = { stats = {}, duelHonor = { C = 0, H = 0, A = 0 } }
+		local out = { stats = {}, duelHonor = { C = 0, H = 0, A = 0 }, honor = 0, honorCap = 0 }
 		for _, r in ipairs(result.rows) do
 			if r[1] == "S" then
 				out.stats[n(r[2])] = { C = n(r[3]), H = n(r[4]), A = n(r[5]) }
 			elseif r[1] == "J" then
 				out.stats["J" .. n(r[2])] = { C = n(r[3]), H = n(r[4]), A = n(r[5]) }
+			elseif r[1] == "P" then
+				out.stats[tostring(r[2] or "")] = { C = n(r[3]), H = n(r[4]), A = n(r[5]) }
+			elseif r[1] == "H" then
+				out.honor, out.honorCap = n(r[2]), n(r[3])
 			elseif r[1] == "D" then
 				out.duelHonor = { C = n(r[2]), H = n(r[3]), A = n(r[4]) }
 			end
@@ -208,7 +212,33 @@ function P.LoadFigures(done)
 	end)
 end
 
--- A figure in a view (E both factions added, H, A, or C): id a statistic's, a key of P.OWN, or "duelHonor". 0 when the server sent none.
+-- PvP kills and honor by day (P rows): keys of P.Figure. PvP kills are honorable kills and every other kill of the enemy faction, NPCs too (JournalTofuPvpFigures.cpp).
+P.PVP = { ALL = "all", PLAYERS = "players", TODAY = "today", YESTERDAY = "yesterday", HONOR_TODAY = "honor-today", HONOR_YESTERDAY = "honor-yesterday" }
+
+-- The vendors that take honor (kind H) or arena points (P) and deal with this character (PVPV): { { entry, goods, locked, stage, zone, name, title }, ... }, by zone and name. done(list) or done(nil).
+function P.LoadVendors(kind, done)
+	J.Request("PVPV", { kind }, function (result)
+		if not result then done(nil) return end
+		local out = {}
+		for _, r in ipairs(result.rows) do
+			if r[1] == "V" then
+				local title = J.Unescape(tostring(r[8] or "-"))
+				table.insert(out, { entry = n(r[2]), goods = n(r[3]), locked = n(r[4]) == 1, stage = n(r[5]), zone = J.Unescape(tostring(r[6] or "-")), name = J.Unescape(tostring(r[7] or "-")), title = title ~= "-" and title or "" })
+			end
+		end
+		done(out)
+	end)
+end
+
+-- Flags one of them on the map. done(found, where) or done(nil).
+function P.FlagVendor(kind, entry, done)
+	J.Request("PVPV", { kind, entry }, function (result)
+		if not result then done(nil) return end
+		done(tostring(result.meta[1]) == "ok", J.Unescape(tostring(result.meta[2] or "-")))
+	end)
+end
+
+-- A figure in a view (E both factions added, H, A, or C): id a statistic's, a key of P.OWN or P.PVP, or "duelHonor". 0 when the server sent none.
 function P.Figure(figures, id, view)
 	local f = figures and (id == "duelHonor" and figures.duelHonor or figures.stats[id])
 	if not f then return 0 end
@@ -387,12 +417,12 @@ local TABS = {
 
 -- %s: whose characters count, "Horde", "Alliance", or on the account view both, each faction on its own.
 local TIPS = {
-	rank = "Counts the %s honor ranks your account has reached, of 14.",
+	rank = "Counts the 14 %s honor ranks your account has reached, and the honorable kill achievements it has earned.",
 	bg = "Counts the battleground, Call to Arms, and Wintergrasp achievements your %s characters have earned.",
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
 	world = "Counts the Gurubashi Arena and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, a Silithyst turn-in, and the Gurubashi Arena chest).",
 	bounty = "Counts the enemy gankers, assassins, and elites your %s characters have killed at least once, and the bounty achievements they have earned.",
-	combat = "Counts the dueling and world combat achievements your %s characters have earned.",
+	combat = "Counts the PvP kill, dueling, and world combat achievements your %s characters have earned.",
 	bosses = "Counts the enemy city leaders your %s characters have killed at least once, and the city raid and defense achievements they have earned.",
 }
 
@@ -1101,6 +1131,101 @@ function P.Page(panel)
 		local l = self:Link("", nil, nil, tip, { x + 4, top - 4, w - 8 })
 		l:SetWidth(w - 8)
 		l:SetHeight(self.TILE_HEIGHT - 8)
+	end
+
+	-- A line with an arrow that opens and closes what follows it: closed at first, kept per character. Returns whether it is open.
+	function pg:FoldLine(key, str, x, w, redraw, tip)
+		local top = self.y
+		local open = JournalCharDB and JournalCharDB.pvpOpen and JournalCharDB.pvpOpen[key] and true or false
+		J.SetCaret(self:Texture(nil, x, top, J.CARET_SIZE, J.CARET_SIZE), open)
+		local b = self:Link("|cffffd200" .. str .. "|r", nil, function ()
+			if not JournalCharDB then return end
+			JournalCharDB.pvpOpen = JournalCharDB.pvpOpen or {}
+			JournalCharDB.pvpOpen[key] = not open or nil
+			redraw()
+		end, function (t)
+			t:AddLine(str)
+			if tip then t:AddLine(tip, 1, 1, 1, true) end
+			t:AddLine(open and "Click to hide it." or "Click to show it.", 0.6, 0.6, 0.6)
+		end, { x + J.CARET_SIZE + 4, top, w - J.CARET_SIZE - 4 })
+		b.fold = key
+		self.y = top - 18
+		return open
+	end
+
+	-- The card of a currency this character holds (Chris, 2026-12-25): its icon, amount, and cap, any buttons, and a button that opens the list of vendors who take it, each with a Map button.
+	-- spec: kind (H honor, P arena points), icon, label, value, cap, screens, redraw, buttons ({ text, width, onClick, tip }, left of the vendors' one), and note() for lines under the amount.
+	local SPEND_WIDTH, POINTS_HEIGHT = 150, 60
+	local spend = {}
+	function pg:PointsCard(spec)
+		local start = self.y
+		self:FramedIcon(spec.icon, 12, start - 9, 38)
+		self:Cell(spec.label, 68, start - 6, 200, GameFontNormal, 1, 0.82, 0)
+		local h, fs = self:Cell(J.Number(spec.value), 68, start - 24, 300, GameFontNormalHuge or GameFontNormalLarge, 1, 1, 1)
+		local w = fs:GetStringWidth() or 60
+		self:Cell("/ " .. J.Number(spec.cap), 68 + w + 8, start - 24 - math.max(0, h - 14), 150, GameFontHighlight, 0.8, 0.75, 0.6)
+		local open = self:Link("", nil, P.OpenCurrency, "View in Currency tab.", { 0, start, 60 })
+		open:SetWidth(68 + w + 100)
+		open:SetHeight(56)
+		local s = spend[spec.kind] or {}
+		spend[spec.kind] = s
+		local what = spec.label:lower()
+		local right = self.width - 4 - SPEND_WIDTH
+		local b = self:Button(s.open and "Hide Vendors" or "Where to Spend", right, start - 16, SPEND_WIDTH, function ()
+			s.open = not s.open
+			if s.open then
+				-- asked each time it opens: the arena seasons' vendors come and go
+				s.list, s.failed = nil, nil
+				P.LoadVendors(spec.kind, function (list)
+					s.list, s.failed = list, not list
+					spec.redraw()
+				end)
+			end
+			spec.redraw()
+		end, "Lists every vendor who takes " .. what .. " from this character, with a Map button for each.")
+		b:SetHeight(26)
+		for _, x in ipairs(spec.buttons or {}) do
+			right = right - 8 - x[2]
+			self:Button(x[1], right, start - 16, x[2], x[3], x[4]):SetHeight(26)
+		end
+		self.y = start - POINTS_HEIGHT
+		if spec.note then spec.note() end
+		if s.open then
+			if not s.list then
+				self:Line(s.failed and "The vendors couldn't be loaded. Close the list and open it again." or "Loading the vendors...", GameFontHighlightSmall, 12, 0.8, 0.8, 0.8)
+			elseif #s.list == 0 then
+				self:Line("No vendor takes " .. what .. " from this character right now.", GameFontHighlightSmall, 12, 0.8, 0.8, 0.8)
+			else
+				local MAP_WIDTH = 50
+				local wide = self.width - 12 - MAP_WIDTH - 12
+				local c = { 12, 12 + math.floor(wide * 0.26), 12 + math.floor(wide * 0.56), 12 + math.floor(wide * 0.9) }
+				self:Row({ { "Where", c[1], c[2] - c[1] - 6 }, { "Vendor", c[2], c[3] - c[2] - 6 }, { "Sells", c[3], c[4] - c[3] - 6 }, { "Items", c[4], wide - c[4] + 12 } }, GameFontNormalSmall, 0.7, 0.7, 0.7)
+				local zone
+				for _, v in ipairs(s.list) do
+					local top = self.y
+					self:Row({
+						{ v.zone ~= zone and v.zone or "", c[1], c[2] - c[1] - 6, 1, 0.82, 0 },
+						{ v.name, c[2], c[3] - c[2] - 6 },
+						{ v.locked and P.LockText(v.stage) or v.title, c[3], c[4] - c[3] - 6, 0.8, 0.75, 0.6 },
+						{ J.Number(v.goods), c[4], wide - c[4] + 12 },
+					}, GameFontHighlightSmall)
+					zone = v.zone
+					self:Button("Map", self.width - 4 - MAP_WIDTH, top + 3, MAP_WIDTH, function ()
+						P.FlagVendor(spec.kind, v.entry, function (found, where)
+							if found == nil then
+								J.Print("The server didn't answer. Try again in a moment.")
+							elseif found then
+								J.Print(v.name .. ": " .. where .. ". A red flag marks the spot on your map.")
+							else
+								J.Print(v.name .. " isn't there right now.")
+							end
+						end)
+					end, "Marks " .. v.name .. " with a flag on your map.")
+					self.y = math.min(self.y, top - 22)
+				end
+			end
+		end
+		self:Screens(self:Box(start), spec.screens)
 	end
 
 	-- A button placed at an exact spot.

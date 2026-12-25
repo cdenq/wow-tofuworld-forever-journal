@@ -5,6 +5,12 @@
  *       S,<statistic>,<character>,<Horde>,<Alliance>        one of STATISTICS
  *       D,<character>,<Horde>,<Alliance>                    honor gained from duels won
  *       J,<figure>,<character>,<Horde>,<Alliance>           a count the Journal keeps itself, by Figure (JournalTofuPvpFigures.h); 0 is not sent
+ *       P,<what>,<character>,<Horde>,<Alliance>             PvP kills and honor by day: all, today, yesterday (kills), players (kills), honor-today, honor-yesterday
+ *       H,<honor held>,<honor cap>                          the asking character's
+ *
+ * PvP kills (Chris, 2026-12-25), apart from the honorable kills that the honor ranks count: every enemy player or bot of any level, in the world, a battleground, or an arena, and every NPC that belongs to the enemy faction, of any level (guards, townsfolk, battleground troops, leaders). Wild creatures, monsters, neutral NPCs, summoned and player-controlled creatures, and duels never count. Each living group member near enough to share a kill (IsAtGroupRewardDistance) gets one, as with honorable kills.
+ *   An honorable kill is always one, so a character's PvP kills are its lifetime honorable kills (the core's own number) and what is recorded here, which is only the kills that gave no honorable kill. So nothing counts twice, and the count starts at each character's honorable kills. The PvP kill series follows it (Goals::OnPvpKill).
+ *   An NPC belongs to a faction when its faction template carries that side's flag and not the other's (FactionTemplate.dbc, ourMask): no monster's and no neutral faction's does.
  *
  * Statistics are the game's own (counter achievements), read from their criteria's progress: the asking character's from memory, the others' from character_achievement_progress as of their last save. A statistic with several criteria is their sum, as the client shows it.
  *
@@ -28,9 +34,13 @@
 #include "Battleground.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
+#include "Creature.h"
 #include "GameTime.h"
+#include "Group.h"
 #include "Journal.h"
 #include "JournalAccount.h"
+#include "JournalTofuGoals.h"
+#include "JournalTofuPvpProgress.h"
 #include "Log.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -97,6 +107,12 @@ namespace
         return statistics;
     }
 
+    // The core's honor day (Player::UpdateHonorFields).
+    uint32 Today()
+    {
+        return uint32(GameTime::GetGameTime().count() / DAY);
+    }
+
     // One character's progress, by criterion.
     using Progress = std::unordered_map<uint32, uint64>;
 
@@ -111,8 +127,8 @@ namespace
         return std::to_string(f[COL_CHARACTER]) + "," + std::to_string(f[COL_HORDE]) + "," + std::to_string(f[COL_ALLIANCE]);
     }
 
-    // Every row of the answer, each input by guid. progress: the statistics', the asking character's too; honor: from duels; own: the Journal's own counts, by figure.
-    std::vector<std::string> Rows(Account::Snapshot const& snap, std::unordered_map<uint32, Progress> const& progress, std::unordered_map<uint32, uint64> const& honor, std::unordered_map<uint32, Progress> const& own)
+    // Every row of the answer, each input by guid. progress: the statistics', the asking character's too; honor: from duels; own: the Journal's own counts, by figure; totals: honorable kills and honor.
+    std::vector<std::string> Rows(Account::Snapshot const& snap, std::unordered_map<uint32, Progress> const& progress, std::unordered_map<uint32, uint64> const& honor, std::unordered_map<uint32, Progress> const& own, std::unordered_map<uint32, PvpProgress::Totals> const& totals)
     {
         // Adds a character's value to its own column and its faction's.
         auto add = [&snap](Figures& f, Account::Character const& c, uint64 value)
@@ -151,7 +167,31 @@ namespace
                 for (auto const& [figure, value] : itr->second)
                     add(counts[figure], c, value);
         for (auto const& [figure, f] : counts)
-            rows.push_back("J," + std::to_string(figure) + "," + Row(f));
+            if (figure < PvpFigures::KILLS_ON_DAY)
+                rows.push_back("J," + std::to_string(figure) + "," + Row(f));
+
+        // PvP kills: the honorable ones and the rest.
+        uint32 const day = Today();
+        Figures all{}, players{}, today{}, yesterday{}, honorToday{}, honorYesterday{};
+        for (Account::Character const& c : snap.characters)
+        {
+            auto const total = totals.find(c.guid);
+            PvpProgress::Totals const t = total == totals.end() ? PvpProgress::Totals() : total->second;
+            auto const mine = own.find(c.guid);
+            auto extra = [&](uint32 figure) { return mine == own.end() ? uint64(0) : ValueOf(mine->second, figure); };
+            add(players, c, t.kills + extra(PvpFigures::PLAYER_KILLS));
+            add(all, c, t.kills + extra(PvpFigures::PLAYER_KILLS) + extra(PvpFigures::NPC_KILLS));
+            add(today, c, t.todayKills + extra(PvpFigures::KILLS_ON_DAY + day));
+            add(yesterday, c, t.yesterdayKills + extra(PvpFigures::KILLS_ON_DAY + day - 1));
+            add(honorToday, c, t.todayHonor);
+            add(honorYesterday, c, t.yesterdayHonor);
+        }
+        rows.push_back("P,all," + Row(all));
+        rows.push_back("P,players," + Row(players));
+        rows.push_back("P,today," + Row(today));
+        rows.push_back("P,yesterday," + Row(yesterday));
+        rows.push_back("P,honor-today," + Row(honorToday));
+        rows.push_back("P,honor-yesterday," + Row(honorYesterday));
         return rows;
     }
 
@@ -217,6 +257,60 @@ namespace
             tCredit.players.push_back(player->GetGUID());
         }
     };
+
+    // ---- PvP kills ----
+
+    // The side a character fights on: its team's in a battleground or arena, else its own faction.
+    TeamId SideOf(Player* player)
+    {
+        Battleground* bg = player->GetBattleground();
+        return bg ? player->GetBgTeamId() : player->GetTeamId(true);
+    }
+
+    // The side an NPC belongs to, or TEAM_NEUTRAL.
+    TeamId SideOf(Creature* creature)
+    {
+        FactionTemplateEntry const* faction = creature->GetFactionTemplateEntry();
+        switch (faction ? faction->ourMask & (FACTION_MASK_ALLIANCE | FACTION_MASK_HORDE) : 0)
+        {
+            case FACTION_MASK_ALLIANCE: return TEAM_ALLIANCE;
+            case FACTION_MASK_HORDE: return TEAM_HORDE;
+            default: return TEAM_NEUTRAL;
+        }
+    }
+
+    TeamId EnemyOf(TeamId side)
+    {
+        return side == TEAM_HORDE ? TEAM_ALLIANCE : TEAM_HORDE;
+    }
+
+    // Gives a kill to the killer and the members of its group near enough to share it. honorable(player): the core gave this one an honorable kill for it, which already counts. figure: PLAYER_KILLS or NPC_KILLS.
+    template <typename Counted>
+    void ShareKill(Player* killer, Unit* victim, TeamId victimSide, uint32 figure, Counted honorable)
+    {
+        auto give = [&](Player* player)
+        {
+            if (!player->IsAlive() || SideOf(player) != EnemyOf(victimSide) || !Account::Tracked(player))
+                return;
+            bool const counted = honorable(player);
+            if (!counted)
+            {
+                Account::Record(player, Account::KIND_PVP_FIGURE, figure);
+                Account::Record(player, Account::KIND_PVP_FIGURE, PvpFigures::KILLS_ON_DAY + Today());
+            }
+            Goals::OnPvpKill(player, counted ? 0 : figure);
+        };
+        Group* group = killer->GetGroup();
+        if (!group)
+        {
+            give(killer);
+            return;
+        }
+        for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
+            if (Player* member = itr->GetSource())
+                if (member == killer || member->IsAtGroupRewardDistance(victim))
+                    give(member);
+    }
 
     // Whether a kill in a battleground or arena counts: while it runs, and the kill that ends it. The core ends an arena when its last enemy dies, and Alterac Valley and Isle of Conquest when the last reinforcement does, inside Unit::Kill and before the kill hooks; EndBattleground then sets the end time, which runs down from the battleground's next update on.
     bool Counting(Battleground* bg)
@@ -300,6 +394,8 @@ namespace Journal::PvpFigures
             Account::Record(victim, Account::KIND_PVP_FIGURE, PET_DEATHS);
         Battleground* bg = killer->GetBattleground();
         bool const arena = bg && bg->isArena();
+        if ((!bg || Counting(bg)) && SideOf(killer) != SideOf(victim))
+            ShareKill(killer, victim, SideOf(victim), PLAYER_KILLS, [victim](Player* player) { return Honorable(player, victim); });
         if (!arena && killer->GetTeamId(true) != victim->GetTeamId(true))
             Account::Record(victim, Account::KIND_PVP_FIGURE, FACTION_DEATHS);
         if (!bg)
@@ -323,6 +419,34 @@ namespace Journal::PvpFigures
         for (auto const& [guid, player] : bg->GetPlayers())
             if (player && player->GetBgTeamId() == killer->GetBgTeamId() && (player == killer || player->IsAtGroupRewardDistance(victim)))
                 Account::Record(player, Account::KIND_PVP_FIGURE, ARENA_KILLS + bg->GetArenaType());
+    }
+
+    void RecordNpcKill(Player* player, Creature* killed)
+    {
+        // Every creature that dies comes here: its side first.
+        TeamId const side = killed ? SideOf(killed) : TEAM_NEUTRAL;
+        if (!player || side == TEAM_NEUTRAL || side == SideOf(player) || !killed->GetCharmerOrOwnerGUID().IsEmpty() || killed->IsVehicle())
+            return;
+        Battleground* bg = player->GetBattleground();
+        if (!bg || Counting(bg))
+            ShareKill(player, killed, side, NPC_KILLS, [](Player*) { return false; });
+    }
+
+    void RecordNpcDeath(Creature* killer, Player* killed)
+    {
+        TeamId const side = killer && killed ? SideOf(killer) : TEAM_NEUTRAL;
+        if (side != TEAM_NEUTRAL && side != SideOf(killed))
+            Account::Record(killed, Account::KIND_PVP_FIGURE, NPC_DEATHS);
+    }
+
+    uint32 PvpKills(Player* player, uint32 extra)
+    {
+        return player->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS) + extra;
+    }
+
+    void ForgetOldDays()
+    {
+        CharacterDatabase.Execute("DELETE FROM `mod_forever_journal_tofu_account_record` WHERE `kind` = {} AND `id` >= {} AND `id` < {}", uint32(Account::KIND_PVP_FIGURE), uint32(KILLS_ON_DAY), KILLS_ON_DAY + Today() - 1);
     }
 
     void Handle(Player* player, std::string const& req)
@@ -354,6 +478,9 @@ namespace Journal::PvpFigures
                 }
 
             uint32 const unsaved = EarnedSince(viewer, false);
+            // Rolls today's kills and honor over if the day changed since the last honor or save, as Honor Rank does.
+            viewer->UpdateHonorFields();
+            auto totals = std::make_shared<std::unordered_map<uint32, PvpProgress::Totals>>(PvpProgress::LoadTotals(snap.characters));
 
             // Three parts with the same columns: 1 the duel honor (guid, 0, count), 3 the Journal's own counts (guid, figure, count), 2 the statistics' progress of the characters but the viewer (guid, criterion, counter).
             std::string query = Acore::StringFormat("SELECT CAST(IF(`kind` = {}, 1, 3) AS UNSIGNED), CAST(`guid` AS UNSIGNED), CAST(`id` AS UNSIGNED), CAST(`count` AS UNSIGNED) FROM `mod_forever_journal_tofu_account_record` WHERE `guid` IN ({}) AND `kind` IN ({}, {})",
@@ -363,7 +490,7 @@ namespace Journal::PvpFigures
 
             // This callback runs on the same session, so the session outlives it; the character may have changed.
             WorldSession* session = viewer->GetSession();
-            session->GetQueryProcessor().AddCallback(CharacterDatabase.AsyncQuery(query).WithCallback([session, req, roster, progress, unsaved](QueryResult result)
+            session->GetQueryProcessor().AddCallback(CharacterDatabase.AsyncQuery(query).WithCallback([session, req, roster, progress, unsaved, totals](QueryResult result)
             {
                 Player* asker = session->GetPlayer();
                 if (!asker || asker->GetGUID().GetCounter() != roster->viewer)
@@ -385,7 +512,8 @@ namespace Journal::PvpFigures
                         else
                             (*progress)[guid][uint32(f[2].Get<uint64>())] = f[3].Get<uint64>();
                     } while (result->NextRow());
-                std::vector<std::string> const rows = Rows(*roster, *progress, honor, own);
+                std::vector<std::string> rows = Rows(*roster, *progress, honor, own, *totals);
+                rows.push_back("H," + std::to_string(asker->GetHonorPoints()) + "," + std::to_string(sWorld->getIntConfig(CONFIG_MAX_HONOR_POINTS)));
                 Send(asker, "PVPGR:" + req + ":" + std::to_string(rows.size()));
                 SendRows(asker, "PVPGD:" + req, rows);
                 Send(asker, "PVPGE:" + req);

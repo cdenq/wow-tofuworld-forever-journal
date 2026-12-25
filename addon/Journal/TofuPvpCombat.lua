@@ -1,8 +1,9 @@
--- Tofu Worldview fork: the PvP top tab's Combat sub-tab (key pvpcombat; Chris, 2026-12-23; once named World Combat). Shared code: TofuPvp.lua. Server: PVPG (figures, by P.LoadFigures), PVPA (achievement boxes DUEL and COMBAT), PVPY combat (Sync).
+-- Tofu Worldview fork: the PvP top tab's first sub-tab, World (key pvpcombat; once named World Combat, then Combat; Chris, 2026-12-25). Shared code: TofuPvp.lua. Server: PVPG (figures, by P.LoadFigures), PVPV (honor vendors), PVPA (achievement boxes COMBAT and DUEL), PVPY combat (Sync).
 --
 -- Views (the master view), all four: Character this character's own figures, Horde and Alliance the faction's characters added up, Account both factions added up (P.Figure). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each neutral achievement once per faction.
--- From the top: the Sync row (core's J.CreateSyncBar), then two cards, Duels and General, each with its figures and its achievements. The page lists no other statistic: each is on the page it is about.
--- Honor from duels, and the figures of P.OWN (honorable killing blows, honor earned, and deaths to the opposite faction), are counted from the day the server began to: the game keeps no total of them.
+-- From the top: the Sync row (core's J.CreateSyncBar); this character's honor points with Where to Spend (pg:PointsCard); Combat, with PvP kills and honor gained (Account or faction, Character, Today, Yesterday), kills of and deaths to Players and NPCs, and the PvP kill achievements; then Duels. Figures of one battleground or arena are on their own pages.
+-- PvP kills are every kill of the enemy faction, NPCs too; honorable kills, which the ranks count, are on Honor Rank. A bot counts as a player: it plays a character.
+-- Honor from duels, and the figures of P.OWN, are counted from the day the server began to: the game keeps no total of them.
 
 local J = Journal
 local P = J.Pvp
@@ -10,7 +11,7 @@ local P = J.Pvp
 J.RegisterViews("pvpcombat", { E = true, H = true, A = true, C = true })
 
 -- The game's statistics shown here.
-local DUELS_WON, DUELS_LOST, WORLD_KILLS, DEATHS = 319, 320, 381, 1501
+local DUELS_WON, DUELS_LOST, DEATHS = 319, 320, 1501
 
 local TILE_GAP = 10
 
@@ -73,30 +74,81 @@ local function build(panel)
 		pg:Box(start)
 	end
 
-	local function general(v)
+	-- A cell of figures: a framed icon, a title, and lines of { icon, text, hover }.
+	local CELL_HEIGHT = 66
+	local function cell(x, top, w, icon, title, lines)
+		pg:CellCard(x, top, w, CELL_HEIGHT)
+		pg:FramedIcon(icon, x + 13, top - 17, 32)
+		pg:Cell(title, x + 58, top - 9, w - 64, GameFontNormal, 1, 0.82, 0)
+		for i, l in ipairs(lines) do
+			pg.y = top - 10 - i * 17
+			pg:Stats({ l }, x + 58, w - 64, 14)
+		end
+	end
+
+	-- A figure and its hover: title, what it counts, each faction's part on the account view, and more(tip).
+	local function figure(icon, title, what, v, value, more)
+		return { icon, J.Number(value(v)), function (tip)
+			tip:AddLine(title)
+			tip:AddLine(what, 1, 1, 1, true)
+			split(tip, v, function (f) return J.Number(value(f)) end)
+			if more then more(tip) end
+		end }
+	end
+
+	local function of(...)
+		local ids = { ... }
+		return function (view)
+			local sum = 0
+			for _, id in ipairs(ids) do sum = sum + P.Figure(figures, id, view) end
+			return sum
+		end
+	end
+
+	local PVP_KILL = "Enemy players of any level and the enemy faction's NPCs, killed by you or by your group near you. Honorable kills are counted in."
+	local function since(tip) tip:AddLine(P.OWN_SINCE, 0.7, 0.7, 0.7, true) end
+
+	local function combat(v)
 		local start = pg.y
-		pg:Header("General", "world")
-		tiles({
-			tile("World Honorable Kills", "kills", WORLD_KILLS, v, "Enemy players and bots worth honor killed out in the world by you, or by your group near you. Wintergrasp counts, battlegrounds and arenas don't."),
-			tile("World Killing Blows", "blows", P.OWN.WORLD_BLOWS, v, "Honorable kills out in the world where you landed the killing blow. Players, bots, and Wintergrasp count. NPCs, pets, and enemies too low to give honor don't.", true),
-			tile("Lifetime Honor Earned", "honor", P.OWN.HONOR_EARNED, v, "Every point of honor earned, spent or not: kills, battlegrounds, quests, and duels. Other characters' as of their last save.", true),
+		pg:Header("Combat", "kills")
+		-- the view's total (a character's own faction on Character), this character, today, and yesterday: PvP kills and the honor gained
+		local faction = v == "C" and P.Own() or v
+		local top, w = pg.y, math.floor((pg.width - TILE_GAP * 3) / 4)
+		local function card(i, icon, title, view, kills, honor, own)
+			cell((i - 1) * (w + TILE_GAP), top, w, icon, title, {
+				figure("kills", "PvP Kills", PVP_KILL, view, of(kills)),
+				figure("honor", "Honor Gained", "Every point of honor gained, spent or not: kills, battlegrounds, quests, and duels.", view, of(honor), own and since or nil),
+			})
+		end
+		card(1, faction == "E" and "account" or faction == "H" and "leadersH" or "leadersA", faction == "E" and "Account" or P.NAME[faction], faction, P.PVP.ALL, P.OWN.HONOR_EARNED, true)
+		card(2, P.Own() == "H" and "leadersH" or "leadersA", "Character", "C", P.PVP.ALL, P.OWN.HONOR_EARNED, true)
+		card(3, "today", "Today", v, P.PVP.TODAY, P.PVP.HONOR_TODAY)
+		card(4, "yesterday", "Yesterday", v, P.PVP.YESTERDAY, P.PVP.HONOR_YESTERDAY)
+		-- what was killed, and what killed: bots are players, as they play characters
+		top, w = top - CELL_HEIGHT - 8, math.floor((pg.width - TILE_GAP) / 2)
+		cell(0, top, w, "blows", "Players", {
+			figure("kills", "Players Killed", "Enemy players of any level, in the world, battlegrounds, and arenas. Every honorable kill is one.", v, of(P.PVP.PLAYERS)),
+			figure("deaths", "Deaths to Players", "Times another player killed you, anywhere, by hand or through a pet.", v, of(DEATHS, P.OWN.PET_DEATHS)),
 		})
-		tiles({
-			tile("Deaths to Other Players", "deaths", DEATHS, v, "Times another player or bot of either faction killed you, anywhere: the world, battlegrounds, and arenas. Deaths to their pets count from the day the Journal added them.", false, P.OWN.PET_DEATHS),
-			tile("Deaths to the Opposite Faction", "factionDeaths", P.OWN.FACTION_DEATHS, v, "Deaths to players of the other faction, bots included, in the world and in battlegrounds, not in arenas. Deaths to their pets count.", true),
+		cell(w + TILE_GAP, top, w, "cities", "NPCs", {
+			figure("kills", "NPCs Killed", "The enemy faction's guards, townsfolk, soldiers, and leaders, of any level. Wild creatures and monsters don't count.", v, of(P.OWN.NPC_KILLS), since),
+			figure("deaths", "Deaths to NPCs", "Times one of the enemy faction's NPCs killed you.", v, of(P.OWN.NPC_DEATHS), since),
 		})
+		pg.y = top - CELL_HEIGHT - 8
 		pg:AchBox("pvpcombat-COMBAT", "Achievements", ach.entries("COMBAT"), ach.view, 0, render)
 		pg:Box(start)
 	end
 
 	local function draw()
 		local v = view()
+		-- this character's honor, in every view (Chris, 2026-12-25), then Combat above Duels
+		pg:PointsCard({ kind = "H", icon = "honor", label = "Honor Points", value = figures.honor, cap = figures.honorCap, screens = { P.WINTERGRASP_SCREEN }, redraw = render })
+		combat(v)
 		duels(v)
-		general(v)
 	end
 
 	-- The Sync row.
-	local sync = P.TabSyncSpec("combat", "dueling or world combat achievement", "", function () panel.Render() end)
+	local sync = P.TabSyncSpec("combat", "PvP kill, dueling, or world combat achievement", "", function () panel.Render() end)
 	J.CreateSyncBar(panel, {
 		-- achievements the player's faction has that this character lacks and its stage allows (not on the other faction's view, where Sync is off)
 		notice = function ()
@@ -124,7 +176,7 @@ local function build(panel)
 			tip = "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
 		},
 		tip = function ()
-			return "Gives this character the dueling and world combat achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles, mounts, and rewards come with them). Duels, honor, and statistics stay with each character. Nothing is taken away."
+			return "Gives this character the PvP kill, dueling, and world combat achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles, mounts, and rewards come with them). Kills, honor, and statistics stay with each character. Nothing is taken away."
 		end,
 		run = sync.run,
 	})
@@ -138,12 +190,12 @@ local function build(panel)
 		end
 		local boxView = P.BoxView("pvpcombat")
 		if not figures or not ach or ach.view ~= boxView then
-			pg:Status("Loading Combat...")
+			pg:Status("Loading World...")
 			if loading then return end
 			loading = true
 			local function failed()
 				loading = false
-				pg:Status("Combat couldn't be loaded. Try again in a moment.")
+				pg:Status("This page couldn't be loaded. Try again in a moment.")
 			end
 			local function boxes()
 				P.LoadAchievements(boxView, function (a)

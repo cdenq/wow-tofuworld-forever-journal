@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPG (the figures of Results by Battleground, by P.LoadFigures), PVPY bg (Sync), PVPW (joining Wintergrasp).
 --
--- From the top: the Sync row (core's J.CreateSyncBar), the queue, the general achievements, while no Call to Arms runs a slim card that says which is next, when it starts, and how long it lasts, then two columns of cards. Row 1: the Call to Arms battleground while one runs (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard).
--- A battleground card: its loading screen behind it at one brightness, its name and levels with Join and Group Join at the right, its mark (P.MarkCounts), the first win of the day, the game's description, its achievement box (core's, by P.BoxView), and its lore behind a link. The Call to Arms and Random cards add the game's win and loss rewards as icons, each from its own client call.
+-- From the top: the Sync row (core's J.CreateSyncBar), the queue, the general achievements and the level 19 bracket's, while no Call to Arms runs a slim card that says which is next, when it starts, and how long it lasts, then two columns of cards. Row 1: the Call to Arms battleground while one runs (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard).
+-- A battleground card: its loading screen behind it at one brightness, its name and levels with Join and Group Join at the right, its mark (P.MarkCounts), the first win of the day, its achievement box (core's, by P.BoxView), and Lore (pg:FoldLine), the game's description and the story, closed at first. The Call to Arms and Random cards add the game's win and loss rewards as icons, each from its own client call.
 -- Results by Battleground, the last section: one card per battleground with the view's win rate and statistics (P.Figure), and the figures of all battlegrounds at the right of the heading. No statistic is on the cards above. Another character's figures are as of its last save.
 -- Wintergrasp's Join and Group Join go to the server (P.JoinWintergrasp), which joins the battle or, in the last 15 minutes before one, its queue. Join leaves the player's own bots where they are; Group Join brings them. The page asks for the PVP answer again when the battle's state changes.
 -- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
@@ -27,13 +27,14 @@ local BOX = { [1] = "AV", [2] = "WS", [3] = "AB", [7] = "EY", [9] = "SA", [30] =
 -- The mark of each battleground type (the PVP answer's currency groups).
 local MARK_GROUP = { [1] = "1", [2] = "2", [3] = "3", [7] = "7", [9] = "9", [30] = "30" }
 
--- The stock window's description of each battleground (3.3.5a client text, as the game's Battlegrounds window shows it; Chris's screenshots, 2026-12-21). Isle of Conquest's is still to be added.
+-- The stock window's description of each battleground (3.3.5a client text, as the game's Battlegrounds window shows it; Chris's screenshots, 2026-12-21). Isle of Conquest's is written for the Journal (Chris, 2026-12-25).
 local DESCRIPTIONS = {
 	[2] = "A valley bordering Ashenvale Forest and the Barrens, Warsong Gulch hosts a constant battle between the Horde and the Alliance.\n\nOrcs use their Warsong Mill to cut lumber reaped from Ashenvale, provoking the night elves of Silverwing Hold.\n\nEager to aid their allies, members of every race in Azeroth rush to the Gulch to lend sword, or spell, to the conflict.",
 	[3] = "The Arathi Basin is one of the main staging points of war between the humans and the Forsaken in Azeroth.\n\nThe Defiler's elite troopers seek to sever the vital connection between the humans and their dwarven allies to the south.\n\nMeanwhile, the League of Arathor seek to reclaim lost lands for their benefactors in Stormwind.",
 	[1] = "Hidden within the Alterac Mountains, Alterac Valley is the home of Thrall's own clan of orcs, the Frostwolves.\n\nThe Stormpike dwarves have established a foothold in the valley and seek to plumb its depths for riches and links to their ancestral past.\n\nThe territorial Frostwolves, unwilling to suffer the dwarven incursion, have rallied an army... an army eager for righteous slaughter.",
 	[7] = "Hovering high above the ravaged landscape of Netherstorm is the island known as the Eye of the Storm.\n\nThis battlefield is coveted by the blood elves for its rich energy deposits.\n\nThe draenei seek to claim it due to its proximity to the naaru's mysterious vessel, Tempest Keep.",
 	[9] = "To the south of Dragonblight lies the resting place of a legendary Titan artifact, known by the Alliance and Horde to possess critical information regarding the Titans and their methods.\n\nPrepare yourself for battle, for fate cannot determine success upon this Strand of the Ancients.",
+	[30] = "Off the frozen coast of Icecrown lies the Isle of Conquest, a mountainous island rich in oil, stone, and safe harbor.\n\nBoth the Alliance and the Horde need it as a staging ground for the war against the Lich King.\n\nHigh Commander Halford Wyrmbane and Overlord Agmar have raised their keeps at either end, and neither will share so great a prize.",
 }
 
 -- The Call to Arms text (the client's BATTLEGROUND_HOLIDAY_EXPLANATION, with this copy when the client lacks it).
@@ -140,7 +141,6 @@ local function build(panel)
 	local figures, figuresLoading, figuresFailed = nil, false, false
 	local rightAligned = {}           -- the pooled texts a draw set to the right, set back before the next one
 	local render
-	local loreOpen = {}
 	local answered                    -- the last index whose list arrived
 	local inFlight = false            -- a list asked for and not yet in
 	local pending                     -- a Join waiting for its battleground's list: { index, group, asked }
@@ -336,16 +336,17 @@ local function build(panel)
 			pg:Line(BATTLEGROUND_HOLIDAY_EXPLANATION or CTA_TEXT, GameFontHighlightSmall, tx, 1, 0.82, 0, tw)
 			pg.y = pg.y - 4
 		end
-		if DESCRIPTIONS[bg.type] then pg:Line(DESCRIPTIONS[bg.type], GameFontHighlightSmall, tx, 0.95, 0.95, 0.95, tw) end
-		pg.y = pg.y - 6
 		rewards(bonus, tx, tw)
 		local box = pg:AchBox("pvpbg-" .. bg.type, "Achievements", boxes.entries(BOX[bg.type]), boxes.view, x, render, cw)
 		local done, total = box:GetCounts()
 		if total > 0 and done >= total then pg:Line("|cff40ff40All achievements earned.|r", GameFontHighlightSmall, x, nil, nil, nil, cw) end
-		if LORE[bg.type] then
-			if loreOpen[bg.type] then pg:Line(LORE[bg.type], GameFontHighlightSmall, tx, 0.8, 0.75, 0.6, tw) end
-			pg:Link("|cffffd200" .. (loreOpen[bg.type] and "Hide the lore" or "Read the lore") .. "|r", x, function () loreOpen[bg.type] = not loreOpen[bg.type] render() end, "The story of " .. bg.name .. ".", { x, pg.y, cw })
-			pg.y = pg.y - 16
+		-- the description and the story, folded away until asked for (Chris, 2026-12-25)
+		if pg:FoldLine("lore-" .. bg.type, "Lore", x, cw, render, "What " .. bg.name .. " is and its story.") then
+			if DESCRIPTIONS[bg.type] then pg:Line(DESCRIPTIONS[bg.type], GameFontHighlightSmall, tx, 0.95, 0.95, 0.95, tw) end
+			if LORE[bg.type] then
+				pg.y = pg.y - 6
+				pg:Line(LORE[bg.type], GameFontHighlightSmall, tx, 0.8, 0.75, 0.6, tw)
+			end
 		end
 		return pg.y, total > 0 and done >= total
 	end
@@ -581,9 +582,10 @@ local function build(panel)
 		pg:Line(#q > 0 and table.concat(q, "\n") or "|cff9d9d9dNot in a queue.|r", GameFontHighlightSmall)
 		pg:Box(start)
 
-		-- the achievements of no single battleground
+		-- the achievements of no single battleground, and the level 19 bracket's
 		start = pg.y
 		pg:AchBox("pvpbg-ANYBG", "Achievements", boxes.entries("ANYBG"), boxes.view, 0, render)
+		pg:AchBox("pvpbg-NINETEEN", "Achievements (Level 19 Bracket)", boxes.entries("NINETEEN"), boxes.view, 0, render)
 		if pg.y ~= start then pg:Box(start) end
 
 		-- the cards: row 1 the running Call to Arms and Random, then the stock order without the Call to Arms one
@@ -687,7 +689,7 @@ local function build(panel)
 		notice = function ()
 			if not boxes or P.View() ~= P.Own() then return end
 			local open = {}
-			for _, key in ipairs({ "CTA", "ANYBG", "WG", BOX[1], BOX[2], BOX[3], BOX[7], BOX[9], BOX[30] }) do
+			for _, key in ipairs({ "CTA", "ANYBG", "NINETEEN", "WG", BOX[1], BOX[2], BOX[3], BOX[7], BOX[9], BOX[30] }) do
 				for _, e in ipairs(boxes.entries(key)) do
 					if not J.StageLocked(e.era) then table.insert(open, e) end
 				end

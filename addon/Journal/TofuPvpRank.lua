@@ -68,19 +68,22 @@ local function build(panel)
 		auto = {
 			get = function () return P.auto and P.auto.rank end,
 			set = function (on) P.LoadAutoSync("rank", on) end,
-			tip = "When on, this character gets your account's rank titles at login and after each honorable kill. On by default.",
+			tip = "When on, this character gets your account's rank titles at login and after each honorable kill, and its honorable kill achievements at login. On by default.",
 		},
 		tip = function ()
-			return "Gives this character the honor rank your " .. P.NAME[P.Own()] .. " characters have reached together: each rank's title and its rank achievement, up to that rank. Nothing is taken away, and honor and honorable kills stay with each character."
+			return "Gives this character the honor rank your " .. P.NAME[P.Own()] .. " characters have reached together: each rank's title and its rank achievement, up to that rank. It also gives the honorable kill achievements they have earned. Nothing is taken away, and honor and honorable kills stay with each character."
 		end,
 		run = function ()
-			P.SyncRank(true, nil, function (granted)
+			P.SyncRank(true, nil, function (granted, _, _, achievements)
+				if achievements and achievements > 0 then P.Forget() end
 				if granted == nil then
 					J.Print("Sync didn't answer. Try again in a moment.")
+				elseif achievements > 0 then
+					J.Print(string.format("Sync: %d rank title%s and %d honorable kill achievement%s added to this character.", granted, granted == 1 and "" or "s", achievements, achievements == 1 and "" or "s"))
 				elseif granted > 0 then
 					J.Print(string.format("Sync: %d rank title%s added to this character.", granted, granted == 1 and "" or "s"))
 				else
-					J.Print("Sync: this character already has every rank title your " .. P.NAME[P.Own()] .. " characters have earned.")
+					J.Print("Sync: this character already has every rank title and honorable kill achievement your " .. P.NAME[P.Own()] .. " characters have earned.")
 				end
 				P.RefreshCompletion()
 				reload()
@@ -142,10 +145,14 @@ local function build(panel)
 		local teams = view == "E" and { "H", "A" } or { view }
 		local gap = pg.CARD_GAP
 
-		-- the rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view
+		-- the rank achievements (server box RANK: the view's faction's 14, or all 28 on the account view) and those about honorable kills (HONOR)
 		local start = pg.y
 		if ach then
-			pg:AchBox("pvp-RANK", "Achievements", ach.entries("RANK"), view, 0, render, w)
+			local entries = {}
+			for _, key in ipairs({ "RANK", "HONOR" }) do
+				for _, e in ipairs(ach.entries(key)) do table.insert(entries, e) end
+			end
+			pg:AchBox("pvp-RANK", "Achievements", entries, view, 0, render, w)
 		end
 		if pg.y ~= start then pg:Box(start) end
 

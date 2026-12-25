@@ -19,7 +19,7 @@
  * Achievement boxes (built at the first request): the game's PvP achievement categories (from recall, each checked to be a child of Player vs. Player, 95, with a log error when not):
  * Alterac Valley 14801, Arathi Basin 14802, Eye of the Storm 14803, Warsong Gulch 14804, Strand of the Ancients 14881, Isle of Conquest 15003, Wintergrasp 14901, and Arena 165,
  * split into the general box and one box per team size by the highest team or personal rating criterion's team type. Named boxes (achievements matched by their English name
- * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. City Raids and Defense and the four Bounties boxes are lists of IDs. The server's own achievements go in by ID (OWN_BOXES), after the box's others: the level 19 ones, All Fronts, and Total War in Any Battleground, Every Banner on the Map in Objectives, No Crown in Faction Leaders, Hold the Gates in City Raids and Defense, the bounty ones in Bounties' boxes, and the duel ones in Dueling; Nineteen Flags and Siege Engineer come with their categories. Faction Leaders also takes every achievement for killing the faction bosses, found by its criteria (JournalTofuPvpBosses.h). Combat: every other achievement filed
+ * anywhere in the achievement data, a missing name logged): Call to Arms, Any Battleground, Gurubashi Arena, Venture Bay, Faction Leaders, and Dueling. City Raids and Defense and the four Bounties boxes are lists of IDs. The server's own achievements go in by ID (OWN_BOXES), after the box's others: All Fronts and Total War in Any Battleground, the level 19 ones (Nineteen Flags too) in Level 19 Bracket (NINETEEN), the honorable killing blow ones in Honorable Kills (HONOR, on Honor Rank), Every Banner on the Map in Objectives, No Crown in Faction Leaders, Hold the Gates in City Raids and Defense, the bounty ones in Bounties' boxes, and the duel ones in Dueling; Siege Engineer comes with its category. Faction Leaders also takes every achievement for killing the faction bosses, found by its criteria (JournalTofuPvpBosses.h). Combat: every other achievement filed
  * directly under Player vs. Player, except those earned only by winning or playing battlegrounds, which are Any Battleground's. Statistics (counter achievements) and Realm Firsts are left out. A box lists only the achievements a team can earn (requiredFaction).
  *
  * Tabs and their boxes: bg = the six battlegrounds, Any Battleground, Call to Arms, and Wintergrasp; arena = the four arena boxes; world = Gurubashi Arena, Venture Bay, and Objectives (WORLD), plus the world PvP objectives;
@@ -128,6 +128,8 @@ namespace
     {
         { "CTA", TAB_BG, { "Call to Arms!" } },
         { "ANYBG", TAB_BG, { "The Grim Reaper", "Damage Control", "Wrecking Ball", "The Justicar", "The Conqueror", "Battlemaster" } },
+        { "NINETEEN", TAB_BG, {} },   // the level 19 bracket
+        { "HONOR", TAB_RANK, {} },   // honorable kills, beside the ranks (RANK)
         { "GURU", TAB_WORLD, { "Gurubashi Arena Master", "Gurubashi Arena Grand Master" } },
         { "GH", TAB_WORLD, { "Grizzled Veteran" } },   // Venture Bay, Grizzly Hills: its PvP dailies; the key is the objective zone's
         { "LEADERS", TAB_BOSSES, { "For The Horde!", "For The Alliance!" } },   // and every achievement for killing the city leaders (BuildNow)
@@ -143,11 +145,16 @@ namespace
     // City Defender and Wrath of the Horde and of the Alliance, Alliance and Horde.
     constexpr uint32 CITY_DEFENDER_A = 388, CITY_DEFENDER_H = 1006, WRATH_OF_THE_HORDE = 603, WRATH_OF_THE_ALLIANCE = 604;
 
+    // Honorable killing blows on every class, and on every race of the other faction.
+    constexpr uint32 THAT_TAKES_CLASS = 245, KNOW_THY_ENEMY_A = 246, KNOW_THY_ENEMY_H = 1005;
+
     // The achievements that belong in a box their category or criteria don't say, in the order the box shows them: the server's own (IDs: JournalTofuGoals.h) and the city ones.
     struct OwnBox { char const* key; std::vector<uint32> ids; };
     std::vector<OwnBox> const OWN_BOXES =
     {
-        { "ANYBG", { Goals::NINETEEN_WINS, Goals::BIG_FISH_A, Goals::BIG_FISH_H, Goals::FULL_FLAGG, Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H, Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H, Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } },
+        { "ANYBG", { Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H, Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } },
+        { "NINETEEN", { Goals::NINETEEN_WINS, Goals::NINETEEN_FLAGS_A, Goals::NINETEEN_FLAGS_H, Goals::BIG_FISH_A, Goals::BIG_FISH_H, Goals::FULL_FLAGG, Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H } },
+        { "HONOR", { THAT_TAKES_CLASS, KNOW_THY_ENEMY_A, KNOW_THY_ENEMY_H } },
         { "LEADERS", { Goals::NO_CROWN_A, Goals::NO_CROWN_H } },
         { "CITIES", { CITY_DEFENDER_A, CITY_DEFENDER_H, WRATH_OF_THE_HORDE, WRATH_OF_THE_ALLIANCE, Goals::HOLD_THE_GATES_A, Goals::HOLD_THE_GATES_H } },
         { "BOUNTIES", { Goals::BOUNTY_BOARD } },
@@ -721,10 +728,10 @@ namespace Journal::PvpProgress
                     ++c.done;
             }
 
-            // Honor Rank counts ranks and Cities leaders (above), not the boxes of the same things.
+            // Honor Rank counts ranks and Cities leaders (above), not the boxes of the same things; Honor Rank's other box (HONOR) counts.
             for (Box const& b : sBoxes)
             {
-                if (b.tab == TAB_RANK || b.key == "LEADERS")
+                if (b.key == "RANK" || b.key == "LEADERS")
                     continue;
                 // A series counts once, at its last step, as the addon's boxes list it (J.Series.Rows).
                 for (uint8 t = 0; t < 2; ++t)
@@ -790,7 +797,8 @@ namespace Journal::PvpProgress
         TeamId team = viewer->GetTeamId(true);
         for (Box const& b : sBoxes)
         {
-            if (b.tab != tab)
+            // A rank's achievement comes only with the rank (PvpRank::Grant).
+            if (b.tab != tab || b.key == "RANK")
                 continue;
             for (uint32 id : b.ids)
             {
@@ -809,6 +817,20 @@ namespace Journal::PvpProgress
         if (out.granted)
             LOG_INFO("module", "mod-forever-journal: PvP {} ({}): {} got {} achievement(s) from its account", how, TAB_KEYS[tab], viewer->GetName(), out.granted);
         return out;
+    }
+
+    std::vector<uint32> HonorAchievements()
+    {
+        Build();
+        for (Box const& b : sBoxes)
+            if (b.key == "HONOR")
+                return b.ids;
+        return {};
+    }
+
+    uint32 SyncHonor(Player* viewer, Snapshot const& snap)
+    {
+        return viewer->IsGameMaster() ? 0 : PullTab(viewer, snap, TAB_RANK, "Sync").granted;
     }
 
     void HandleSync(Player* player, std::string const& req, std::vector<std::string_view> const& args)
@@ -870,7 +892,7 @@ namespace Journal::PvpProgress
         Build();
         std::vector<Tab> tabs;
         std::vector<uint32> ids;
-        for (uint8 t = TAB_BG; t < TAB_COUNT; ++t)
+        for (uint8 t = TAB_RANK; t < TAB_COUNT; ++t)
             if (AutoSyncOn(player, t))
             {
                 tabs.push_back(Tab(t));
