@@ -215,6 +215,20 @@ namespace
         Raise(player, ObjectiveCriterion(objective, player->GetTeamId(true)), 1);
     }
 
+    // The fish achievements, to the character's Fish caught.
+    void RaiseFish(Player* player)
+    {
+        AchievementCriteriaEntry const* caught = sAchievementCriteriaStore.LookupEntry(FISH_CAUGHT_CRITERION);
+        AchievementMgr* mgr = player->GetAchievementMgr();
+        CriteriaProgress const* progress = caught && mgr ? mgr->GetCriteriaProgress(caught) : nullptr;
+        if (!progress)
+            return;
+        // A copy: raising a count changes the map the progress is in.
+        uint32 const fish = progress->counter;
+        for (uint32 step = 0; step < FISH_STEP_COUNT; ++step)
+            Raise(player, FIRST_FISH_CRITERION + step, fish);
+    }
+
     // Everything recorded, at login.
     void RaiseAll(Player* player)
     {
@@ -324,6 +338,7 @@ namespace
     {
         tLoginCheck = true;
         RaiseAll(player);
+        RaiseFish(player);
         CheckStage(player, ReachedStage(player));
         // What was held before these existed, or while something kept it from counting. An achievement this completes counts for the ones made of it by itself.
         std::set<uint32> held;
@@ -455,6 +470,12 @@ namespace
                 }
             }
         }
+        for (uint32 step = 0; step < FISH_STEP_COUNT; ++step)
+        {
+            achievement(FIRST_FISHING + step, ACHIEVEMENT_FACTION_ANY);
+            madeUp(FIRST_FISH_CRITERION + step, FIRST_FISHING + step);
+        }
+        achievement(LAST_FISHING, ACHIEVEMENT_FACTION_ANY);
         achievement(FULL_RUN, ACHIEVEMENT_FACTION_ANY);
         madeUp(FULL_RUN_CRITERION, FULL_RUN);
         if (!wrong.empty())
@@ -526,6 +547,7 @@ namespace
                 PLAYERHOOK_ON_PLAYER_COMPLETE_QUEST,
                 PLAYERHOOK_ON_SPELL_CAST,
                 PLAYERHOOK_ON_DUEL_END,
+                PLAYERHOOK_ON_CRITERIA_PROGRESS,
             }) { }
 
         void OnPlayerLogin(Player* player) override
@@ -572,6 +594,13 @@ namespace
             uint8 const list = item && player ? VendorListOf(item->GetEntry()) : 0;
             if (list && GetConfig().enabled && Account::Tracked(player))
                 Raise(player, FIRST_VENDOR_LIST_CRITERION + list - 1, 1);
+        }
+
+        // Map threads, for every count that changes: the ID first. Fish caught has just gone up.
+        void OnPlayerCriteriaProgress(Player* player, AchievementCriteriaEntry const* criteria) override
+        {
+            if (criteria->ID == FISH_CAUGHT_CRITERION && GetConfig().enabled && Account::Tracked(player))
+                RaiseFish(player);
         }
 
         void OnPlayerDuelEnd(Player* winner, Player* loser, DuelCompleteType type) override
