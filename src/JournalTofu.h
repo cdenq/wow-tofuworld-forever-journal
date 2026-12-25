@@ -18,6 +18,7 @@
  *   LFD       JournalTofuRedirect.cpp       Dungeon Finder
  *   SRV       JournalTofuServer.cpp         the Server tab
  *   PNT       JournalTofuPatches.cpp        patch notes and their login pop-up
+ *   CST       JournalTofuStats.cpp          the Character Stats tab
  *   ACCT      JournalAccount.cpp            account-wide progress (not a tab)
  *   SYNC      JournalTofuSync.cpp           Sync, from the account to the character (not a tab)
  *   none      JournalTofuGoals.cpp          the server's own achievements, 60018 to 60299 (no commands)
@@ -80,6 +81,7 @@ void AddJournalTofuPvp();
 void AddJournalTofuRedirect();
 void AddJournalTofuServer();
 void AddJournalTofuPatches();
+void AddJournalTofuStats();
 // Not a tab: the account-wide progress reads every tab uses (JournalAccount.cpp, Account X1); also declared in JournalAccount.h.
 void AddJournalTofuAccount();
 // Not a tab: Sync now and Auto-sync, from the account to the character (JournalTofuSync.h).

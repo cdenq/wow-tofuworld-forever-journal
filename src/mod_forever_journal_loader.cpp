@@ -35,5 +35,6 @@ void Addmod_forever_journalScripts()
     AddJournalTofuRedirect();
     AddJournalTofuServer();
     AddJournalTofuPatches();
+    AddJournalTofuStats();
     AddJournalTofuCollections();
 }

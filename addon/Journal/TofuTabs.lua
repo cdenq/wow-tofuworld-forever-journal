@@ -23,7 +23,7 @@ J.TOP_TABS = {
 	{ key = "pvp", name = "PvP", subs = { "pvp", "pvpbg", "pvparena", "pvpworld", "pvpbounty", "pvpcombat", "pvpbosses" } },
 	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "appearance", "gear" } },
 	{ key = "professions", name = "Professions", subs = { "professions" } },
-	{ key = "info", name = "Server", subs = { "services", "server", "patches", "directory" } },
+	{ key = "info", name = "Server", subs = { "services", "stats", "server", "patches", "directory" } },
 }
 J.TOP_TAB_DEFAULT = "info"
 
@@ -51,6 +51,7 @@ J.TOFU_TABS = {
 	pvpbosses = { name = "Faction Bosses", order = 84, prefixes = {}, file = "TofuPvpBosses.lua" },
 	lfd = { name = "Dungeon Finder", order = 85, prefixes = { "LFD" }, file = "TofuLfd.lua" },
 	services = { name = "Character Services", order = 89, prefixes = { "SVC" }, file = "TofuServices.lua" },
+	stats = { name = "Character Stats", order = 89, prefixes = { "CST" }, file = "TofuStats.lua" },
 	patches = { name = "Patch Notes", order = 89, prefixes = { "PNT" }, file = "TofuPatches.lua" },
 	server = { name = "Wiki", order = 90, prefixes = { "SRV" }, file = "TofuServer.lua" },
 }
