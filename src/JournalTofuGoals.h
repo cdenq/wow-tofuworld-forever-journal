@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60397: PvP, fishing, Challenges and Progression by class, the level 19 bracket, bounties, and the category metas. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
+ * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60398: PvP, fishing, Challenges and Progression by class, the level 19 bracket, bounties, and the category metas. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
  *
  * IDs:
  *   60000 to 60006   the challenge runs, one achievement each (mod-challenge-modes grants them): Hardcore, Self-Made, Threadbare, The Long Road, Wayfarer, Master of Challenges for all six, and Exiled
@@ -11,9 +11,9 @@
  *   60322 to 60341   the level 19 bracket (60338 to 60340 at level 10 exactly), and 60341 The House Always Wins at any level
  *   60342 to 60364   bounties: different targets, and the same target again and again
  *   60365 to 60394   a meta for each category that has a stock one and achievements of this server; the core completes them
- *   60395 to 60397   the level 19 bracket again: Inferno Robe, the Kalu'ak fishing pole, and the two class-locked consumables
+ *   60395 to 60398   the level 19 bracket again: Inferno Robe, the Kalu'ak fishing pole, and the two class-locked consumables, one for each faction
  *
- * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, 60300 to 60696 for the class goals, and 60697 to 60916 for 60322 and up, in the order of the achievements. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
+ * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, 60300 to 60696 for the class goals, and 60697 to 60920 for 60322 and up, in the order of the achievements up to 60899 (60919 and 60920 are All Fronts'). A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
  *
  * The rows are made from the same table in the internal repo; the startup check (JournalTofuGoals.cpp) logs every ID below that the server's data lacks or files differently, and tools/goals_test.cpp checks the arithmetic.
  *
@@ -67,7 +67,7 @@ namespace Journal::Goals
     constexpr uint32 LAST_EXILED = 60321;
     constexpr uint32 FIRST_EXILED_CRITERION = 60657;
     constexpr uint32 FIRST_SECOND = 60322;    // the second set of 2026-12-25: level 19, bounties, and metas
-    constexpr uint32 LAST_SECOND = 60397;
+    constexpr uint32 LAST_SECOND = 60398;
 
     // Making the Impossible Possible, for mod-challenge-modes: one step of its made-up asset finishes it.
     constexpr uint32 FULL_RUN = 60299;
@@ -252,7 +252,8 @@ namespace Journal::Goals
         META_OBJECTIVES_H    = 60381,
         STITCHED_FOR_OUTLAND = 60395,
         GOT_AWAY             = 60396,
-        TEA_AND_TEMPER       = 60397,
+        TEA_AND_TEMPER_A     = 60397,
+        TEA_AND_TEMPER_H     = 60398,
     };
     // The one criterion of BIGGER_ONE to TEN_WIN and HOUSE_ALWAYS_WINS; 0 for ONE_OF_EVERYTHING, which has two.
     constexpr uint32 SecondCriterion(uint32 achievement)
@@ -262,11 +263,11 @@ namespace Journal::Goals
 
     constexpr uint32 ROBE_CRITERION = 60900;
     constexpr uint32 POLE_CRITERION = 60901;
-    constexpr uint32 RAGE_POTION_CRITERION = 60902;
-    constexpr uint32 THISTLE_TEA_CRITERION = 60903;
+    // Tea and Temper: buying the Rage Potion, or the Thistle Tea (tea), by a character of the team.
+    constexpr uint32 BoughtCriterion(bool tea, TeamId team) { return (team == TEAM_HORDE ? 60917 : 60902) + (tea ? 1 : 0); }
 
     // Counts only what a character does at MAX_LEVEL_19 or lower.
-    constexpr bool IsLevel19(uint32 achievement) { return (achievement >= NINETEEN_WINS && achievement <= BIG_FISH_H) || (achievement >= FIRST_HEALTH && achievement <= TEN_WIN && achievement != ONE_OF_EVERYTHING) || (achievement >= STITCHED_FOR_OUTLAND && achievement <= TEA_AND_TEMPER); }
+    constexpr bool IsLevel19(uint32 achievement) { return (achievement >= NINETEEN_WINS && achievement <= BIG_FISH_H) || (achievement >= FIRST_HEALTH && achievement <= TEN_WIN && achievement != ONE_OF_EVERYTHING) || (achievement >= STITCHED_FOR_OUTLAND && achievement <= TEA_AND_TEMPER_H); }
     constexpr uint8 LEVEL_10 = 10;
     constexpr uint8 BIGGER_LEVELS = 10;   // how far above the killer the victim of BIGGER_ONE and BIGGER_NINETEEN is
     constexpr uint8 MAX_LEVEL_19 = 19;
@@ -376,8 +377,8 @@ namespace Journal::Goals
 
     // A character killed a player that may be a bounty target. Map threads.
     void OnBountyKill(Player* killer, Player* victim);
-    // A character, or its pet, killed a player. Map threads.
-    void OnPlayerKill(Player* killer, Player* victim);
+    // A character, or its pet, killed a player. honorable: the core gave the killer an honorable kill for it. Map threads.
+    void OnPlayerKill(Player* killer, Player* victim, bool honorable);
     // A character took part in a world objective. Map threads.
     void OnObjective(Player* player, uint32 objective);
     // A character got a PvP kill: figure is the one that rose by 1 for it (PvpFigures::PLAYER_KILLS or NPC_KILLS), 0 when it was an honorable kill. Map threads.

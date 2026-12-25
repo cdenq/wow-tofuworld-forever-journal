@@ -1,9 +1,9 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the rules, counters, and grants of the server's own achievements, 60018 to 60397 (IDs: JournalTofuGoals.h).
+ * mod-forever-journal, Tofu Worldview fork: the rules, counters, and grants of the server's own achievements, 60018 to 60398 (IDs: JournalTofuGoals.h).
  *
- * Guard (CanCheckCriteria): they progress only for characters whose progress is recorded (Journal::Account::Tracked: altbots count, random and addclass bots never), the level 19 ones only at level 19 or lower, and a class's only on that class. mod-retail-achievements asks through the same hook at each login and holds back every other module's criteria of the type it goes through, nested completions included; the login check here runs after it (LOGIN_CHECK_DELAY), so what it held back is counted then.
+ * Guard (CanCheckCriteria): they progress only for characters whose progress is recorded (Journal::Account::Tracked: altbots count, random and addclass bots never), the level 19 ones only at level 19 or lower, and a class's only on that class. A Warsong Gulch win goes by the level the character entered the game at (EntryLevel), because the honor of the winning game pays experience before the win counts. mod-retail-achievements asks through the same hook at each login and holds back every other module's criteria of the type it goes through, nested completions included; the login check here runs after it (LOGIN_CHECK_DELAY), so what it held back is counted then.
  *
- * Counters: criteria on made-up creatures are raised to the recorded number, never added to blindly, and never once the achievement is held. What is recorded is read once at login (Counts) and kept up to date in memory as each event comes in, because the tables are written asynchronously and an event's own row cannot be read back yet.
+ * Counters: criteria on made-up creatures are raised to the recorded number, never added to blindly, and never once the achievement is held. One whose number was lowered to what a character already has saved is finished here, because the core never looks at a full criterion again. What is recorded is read once at login (Counts) and kept up to date in memory as each event comes in, because the tables are written asynchronously and an event's own row cannot be read back yet.
  *   bounties    different targets killed of each kind. A target's kind is its guild, which it can leave, and mod_forever_journal_tofu_pvp_kills keeps no kind, so the first kill of a target of a kind is recorded as KIND_BOUNTY_TARGET (JournalAccount.h). A kill from before that gets the kind its target has at the next login. The rows outlive the target: a deleted bot still counts, and a new one under its reused GUID counts again. Only targets of the other faction count, as on Bounties.
  *   objectives  mod_forever_journal_tofu_pvp_objectives
  *   figures     the Wintergrasp counts of JournalTofuPvpWintergrasp.cpp (KIND_PVP_FIGURE)
@@ -11,7 +11,7 @@
  *   stages      the hidden progression quests 66001 to 66018. They count only in Progression mode (player settings mod-challenge-modes 10 and mod-tofu-progression 0), because every other character is held at stage 18, and only above the stage the conf starts such a character at (StartStage).
  *
  *   used items    each twink consumable used at level 19 or lower (KIND_TWINK_USED), for Time Is Money and Fell Off the Back of a Kodo. Rage Potion and Thistle Tea, which only some classes can use, don't count there.
- *   bought items  Rage Potion and Thistle Tea, for Tea and Temper: Bind on Pickup and sold to different classes, so the purchases of every character of the account count (KIND_TWINK_BOUGHT)
+ *   bought items  Rage Potion and Thistle Tea, for Tea and Temper: Bind on Pickup and sold to different classes, so the purchases of every character of the account and the same faction count (KIND_TWINK_BOUGHT)
  *   bigger        each different player at least BIGGER_LEVELS above the killer, killed at level 19 or lower (KIND_BIGGER_VICTIM)
  *   same target   the most kills of one target of each kind, from mod_forever_journal_tofu_pvp_kills
  *   every target  the guilds' members are read again every ROSTER_SECONDS; the achievement completes when each living enemy member is among the kills, and until then its bar stays one short of its number
@@ -38,7 +38,6 @@
 #include "Config.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
-#include "Formulas.h"
 #include "GameTime.h"
 #include "Item.h"
 #include "Journal.h"
@@ -157,7 +156,7 @@ namespace
         std::map<uint32, uint32> figures;
         std::set<uint8> vendorLists;
         std::set<uint32> usedItems;                     // twink consumables used at level 19 or lower
-        std::set<uint32> bought;                        // class-locked consumables bought at level 19 or lower by any character of the account
+        std::set<uint32> bought;                        // class-locked consumables bought at level 19 or lower by any character of the account and faction
         std::unordered_set<uint32> bigger;              // players at least BIGGER_LEVELS above, killed at level 19 or lower
         std::unordered_map<uint32, uint32> killsOf;     // bounty target: how often killed
         std::array<uint32, BOUNTY_KINDS> same{};        // the most kills of one target of a kind
@@ -177,13 +176,14 @@ namespace
             "UNION ALL SELECT CAST(2 AS UNSIGNED), CAST(`objective` AS UNSIGNED), CAST(0 AS UNSIGNED), CAST(0 AS UNSIGNED) FROM `mod_forever_journal_tofu_pvp_objectives` WHERE `guid` = {} "
             "UNION ALL SELECT CAST(3 AS UNSIGNED), CAST(`id` AS UNSIGNED), CAST(`count` AS UNSIGNED), CAST(`kind` AS UNSIGNED) FROM `mod_forever_journal_tofu_account_record` WHERE `guid` = {} AND `kind` IN ({}, {}, {}, {}) "
             "UNION ALL SELECT CAST(4 AS UNSIGNED), CAST(`item` AS UNSIGNED), CAST(0 AS UNSIGNED), CAST(0 AS UNSIGNED) FROM `mod_forever_journal_tofu_collections_used` WHERE `guid` = {} "
-            "UNION ALL SELECT CAST(5 AS UNSIGNED), CAST(r.`id` AS UNSIGNED), CAST(0 AS UNSIGNED), CAST(0 AS UNSIGNED) FROM `mod_forever_journal_tofu_account_record` r JOIN `characters` c ON c.`guid` = r.`guid` WHERE c.`account` = {} AND r.`kind` = {}",
+            "UNION ALL SELECT CAST(5 AS UNSIGNED), CAST(r.`id` AS UNSIGNED), CAST(0 AS UNSIGNED), CAST(c.`race` AS UNSIGNED) FROM `mod_forever_journal_tofu_account_record` r JOIN `characters` c ON c.`guid` = r.`guid` WHERE c.`account` = {} AND r.`kind` = {}",
             guid, guid, guid, uint32(Account::KIND_PVP_FIGURE), uint32(Account::KIND_BOUNTY_TARGET), uint32(Account::KIND_TWINK_USED), uint32(Account::KIND_BIGGER_VICTIM), guid, player->GetSession()->GetAccountId(), uint32(Account::KIND_TWINK_BOUGHT));
         if (!result)
             return out;
         struct Kill { uint32 target; uint32 guild; uint8 race; };
         std::vector<Kill> kills;
         std::unordered_set<uint32> known;   // targets with a recorded kind
+        TeamId const team = player->GetTeamId(true);
         do
         {
             Field* f = result->Fetch();
@@ -214,11 +214,10 @@ namespace
             else if (part == 4)
                 if (uint8 const list = VendorListOf(id))
                     out.vendorLists.insert(list);
-            if (part == 5)
+            if (part == 5 && Player::TeamIdForRace(uint8(extra)) == team)
                 out.bought.insert(id);
         } while (result->NextRow());
 
-        TeamId const team = player->GetTeamId(true);
         for (Kill const& k : kills)
         {
             Bounty const kind = known.count(k.target) || Player::TeamIdForRace(k.race) == team ? BOUNTY_KINDS : BountyOf(PvpProgress::BountyTierOfGuild(k.guild));
@@ -234,6 +233,69 @@ namespace
         return out;
     }
 
+    // ---- who may get on with which ----
+
+    constexpr uint32 WARSONG_GULCH = 489;
+
+    // The level a character entered its Warsong Gulch game at, by character. A row of an earlier game is told apart by its age, because instance IDs are used again.
+    struct Entry { uint32 instance = 0; uint32 at = 0; uint8 level = 0; };
+    std::mutex sEntriesLock;
+    std::unordered_map<uint32, Entry> sEntries;
+
+    bool IsOfGame(Entry const& e, Battleground* bg)
+    {
+        constexpr uint32 SLACK_MS = 10000;
+        return e.instance == bg->GetInstanceID() && uint32(GameTime::GetGameTimeMS().count()) - e.at <= bg->GetStartTime() + SLACK_MS;
+    }
+
+    void NoteEntry(Battleground* bg, Player* player)
+    {
+        std::lock_guard<std::mutex> guard(sEntriesLock);
+        Entry& e = sEntries[player->GetGUID().GetCounter()];
+        // Coming back to the same game after a lost connection keeps the first level.
+        if (!e.level || !IsOfGame(e, bg))
+            e = { bg->GetInstanceID(), uint32(GameTime::GetGameTimeMS().count()), uint8(player->GetLevel()) };
+    }
+
+    uint8 EntryLevel(Player* player)
+    {
+        Battleground* bg = player->GetBattleground();
+        if (bg && bg->GetMapId() == WARSONG_GULCH)
+        {
+            std::lock_guard<std::mutex> guard(sEntriesLock);
+            if (auto itr = sEntries.find(player->GetGUID().GetCounter()); itr != sEntries.end() && IsOfGame(itr->second, bg))
+                return itr->second.level;
+        }
+        return player->GetLevel();
+    }
+
+    // Whether a character may progress in one of ours now: its progress is recorded, and its level and class fit.
+    bool MayProgress(Player* player, uint32 achievement)
+    {
+        if (!Account::Tracked(player))
+            return false;
+        uint8 const level = achievement == NINETEEN_WINS || achievement == TEN_WIN ? EntryLevel(player) : player->GetLevel();
+        if (IsLevel19(achievement) && level > MAX_LEVEL_19)
+            return false;
+        if (achievement >= TEN_ENTER && achievement <= TEN_WIN && level != LEVEL_10)
+            return false;
+        Place const place = PlaceOf(achievement);
+        return !place || place.IsAllClasses() || place.classId == player->getClass();
+    }
+
+    // Finishes an achievement whose one criterion is already full: its number was lowered to what the character has saved, and the core passes over full criteria (AchievementMgr::CanUpdateCriteria).
+    void FinishFull(Player* player, uint32 achievement)
+    {
+        AchievementEntry const* ach = sAchievementStore.LookupEntry(achievement);
+        AchievementCriteriaEntryList const* criteria = sAchievementMgr->GetAchievementCriteriaByAchievement(achievement);
+        // The core says so in chat when it refuses one in GM mode.
+        if (!ach || !criteria || criteria->size() != 1 || player->IsGameMaster() || (IsOurs(achievement) && !MayProgress(player, achievement)))
+            return;
+        if (ach->requiredFaction != ACHIEVEMENT_FACTION_ANY && ach->requiredFaction != (player->GetTeamId(true) == TEAM_HORDE ? ACHIEVEMENT_FACTION_HORDE : ACHIEVEMENT_FACTION_ALLIANCE))
+            return;
+        player->CompletedAchievement(ach);
+    }
+
     // Raises a made-up criterion's progress to the recorded number. The core refuses the other faction's achievements, and every one in GM mode.
     void Raise(Player* player, uint32 criterion, uint32 to)
     {
@@ -244,6 +306,11 @@ namespace
         CriteriaProgress const* progress = mgr->GetCriteriaProgress(c);
         uint32 const now = progress ? progress->counter : 0;
         to = std::min<uint32>(to, c->kill_creature.creatureCount);
+        if (now >= c->kill_creature.creatureCount && to == c->kill_creature.creatureCount)
+        {
+            FinishFull(player, c->referredAchievement);
+            return;
+        }
         if (to > now)
             player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), to - now);
     }
@@ -300,8 +367,9 @@ namespace
 
     void RaiseBought(Player* player, std::set<uint32> const& bought)
     {
-        Raise(player, RAGE_POTION_CRITERION, bought.count(RAGE_POTION));
-        Raise(player, THISTLE_TEA_CRITERION, bought.count(THISTLE_TEA));
+        TeamId const team = player->GetTeamId(true);
+        Raise(player, BoughtCriterion(false, team), bought.count(RAGE_POTION));
+        Raise(player, BoughtCriterion(true, team), bought.count(THISTLE_TEA));
     }
 
     void RaiseBigger(Player* player, uint32 count)
@@ -452,6 +520,8 @@ namespace
         tLoginCheck = true;
         RaiseAll(player);
         RaiseFish(player);
+        // Big Fish, Small Pond, from kills made before it existed; the core asks for it only at the next honorable kill.
+        player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_EARN_HONORABLE_KILL);
         CheckStage(player, ReachedStage(player));
         // What was held before these existed, or while something kept it from counting. An achievement this completes counts for the ones made of it by itself.
         std::set<uint32> held;
@@ -688,8 +758,13 @@ namespace
                 madeUp(SecondCriterion(id), id);
         madeUp(ROBE_CRITERION, STITCHED_FOR_OUTLAND);
         madeUp(POLE_CRITERION, GOT_AWAY);
-        madeUp(RAGE_POTION_CRITERION, TEA_AND_TEMPER);
-        madeUp(THISTLE_TEA_CRITERION, TEA_AND_TEMPER);
+        for (bool tea : { false, true })
+        {
+            madeUp(BoughtCriterion(tea, TEAM_ALLIANCE), TEA_AND_TEMPER_A);
+            madeUp(BoughtCriterion(tea, TEAM_HORDE), TEA_AND_TEMPER_H);
+        }
+        achievement(TEA_AND_TEMPER_A, ACHIEVEMENT_FACTION_ALLIANCE);
+        achievement(TEA_AND_TEMPER_H, ACHIEVEMENT_FACTION_HORDE);
         for (uint32 id = FIRST_SECOND; id <= LAST_SECOND; ++id)
             if (!sAchievementStore.LookupEntry(id))
                 report("achievement " + std::to_string(id) + " is missing");
@@ -731,7 +806,7 @@ namespace
         achievement(FULL_RUN, ACHIEVEMENT_FACTION_ANY);
         madeUp(FULL_RUN_CRITERION, FULL_RUN);
         if (!wrong.empty())
-            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60397 and the PvP kill series: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
+            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60398 and the PvP kill series: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
     }
 
     // Whether the vendors still sell what VENDOR_ITEMS says, when mod-tofu-buff-vendor's conf is loaded.
@@ -765,7 +840,6 @@ namespace
 
     // ---- scripts ----
 
-    constexpr uint32 WARSONG_GULCH = 489;
     constexpr uint32 WARSONG_FLAGS_CRITERION = 439;
 
     class JournalTofuGoalsUnit : public UnitScript
@@ -779,7 +853,7 @@ namespace
         }
     };
 
-    // Warsong Gulch at level 10.
+    // Warsong Gulch at level 10, and the level each character entered at.
     class JournalTofuGoalsBattleground : public AllBattlegroundScript
     {
     public:
@@ -787,20 +861,23 @@ namespace
 
         void OnBattlegroundAddPlayer(Battleground* bg, Player* player) override
         {
-            if (Counts10(bg, player))
+            if (!Counts(bg, player))
+                return;
+            NoteEntry(bg, player);
+            if (player->GetLevel() == LEVEL_10)
                 Raise(player, SecondCriterion(TEN_ENTER), 1);
         }
 
         void OnBattlegroundEndReward(Battleground* bg, Player* player, TeamId winner) override
         {
-            if (Counts10(bg, player) && player->GetBgTeamId() == winner)
+            if (Counts(bg, player) && EntryLevel(player) == LEVEL_10 && player->GetBgTeamId() == winner)
                 Raise(player, SecondCriterion(TEN_WIN), 1);
         }
 
     private:
-        static bool Counts10(Battleground* bg, Player* player)
+        static bool Counts(Battleground* bg, Player* player)
         {
-            return bg && player && bg->GetMapId() == WARSONG_GULCH && player->GetLevel() == LEVEL_10 && GetConfig().enabled && Account::Tracked(player);
+            return bg && player && bg->GetMapId() == WARSONG_GULCH && GetConfig().enabled && Account::Tracked(player);
         }
     };
 
@@ -816,14 +893,7 @@ namespace
             if (!IsOurs(id))
                 return true;
             Player* player = mgr->GetPlayer();
-            if (!player || !Account::Tracked(player))
-                return false;
-            if (IsLevel19(id) && player->GetLevel() > MAX_LEVEL_19)
-                return false;
-            if (id >= TEN_ENTER && id <= TEN_WIN && player->GetLevel() != LEVEL_10)
-                return false;
-            Place const place = PlaceOf(id);
-            return !place || place.IsAllClasses() || place.classId == player->getClass();
+            return player && MayProgress(player, id);
         }
 
         // One character has one class, so it can't have them all; and should the data ever ask for less, only CheckAllClasses grants these.
@@ -1066,14 +1136,14 @@ namespace Journal::Goals
         RaiseBounties(killer, kind, count, same, KilledEvery(killer->GetTeamId(true), kind, targets));
     }
 
-    void OnPlayerKill(Player* killer, Player* victim)
+    void OnPlayerKill(Player* killer, Player* victim, bool honorable)
     {
         if (!killer || !victim || killer == victim)
             return;
         bool const oneShot = TakeOneShot(killer, victim);
         if (killer->GetLevel() > MAX_LEVEL_19 || !Account::Tracked(killer))
             return;
-        if (oneShot && victim->GetLevel() > Acore::XP::GetGrayLevel(killer->GetLevel()))
+        if (oneShot && honorable)
             Raise(killer, SecondCriterion(ONE_SHOT), 1);
         if (victim->GetLevel() < killer->GetLevel() + BIGGER_LEVELS)
             return;

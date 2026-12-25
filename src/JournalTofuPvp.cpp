@@ -848,7 +848,7 @@ namespace
                 return;
             RecordPvpKill(killer, killed);
             Journal::Goals::OnBountyKill(killer, killed);
-            Journal::Goals::OnPlayerKill(killer, killed);
+            Journal::Goals::OnPlayerKill(killer, killed, Journal::PvpFigures::GaveHonor(killer, killed));
             Journal::PvpFigures::RecordKill(killer, killed, false);
         }
 
@@ -864,7 +864,7 @@ namespace
                 return;
             RecordPvpKill(owner, killed);
             Journal::Goals::OnBountyKill(owner, killed);
-            Journal::Goals::OnPlayerKill(owner, killed);
+            Journal::Goals::OnPlayerKill(owner, killed, Journal::PvpFigures::GaveHonor(owner, killed));
             Journal::PvpFigures::RecordKill(owner, killed, true);
         }
 

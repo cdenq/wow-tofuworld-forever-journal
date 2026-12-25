@@ -35,7 +35,7 @@ namespace
         { 208, 9366, 9367, 209, 9378, 9379 },      // Eye of the Storm
         { 1308, 9368, 9369, 1309, 9380, 9381 },    // Strand of the Ancients
         { 3776, 9370, 9371, 3777, 9382, 9383 },    // Isle of Conquest
-        // Honorable kills: the stock and the retail steps, 1 to 100,000 (the internal repo's tools/tofu-achievements/kill_steps.tsv)
+        // PvP kills: the stock and the retail steps, 1 to 100,000 (the internal repo's tools/tofu-achievements/kill_steps.tsv)
         { 238, 513, 9330, 515, 516, 9331, 512, 9332, 509, 9333, 9334, 239, 9335, 869, 9336, 870 },
         { 408, 1162 },                             // Hot Streak, Hotter Streak
         { 2090, 2093, 2092, 2091 },                // Challenger, Rival, Duelist, Gladiator

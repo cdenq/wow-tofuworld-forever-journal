@@ -110,7 +110,7 @@ static void CheckTables(char const* achievements, char const* criteria)
         else if (goal == "POLE")
             CHECK(id == POLE_CRITERION && of == GOT_AWAY && IsLevel19(of));
         else if (starts("BUY:"))
-            CHECK(id == (goal.back() == 'E' ? RAGE_POTION_CRITERION : THISTLE_TEA_CRITERION) && of == TEA_AND_TEMPER && IsLevel19(of));
+            CHECK((of == TEA_AND_TEMPER_A || of == TEA_AND_TEMPER_H) && id == BoughtCriterion(goal == "BUY:TEA", of == TEA_AND_TEMPER_H ? TEAM_HORDE : TEAM_ALLIANCE) && IsLevel19(of));
         else if (starts("SAME:"))
         {
             uint32 const n = id - FIRST_SAME_CRITERION;
@@ -173,7 +173,7 @@ int main(int argc, char** argv)
 
     // The range tests.
     CHECK(IsChallenge(60000) && IsChallenge(60006) && !IsChallenge(60007) && !IsChallenge(60010) && !IsChallenge(60046) && IsChallenge(FULL_RUN) && IsChallenge(60300) && IsChallenge(60321) && !IsChallenge(60322) && !IsChallenge(9300));
-    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && IsOurs(60047) && IsOurs(60056) && !IsOurs(60057) && !IsOurs(60099) && !IsChallenge(60047) && IsOurs(FULL_RUN) && IsOurs(60321) && IsOurs(60322) && IsOurs(60397) && !IsOurs(60398));
+    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && IsOurs(60047) && IsOurs(60056) && !IsOurs(60057) && !IsOurs(60099) && !IsChallenge(60047) && IsOurs(FULL_RUN) && IsOurs(60321) && IsOurs(60322) && IsOurs(60398) && !IsOurs(60399));
     CHECK(!IsMadeUpAsset(7937) && !IsMadeUpAsset(900044) && IsMadeUpAsset(FULL_RUN_ASSET));
     CHECK(ObjectiveCriterion(SILITHYST_A, TEAM_ALLIANCE) == 60075 && ObjectiveCriterion(SILITHYST_H, TEAM_HORDE) == 60093 && ObjectiveCriterion(SILITHYST_H, TEAM_ALLIANCE) == 0 && ObjectiveCriterion(0, TEAM_HORDE) == 0);
     CHECK(FigureCriterion(2, TEAM_ALLIANCE) == 0 && FigureCriterion(5, TEAM_HORDE) == 0);
