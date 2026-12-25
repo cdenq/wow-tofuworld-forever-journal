@@ -2382,7 +2382,7 @@ step("PvP cards that open and close, the bounty achievements, and the ladder's m
 		end
 	end
 	J.SetMasterView("H")
-	for _, key in ipairs({ "pvparena", "pvpworld", "pvpbounty" }) do
+	for _, key in ipairs({ "pvpbg", "pvparena", "pvpworld", "pvpbounty" }) do
 		J.OpenSection(key, true)
 		tick(2)
 		assert(not textShown("couldn't be"), key .. " wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))

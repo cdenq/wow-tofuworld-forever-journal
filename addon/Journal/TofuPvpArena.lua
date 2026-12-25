@@ -553,6 +553,7 @@ local function build(panel)
 		pg:WorkCard("arena", "Arenas to Come", "arena", {
 			"Gladiator titles and mounts that can be earned here.",
 			"The arena system tied into this server: seasons, bots, and rewards.",
+			"A ladder of bot teams to fight in rated games.",
 			"A graph of your rating over time.",
 		}, "Arenas aren't finished on this server. Gladiator titles, seasons, and a rating graph are still being built.")
 	end

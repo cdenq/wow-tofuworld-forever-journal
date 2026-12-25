@@ -646,6 +646,9 @@ local function build(panel)
 			pg.y = bottom - pg.CARD_NEXT
 		end
 		results(byType)
+		pg:WorkCard("battlegrounds", "Battlegrounds to Come", "battlegrounds", {
+			"Team tactics for bots in Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest.",
+		}, "You can play these battlegrounds now, but bots don't work as a team there yet. Their tactics are still being built.")
 	end
 
 	render = function ()
