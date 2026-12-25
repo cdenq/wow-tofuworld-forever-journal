@@ -262,13 +262,11 @@ local function build(panel)
 		local x = pg.width - QUEUE_WIDTH
 		for _, def in ipairs(QUEUE_BUTTONS) do
 			local mode, reason = def[1], reasons[def[1]]
-			local b = pg:Button(def[2], x, top, def[3], function () join(size, mode) end, function (tip)
+			pg:Button(def[2], x, top, def[3], function () join(size, mode) end, function (tip)
 				tip:AddLine(def[2])
 				if reason then tip:AddLine(reason, 1, 0.3, 0.3, true) end
 				tip:AddLine(tips[mode], 1, 1, 1, true)
 			end, not reason)
-			-- the hover still says why a gray button is off
-			if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
 			x = x + def[3] + QUEUE_GAP
 		end
 	end
@@ -475,8 +473,7 @@ local function build(panel)
 		b:SetHeight(26)
 		pg.y = start - 60
 		if data.arena.locked then pg:Line(P.LockText(data.arena.era), GameFontHighlightSmall, 4) end
-		local high = start - pg.y + 6
-		pg:Screens(pg:Box(start), { ART[559] }, pg.width + 12, high)
+		pg:Screens(pg:Box(start), { ART[559] })
 	end
 
 	local function resultsTip(a, size, sum, v)
@@ -507,7 +504,7 @@ local function build(panel)
 			end
 			pg:CellCard(x - 6, top + 6, cardW + 12, artH + 24 + #SIZES * 16 + 12)
 		end
-		pg.y = top - artH - 24 - #SIZES * 16 - 14
+		pg.y = top - artH - 24 - #SIZES * 16 - 6
 		pg:Box(start)
 	end
 

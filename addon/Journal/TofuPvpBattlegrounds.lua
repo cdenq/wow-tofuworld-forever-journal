@@ -67,14 +67,13 @@ end
 -- Each battleground's own icon, its victory achievement's.
 local ICON = {}
 for t, name in pairs({ [1] = "winAV", [2] = "winWSG", [3] = "winAB", [7] = "winEOS", [9] = "winSOA", [30] = "masterofallBGs" }) do ICON[t] = "Interface\\Icons\\Achievement_BG_" .. name end
--- A card's text stays this far inside its picture: the sides, the top and bottom, and further in for the description and the rewards (Chris, 2026-12-24).
-local PAD_SIDE, PAD_TOP, PAD_TEXT = 18, 12, 24
+-- A card's text stays this far inside its picture, on top of the card's own padding: the sides, the top and bottom, and further in for the description and the rewards (Chris, 2026-12-24).
+local PAD_SIDE, PAD_TOP, PAD_TEXT = 12, 8, 24
 local JOIN_WIDTH, GROUP_WIDTH, BUTTON_GAP = 60, 88, 6
 
 -- The battlegrounds after the first row, in the stock order.
 local ORDER = { 2, 3, 1, 7, 9, 30 }
 local RANDOM = 32 -- the game's type of Random Battleground
-local GAP = 18
 local ALL_SCREENS = {}
 for i, t in ipairs(ORDER) do ALL_SCREENS[i] = ART[t] end
 
@@ -439,7 +438,7 @@ local function build(panel)
 			end
 			pg:CellCard(x - 6, top + 6, w + 12, top - bottom + 12)
 		end
-		pg.y = bottom - 14
+		pg.y = bottom - 6
 		pg:Box(start)
 	end
 
@@ -481,14 +480,14 @@ local function build(panel)
 		end
 		if data.wg then table.insert(cards, { kind = "wg" }) end
 
-		local cw = math.floor((w - GAP) / 2)
+		local cw = math.floor((w - pg.CARD_GAP) / 2)
 		for i = 1, #cards, 2 do
 			local top = pg.y
 			local inner, frames, bottom = top - PAD_TOP, {}, top
 			for j = 0, 1 do
 				local c = cards[i + j]
 				if c then
-					local x, w2 = j * (cw + GAP), cw - 2 * PAD_SIDE
+					local x, w2 = j * (cw + pg.CARD_GAP), cw - 2 * PAD_SIDE
 					local low, complete
 					if c.kind == "random" then
 						low, complete = randomCard(list.random, x + PAD_SIDE, w2, inner)
@@ -506,9 +505,9 @@ local function build(panel)
 			pg.y = bottom
 			for _, fr in ipairs(frames) do
 				local f = pg:Card(top, fr.x, cw, { complete = fr.complete, tint = not fr.complete and fr.cta and { 0.6, 0.5, 0.1, 0.15 } or nil })
-				pg:Screens(f, fr.screens, cw + 12, top - bottom + 6)
+				pg:Screens(f, fr.screens)
 			end
-			pg.y = bottom - 20
+			pg.y = bottom - pg.CARD_NEXT
 		end
 		results(byType)
 	end

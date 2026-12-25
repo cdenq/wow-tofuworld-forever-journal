@@ -624,8 +624,14 @@ function P.ScreenCrop(w, h)
 	return { (1 - wide) / 2, (1 + wide) / 2, middle - high / 2, middle + high / 2 }
 end
 
+-- How far a card reaches past what is placed on it: at each side, above, and below (Chris, 2026-12-24: nothing may look as if it juts out of its card). CARD_NEXT is the way from a card's last line to the first line of the next card, 8 between the two borders.
+local CARD_SIDE, CARD_TOP, CARD_BOTTOM = 12, 10, 10
+local CARD_NEXT = CARD_BOTTOM + 8 + CARD_TOP
+
 function P.Page(panel)
-	local pg = { y = 0, width = 600 }
+	local pg = { y = 0, width = 600, CARD_NEXT = CARD_NEXT }
+	-- between the content of two cards side by side, 6 between their borders
+	pg.CARD_GAP = 2 * CARD_SIDE + 6
 	local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	status:SetPoint("CENTER", panel, "CENTER", 0, 20)
 	status:SetWidth(560)
@@ -636,8 +642,8 @@ function P.Page(panel)
 	area:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -24, 2)
 	pg.area = area
 	panel.pg = pg
-	-- Everything is placed on an inner frame PAD_X and PAD_Y inside the scroll child, so the cards (pg:Box, which reach 6 past the text on every side) are not clipped at the scroll area's edges. Levels, for the mouse, are set again at every draw and on every pooled frame as it is used: cards at the scroll child + 1, the text frame at + 4, links and bars at the text frame + 1, buttons and achievement boxes at + 2. What is drawn on top is textOnTop's business, below.
-	local PAD_X, PAD_Y = 8, 8
+	-- Everything is placed on an inner frame PAD_X and PAD_Y inside the scroll child, so the cards (pg:Box, which reach past the text by CARD_SIDE, CARD_TOP, and CARD_BOTTOM) are not clipped at the scroll area's edges. Levels, for the mouse, are set again at every draw and on every pooled frame as it is used: cards at the scroll child + 1, the text frame at + 4, links and bars at the text frame + 1, buttons and achievement boxes at + 2. What is drawn on top is textOnTop's business, below.
+	local PAD_X, PAD_Y = CARD_SIDE + 2, CARD_TOP + 2
 	local cards = area.content
 	-- what lies on a card but under the text: maps and cells
 	local front = CreateFrame("Frame", nil, cards)
@@ -855,6 +861,7 @@ function P.Page(panel)
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", content, "TOPLEFT", x, top)
 		f:SetSize(w, h)
+		f.wide, f.high = w, h
 		if f.strip then f.strip:Reset() end
 		f.shade:Hide()
 		local c = opts and opts.complete and GREEN or border
@@ -870,8 +877,8 @@ function P.Page(panel)
 	function pg:Box(startY, opts)
 		local f = insets:Get()
 		f:SetFrameLevel(cards:GetFrameLevel() + 1)
-		dress(f, -6, startY + 6, self.width + 12, startY - self.y + 6, opts, GOLD)
-		self.y = self.y - 14
+		dress(f, -CARD_SIDE, startY + CARD_TOP, self.width + 2 * CARD_SIDE, startY - self.y + CARD_TOP + CARD_BOTTOM, opts, GOLD)
+		self.y = self.y - CARD_NEXT
 		return f
 	end
 
@@ -905,20 +912,21 @@ function P.Page(panel)
 		local f = self:Box(startY, opts)
 		self.y = y
 		f:ClearAllPoints()
-		f:SetPoint("TOPLEFT", content, "TOPLEFT", x - 6, startY + 6)
-		f:SetWidth(w + 12)
+		f:SetPoint("TOPLEFT", content, "TOPLEFT", x - CARD_SIDE, startY + CARD_TOP)
+		f.wide = w + 2 * CARD_SIDE
+		f:SetWidth(f.wide)
 		return f
 	end
 
-	-- Puts loading screens behind the text of a card (a pg:Card's frame, w wide and h high), side by side in equal parts when there are several, each cut to its part's shape (P.ScreenCrop). bright: the pictures' brightness (SCREEN_BRIGHT); a shade over them darkens toward the bottom, as on Character Services.
+	-- Puts loading screens behind the text of a card (pg:Box's or pg:Card's frame), side by side in equal parts when there are several, each cut to its part's shape (P.ScreenCrop). bright: the pictures' brightness (SCREEN_BRIGHT); a shade over them darkens toward the bottom, as on Character Services.
 	local SCREEN_BRIGHT = 0.72
-	function pg:Screens(card, paths, w, h, bright)
+	function pg:Screens(card, paths, bright)
 		bright = bright or SCREEN_BRIGHT
 		card.strip = card.strip or J.CreatePool(function () return card:CreateTexture(nil, "BORDER") end)
 		card.strip:Reset()
 		card.shade:SetGradientAlpha("VERTICAL", 0, 0, 0, 0.86, 0, 0, 0, 0.42)
 		card.shade:Show()
-		w, h = w - 8, math.max(1, h - 8)
+		local w, h = card.wide - 8, math.max(1, card.high - 8)
 		local part = w / #paths
 		local coords = P.ScreenCrop(part, h)
 		for i, path in ipairs(paths) do
@@ -932,8 +940,8 @@ function P.Page(panel)
 		end
 	end
 
-	-- Draws a zone's world map behind the text of a card (a pg:Card's frame, w wide and h high), cut to its shape and dark enough to read on; complete adds the green of a finished card. m = { map = its folder in Interface\\WorldMap, x, y = the map pixel (of 1002 x 668) in the middle, w = map pixels across the card, overlays = { { texture, width, height, x, y }, ... } the explored areas }. Frames can't clip in 3.3.5a, so every piece is cut with its texture coordinates. From World Objectives (CJ - PvP World, 2026-12-23).
-	function pg:Map(card, m, w, h, complete)
+	-- Draws a zone's world map behind the text of a card (pg:Box's or pg:Card's frame), cut to its shape and dark enough to read on; complete adds the green of a finished card. m = { map = its folder in Interface\\WorldMap, x, y = the map pixel (of 1002 x 668) in the middle, w = map pixels across the card, overlays = { { texture, width, height, x, y }, ... } the explored areas }. Frames can't clip in 3.3.5a, so every piece is cut with its texture coordinates. From World Objectives (CJ - PvP World, 2026-12-23).
+	function pg:Map(card, m, complete)
 		-- SHADE, under the frame's own shade: dark enough to read the text over (Chris, 2026-12-24: darker than an even 0.38)
 		local MAP_WIDTH, MAP_HEIGHT, TILE, SHADE = 1002, 668, 256, 0.42
 		local f = maps:Get()
@@ -941,7 +949,7 @@ function P.Page(panel)
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", card, "TOPLEFT", 4, -4)
 		f:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -4, 4)
-		w, h = w - 8, math.max(1, h - 8)
+		local w, h = card.wide - 8, math.max(1, card.high - 8)
 		local cw = m.w
 		local ch = cw * h / w
 		if ch > MAP_HEIGHT then cw, ch = cw * MAP_HEIGHT / ch, MAP_HEIGHT end
@@ -1069,6 +1077,8 @@ function P.Page(panel)
 		b:SetScript("OnClick", onClick)
 		J.SetTooltip(b, tip or text)
 		J.SetEnabled(b, enabled ~= false)
+		-- the hover of a gray button says why it is off
+		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
 		return b
 	end
 

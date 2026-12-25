@@ -47,9 +47,8 @@ local MAPS = {
 local ICON = {}
 for key, name in pairs({ GURU = "Achievement_Zone_Stranglethorn_01", HP = "Achievement_Zone_HellfirePeninsula_01", ZM = "Achievement_Zone_Zangarmarsh", TF = "INV_BannerPVP_03", NA = "Achievement_Zone_Nagrand_01", EP = "Achievement_Zone_EasternPlaguelands", SI = "Achievement_Zone_Silithus_01", GH = "Achievement_Zone_GrizzlyHills_01" }) do ICON[key] = "Interface\\Icons\\" .. name end
 
-local GAP = 18
--- A card's text stays this far inside its map: the sides, and the top and bottom (Chris, 2026-12-24).
-local PAD_SIDE, PAD_TOP = 18, 12
+-- A card's text stays this far inside its map, on top of the card's own padding: the sides, and the top and bottom (Chris, 2026-12-24).
+local PAD_SIDE, PAD_TOP = 12, 8
 -- The cards, from the newest objective to the oldest (Chris, 2026-12-24): Wrath of the Lich King (Venture Bay), The Burning Crusade, patch 1.12 (Eastern Plaguelands and Silithus), then Gurubashi Arena.
 local NEWEST_FIRST = { "GH", "HP", "ZM", "TF", "NA", "EP", "SI", "GURU" }
 local BAR_HEIGHT = 18
@@ -308,13 +307,13 @@ local function build(panel)
 		pg:AchBox("pvpworld-WORLD", "Achievements", ach.entries(EVERY_ZONE), ach.view, 0, render)
 		if pg.y ~= start then pg:Box(start) end
 
-		local cw = math.floor((pg.width - GAP) / 2)
+		local cw = math.floor((pg.width - pg.CARD_GAP) / 2)
 		for i = 1, #cards, 2 do
 			local top, bottom, row = pg.y, pg.y, {}
 			for j = 0, 1 do
 				local c = cards[i + j]
 				if c then
-					local x = j * (cw + GAP)
+					local x = j * (cw + pg.CARD_GAP)
 					pg.y = top - PAD_TOP
 					local complete = zoneCard(c, x + PAD_SIDE, cw - 2 * PAD_SIDE)
 					bottom = math.min(bottom, pg.y - PAD_TOP)
@@ -325,9 +324,9 @@ local function build(panel)
 			pg.y = bottom
 			for _, r in ipairs(row) do
 				local card = pg:Card(top, r.x, cw, { complete = r.complete })
-				if MAPS[r.key] then pg:Map(card, MAPS[r.key], cw + 12, top - bottom + 6, r.complete) end
+				if MAPS[r.key] then pg:Map(card, MAPS[r.key], r.complete) end
 			end
-			pg.y = bottom - 20
+			pg.y = bottom - pg.CARD_NEXT
 		end
 	end
 

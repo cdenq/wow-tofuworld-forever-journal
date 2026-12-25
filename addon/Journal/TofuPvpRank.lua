@@ -87,14 +87,21 @@ local function build(panel)
 	})
 	pg.area:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - J.SYNC_BAR_HEIGHT)
 
+	-- The hover of the ladder's Unlocks heading (Chris, 2026-12-24).
+	local function unlocksTip(tip)
+		tip:AddLine("Level 19 Twink Unlocks")
+		tip:AddLine("Each rank lets this character buy more from the three twink vendors on GM Island: Perrin Gravecamp (buffs), Victor Flagg (consumables), and Pyria Dawnduel (enchant scrolls).", 1, 1, 1, true)
+		tip:AddLine("These goods cost gold or honor and only work at level 19 or lower.", 0.7, 0.7, 0.7, true)
+	end
+
 	-- One faction's rank in a card at x, w wide: the framed icon, the crest with "Rank N: <title>", and the bar toward the next rank, all centered between the card's top and bottom edges (Chris, 2026-12-23).
 	local function drawRank(team, start, x, w)
 		local f = rk.factions[team] or { rank = 0, kills = 0 }
-		-- the card reaches from start + 6 to start - 62
+		-- the card reaches from start + 10 to start - 66
 		local middle = start - 28
-		pg:FramedIcon(rankIcon(f.rank, team) or CREST[team], x + 16, middle + 20, 40)
-		local left = x + 76
-		local textW = w - 88
+		pg:FramedIcon(rankIcon(f.rank, team) or CREST[team], x + 10, middle + 20, 40)
+		local left = x + 70
+		local textW = w - 76
 		local h, title = pg:Cell(P.Crest(team, 18) .. " " .. (f.rank > 0 and string.format("Rank %d: %s", f.rank, rankName(f.rank, team)) or "No Rank Yet"), left, middle, textW, GameFontNormalLarge, 1, 0.82, 0)
 		-- title, 6 px, and the bar's 14 px
 		local top = middle + math.floor((h + 20) / 2)
@@ -117,7 +124,7 @@ local function build(panel)
 
 		-- the factions shown: the view's, or both on the account view, Horde first
 		local teams = view == "E" and { "H", "A" } or { view }
-		local gap = 12
+		local gap = pg.CARD_GAP
 
 		-- the rank achievements (server box RANK): the view's faction's 14, or all 28 on the account view
 		local start = pg.y
@@ -129,39 +136,39 @@ local function build(panel)
 		-- the rank of each faction shown
 		start = pg.y
 		local rankW = math.floor((w - (#teams - 1) * gap) / #teams)
-		pg.y = start - 62
+		pg.y = start - 56
 		for i, team in ipairs(teams) do
 			local x = (i - 1) * (rankW + gap)
 			drawRank(team, start, x, rankW)
-			pg:Screens(pg:Card(start, x, rankW), { HALL[team] }, rankW + 12, 68)
+			pg:Screens(pg:Card(start, x, rankW), { HALL[team] })
 		end
-		pg.y = pg.y - 14
+		pg.y = pg.y - pg.CARD_NEXT
 
 		-- four cards: the view's total, this character, today, and yesterday (the view's characters), each its kills and its honor
 		start = pg.y
 		local col = math.floor((w - 3 * gap) / 4)
 		local function card(i, label, icon, kills, honor, cap)
 			local x = (i - 1) * (col + gap)
-			pg:FramedIcon(icon, x + 8, start - 7, 32)
-			pg:Cell(label, x + 54, start - 1, col - 54, GameFontNormal, 1, 0.82, 0)
+			pg:FramedIcon(icon, x + 2, start - 10, 32)
+			pg:Cell(label, x + 48, start - 1, col - 48, GameFontNormal, 1, 0.82, 0)
 			pg.y = start - 19
 			pg:Stats({ { "kills", J.Number(kills), function (tip)
 				tip:AddLine("Honorable Kills")
 				tip:AddLine(label .. ".", 1, 1, 1)
-			end } }, x + 54, col - 54, 14)
+			end } }, x + 48, col - 48, 14)
 			pg.y = start - 35
 			pg:Stats({ { "honor", J.Number(honor) .. (cap and " / " .. J.Number(cap) or ""), function (tip)
 				tip:AddLine(i > 2 and "Honor Gained" or "Honor")
 				if i > 2 then tip:AddLine(label .. ".", 1, 1, 1) else tip:AddLine("View in Currency tab.", 1, 1, 1) end
-			end, i <= 2 and P.OpenCurrency or nil } }, x + 54, col - 54, 14)
-			pg.y = start - 54
+			end, i <= 2 and P.OpenCurrency or nil } }, x + 48, col - 48, 14)
+			pg.y = start - 52
 			pg:Card(start, x, col)
 		end
 		card(1, view == "E" and "Account" or P.NAME[view], view == "E" and "account" or CREST_ICON[view], rk.kills, rk.honor)
 		card(2, "Character", "Interface\\Icons\\" .. (P.Own() == "H" and "INV_BannerPVP_01" or "INV_BannerPVP_02"), rk.ownKills, rk.ownHonor, rk.honorCap)
 		card(3, "Today", "today", rk.todayKills, rk.todayHonor)
 		card(4, "Yesterday", "yesterday", rk.yesterdayKills, rk.yesterdayHonor)
-		pg.y = start - 68
+		pg.y = pg.y - pg.CARD_NEXT
 
 		-- the ladder: from two ranks below the lowest rank shown to two above the highest, or all 14
 		start = pg.y
@@ -180,9 +187,9 @@ local function build(panel)
 			local r = rk.factions[team] and rk.factions[team].rank or 0
 			lowest, highest = math.min(lowest, r), math.max(highest, r)
 		end
-		if rk.hasUnlocks then table.insert(headers, { "Unlocks", unlocksX, w - unlocksX }) end
 		local headTop = pg:Row(headers, GameFontNormalSmall, 0.7, 0.7, 0.7)
 		pg:Link(P.Icon("kills", 14), nil, nil, "Honorable kills the rank needs.", { killsX, headTop + 2, 30 })
+		if rk.hasUnlocks then pg:Link("|cffb3b3b3Unlocks|r", nil, nil, unlocksTip, { unlocksX, headTop, 100 }) end
 		local lo, hi = 1, 14
 		if not ladderAll then
 			lo = math.max(1, lowest - 2)
