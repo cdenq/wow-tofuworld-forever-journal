@@ -1,6 +1,6 @@
--- Tofu Worldview fork: the Character Services page, the first page of the Server tab (item I5 in claude/cj/info.md, 2026-12-23). Every service the Archivist used to sell by talking to her: Unstuck, Leave Combat, Refresh Cooldowns, name, race, faction, and account changes, AoE loot, Realm Firsts, the experience rate, the character screen's order and shelf, talent sets, and autonomous alts. Server side: src/JournalTofuServices.cpp (commands SVCS, SVCC, SVCT, SVCD, SVCA, SVCX), which only carries mod-tofu-character-services' answers; the rules, costs, and cooldowns are that module's.
+-- Tofu Worldview fork: the Character Services page, the first page of the Server tab (item I5 in claude/cj/info.md, 2026-12-23). Every service the Archivist used to sell by talking to her: Unstuck, Leave Combat, Refresh Cooldowns, name, race, faction, and account changes, AoE loot, Realm Firsts, node tracking and glow, the experience rate, the character screen's order and shelf, talent sets, and autonomous alts. Identity's settings share one card, Character Settings (Chris, 2026-12-25). Server side: src/JournalTofuServices.cpp (commands SVCS, SVCC, SVCT, SVCD, SVCA, SVCX), which only carries mod-tofu-character-services' answers; the rules, costs, and cooldowns are that module's.
 --
--- Layout: the rail at the left shows on every view (the character on its race's backdrop, then the three buttons with live countdowns); the view buttons at the top right pick Identity, My Characters, Talent Sets, or Autonomous Alts. The Autonomous Alts view is a preview: a notice covers it each time it opens and none of its buttons do anything (Chris, 2026-12-23).
+-- Layout: the rail at the left shows on every view (the character on its race's backdrop, then the Character Commands card: three icons and buttons with live countdowns, their text in the hovers); the view buttons at the top right pick Identity, My Characters, Talent Sets, or Autonomous Alts. The Autonomous Alts view is a preview: a notice covers it each time it opens and none of its buttons do anything (Chris, 2026-12-23).
 --
 -- Every button is sent as SVCX and the server answers with a yellow line, so this file never repeats a rule: it grays out what the last state says is refused, and asks for the state again after each action, after combat, a zone change, or a death, and when Unstuck is hovered.
 
@@ -289,6 +289,8 @@ end
 -- the rail: the character, Unstuck, Leave Combat, Refresh Cooldowns
 
 local RAIL_W = 232
+-- Height of the Character Commands card and of the Character Settings card beside it.
+local CARD_H = 160
 
 local function unstuckTip()
 	GameTooltip:SetText("Unstuck", 1, 1, 1)
@@ -296,6 +298,7 @@ local function unstuckTip()
 		GameTooltip:AddLine("Unstuck is turned off on this server.", 1, 0.33, 0.33, true)
 		return
 	end
+	GameTooltip:AddLine("Bugged or stuck? Reset your position.", 1, 0.82, 0, true)
 	if (S("unstuckTo") or "") ~= "" then GameTooltip:AddLine("Takes you to: " .. S("unstuckTo"), 1, 0.82, 0, true) end
 	GameTooltip:AddLine("You arrive at " .. num(S("unstuckPct")) .. "% health and mana with Resurrection Sickness.", 1, 1, 1, true)
 	GameTooltip:AddLine("10 second cast. Moving or taking a hit stops it.", 0.3, 1, 0.3, true)
@@ -306,7 +309,7 @@ end
 
 local function leaveTip()
 	GameTooltip:SetText("Leave Combat", 1, 1, 1)
-	GameTooltip:AddLine("Ends combat that will not let go after the fight is over.", 1, 0.82, 0, true)
+	GameTooltip:AddLine("Fight over, still in combat? This ends it.", 1, 0.82, 0, true)
 	GameTooltip:AddLine("Once every 10 minutes.", 0.3, 1, 0.3, true)
 	if not UnitAffectingCombat("player") then GameTooltip:AddLine("You are not in combat.", 1, 0.33, 0.33, true)
 	elseif (S("leaveNo") or "") ~= "" then GameTooltip:AddLine(S("leaveNo"), 1, 0.33, 0.33, true) end
@@ -314,7 +317,7 @@ end
 
 local function refreshTip()
 	GameTooltip:SetText("Refresh Cooldowns", 1, 1, 1)
-	GameTooltip:AddLine("Makes every ability of yours ready again. It works on you and your pet only, never on your alts or bots.", 1, 0.82, 0, true)
+	GameTooltip:AddLine("Testing builds? This makes every ability of yours ready again. It works on you and your pet only, never on your alts or bots.", 1, 0.82, 0, true)
 	GameTooltip:AddLine("Only outside of combat, in a capital city or on GM Island.", 0.3, 1, 0.3, true)
 	if costText(S("refreshCost")) ~= "" then GameTooltip:AddLine("Cost: " .. costText(S("refreshCost")), 1, 1, 1, true) end
 	if (S("refreshNo") or "") ~= "" then GameTooltip:AddLine(S("refreshNo"), 1, 0.33, 0.33, true) end
@@ -326,24 +329,18 @@ local function buildRail(p)
 	rail:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 2, 2)
 	rail:SetWidth(RAIL_W)
 
-	local refresh = card(rail)
-	refresh:SetHeight(66)
-	refresh:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", 0, 0)
-	refresh:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", 0, 0)
-	local leave = card(rail)
-	leave:SetHeight(66)
-	leave:SetPoint("BOTTOMLEFT", refresh, "TOPLEFT", 0, 5)
-	leave:SetPoint("BOTTOMRIGHT", refresh, "TOPRIGHT", 0, 5)
-	local unstuck = card(rail, SCREEN .. "DeeprunTram", { 0.1, 0.9, 0.4, 0.75 })
-	unstuck:SetHeight(94)
-	unstuck:SetPoint("BOTTOMLEFT", leave, "TOPLEFT", 0, 5)
-	unstuck:SetPoint("BOTTOMRIGHT", leave, "TOPRIGHT", 0, 5)
-	shade(unstuck, "VERTICAL", 0.85, 0.2)
+	local commands = card(rail)
+	commands:SetHeight(CARD_H)
+	commands:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", 0, 0)
+	commands:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", 0, 0)
+	local head = label(commands, "GameFontNormal")
+	head:SetPoint("TOPLEFT", commands, "TOPLEFT", 12, -11)
+	head:SetText("Character Commands")
 
 	-- The character. The dressing room's backdrop is four pieces of one 318 by 384 picture.
 	local who = card(rail)
 	who:SetPoint("TOPLEFT", rail, "TOPLEFT", 0, 0)
-	who:SetPoint("BOTTOMRIGHT", unstuck, "TOPRIGHT", 0, 5)
+	who:SetPoint("BOTTOMRIGHT", commands, "TOPRIGHT", 0, 7)
 	local pieces = {}
 	for i = 1, 4 do pieces[i] = who:CreateTexture(nil, "BORDER") end
 	pieces[1]:SetPoint("TOPLEFT", who, "TOPLEFT", 4, -4)
@@ -408,34 +405,25 @@ local function buildRail(p)
 	account:SetPoint("TOPLEFT", level, "BOTTOMLEFT", 0, -2)
 	account:SetPoint("RIGHT", strip, "RIGHT", -4, 0)
 
-	local bUnstuck = button(unstuck, "Unstuck", 196, 34, function ()
+	-- Row 1 to 3 of the card: an icon and its button.
+	local function command(row, path, text, onClick, tip)
+		local i = icon(commands, path, 28)
+		i:SetPoint("TOPLEFT", commands, "TOPLEFT", 11, -32 - (row - 1) * 40)
+		local b = button(commands, text, RAIL_W - 58, 28, onClick, tip)
+		b:SetPoint("LEFT", i, "RIGHT", 8, 0)
+		return b, i
+	end
+	local bUnstuck, iUnstuck = command(1, ICON .. "INV_Misc_QuestionMark", "Unstuck", function ()
 		confirm("Use Unstuck now?\n\nAfter a 10 second cast you go to |cffffd200" .. (S("unstuckTo") or "a safe place") .. "|r at " .. num(S("unstuckPct")) .. "% health and mana with Resurrection Sickness. You cannot use it again for 1 hour.", "Unstuck", function ()
 			act("unstuck")
 			-- The cooldown starts when the cast ends.
 			J.After(11, function () if p:IsVisible() then loadState() end end)
 		end)
 	end, unstuckTip)
-	bUnstuck:SetPoint("BOTTOM", unstuck, "BOTTOM", 0, 28)
 	-- Where it goes depends on the Hearthstone and on being dead, so a hover asks again when the answer is old.
 	bUnstuck:HookScript("OnEnter", function () if GetTime() - (state.at or 0) > 5 then loadState() end end)
-	local why = label(unstuck, "GameFontHighlightSmall", "CENTER")
-	why:SetPoint("BOTTOMLEFT", unstuck, "BOTTOMLEFT", 6, 10)
-	why:SetPoint("BOTTOMRIGHT", unstuck, "BOTTOMRIGHT", -6, 10)
-	why:SetText("Bugged or stuck? Reset your position.")
-
-	local function small(host, path, text, line, onClick, tip)
-		local i = icon(host, path, 30)
-		i:SetPoint("LEFT", host, "LEFT", 8, 0)
-		local b = button(host, text, RAIL_W - 54, 26, onClick, tip)
-		b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, -9)
-		local t = label(host, "GameFontHighlightSmall", "CENTER")
-		t:SetPoint("TOPLEFT", b, "BOTTOMLEFT", -6, -4)
-		t:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", 6, -4)
-		t:SetText(line)
-		return b, i
-	end
-	local bLeave, iLeave = small(leave, ICON .. "Ability_DualWield", "Leave Combat", "Fight over, still in combat?", function () act("leave") end, leaveTip)
-	local bRefresh, iRefresh = small(refresh, ICON .. "Spell_Holy_BorrowedTime", "Refresh Cooldowns", "Testing builds? Refresh all abilities!", function ()
+	local bLeave, iLeave = command(2, ICON .. "Ability_DualWield", "Leave Combat", function () act("leave") end, leaveTip)
+	local bRefresh, iRefresh = command(3, ICON .. "Spell_Holy_BorrowedTime", "Refresh Cooldowns", function ()
 		local cost = costText(S("refreshCost"))
 		if cost == "" then act("refresh") return end
 		confirm("Refresh all of your abilities for " .. cost .. "?", "Refresh", function () act("refresh") end)
@@ -446,10 +434,12 @@ local function buildRail(p)
 		local wait = left("unstuck")
 		bUnstuck:SetText(wait > 0 and ("Unstuck: " .. clock(wait)) or "Unstuck")
 		-- Gray only on cooldown or while the service is off (Chris, 2026-12-23): a refusal is in the hover, and the server answers the click with it.
-		J.SetEnabled(bUnstuck, on("unstuck") and wait <= 0)
+		local ok = on("unstuck") and wait <= 0
+		J.SetEnabled(bUnstuck, ok)
+		iUnstuck:SetDesaturated(not ok)
 		wait = left("leave")
 		bLeave:SetText(wait > 0 and ("Leave Combat: " .. clock(wait)) or "Leave Combat")
-		local ok = on("leave") and wait <= 0 and fighting
+		ok = on("leave") and wait <= 0 and fighting
 		J.SetEnabled(bLeave, ok)
 		iLeave:SetDesaturated(not ok)
 		ok = on("refresh") and not fighting and (S("refreshNo") or "") == ""
@@ -519,45 +509,142 @@ local function buildIdentity(v)
 		end)
 	end)
 
-	local function setting(title, path)
-		local c = card(v)
-		local i = icon(c, path, 34)
-		i:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -12)
-		c.title = label(c, "GameFontNormal")
-		c.title:SetPoint("LEFT", i, "RIGHT", 8, 0)
-		c.title:SetText(title)
-		c.value = label(c, "GameFontNormal", "RIGHT")
-		c.value:SetPoint("TOPRIGHT", c, "TOPRIGHT", -12, -22)
-		c.text = label(c, "GameFontHighlightSmall")
-		c.text:SetPoint("TOPLEFT", i, "BOTTOMLEFT", 0, -9)
-		c.text:SetPoint("RIGHT", c, "RIGHT", -12, 0)
-		c.button = button(c, "", 100, 26)
-		c.button:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 11, 11)
-		c.button:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -11, 11)
-		return c
+	-- Character Settings: the switches at the left, the experience rate at the right.
+	local XP_W = 236
+	local settings = card(v)
+	local head = label(settings, "GameFontNormal")
+	head:SetPoint("TOPLEFT", settings, "TOPLEFT", 12, -11)
+	head:SetText("Character Settings")
+	local line = settings:CreateTexture(nil, "ARTWORK")
+	line:SetTexture(0.75, 0.62, 0.35, 0.35)
+	line:SetWidth(1)
+	line:SetPoint("TOPRIGHT", settings, "TOPRIGHT", -XP_W, -12)
+	line:SetPoint("BOTTOMRIGHT", settings, "BOTTOMRIGHT", -XP_W, 12)
+
+	-- One setting: its icon, its name with what is on below, and its button. The hover shows over the whole row; tip(GameTooltip) adds the lines.
+	local rows = {}
+	local function setting(line, column, title, path, onClick, tip)
+		local r = CreateFrame("Frame", nil, settings)
+		r:SetHeight(30)
+		r.line, r.column = line, column
+		r:EnableMouse(true)
+		J.SetTooltip(r, tip)
+		local i = icon(r, path, 28)
+		i:SetPoint("LEFT", r, "LEFT", 0, 0)
+		r.title = label(r, "GameFontHighlightSmall")
+		r.title:SetPoint("TOPLEFT", i, "TOPRIGHT", 7, -1)
+		r.title:SetText(title)
+		r.value = label(r, "GameFontHighlightSmall")
+		r.value:SetPoint("TOPLEFT", r.title, "BOTTOMLEFT", 0, -3)
+		r.button = button(r, "", 74, 26, onClick, tip)
+		r.button:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+		table.insert(rows, r)
+		return r
 	end
-	local aoe = setting("AoE Loot", ICON .. "INV_Misc_Bag_10")
-	aoe.text:SetText("Loot every nearby corpse at once.")
-	aoe.button:SetScript("OnClick", function () act("aoe", on("aoe") and 0 or 1) end)
-	local realm = setting("Realm Firsts", ICON .. "Achievement_General")
-	realm.text:SetText("Let this character earn Realm First titles.")
-	realm.button:SetScript("OnClick", function () act("realm", on("realm") and 0 or 1) end)
-	local xp = setting("Experience Rate", ICON .. "Spell_Holy_SurgeOfLight")
-	xp.value:SetFontObject(GameFontHighlightLarge)
-	xp.text:Hide()
-	xp.button:SetText("Reset")
-	xp.button:SetScript("OnClick", function () act("xpreset") end)
-	xp.button:ClearAllPoints()
-	xp.button:SetPoint("BOTTOMLEFT", xp, "BOTTOMLEFT", 11, 11)
-	xp.button:SetPoint("BOTTOMRIGHT", xp, "BOTTOM", -3, 11)
+	local GREEN, RED, GOLD, GRAY = "|cff4cff4c", "|cffff8a70", "|cffffd200", "|cff9d9d9d"
+
+	local function switch(column, key, title, path, text)
+		local r = setting(1, column, title, path, function () act(key, on(key) and 0 or 1) end, function ()
+			tipLines(title, text)
+			if num(S(key) or -1) < 0 then GameTooltip:AddLine("Not offered on this server right now.", 1, 0.33, 0.33, true) end
+		end)
+		function r.Render()
+			local value = num(S(key) or -1)
+			r.value:SetText(value == 1 and GREEN .. "On|r" or value == 0 and RED .. "Off|r" or GRAY .. "Not offered|r")
+			r.button:SetText(value == 0 and "Turn On" or "Turn Off")
+			J.SetEnabled(r.button, value >= 0)
+		end
+	end
+	switch(1, "aoe", "AoE Loot", ICON .. "INV_Misc_Bag_10", "Loot every nearby corpse at once.")
+	switch(2, "realm", "Realm Firsts", ICON .. "Achievement_General", "Let this character earn Realm First titles. Turned off, it keeps the ones it has.")
+
+	-- Node Tracking and Node Glow: a check box for each kind, and a button for all of them. Kinds the character gets nothing from are gray, say why in the hover, and are left out of the count.
+	local CHECK_W = 62
+	local function group(row, action, title, path, text, kinds)
+		local r
+		local function key(kind) return action .. kind.key end
+		local function why(kind)
+			local value = S(key(kind))
+			if value == nil or num(value) < 0 then return "Not offered on this server right now." end
+			return S(key(kind) .. "No") or ""
+		end
+		local function counts()
+			local usable, lit = 0, 0
+			for _, kind in ipairs(kinds) do
+				if why(kind) == "" then
+					usable = usable + 1
+					if on(key(kind)) then lit = lit + 1 end
+				end
+			end
+			return usable, lit
+		end
+		r = setting(row, 0, title, path, function ()
+			local usable, lit = counts()
+			act(action, "all", lit == usable and 0 or 1)
+		end, function () tipLines(title, text) end)
+		for i, kind in ipairs(kinds) do
+			local cb = J.CreateCheck(r, kind.text)
+			cb:SetPoint("LEFT", r, "RIGHT", -(74 + 6 + CHECK_W * 3) + (i - 1) * CHECK_W, 0)
+			-- The word beside the box takes the click too.
+			cb:SetHitRectInsets(0, -(CHECK_W - 26), 0, 0)
+			if cb.SetMotionScriptsWhileDisabled then cb:SetMotionScriptsWhileDisabled(true) end
+			J.SetTooltip(cb, function ()
+				tipLines(title .. ": " .. kind.text, kind.tip)
+				if why(kind) ~= "" then GameTooltip:AddLine(why(kind), 1, 0.33, 0.33, true) end
+			end)
+			cb:SetScript("OnClick", function (self) act(action, kind.key:lower(), self:GetChecked() and 1 or 0) end)
+			kind.check = cb
+		end
+		function r.Render()
+			local usable, lit = counts()
+			for _, kind in ipairs(kinds) do
+				local free = why(kind) == ""
+				kind.check:SetChecked(free and on(key(kind)))
+				J.SetEnabled(kind.check, free)
+				kind.check.label:SetTextColor(free and 1 or 0.5, free and 1 or 0.5, free and 1 or 0.5)
+			end
+			if usable == 0 then r.value:SetText(GRAY .. "Not available|r")
+			elseif lit == usable then r.value:SetText(GREEN .. (usable > 1 and "All On|r" or "On|r"))
+			elseif lit == 0 then r.value:SetText(RED .. (usable > 1 and "All Off|r" or "Off|r"))
+			else r.value:SetText(GOLD .. lit .. " of " .. usable .. " On|r") end
+			r.button:SetText((usable > 0 and lit == usable) and "All Off" or "All On")
+			J.SetEnabled(r.button, usable > 0)
+		end
+	end
+	-- Icons of Find Herbs and Faerie Fire.
+	group(2, "track", "Node Tracking", select(3, GetSpellInfo(2383)) or ICON .. "INV_Misc_Map_01", "Pick what your minimap shows, in any mix.", {
+		{ key = "Herbs", text = "Herbs", tip = "Show herbs on your minimap. Casting Find Herbs turns this on too." },
+		{ key = "Ore", text = "Ore", tip = "Show ore veins on your minimap. Casting Find Minerals turns this on too." },
+		{ key = "Fish", text = "Fish", tip = "Show fishing pools on your minimap. Casting Find Fish turns this on too." },
+	})
+	group(3, "glow", "Node Glow", select(3, GetSpellInfo(770)) or ICON .. "Spell_Holy_SurgeOfLight", "Pick which nodes glow in the world, in any mix.", {
+		{ key = "Herbs", text = "Herbs", tip = "Herbs you can gather glow." },
+		{ key = "Ore", text = "Ore", tip = "Ore veins you can mine glow." },
+		{ key = "Quest", text = "Quest", tip = "Quest plants and minerals that anyone can pick glow while your quest needs them." },
+	})
+
+	local xp = CreateFrame("Frame", nil, settings)
+	xp:SetPoint("TOPRIGHT", settings, "TOPRIGHT", 0, 0)
+	xp:SetPoint("BOTTOMRIGHT", settings, "BOTTOMRIGHT", 0, 0)
+	xp:SetWidth(XP_W)
+	local xpIcon = icon(xp, ICON .. "Spell_Holy_SurgeOfLight", 28)
+	xpIcon:SetPoint("TOPLEFT", xp, "TOPLEFT", 13, -12)
+	local xpTitle = label(xp, "GameFontNormal")
+	xpTitle:SetPoint("LEFT", xpIcon, "RIGHT", 8, 0)
+	xpTitle:SetText("Experience Rate")
+	xp.value = label(xp, "GameFontHighlightLarge", "RIGHT")
+	xp.value:SetPoint("TOPRIGHT", xp, "TOPRIGHT", -13, -18)
+	xp.button = button(xp, "Reset", 100, 26, function () act("xpreset") end)
+	xp.button:SetPoint("BOTTOMLEFT", xp, "BOTTOMLEFT", 13, 13)
+	xp.button:SetPoint("BOTTOMRIGHT", xp, "BOTTOM", -3, 13)
 	xp.pause = button(xp, "Pause", 100, 26, function ()
 		local pause = not on("xpPaused")
 		local price = costText(S("xpPauseCost"))
 		local ask = pause and "Pause experience? This character stays at level " .. (UnitLevel("player") or "?") .. " until you resume it." or "Resume experience? This character will level again."
 		confirm(ask .. (price ~= "" and ("\n\nCost: " .. price) or ""), pause and "Pause" or "Resume", function () act("xppause", pause and 1 or 0) end)
 	end)
-	xp.pause:SetPoint("BOTTOMLEFT", xp, "BOTTOM", 3, 11)
-	xp.pause:SetPoint("BOTTOMRIGHT", xp, "BOTTOMRIGHT", -11, 11)
+	xp.pause:SetPoint("BOTTOMLEFT", xp, "BOTTOM", 3, 13)
+	xp.pause:SetPoint("BOTTOMRIGHT", xp, "BOTTOMRIGHT", -13, 13)
 	-- A hover of the card: what the control does, then in red why it is off (the server's reason under key).
 	local function xpTip(title, text, key)
 		return function (tip)
@@ -573,8 +660,8 @@ local function buildIdentity(v)
 		return on("xpPaused") and "Resume experience gain for this character." or "Stop experience gain for this character to, for instance, stay at level 19 for the twinking bracket."
 	end, "xpPauseNo"))
 	local slider = CreateFrame("Slider", "JournalServicesXpSlider", xp, "OptionsSliderTemplate")
-	slider:SetPoint("LEFT", xp, "LEFT", 16, -6)
-	slider:SetPoint("RIGHT", xp, "RIGHT", -16, -6)
+	slider:SetPoint("LEFT", xp, "LEFT", 18, 4)
+	slider:SetPoint("RIGHT", xp, "RIGHT", -18, 4)
 	slider:SetMinMaxValues(1, 20)
 	slider:SetValueStep(0.5)
 	_G["JournalServicesXpSliderText"]:SetText("")
@@ -601,21 +688,22 @@ local function buildIdentity(v)
 		w, h = w or v:GetWidth(), h or v:GetHeight()
 		if w < 50 or h < 50 then return end
 		local gap = 7
-		local bottom = 128
+		local bottom = CARD_H
 		local cw, ch = (w - gap) / 2, (h - bottom - 2 * gap) / 2
 		for i, c in ipairs(cards) do
 			c:ClearAllPoints()
 			c:SetSize(cw, ch)
 			c:SetPoint("TOPLEFT", v, "TOPLEFT", ((i - 1) % 2) * (cw + gap), -math.floor((i - 1) / 2) * (ch + gap))
 		end
-		local unit = (w - 2 * gap) / 3.35
-		local x = 0
-		for i, c in ipairs({ aoe, realm, xp }) do
-			local width = i == 3 and unit * 1.35 or unit
-			c:ClearAllPoints()
-			c:SetSize(width, bottom)
-			c:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", x, 0)
-			x = x + width + gap
+		settings:ClearAllPoints()
+		settings:SetSize(w, bottom)
+		settings:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, 0)
+		-- Column 0 is the whole width of the switches; 1 and 2 are its halves.
+		local full, between = w - XP_W - 12 - 13, 16
+		for _, r in ipairs(rows) do
+			r:ClearAllPoints()
+			r:SetWidth(r.column == 0 and full or (full - between) / 2)
+			r:SetPoint("TOPLEFT", settings, "TOPLEFT", 12 + (r.column == 2 and (full + between) / 2 or 0), -31 - (r.line - 1) * 40)
 		end
 	end
 	v:SetScript("OnSizeChanged", layout)
@@ -639,12 +727,7 @@ local function buildIdentity(v)
 			elseif not mine and c.service then note = costText(S(c.key .. "Cost")) end
 			c.note:SetText(note)
 		end
-		for key, c in pairs({ aoe = aoe, realm = realm }) do
-			local value = num(S(key) or -1)
-			c.value:SetText(value == 1 and "|cff4cff4cOn|r" or value == 0 and "|cffff8a70Off|r" or "")
-			c.button:SetText(value == 1 and "Turn Off" or value == 0 and "Turn On" or "Not offered now")
-			J.SetEnabled(c.button, value >= 0)
-		end
+		for _, r in ipairs(rows) do r.Render() end
 		local rate, max = num(S("xp") or -1), math.max(1.5, num(S("xpMax")))
 		slider.setting = true
 		slider:SetMinMaxValues(1, max)
