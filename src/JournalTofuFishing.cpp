@@ -27,8 +27,8 @@ namespace
     constexpr uint32 CRITERION_FIRST_FISH_ACHIEVEMENT = 5756;
     constexpr uint32 CRITERION_LAST_FISH_ACHIEVEMENT = 5761;
 
-    // Every catch that is a fish: fish and sea creatures that are eaten or cooked, and trophy fish held in the off hand. Not here: clams, fish used as weapons, fish only alchemists use, quest and tournament fish, fish that open like a bag, and junk. Sorted by item ID.
-    constexpr std::array<uint32, 81> FISH =
+    // Every catch that is a fish: fish and sea creatures that are eaten, cooked, or used by alchemists, fish of the two fishing contests, and trophy fish held in the off hand. Not here: clams, fish used as weapons, quest fish, fish that open like a bag, and junk. Sorted by item ID.
+    constexpr std::array<uint32, 90> FISH =
     {
         4603, // Raw Spotted Yellowtail
         6289, // Raw Longjaw Mud Snapper
@@ -43,6 +43,8 @@ namespace
         6310, // 19 Pound Catfish
         6311, // 22 Pound Catfish
         6317, // Raw Loch Frenzy
+        6358, // Oily Blackmouth
+        6359, // Firefin Snapper
         6361, // Raw Rainbow Fin Albacore
         6362, // Raw Rockscale Cod
         6363, // 26 Pound Catfish
@@ -50,6 +52,7 @@ namespace
         6522, // Deviate Fish
         8365, // Raw Mithril Head Trout
         12238, // Darkshore Grouper
+        13422, // Stonescale Eel
         13754, // Raw Glossy Mightfish
         13755, // Winter Squid
         13756, // Raw Summer Bass
@@ -77,6 +80,10 @@ namespace
         13916, // 92 Pound Mightfish
         13917, // 103 Pound Mightfish
         16967, // Feralas Ahi
+        19803, // Brownell's Blue Striped Racer
+        19805, // Keefer's Angelfish
+        19806, // Dezian Queenfish
+        19807, // Speckled Tastyfish
         21071, // Raw Sagefish
         21153, // Raw Greater Sagefish
         27422, // Barbed Gill Trout
@@ -93,6 +100,7 @@ namespace
         34484, // Old Ironjaw
         34486, // Old Crafty
         35285, // Giant Sunfish
+        40199, // Pygmy Suckerfish
         41800, // Deep Sea Monsterbelly
         41801, // Moonglow Cuttlefish
         41802, // Imperial Manta Ray
@@ -111,6 +119,7 @@ namespace
         43646, // Fountain Goldfish
         43647, // Shimmering Minnow
         43652, // Slippery Eel
+        50289, // Blacktip Shark
     };
 
     static_assert(std::is_sorted(FISH.begin(), FISH.end()), "FISH must be sorted for the binary search");
