@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60398: PvP, fishing, Challenges and Progression by class, the level 19 bracket, bounties, and the category metas. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
+ * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60480: PvP, fishing, Challenges and Progression by class, the level 19 bracket, bounties, the category metas, and GM Island. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
  *
  * IDs:
  *   60000 to 60006   the challenge runs, one achievement each (mod-challenge-modes grants them): Hardcore, Self-Made, Threadbare, The Long Road, Wayfarer, Master of Challenges for all six, and Exiled
@@ -12,6 +12,7 @@
  *   60342 to 60364   bounties: different targets, and the same target again and again
  *   60365 to 60394   a meta for each category that has a stock one and achievements of this server; the core completes them
  *   60395 to 60398   the level 19 bracket again: Inferno Robe, the Kalu'ak fishing pole, and the two class-locked consumables, one for each faction
+ *   60399 to 60480   GM Island, Gizzlo, Asmongold, and the profession tomes and specializations: JournalTofuIsland.h has their table
  *
  * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, 60300 to 60696 for the class goals, and 60697 to 60920 for 60322 and up, in the order of the achievements up to 60899 (60919 and 60920 are All Fronts'). A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
  *
@@ -24,6 +25,7 @@
 #define MOD_JOURNAL_TOFU_GOALS_H
 
 #include "Define.h"
+#include "JournalTofuIsland.h"
 #include "SharedDefines.h"
 #include <vector>
 
@@ -181,7 +183,10 @@ namespace Journal::Goals
     // Everything that says what one character did in a challenge or in Progression mode: never copied to another character.
     constexpr bool IsChallenge(uint32 achievement) { return (achievement >= FIRST_CHALLENGE && achievement <= LAST_CHALLENGE) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
     // The achievements this module looks after.
-    constexpr bool IsOurs(uint32 achievement) { return IsPvp(achievement) || IsFishing(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED) || IsSecond(achievement); }
+    constexpr bool IsOurs(uint32 achievement) { return IsPvp(achievement) || IsFishing(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED) || IsSecond(achievement) || Island::Is(achievement); }
+
+    // Raises a made-up criterion's progress to a number, never down, for a character that may progress in it. Map threads, or the world thread after the maps have updated.
+    void RaiseTo(Player* player, uint32 criterion, uint32 to);
 
     // What an achievement's letter carries besides achievement_reward's item, from the world table tofu_achievement_letter_items (read at startup).
     struct LetterItem { uint32 item; uint32 count; };

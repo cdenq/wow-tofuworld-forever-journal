@@ -10,6 +10,7 @@
 
 #include "JournalTofu.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuIsland.h"
 #include "JournalTofuPvpRank.h"
 
 void AddJournalScripts();
@@ -32,6 +33,8 @@ void Addmod_forever_journalScripts()
     AddJournalTofuPvpRank();
     // Tofu: the rules, counters, and grants of the server's own achievements (JournalTofuGoals.h).
     AddJournalTofuGoals();
+    // Tofu: GM Island, Gizzlo, Asmongold, and the profession tomes and specializations (JournalTofuIsland.h).
+    AddJournalTofuIsland();
     AddJournalTofuRedirect();
     AddJournalTofuServer();
     AddJournalTofuPatches();
