@@ -1,0 +1,293 @@
+{
+  "zone": 10,
+  "name": "Duskwood",
+  "entries": [
+    {
+      "id": 10000,
+      "kind": "zone",
+      "title": "Duskwood",
+      "triggers": [{ "areaId": 10 }],
+      "body": [
+        "South of Elwynn Forest, across the river, the trees close overhead and the light fails. This was once Brightwood, a land of farms and small towns under Stormwind. Now it lies in an unbroken gloom, and its old name survives only in a single grove.",
+        "The dead walk in its graveyards, worgen hunt among the trunks, huge spiders spin over the paths, wolves run in packs, and ogres hold a mound in the south. Out of Deadwind Pass have come dark riders who leave slaughtered families behind.",
+        "The town of Darkshire holds on in the east. With Stormwind's guards withdrawn, its own Night Watch is all that stands between the townsfolk and the forest."
+      ],
+      "sources": ["quests 56, 95, 253 texts", "book pages 66, 191", "warcraft.wiki.gg: Duskwood"]
+    },
+    {
+      "id": 10001,
+      "kind": "place",
+      "title": "Darkshire",
+      "triggers": [{ "area": "Darkshire" }, { "talk": 264 }, { "talk": 263 }],
+      "body": [
+        "The one living town of Duskwood, once known as Grand Hamlet. Lord Ello Ebonlocke is its mayor, and Commander Althea Ebonlocke leads the Night Watch, a militia that walks the roads with torches because no army will.",
+        "Behind its doors are a tavern, a town hall with its clerk, a historian, and Madame Eva, who reads the cards on the square. The Watch is skilled but badly outnumbered, and it warns travellers to keep to the road and move by day."
+      ],
+      "sources": ["quests 56, 66, 148 texts", "creature 264 gossip and spoken lines", "creature 268", "warcraft.wiki.gg: Duskwood"]
+    },
+    {
+      "id": 10002,
+      "kind": "place",
+      "title": "The Hushed Bank",
+      "triggers": [{ "area": "The Hushed Bank" }, { "talk": 311 }, { "talk": 893 }],
+      "body": [
+        "On the western edge of Duskwood, Sven Yorgen keeps a small camp with Lars for company. Sven has not gone back to his farm since the dark riders came.",
+        "Starving and rabid dire wolves press close about the camp, and venom web spiders lurk among the trees. From here Sven pursues two things: the truth about the night his family died, and the ruin of the necromancer Morbent Fel."
+      ],
+      "sources": ["quests 55, 95, 226 texts", "creatures 311, 893, 217, 539, 565, 213"]
+    },
+    {
+      "id": 10003,
+      "kind": "place",
+      "title": "The Darkened Bank",
+      "triggers": [{ "area": "The Darkened Bank" }, { "kill": 503 }],
+      "body": [
+        "The long, shadowed bank of the river that bounds Duskwood. Green recluses and rabid wolves haunt it, and the dead are abroad in numbers: bone chewers, brain eaters, plague spreaders, and the skeletons that tend them.",
+        "The great wolf Lupos and the dread figure called Lord Malathrom are also known to range here. It is no place to linger at the water's edge."
+      ],
+      "sources": ["creatures 503, 521, 210, 787, 570, 785, 604, 569, 565"]
+    },
+    {
+      "id": 10004,
+      "kind": "place",
+      "title": "Raven Hill",
+      "triggers": [{ "area": "Raven Hill" }, { "talk": 288 }, { "accept": 163 }],
+      "body": [
+        "A village in the west of Duskwood that the living have largely given up. Its empty buildings stand beside the great cemetery, and black rats have the run of them.",
+        "Lately folk have seen shadows moving and a light in a window. The haunting turns out to be Jitters, a frightened man hiding from things far worse than he is."
+      ],
+      "sources": ["quests 163, 453 texts", "creatures 288, 2110"]
+    },
+    {
+      "id": 10005,
+      "kind": "place",
+      "title": "Raven Hill Cemetery",
+      "triggers": [{ "area": "Raven Hill Cemetery" }, { "talk": 289 }, { "kill": 210 }],
+      "body": [
+        "The great graveyard of the west, grown until it dominates the country around it. Skeletons, ghouls, and carrion spiders crawl among the headstones, and grave robbers pick over what the dead leave. Its mausoleums hold plague spreaders in numbers.",
+        "Just to the north, in a lonely shack, lives an old hermit named Abercrombie, who says the walking dead hammer at his walls."
+      ],
+      "sources": ["quests 57, 58, 133, 156, 157, 165 texts", "book page 66"]
+    },
+    {
+      "id": 10006,
+      "kind": "place",
+      "title": "Forlorn Rowe",
+      "triggers": [{ "area": "Forlorn Rowe" }, { "kill": 1200 }, { "kill": 522 }],
+      "body": [
+        "The rising ground beside the cemetery, where a house perched on a hill looks down over the graves. It is the lair of the necromancer Morbent Fel, who has wrapped himself in dark enchantments against ordinary blades.",
+        "Skeletal raiders, healers, and warders serve about him. Out past the house lies the grave of Morgan Ladimore, who does not rest in it."
+      ],
+      "sources": ["quests 55, 228, 269, 323 texts", "creatures 1200, 522"]
+    },
+    {
+      "id": 10007,
+      "kind": "place",
+      "title": "Addle's Stead",
+      "triggers": [{ "area": "Addle's Stead" }, { "kill": 909 }],
+      "body": [
+        "An abandoned homestead in the southern reaches of the forest, now a nest of the Defias Brotherhood. Their night runners, night blades, and enchanters have made it their own, far from any honest law.",
+        "Spiders and starving wolves prowl around it, so that the thieves can hardly sleep more soundly than the folk who once lived here."
+      ],
+      "sources": ["creatures 910, 215, 909, 569, 217, 213, 565"]
+    },
+    {
+      "id": 10008,
+      "kind": "place",
+      "title": "Vul'Gol Ogre Mound",
+      "triggers": [{ "area": "Vul'Gol Ogre Mound" }, { "accept": 181 }, { "accept": 134 }],
+      "body": [
+        "The stronghold of the Splinter Fist ogres in the south of Duskwood, full of warriors, taskmasters, firemongers, and fire weavers.",
+        "The ogres take what they like from those who stray near. Abercrombie lost a crate of tools and herbs to them while gathering in the woods, and a certain Zzarc'Vul here has a monocle that the stargazer of Darkshire very much wants back."
+      ],
+      "sources": ["quests 134, 181 texts", "creatures 892, 1251, 889, 891, 212"]
+    },
+    {
+      "id": 10009,
+      "kind": "place",
+      "title": "The Yorgen Farmstead",
+      "triggers": [{ "area": "The Yorgen Farmstead" }, { "accept": 95 }, { "kill": 215 }],
+      "body": [
+        "Sven Yorgen's farm in the south of the forest, where dark riders from Deadwind Pass killed his wife and children while he was away. Defias night runners and enchanters now loiter among the ruins.",
+        "Sven saw a stranger burying something behind the old stump by the barn. It proved to be a journal, written by someone who hid there and saw the whole horror."
+      ],
+      "sources": ["quests 95, 230 texts", "book pages 192 to 199", "creatures 910, 215, 909"]
+    },
+    {
+      "id": 10010,
+      "kind": "place",
+      "title": "The Rotting Orchard",
+      "triggers": [{ "area": "The Rotting Orchard" }, { "accept": 173 }, { "kill": 533 }],
+      "body": [
+        "Once an orchard, now a tangle of decaying trees where the Nightbane worgen roam. Shadow weavers and dark runners stalk between the rows.",
+        "The hunters of the Carevin family come here to thin the packs. The creatures have a troubling way of seeming to appear from nowhere, as though something had called them into these woods from another place."
+      ],
+      "sources": ["quest 173 description and turn-in", "creatures 533, 898, 205"]
+    },
+    {
+      "id": 10011,
+      "kind": "place",
+      "title": "Brightwood Grove",
+      "triggers": [{ "area": "Brightwood Grove" }, { "kill": 412 }, { "kill": 533 }],
+      "body": [
+        "The grove that keeps the old, hopeful name of this country, though nothing about it is bright. Nightbane worgen hold it, with black ravagers and their mastiffs, green recluses, and the hunting beasts Fenros and Lupos.",
+        "The road to town runs close by, and down it comes Stitches, a hulking thing sewn together by the Embalmer, which hungers for Darkshire."
+      ],
+      "sources": ["quest 173 description", "creatures 412, 507, 521, 628, 1258", "creature 412 spoken lines", "book page 235"]
+    },
+    {
+      "id": 10012,
+      "kind": "place",
+      "title": "Tranquil Gardens Cemetery",
+      "triggers": [{ "area": "Tranquil Gardens Cemetery" }, { "accept": 56 }, { "kill": 48 }],
+      "body": [
+        "A burial ground just south of Darkshire, and anything but tranquil. Skeletal warriors and mages have risen among the graves, with an insane ghoul and black widows for company.",
+        "So close to the town, it cannot be left alone, and Commander Althea Ebonlocke sends whoever is willing to cut the dead down. The insane ghoul here has made off with a looking glass that once belonged to Blind Mary."
+      ],
+      "sources": ["quests 56, 57, 177 texts", "creatures 511, 203, 48, 930"]
+    },
+    {
+      "id": 10013,
+      "kind": "place",
+      "title": "Manor Mistmantle",
+      "triggers": [{ "area": "Manor Mistmantle" }, { "kill": 315 }, { "accept": 98 }],
+      "body": [
+        "A dwelling a short way north of Darkshire, where Stalvan Mistmantle has made his home among fetid corpses and unseen things.",
+        "The trail that leads to this door runs through Stormwind, Elwynn, and Westfall in scraps of old letters and journal pages. At the end of it waits a killer whom Madame Eva fears is now thinking of her granddaughter."
+      ],
+      "sources": ["quests 66, 72, 98 texts", "creatures 315, 1270, 3094"]
+    },
+    {
+      "id": 10014,
+      "kind": "place",
+      "title": "Beggar's Haunt",
+      "triggers": [{ "area": "Beggar's Haunt" }, { "talk": 5414 }, { "talk": 5418 }],
+      "body": [
+        "A quiet corner of the forest where the Forsaken have set up a small camp. Deathstalker Zraedus and Apothecary Faustin serve there, part of a force sent to survey the southern lands.",
+        "They prefer not to be noticed. When a human infiltrator spied on the camp and was carried off to Stonard by orcs, the two set about brewing a serum of truth for him, with intentions that are not entirely friendly."
+      ],
+      "sources": ["quests 1372, 1383 texts"]
+    },
+    {
+      "id": 10015,
+      "kind": "place",
+      "title": "Twilight Grove",
+      "triggers": [{ "area": "Twilight Grove" }, { "kill": 14890 }],
+      "body": [
+        "A hushed grove in the heart of the forest, where a great tree marks a gate between the waking world and the Emerald Dream.",
+        "The Dream is not what it was. The green dragon Taerar, lost to nightmare, has been found here, raging that peace is a fleeting thing. Only a strong company should think of facing such a creature."
+      ],
+      "sources": ["creature 14890 spoken lines", "warcraft.wiki.gg: Duskwood"]
+    },
+    {
+      "id": 10300,
+      "kind": "person",
+      "title": "Commander Althea Ebonlocke",
+      "triggers": [{ "talk": 264 }, { "accept": 56 }, { "complete": 228 }],
+      "body": [
+        "The leader of the Night Watch and the town's chief defender. Althea sends help where she can: to Tranquil Gardens, to Raven Hill, and after the undead knight who preys on her patrols.",
+        "She is honest about her plight. Stormwind has called home its guards, and she has not enough watchers to keep Darkshire safe, so she welcomes any stranger who will take up the task."
+      ],
+      "sources": ["quests 56, 57, 58, 227, 228 texts", "creature 264 gossip"]
+    },
+    {
+      "id": 10301,
+      "kind": "person",
+      "title": "Madame Eva",
+      "triggers": [{ "talk": 265 }, { "accept": 66 }, { "accept": 149 }],
+      "body": [
+        "A seer who lives on the square in Darkshire and reads the cards. She hears restless spirits, sells charms against dark powers, and can spin thread from a ghost's own hair.",
+        "It is her vision of Death standing over her granddaughter that sets the hunt for Stalvan Mistmantle in motion."
+      ],
+      "sources": ["quests 66, 98, 101, 149, 157 texts", "creature 265 spoken lines"]
+    },
+    {
+      "id": 10302,
+      "kind": "person",
+      "title": "Sven Yorgen",
+      "triggers": [{ "talk": 311 }, { "accept": 95 }, { "complete": 55 }],
+      "body": [
+        "A farmer who lost everything in one night to the dark riders. Sven lives now in a camp on the western border, following whatever might explain what happened.",
+        "His road leads him to a nervous witness, a journal, and then to the necromancer Morbent Fel. For that fight he needs a holy weapon, forged from Lightforge iron salvaged out of a wreck off the Wetlands."
+      ],
+      "sources": ["quests 55, 95, 262, 269, 270, 325 texts"]
+    },
+    {
+      "id": 10303,
+      "kind": "person",
+      "title": "Jitters",
+      "triggers": [{ "talk": 288 }, { "accept": 453 }, { "complete": 163 }],
+      "body": [
+        "A frightened man hiding in Raven Hill, not a native of these parts. Jitters was the witness at the Yorgen farm, and the journal Sven found is his.",
+        "He drew a strange relic, the Scythe of Elune, from the rocks of a mine, and believes that act let the worgen loose on Duskwood and drew the dark riders after him. He carries the guilt of both."
+      ],
+      "sources": ["quests 163, 453 texts", "book pages 191 to 196"]
+    },
+    {
+      "id": 10304,
+      "kind": "person",
+      "title": "Abercrombie the Embalmer",
+      "triggers": [{ "talk": 289 }, { "accept": 160 }, { "kill": 412 }],
+      "body": [
+        "To all appearances a feeble old hermit who needs a few small favors: ghoul ribs, ghost hair thread, a flask from the tavern. He is in truth the Embalmer of the children's tales, an alchemist driven mad when his wife Eliza died.",
+        "His errands supply the making of Stitches, and his letter to the mayor, written in an old script, announces it too late."
+      ],
+      "sources": ["quests 133, 148, 157, 160, 251, 253 texts", "book page 235"]
+    },
+    {
+      "id": 10305,
+      "kind": "person",
+      "title": "Mor'Ladim",
+      "triggers": [{ "kill": 522 }, { "accept": 225 }, { "complete": 231 }],
+      "body": [
+        "The undead terror that wanders the cemetery was once Morgan Ladimore, a noble knight who fought under Uther. He came home from the wars to find Brightwood blighted and his wife's grave at Raven Hill.",
+        "Believing all his family dead, he went mad, slew three attendants, and took his own life. His daughter Sarah lives and serves in the Night Watch, and word of her is what can give him peace."
+      ],
+      "sources": ["book pages 64 to 70", "quests 227, 228, 229, 231 texts"]
+    },
+    {
+      "id": 10400,
+      "kind": "history",
+      "title": "The Darkening of Brightwood",
+      "triggers": [{ "areaId": 10 }, { "accept": 225 }],
+      "body": [
+        "This forest was once green farmland of the kingdom, dotted with villages, with Grand Hamlet and Raven Hill among them. In the First War the death of the sorcerer Medivh, whose tower of Karazhan stands close by, loosed fell energies across the region. The trees twisted, the spiders grew monstrous, and a lasting dusk settled over everything.",
+        "Soldiers who marched away to later wars came back to a country they did not know. The dead had begun to stir, Raven Hill's cemetery had swallowed much of the land, and Grand Hamlet was now called Darkshire."
+      ],
+      "sources": ["warcraft.wiki.gg: Duskwood", "book pages 66, 67"]
+    },
+    {
+      "id": 10401,
+      "kind": "history",
+      "title": "The Scythe and the Worgen",
+      "triggers": [{ "accept": 95 }, { "area": "Brightwood Grove" }],
+      "body": [
+        "The night elf Velinde Starsong used the Scythe of Elune to call worgen from another world to fight demons in Felwood. The relic later came south and was lost in a mine of this forest.",
+        "When it was drawn from the rocks, worgen came loose in Duskwood, and riders from Deadwind Pass came seeking the Scythe. At the Yorgen farm, Sven's wife offered to lead them to it in order to draw them away from her children. The ruse failed to save them."
+      ],
+      "sources": ["book pages 192 to 199, 396 to 399", "warcraft.wiki.gg: Duskwood (Velinde Starsong, Roland's Doom)"]
+    },
+    {
+      "id": 10402,
+      "kind": "history",
+      "title": "The Legend of Stalvan",
+      "triggers": [{ "accept": 66 }, { "accept": 98 }],
+      "body": [
+        "When Madame Eva named a man called Stalvan, the hunt began with a clerk's records in Darkshire and wound through old papers kept at Moonbrook, Goldshire, and Stormwind. Piece by piece the pages gave up the life of Stalvan Mistmantle, a tutor's tale that ends in blood.",
+        "The evidence shows a man who has killed innocent people and now threatens the town. The commander of the Watch orders his death, and his family ring is brought back to the seer as proof."
+      ],
+      "sources": ["quests 66, 67, 69, 72, 97, 98 texts", "creature 315 spoken lines"]
+    },
+    {
+      "id": 10403,
+      "kind": "history",
+      "title": "The Watch Stands Alone",
+      "triggers": [{ "talk": 263 }, { "accept": 56 }],
+      "body": [
+        "Darkshire was a town of the kingdom of Stormwind, and it expected the kingdom's protection. That protection has been taken away. The guards once posted here were recalled, and the mayor asks openly where the army has gone.",
+        "In their place the townspeople raised the Night Watch. Others have their own answers: the Carevin family gathers followers who are tired of the Watch's caution and hunts demons, undead, and those suspected of helping them."
+      ],
+      "sources": ["quests 56, 173, 223 texts", "creature 263 spoken lines"]
+    }
+  ]
+}

@@ -169,6 +169,83 @@
       "sources": ["quest 530 description (Valdred at the Greymane Wall, trying to flee into Gilneas)", "creatures 2053 Haggard Refugee, 2054 Sickly Refugee", "pre-Cataclysm lore: Genn Greymane and the Greymane Wall"]
     },
     {
+      "id": 130200,
+      "kind": "place",
+      "title": "Valgan's Field",
+      "triggers": [{ "area": "Valgan's Field" }, { "accept": 13634 }, { "kill": 1770 }],
+      "body": [
+        "Beside Lordamere Lake, on its western side, lies the little Valgan farm. The family once recorded the seasons, the harvests, and the births and deaths of their children in a book, which breaks off soon after the plague arrives.",
+        "The place matters because the mysterious Black Knight of the Argent Tournament claims to come from here. The old record casts doubt on that: none of the children could have been old enough to train as a knight. Today Moonrage worgen and Vile Fin murlocs prowl the ground."
+      ],
+      "sources": ["quest 13634 description", "page text 3545", "creatures 1767, 1768, 1769, 1770 (who is found there)"]
+    },
+    {
+      "id": 130201,
+      "kind": "place",
+      "title": "Olsen's Farthing",
+      "triggers": [{ "area": "Olsen's Farthing" }, { "kill": 1865 }, { "kill": 1866 }],
+      "body": [
+        "A farmstead that has passed out of the hands of the living. Ravenclaw raiders hold it, driving Ravenclaw slaves who labor or wander at their command.",
+        "It is one more piece of Silverpine's countryside lost in the years since the plague, when farm after farm fell empty and whatever came out of the dark moved in. The Forsaken, pressed on several fronts, have not cleared it."
+      ],
+      "sources": ["creatures 1865, 1866 (who is found there)"]
+    },
+    {
+      "id": 130202,
+      "kind": "place",
+      "title": "The Dawning Isles",
+      "triggers": [{ "area": "The Dawning Isles" }, { "kill": 1954 }, { "kill": 1908 }],
+      "body": [
+        "Small islands off the shore of Lordamere Lake. They are ringed with life of the less welcoming sort: lake skulkers and lake creepers lurk in the water, and Vile Fin murlocs of several kinds, from oracles to tidecallers, have claimed the ground.",
+        "Only a swimmer or a very determined boatman comes this far, and there is no dry road home if the murlocs take offense."
+      ],
+      "sources": ["creatures 1954, 1955, 1956, 1957, 1908, 1958, 1909 (who is found there)"]
+    },
+    {
+      "id": 130203,
+      "kind": "place",
+      "title": "Malden's Orchard",
+      "triggers": [{ "area": "Malden's Orchard" }, { "talk": 1978 }, { "accept": 435 }],
+      "body": [
+        "An orchard east of the Ivar farm, where worgs prowl between the trees. Whoever once tended it is gone.",
+        "The Deathstalker Erland shelters in this country, unwilling to brave the hungry wolves alone while carrying a report for comrade Rane Yorick. Erland asks for an escort, and notes as they go that packs of wolves fill the land to the east. Those who see Erland safely through do the Forsaken a real service, for the news bears on their hold of Silverpine."
+      ],
+      "sources": ["quests 429, 435, 449 descriptions", "creature 1978 spoken lines", "creatures 1765, 1766, 12431 (who is found there)"]
+    },
+    {
+      "id": 130204,
+      "kind": "place",
+      "title": "The Tide Runs",
+      "triggers": [{ "area": "North Tide's Run" }, { "area": "South Tide's Run" }, { "talk": 7007 }, { "accept": 1103 }],
+      "body": [
+        "North Tide's Run and South Tide's Run follow Silverpine's western coast, beyond the Sepulcher. Reef frenzy swim offshore, and great bears, moss stalkers, and Moonrage worgen roam the northern stretch.",
+        "A shrine on this coast has been fouled by the plague, and its water spirits no longer answer the Horde's shaman. Orc and troll initiates come to cleanse the pool, and the troll Tiev Mordune waits nearby to help any who stumble in the rite."
+      ],
+      "sources": ["quests 63, 100, 1103 descriptions", "creatures 7007, 5894, 5897, 1780, 1782, 1797, 2173 (who is found there)"]
+    },
+    {
+      "id": 130205,
+      "kind": "place",
+      "title": "North Tide's Hollow",
+      "triggers": [{ "area": "North Tide's Hollow" }, { "kill": 10780 }, { "kill": 1779 }],
+      "body": [
+        "A hollow near the northern coast of Silverpine, where something has gone badly wrong with the wildlife. The deer here are infected, and Moonrage gluttons and darksouls hunt them and anyone else who wanders in.",
+        "The worgen of the Moonrage are among the forest's worst troubles, and a sheltered hollow with sick game in it is no place to make camp."
+      ],
+      "sources": ["creatures 10780, 1779, 1782 (who is found there)"]
+    },
+    {
+      "id": 130206,
+      "kind": "place",
+      "title": "The Shining Strand",
+      "triggers": [{ "area": "The Shining Strand" }, { "kill": 1768 }],
+      "body": [
+        "A lakeside strand in Silverpine, prettier in name than in comfort. Vile Fin tidehunters and shredders work the water's edge, and worgs come down from the woods behind.",
+        "A traveller may also meet the guards of the Forsaken here, along with an orc overseer of the Kor'kron, sent by the Warchief to watch the undead since the treachery at the Wrath Gate."
+      ],
+      "sources": ["creature 36213 gossip", "creatures 13839, 5624, 11750, 36213, 1767, 1768, 1765 (who is found there)"]
+    },
+    {
       "id": 130030,
       "kind": "person",
       "title": "High Executor Hadrec",

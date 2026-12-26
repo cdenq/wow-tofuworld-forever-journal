@@ -1,0 +1,210 @@
+{
+  "zone": 51,
+  "name": "Searing Gorge",
+  "entries": [
+    {
+      "id": 51000,
+      "kind": "zone",
+      "title": "Searing Gorge",
+      "triggers": [{ "areaId": 51 }],
+      "body": [
+        "The Searing Gorge is a pit of soot and slag on the northern side of Blackrock Mountain. When the Firelord was summoned and the mountain burst from the earth, this side of the upheaval was left a furnace, and the Dark Iron dwarves have worked it ever since.",
+        "Their slaves, war golems, and sentry towers crowd around the great mine called the Cauldron, while Twilight's Hammer cultists camp in the hills. Glassweb spiders, fire beetles, and elementals of flame roam the cinders between. The dwarves of the Thorium Brotherhood, who walked out of the Dark Iron city, hold Thorium Point and offer a rare corner of safety to travellers of either side."
+      ],
+      "sources": ["ref/51.md", "page texts 1915-1930", "quests 3372, 3442, 7701"]
+    },
+    {
+      "id": 51001,
+      "kind": "place",
+      "title": "The Cauldron",
+      "triggers": [{ "area": "The Cauldron" }, { "kill": 8283 }, { "accept": 7701 }],
+      "body": [
+        "The Cauldron is the vast mine at the heart of the gorge, where Dark Iron overseers drive slave workers through smoke and molten rock. Slave Master Blackheart and his sentries keep the labor going, and the Slag Pit below holds the dwarves' forges and sleeping quarters.",
+        "Traders of the Undermarket, led by Kovic, do business here with the Dark Iron. Somewhere within, too, stands an altar tied to the Suntara stones, whose power keeps captive minds at their tasks."
+      ],
+      "sources": ["quests 3367, 3566, 7701, 7702"]
+    },
+    {
+      "id": 51002,
+      "kind": "place",
+      "title": "Grimesilt Dig Site",
+      "triggers": [{ "area": "Grimesilt Dig Site" }, { "talk": 8284 }, { "kill": 5839 }],
+      "body": [
+        "Grimesilt Dig Site is a working of pits and scaffolds held by Dark Iron geologists, watchmen, and tempered war golems, with glassweb spiders and fire beetles for neighbors. The wounded dwarf Dorius Stonetender waits here, desperate to reach Ironforge with news of a lost excavation team.",
+        "One unlucky soul hid from the geologists in an outhouse, only to be locked inside. A small brass key would set the prisoner free."
+      ],
+      "sources": ["quests 3367, 4449, 4451"]
+    },
+    {
+      "id": 51003,
+      "kind": "place",
+      "title": "Firewatch Ridge",
+      "triggers": [{ "area": "Firewatch Ridge" }, { "talk": 8436 }, { "kill": 8282 }],
+      "body": [
+        "Firewatch Ridge rises in the hills of the gorge, where the Twilight's Hammer has made a great encampment. Idolaters, geomancers, dark shamans, and fire guards honor the Firelord with symbols and idols that hum with foul magic, and Highlord Mastrogonde is the most dangerous among them.",
+        "Zamael Lunthistle sits caged here, a prisoner who has found his faith again and longs for a lost prayer to Elune."
+      ],
+      "sources": ["ref/51.md", "quests 3372, 3377, 3452"]
+    },
+    {
+      "id": 51004,
+      "kind": "place",
+      "title": "Blackrock Mountain",
+      "triggers": [{ "areaId": 1445 }, { "kill": 8889 }, { "kill": 8917 }],
+      "body": [
+        "The northern flank of Blackrock Mountain looms over the gorge, and the way into its quarry is thick with Anvilrage dwarves of the Dark Iron. Overseers, taskmasters, and enforcers drive quarry slaves to cut the stone, while magma elementals and lava crabs stir near the molten flows. Beyond them the road leads into the dark heart of the mountain."
+      ],
+      "sources": ["ref/51.md", "page texts 1915-1930"]
+    },
+    {
+      "id": 51005,
+      "kind": "place",
+      "title": "Thorium Point",
+      "triggers": [{ "area": "Thorium Point" }, { "talk": 14625 }, { "talk": 14624 }],
+      "body": [
+        "Thorium Point is the stronghold of the Thorium Brotherhood, high above the smoke. Its dwarves mine, smith, and, more and more by necessity, fight. Overseer Oilfist runs the place, Master Smith Burninate tends the forge, and Lookout Captain Lolo Longstriker pays bounties through a haze of ale.",
+        "Lanie Reed flies gryphons and Grisha flies wind riders from the same height, so travellers of both sides pass through."
+      ],
+      "sources": ["quests 7701, 7722", "ref/51.md"]
+    },
+    {
+      "id": 51006,
+      "kind": "place",
+      "title": "Blackchar Cave",
+      "triggers": [{ "area": "Blackchar Cave" }, { "kill": 9026 }, { "kill": 5858 }],
+      "body": [
+        "Blackchar Cave is a hot, black hollow where greater lava spiders and fire beetles nest and Anvilrage dwarves keep watch. Overmaster Pyron, a fiery elemental, guards the way near the Blackrock quarry and has left many a prying mage badly burned. Jalinda Sprig at Morgan's Vigil would very much like him gone."
+      ],
+      "sources": ["quest 4262", "ref/51.md"]
+    },
+    {
+      "id": 51007,
+      "kind": "place",
+      "title": "Tanner Camp",
+      "triggers": [{ "area": "Tanner Camp" }, { "talk": 7868 }, { "kill": 8277 }],
+      "body": [
+        "Tanner Camp is the small, stubborn home of Sarah Tanner, a master of elemental leatherworking who greets strangers cheerfully despite her surroundings. She teaches those willing to commit to her art and to prove they are in tune with the elements. Glassweb spiders crawl nearby, among them the great Rekk'tilac."
+      ],
+      "sources": ["quest 5144", "ref/51.md"]
+    },
+    {
+      "id": 51008,
+      "kind": "place",
+      "title": "Dustfire Valley",
+      "triggers": [{ "area": "Dustfire Valley" }, { "kill": 5853 }, { "kill": 5839 }],
+      "body": [
+        "Dustfire Valley is a dry trough of ash and grit where tempered war golems stamp their rounds and Dark Iron geologists pick over the rock. Glassweb spiders and fire beetles make their homes among the stones. The dwarves treat the whole valley as their own workshop, and strangers who wander through it soon learn how little welcome they are."
+      ],
+      "sources": ["ref/51.md"]
+    },
+    {
+      "id": 51009,
+      "kind": "place",
+      "title": "The Sea of Cinders",
+      "triggers": [{ "area": "The Sea of Cinders" }, { "kill": 8279 }, { "kill": 8277 }],
+      "body": [
+        "The Sea of Cinders is a broad expanse of burning ash. Blazing, inferno, and magma elementals roll across it, heavy war golems march beside a faulty one that has slipped out of good order, and Dark Iron sentries and lookouts keep their eyes open. The spider Rekk'tilac hunts here as well, a hazard even to the dwarves."
+      ],
+      "sources": ["ref/51.md"]
+    },
+    {
+      "id": 51300,
+      "kind": "person",
+      "title": "Kalaran Windblade",
+      "triggers": [{ "talk": 8479 }, { "accept": 3441 }, { "accept": 3462 }],
+      "body": [
+        "Kalaran Windblade is a stranger in the gorge who burns for vengeance and tells a long tale to those willing to strike on his behalf. His aim is to set the four Dark Iron sentry towers on fire before their keepers can react.",
+        "He crafts the Torch of Retribution from hearts of flame, golem oil, thorium, and a symbol of Ragnaros, then sends its bearer to his devoted envoy, Squire Maltrake."
+      ],
+      "sources": ["quests 3441-3463, 4022"]
+    },
+    {
+      "id": 51301,
+      "kind": "person",
+      "title": "Overseer Oilfist",
+      "triggers": [{ "talk": 14625 }],
+      "body": [
+        "Overseer Oilfist is responsible for everything the Thorium Brotherhood does at Thorium Point. By his own account the work was once mostly mining, smithing, and a little guard duty, but of late necessity has made the clan far more warlike.",
+        "He has no mercy for turncoats. It is by his order that a price stands on the head of Overseer Maltorius, who left the Brotherhood to command the Dark Iron crew in the Slag Pit."
+      ],
+      "sources": ["ref/51.md", "quest 7701"]
+    },
+    {
+      "id": 51302,
+      "kind": "person",
+      "title": "Master Smith Burninate",
+      "triggers": [{ "talk": 14624 }, { "accept": 7722 }, { "complete": 7722 }],
+      "body": [
+        "Master Smith Burninate is the chief smith of Thorium Point, a cheerful dwarf who sells a bit of meat and water on the side.",
+        "His cheer ends at the name of Maltorius. The traitor carried off the Brotherhood's secret recipe for fiery flux, which Burninate suspects bought his new rank among the Dark Iron. The smith wants those plans recovered from the Slag Pit, and treats those who help as agents of the clan."
+      ],
+      "sources": ["quest 7722"]
+    },
+    {
+      "id": 51303,
+      "kind": "person",
+      "title": "Hansel Heavyhands",
+      "triggers": [{ "talk": 14627 }, { "accept": 7723 }, { "accept": 7724 }],
+      "body": [
+        "Hansel Heavyhands is the dwarf the Thorium Brotherhood calls on when justice needs a heavy touch. Lately the climate has swollen his fingers and his feet ache with bunions, so he hands the pounding to willing strangers.",
+        "His list is long: heavy war golems roaming around the Cauldron, greater lava spiders that frighten the children, and incendosaurs that block expeditions into the lava pools of the Slag Pit."
+      ],
+      "sources": ["quests 7723, 7724, 7727"]
+    },
+    {
+      "id": 51304,
+      "kind": "person",
+      "title": "Dorius Stonetender",
+      "triggers": [{ "talk": 8284 }, { "accept": 3367 }],
+      "body": [
+        "Dorius Stonetender led an excavation team into the gorge and saw its members seized. Hurt and fleeing, he tries to reach Ironforge and warn his people.",
+        "He leaves behind a letter for Curator Thorius. It says that the Suntara stones are real, that the Dark Iron have them, and that Lathoric the Black is using their power to enslave the diggers, who toil in the Cauldron to complete something called Obsidion."
+      ],
+      "sources": ["quests 3367, 3368, 3372"]
+    },
+    {
+      "id": 51305,
+      "kind": "person",
+      "title": "Zamael Lunthistle",
+      "triggers": [{ "talk": 8436 }, { "accept": 3377 }, { "accept": 3378 }],
+      "body": [
+        "Zamael Lunthistle has spent years in a cage among the cultists of the ridge, and greets any visitor with thanks to Elune. He speaks of many cruel deeds against the world and its people.",
+        "His faith has returned to him in captivity. A prayer etched on a golden tablet is in the hands of the idolaters, and he wishes it carried to Astarii Starseeker in Darnassus, hoping at last for absolution."
+      ],
+      "sources": ["quests 3377, 3378"]
+    },
+    {
+      "id": 51400,
+      "kind": "history",
+      "title": "The Lost Excavation",
+      "triggers": [{ "area": "The Cauldron" }, { "accept": 3372 }, { "complete": 3368 }],
+      "body": [
+        "Dorius Stonetender brought a team to the gorge in search of the Suntara stones. The Dark Iron took them, and the stones' power bent their minds so that even failing bodies could not stop working.",
+        "A dying archaeologist pointed to the altar of Suntara as the key to their release. The trail ended in bitter news for Curator Thorius of Ironforge: the whole affair was a trap, and Lathoric the Black, the man behind it, was his own brother, turned to the will of Ragnaros."
+      ],
+      "sources": ["quests 3367, 3368, 3372, 3566"]
+    },
+    {
+      "id": 51401,
+      "kind": "history",
+      "title": "The Thorium Brotherhood Breaks Away",
+      "triggers": [{ "area": "Thorium Point" }, { "talk": 14628 }, { "accept": 7728 }],
+      "body": [
+        "The dwarves of Thorium Point were once dwellers of the Depths. As Evonice Sootsmoker tells it, they chose to give up the shelter of the city to explore, and perhaps exploit, the world outside.",
+        "Their former kin have not let them be. Tools vanish, including a smithing tuyere and a lookout's spyglass, and one of their own, Maltorius, has gone over to the Dark Iron. The Brotherhood answers with bounties, hired blades, and war against the taskmasters and slavers of the gorge."
+      ],
+      "sources": ["quests 7701, 7728", "ref/51.md"]
+    },
+    {
+      "id": 51402,
+      "kind": "history",
+      "title": "The War Against the Watchtowers",
+      "triggers": [{ "area": "Firewatch Ridge" }, { "accept": 3463 }, { "complete": 3463 }],
+      "body": [
+        "Four sentry towers, north, south, east, and west, form the first line of the Dark Iron defense over the gorge. Kalaran Windblade reasons that if all of them burn, an attack can be pressed before the dwarves recover.",
+        "The towers cannot be brought down. The Torch of Retribution can, however, kindle within each a fire so stubborn that no guard can man the watch posts for a very long while, leaving the dwarves blind."
+      ],
+      "sources": ["quests 3442, 3463"]
+    }
+  ]
+}

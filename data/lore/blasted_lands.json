@@ -1,0 +1,193 @@
+{
+  "zone": 4,
+  "name": "Blasted Lands",
+  "entries": [
+    {
+      "id": 4000,
+      "kind": "zone",
+      "title": "Blasted Lands",
+      "triggers": [{ "areaId": 4 }],
+      "body": [
+        "South of the Swamp of Sorrows the mud gives way to cracked red earth under a troubled sky. This was once part of the same marsh, the Black Morass, until the Dark Portal opened in its midst and its magic drained the land dry.",
+        "The Portal still stands in the south, the door between Azeroth and the orcs' shattered homeworld. The Alliance watches it from Nethergarde Keep in the northern hills. Around them lie Dreadmaul ogres, cultists of the Shadowsworn, demons of the Burning Legion, and beasts that the Portal's energies have made unnaturally strong."
+      ],
+      "sources": ["creature 7505 gossip", "quest 1425 text", "warcraft.wiki.gg: Blasted Lands"]
+    },
+    {
+      "id": 4001,
+      "kind": "place",
+      "title": "Nethergarde Keep",
+      "triggers": [{ "area": "Nethergarde Keep" }, { "talk": 7826 }, { "talk": 5393 }],
+      "body": [
+        "An Alliance fortress in the northern hills, raised after the fall of the Dark Portal to guard against another invasion. Its mages depend on powerstones and rare reagents carried by long and dangerous roads, and Quartermaster Lungertz counts every crate.",
+        "Ambassador Ardalan, Thadius Grimshade, and the dwarf Enohar Thunderbrew can be found within, and a gryphon master links the keep to friendlier country."
+      ],
+      "sources": ["quests 1395, 1421, 1425 texts", "creatures 7826, 8022, 9540, 8609", "warcraft.wiki.gg: Blasted Lands (Nethergarde)"]
+    },
+    {
+      "id": 4002,
+      "kind": "place",
+      "title": "Garrison Armory",
+      "triggers": [{ "area": "Garrison Armory" }, { "kill": 5998 }],
+      "body": [
+        "A corner of the Alliance holdings near Nethergarde, where foremen and miners of the keep are at work.",
+        "A fortress at the edge of a blasted waste needs metal for its arms and stone for its walls, and someone has to dig it out. Those who do keep their heads down and their picks close."
+      ],
+      "sources": ["creatures 5998, 5996"]
+    },
+    {
+      "id": 4003,
+      "kind": "place",
+      "title": "The Dark Portal",
+      "triggers": [{ "area": "The Dark Portal" }, { "talk": 16841 }, { "accept": 10259 }],
+      "body": [
+        "The great gateway through which the orcish Horde first came to Azeroth, now open onto Outland. Demons of the Legion lately surged out of it, and Nethergarde and the Argent Dawn held them until the kingdoms came to help.",
+        "The fiercest fighting has moved to the far side. Watch Commander Relthorn Netherwane and Warlord Dar'toon keep camps here, and Invading Felguards still test the defense."
+      ],
+      "sources": ["creature 16841 and 19254 gossip", "quest 10259 text"]
+    },
+    {
+      "id": 4004,
+      "kind": "place",
+      "title": "Dreadmaul Hold",
+      "triggers": [{ "area": "Dreadmaul Hold" }, { "talk": 7505 }, { "kill": 7665 }],
+      "body": [
+        "A stronghold of the Dreadmaul, ogres who came through the Dark Portal and never went home. Grol the Destroyer rules them, granted great power by a demon master.",
+        "An odd pair of guests can also be found here. Bloodmage Drazial and his sister Bloodmage Lynnore study the wildlife of the waste and brew potent draughts from the parts of its beasts."
+      ],
+      "sources": ["quests 2581, 2601, 2744, 3627 texts", "creatures 7505, 7506 gossip", "warcraft.wiki.gg: Blasted Lands"]
+    },
+    {
+      "id": 4005,
+      "kind": "place",
+      "title": "Dreadmaul Post",
+      "triggers": [{ "area": "Dreadmaul Post" }, { "kill": 5977 }],
+      "body": [
+        "An outlying camp of the Dreadmaul ogres, held by maulers and warlocks. Felbeasts prowl beside them, a plain sign of the company these ogres keep.",
+        "Several notorious creatures also range this ground, among them Magronos the Unyielding, Ravage, and Clack the Reaver. Travellers do well to give the whole place a wide berth."
+      ],
+      "sources": ["creatures 5977, 5978, 8675, 8297, 8300, 8301, 7669"]
+    },
+    {
+      "id": 4006,
+      "kind": "place",
+      "title": "Altar of Storms",
+      "triggers": [{ "area": "Altar of Storms" }, { "kill": 7667 }, { "accept": 3627 }],
+      "body": [
+        "A dark shrine that serves as the seat of the Shadowsworn, a cult of warlocks, enforcers, and dreadweavers in thrall to the demons.",
+        "Lady Sevine presides over them. She is one of three underlings who share the pieces of an amulet and, with it, a protection that makes them nearly impossible to kill while they stay in these lands."
+      ],
+      "sources": ["quests 2743, 2744, 3627 texts", "creatures 6007 to 6009, 7667", "warcraft.wiki.gg: Blasted Lands (Altar of Storms)"]
+    },
+    {
+      "id": 4007,
+      "kind": "place",
+      "title": "Serpent's Coil",
+      "triggers": [{ "area": "Serpent's Coil" }, { "kill": 7666 }, { "accept": 2721 }],
+      "body": [
+        "A twisting stretch of ground in the east with a cave that has an evil history. Archmage Allistarj holds it with his servants, while redstone basilisks and black slayers prowl outside.",
+        "In these halls Allistarj caged and tortured two soldiers of the Horde. The commander lived to hear the screams of Lieutenant Kirith from the next cage, and then heard nothing more."
+      ],
+      "sources": ["quests 2721, 2743 texts", "creatures 7666, 7670, 5982, 5990"]
+    },
+    {
+      "id": 4008,
+      "kind": "place",
+      "title": "Rise of the Defiler",
+      "triggers": [{ "area": "Rise of the Defiler" }, { "accept": 3628 }, { "talk": 7363 }],
+      "body": [
+        "A great height, the highest of the Blasted Lands, where the demon Razelikh has made his lair. Only the runes at its foot, and the right amulet, carry a visitor to the Altar of the Defiler at the top.",
+        "Nearby, in a crater, lives Kum'isha the Collector, a draenei who hoards draenethyst in the hope of opening a way home."
+      ],
+      "sources": ["quest 3628 text", "creature 7363 gossip and spoken lines", "quests 2521, 2522"]
+    },
+    {
+      "id": 4009,
+      "kind": "place",
+      "title": "The Tainted Scar",
+      "triggers": [{ "area": "The Tainted Scar" }, { "kill": 12397 }, { "talk": 14463 }],
+      "body": [
+        "A long wound in the western waste where the corruption of the Legion lies thickest. Dreadlords, doomguard commanders, felguards, and manahounds walk it, and one who calls himself Daio the Decrepit lingers among them.",
+        "For years it was the domain of Lord Kazzak, a mighty demon driven back here after the Legion's defeat in the Third War. Since the Dark Portal opened again, he has been seen on the far side of it, in Hellfire Peninsula."
+      ],
+      "sources": ["creatures 12396, 8716 to 8718, 14463", "creature 12397 spoken lines", "warcraft.wiki.gg: Blasted Lands"]
+    },
+    {
+      "id": 4300,
+      "kind": "person",
+      "title": "The Fallen Hero of the Horde",
+      "triggers": [{ "talk": 7572 }, { "accept": 2784 }, { "complete": 3628 }],
+      "body": [
+        "The restless spirit of Trebor, a commander who waits where the swamp meets the waste. He marched his soldiers in without their orders, fled when they were overwhelmed, and returned to save them only to be captured and killed.",
+        "As a ghost he cannot lift a blade. He asks the living to free his tormented men and to bring down the demon who holds them, so that he may win back his honor."
+      ],
+      "sources": ["quests 2621, 2681, 2721, 2784 texts", "creature 7572 gossip"]
+    },
+    {
+      "id": 4301,
+      "kind": "person",
+      "title": "Razelikh the Defiler",
+      "triggers": [{ "kill": 7664 }, { "accept": 3628 }],
+      "body": [
+        "The demon lord who holds sway over the Blasted Lands, a lieutenant of Lord Kazzak sent to secure them after the Legion's defeat at Mount Hyjal.",
+        "He gave Grol, Sevine, and Allistarj great power and wrapped their lives in an amulet of his own making. To reach him, that triad must fall and the amulet be made whole, and he will know who is coming."
+      ],
+      "sources": ["quests 2744, 3627, 3628 texts", "warcraft.wiki.gg: Blasted Lands"]
+    },
+    {
+      "id": 4302,
+      "kind": "person",
+      "title": "Kum'isha the Collector",
+      "triggers": [{ "talk": 7363 }, { "accept": 2521 }],
+      "body": [
+        "A draenei with a sharp tongue and a low opinion of everyone, who says that greed tore him from his home and that greed will take him back.",
+        "He buys flawless spheres of draenethyst to power a rift to Outland, and takes even cracked fragments off the hands of the greedy, paying them in junk that he is glad to be rid of."
+      ],
+      "sources": ["quests 2521, 2522, 3501, 3502 texts", "creature 7363 gossip"]
+    },
+    {
+      "id": 4303,
+      "kind": "person",
+      "title": "The Bloodmages Drazial and Lynnore",
+      "triggers": [{ "talk": 7505 }, { "talk": 7506 }, { "accept": 2581 }],
+      "body": [
+        "A brother and sister who have made a study of the beasts of the waste. They hold that energy from the opening of the Dark Portal soaked into these creatures and reshaped them.",
+        "Drazial looks to their bodily strength, Lynnore to their minds and spirits. Both send volunteers after jowls, lungs, pincers, brains, and gizzards, and repay them with elixirs that lend a little of the beast's power."
+      ],
+      "sources": ["creature 7505, 7506 gossip", "quests 2581, 2583, 2601 texts"]
+    },
+    {
+      "id": 4400,
+      "kind": "history",
+      "title": "The Dark Portal and the Black Morass",
+      "triggers": [{ "areaId": 4 }, { "area": "The Dark Portal" }],
+      "body": [
+        "Where the waste now lies there was marsh. The Dark Portal was opened in the Black Morass, and through it poured the orcs who made war on the human kingdoms. The demonic power of the gate dried and twisted the country around it.",
+        "In the Second War the mage Khadgar destroyed the Portal, and the Alliance built Nethergarde to watch the ruin. The orcs of Draenor later forced it open again and laid siege to the keep, which led the Alliance to carry the war into their world."
+      ],
+      "sources": ["book page 289", "warcraft.wiki.gg: Blasted Lands"]
+    },
+    {
+      "id": 4401,
+      "kind": "history",
+      "title": "The Legion at the Gate",
+      "triggers": [{ "accept": 10259 }, { "talk": 19942 }],
+      "body": [
+        "The Dark Portal woke once more, and this time demons of the Burning Legion came through in waves. The defenders of Nethergarde and the Argent Dawn threw themselves into the breach and held, desperate and outnumbered.",
+        "The kingdoms of Azeroth, Alliance and Horde alike, sent help and drove the enemy back. The war has since moved through the gate into Outland. The camps before it are quieter now, though the watch commander does not trust the calm."
+      ],
+      "sources": ["quest 10259 text", "creature 16841 gossip"]
+    },
+    {
+      "id": 4402,
+      "kind": "history",
+      "title": "The Lost Battalion and the Defiler",
+      "triggers": [{ "accept": 2783 }, { "accept": 3627 }],
+      "body": [
+        "A regiment of the Horde crossed into these lands without the orders meant to warn it, and was destroyed. Its soldiers' souls were bound into stones that serve Razelikh and his three lieutenants.",
+        "Their commander's ghost asks for help from anyone who will give it. Even Ambassador Ardalan of Nethergarde urges that the old quarrel be set aside, since squabbling over scorched ground only lets the Legion grow. The shattered amulet, once rejoined, opens the way to the demon himself."
+      ],
+      "sources": ["quests 2621, 2681, 2783, 3627, 3628 texts"]
+    }
+  ]
+}

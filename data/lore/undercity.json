@@ -1,0 +1,227 @@
+{
+  "zone": 1497,
+  "name": "Undercity",
+  "entries": [
+    {
+      "id": 1497000,
+      "kind": "zone",
+      "title": "Undercity",
+      "triggers": [{ "areaId": 1497 }],
+      "body": [
+        "The capital of the Forsaken lies beneath the ruins of the city of Lordaeron, in Tirisfal Glades. Travelers descend from broken courtyards into a ring of vaulted passages, where canals of green slime run between the quarters and the dead go about their trade.",
+        "Its people are undead who broke free of the Scourge. Lady Sylvanas Windrunner, the Banshee Queen, gave them a home here and allied them with the Horde.",
+        "Lately the city was torn by treachery, when Varimathras and a faction of the apothecaries seized it. The Warchief's forces helped to take it back, and orc guards now watch over its halls."
+      ],
+      "sources": ["quests 9180, 13267", "creature 2055 gossip", "creature 36273", "from recall, not checked against a source: the Undercity"]
+    },
+    {
+      "id": 1497001,
+      "kind": "place",
+      "title": "The Royal Quarter",
+      "triggers": [{ "talk": 10181 }, { "talk": 36273 }, { "talk": 2227 }],
+      "body": [
+        "At the deepest end of the city the Dark Lady holds court. Sylvanas has no time to waste on idle talk and says so to those who come before her, for a city, she remarks, does not run itself.",
+        "Sharlindra serves at her side. Since the betrayal, a captain of the Warchief's Kor'kron guard also stands in this chamber, where Varimathras once gave his counsel."
+      ],
+      "sources": ["creature 10181, 36273 gossip", "quests 495, 9180", "creature positions"]
+    },
+    {
+      "id": 1497002,
+      "kind": "place",
+      "title": "The Trade Quarter",
+      "triggers": [{ "talk": 4550 }, { "talk": 6741 }, { "talk": 4488 }, { "talk": 7683 }],
+      "body": [
+        "The ring at the center of the city holds the bank, the auction house, and the inn. Innkeeper Norman invites the weary to rest their bones, and Ophelia Montague minds the accounts.",
+        "Here too are odd figures of the undead streets. Parqual Fintallas likes to quiz passersby on the history of the Lich King, and Alessandro Luca sells odds and ends at Blue Moon."
+      ],
+      "sources": ["creature 6741, 4488, 7683 gossip", "quest 5049 (the bank)", "creature positions"]
+    },
+    {
+      "id": 1497003,
+      "kind": "place",
+      "title": "The Apothecarium",
+      "triggers": [{ "talk": 2055 }, { "talk": 5204 }, { "talk": 4611 }, { "talk": 10136 }],
+      "body": [
+        "The Royal Apothecary Society works in the green glow of this quarter. Master Apothecary Faranell, Apothecary Zinge, and their colleagues study toxins, slimes, and plagues from all over the world.",
+        "Some are open about their aims: Doctor Halsey gathers the deadliest substances he can find and tests them on enemies. Since the treachery of Grand Apothecary Putress the whole Society has been watched, and it insists that he was an exception."
+      ],
+      "sources": ["creature 2055, 4611, 10136 gossip and lines", "quests 1358, 4293"]
+    },
+    {
+      "id": 1497004,
+      "kind": "place",
+      "title": "The Magic Quarter",
+      "triggers": [{ "talk": 1498 }, { "talk": 4568 }, { "talk": 2492 }, { "talk": 4565 }],
+      "body": [
+        "Mages and warlocks keep their studies here. Anastasia Hartwell teaches the arcane and warns that magic burns the untrained, Lexington Mortaim teaches portals, and Richard Kerwin expects warlock pupils to humble themselves.",
+        "Bethor Iceshard works his spells here as well, a scholar of the dead arts who can read in a stolen spellbook the name of its owner."
+      ],
+      "sources": ["creature 4568, 4565, 2492 gossip", "quest 357"]
+    },
+    {
+      "id": 1497005,
+      "kind": "place",
+      "title": "The War Quarter",
+      "triggers": [{ "talk": 4606 }, { "talk": 4607 }],
+      "body": [
+        "The priests and warriors of the Forsaken train in this part of the city. Father Lankester and Aelthalyste teach those who still seek the Light or its shadow, a strange calling for people whom the Light does not gently touch.",
+        "The sounds of weapons practice echo through its halls, where the soldiers of the Dark Lady prepare for war against the Scourge and the living who would destroy them."
+      ],
+      "sources": ["creature 4606, 4607 titles and positions", "from recall, not checked against a source: War Quarter"]
+    },
+    {
+      "id": 1497006,
+      "kind": "place",
+      "title": "The Rogues' Quarter",
+      "triggers": [{ "talk": 4582 }, { "talk": 4576 }, { "talk": 4573 }],
+      "body": [
+        "This quarter is given to blades and crafts. Carolyn Ward teaches rogues and boasts that, with the Dark Lady's sanction, the Deathstalkers grow in number, ready to strike when enemies least expect it.",
+        "Tradespeople work alongside. Josef Gregorian, the tailor, remarks that cloth will do but that he prefers to work with another material, one best not asked about."
+      ],
+      "sources": ["creature 4582, 4576 gossip", "creature positions"]
+    },
+    {
+      "id": 1497007,
+      "kind": "place",
+      "title": "The Upper Ruins of Lordaeron",
+      "triggers": [{ "talk": 5688 }, { "talk": 10665 }],
+      "body": [
+        "Above the city stand the broken walls and empty courts of human Lordaeron, once the seat of a great kingdom. Its bells are silent, and the way down to the undercroft begins among the fallen stones.",
+        "Its last king, Terenas Menethil, was murdered in his own throne room by his son Arthas. The Forsaken live below the scene of that crime and have not forgotten who made them what they are."
+      ],
+      "sources": ["from recall, not checked against a source: Warcraft III, Ruins of Lordaeron", "creature positions near the city"]
+    },
+    {
+      "id": 1497300,
+      "kind": "person",
+      "title": "Lady Sylvanas Windrunner",
+      "triggers": [{ "talk": 10181 }, { "accept": 5961 }, { "complete": 9180 }],
+      "body": [
+        "Sylvanas was Ranger General of Silvermoon until Arthas slew her and raised her as a banshee. When the Lich King's hold weakened she took back her own will and body, and gathered other free dead about her.",
+        "As queen of the Forsaken she is cold and curt. Handed a lost necklace that her sister Alleria once gave her, she insisted that the old memory meant nothing to her, yet the sight had plainly shaken her."
+      ],
+      "sources": ["quests 9180, 5961", "creature 10181 lines", "from recall, not checked against a source: Warcraft III"]
+    },
+    {
+      "id": 1497301,
+      "kind": "person",
+      "title": "Varimathras",
+      "triggers": [{ "talk": 2425 }, { "complete": 6521 }],
+      "body": [
+        "Varimathras is a dreadlord of the Burning Legion who was broken to Sylvanas's service when the Forsaken rose. For years he stood at her side as chief adviser.",
+        "He was waiting all along. When the war in Northrend drew eyes elsewhere, he joined with Putress and seized the Undercity, and he died when the Warchief and the Banshee Queen fought their way back in."
+      ],
+      "sources": ["quests 13267, 14353", "creature 36273 gossip", "from recall, not checked against a source: Battle for the Undercity"]
+    },
+    {
+      "id": 1497302,
+      "kind": "person",
+      "title": "Master Apothecary Faranell",
+      "triggers": [{ "talk": 2055 }, { "accept": 450 }],
+      "body": [
+        "Faranell now leads the labors of the Royal Apothecary Society. He complains that the new guards in the city hamper the work, though he grants that wariness is natural after an attempt at mass slaughter.",
+        "He hopes in time to persuade them that Putress was an unhappy exception, and assures his overseers that the Society wishes only to make amends and continue its research in peace."
+      ],
+      "sources": ["creature 2055 gossip and lines"]
+    },
+    {
+      "id": 1497303,
+      "kind": "person",
+      "title": "Bethor Iceshard",
+      "triggers": [{ "talk": 1498 }, { "accept": 357 }, { "complete": 357 }],
+      "body": [
+        "Bethor was a necromancer's comrade in life and remains a student of magic in death. He sends young Forsaken to bring him a spellbook from a lich who hides on an island in Brightwater Lake.",
+        "The book astonishes him: it belongs to Gunther Arcanus, once his friend and brother in arms. Bethor at once sees how useful such a man's skill would be to the queen."
+      ],
+      "sources": ["quest 357"]
+    },
+    {
+      "id": 1497304,
+      "kind": "person",
+      "title": "Keeper Bel'dugur",
+      "triggers": [{ "talk": 2934 }, { "accept": 736 }],
+      "body": [
+        "Bel'dugur is a keeper of relics and forbidden lore among the Forsaken. He deals in old artifacts gathered far from home and pays for them with knowledge of his own.",
+        "He sends seekers after a star, a hand, and a heart, and hands over the journal of Yagyin to those who bring back what he asks. His interest in dark books runs deep."
+      ],
+      "sources": ["quests 736, 737, 1013", "creature 2934 lines"]
+    },
+    {
+      "id": 1497305,
+      "kind": "person",
+      "title": "Royal Overseer Bauhaus",
+      "triggers": [{ "talk": 10781 }, { "accept": 5049 }],
+      "body": [
+        "Bauhaus keeps the census of the city. Since the Forsaken freed themselves from the Scourge, he has tried to count every soul, using arcane methods and a sharp memory to read the records.",
+        "His tongue is sharp as well. Asked to find a man with a parcel waiting, he traces him to a vendor of cockroaches near the bank and sends the seeker off with mock praise for so grand a quest of state."
+      ],
+      "sources": ["creature 10781 gossip", "quest 5049"]
+    },
+    {
+      "id": 1497306,
+      "kind": "person",
+      "title": "Chemist Fuely",
+      "triggers": [{ "talk": 10136 }, { "accept": 4293 }, { "accept": 4642 }],
+      "body": [
+        "Fuely and his brother have given themselves to Sylvanas, whom they call their light in the darkest times. He swears that the Forsaken will not remain weak and will pay back tenfold what was done to them.",
+        "At the queen's order he studies slimes and oozes from Felwood and Un'Goro, and suspects that her hunch about their secrets was keener than anyone could have guessed."
+      ],
+      "sources": ["creature 10136 gossip", "quests 4293, 4294, 4642"]
+    },
+    {
+      "id": 1497307,
+      "kind": "person",
+      "title": "Genavie Callow",
+      "triggers": [{ "talk": 4486 }, { "accept": 1164 }],
+      "body": [
+        "Genavie lost her family to the plague and her estate to fire and looting. Through it all one grievance has outlasted her grief: a woman named Kenata, who lives and prospers, took the last things she prized.",
+        "She no longer wants her belongings. She wants the heads of the Dabyrie family from their farm in Arathi, and bows with thanks to whoever brings them."
+      ],
+      "sources": ["quest 1164"]
+    },
+    {
+      "id": 1497400,
+      "kind": "history",
+      "title": "The Fall of Lordaeron",
+      "triggers": [{ "talk": 10181 }, { "talk": 4488 }],
+      "body": [
+        "The city above was the pride of the human kingdom of Lordaeron. Prince Arthas, sent north to end a plague, took up the cursed blade Frostmourne and came home a servant of the Lich King. He killed his own father in the throne room.",
+        "The Scourge then overran the kingdom. When the Lich King's power later faltered, some of the undead found their own minds again, and under Sylvanas they claimed the ruins and the crypts beneath them as their own."
+      ],
+      "sources": ["from recall, not checked against a source: Warcraft III", "creature 4488 lines"]
+    },
+    {
+      "id": 1497401,
+      "kind": "history",
+      "title": "Joining the Horde",
+      "triggers": [{ "talk": 10181 }, { "accept": 9813 }],
+      "body": [
+        "The Forsaken had few friends. The living of the old kingdom saw only monsters, and the Scourge wanted its servants back. The tauren spoke for them, and the Warchief accepted them into the Horde.",
+        "It is an alliance of need on both sides. Sylvanas has since used her seat in it to plead for her own kin, the blood elves, sending their pledge to Orgrimmar under her personal seal."
+      ],
+      "sources": ["quest 9813", "from recall, not checked against a source: Forsaken join the Horde"]
+    },
+    {
+      "id": 1497402,
+      "kind": "history",
+      "title": "The Wrath Gate and the Betrayal",
+      "triggers": [{ "talk": 2055 }, { "talk": 36273 }, { "complete": 13267 }],
+      "body": [
+        "In Northrend, before the gate to the Lich King's citadel, Grand Apothecary Putress loosed a new plague on the Horde, the Alliance, and the Scourge alike. High Overlord Saurfang's son and Highlord Bolvar fell there.",
+        "At the same hour Varimathras took the Undercity. Thrall and Sylvanas stormed the city to reclaim it, and the dreadlord was destroyed. Afterward the Warchief posted his own guards within the walls, and the trust between the allies has not fully healed."
+      ],
+      "sources": ["quest 13267", "creature 2055, 36273 gossip", "from recall, not checked against a source: Wrathgate"]
+    },
+    {
+      "id": 1497403,
+      "kind": "history",
+      "title": "Vengeance Without End",
+      "triggers": [{ "talk": 10136 }, { "talk": 4611 }],
+      "body": [
+        "The Forsaken did not forget what was done to them. In the Apothecarium, with their queen's blessing, they set out to make a plague that would end the Scourge and punish its master.",
+        "Their searches reached to Felwood, Un'Goro, and Kalimdor's beasts, and apothecaries carried their craft to outposts from Tarren Mill to the Barrens. The work promised the Forsaken strength, and it also gave a traitor the weapon he used at the Wrath Gate."
+      ],
+      "sources": ["quests 1358, 4293, 4294", "creature 4611, 10136 gossip"]
+    }
+  ]
+}

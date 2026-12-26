@@ -147,6 +147,94 @@
       "sources": ["quest 816 description and offer text", "quest 840 (western road from Razor Hill over a bridge)"]
     },
     {
+      "id": 14200,
+      "kind": "place",
+      "title": "Scuttle Coast",
+      "triggers": [{ "area": "Scuttle Coast" }, { "kill": 3128 }, { "kill": 3129 }],
+      "body": [
+        "A stretch of Durotar's eastern shore where the war with Kul Tiras never quite ended. Sailors and marines who followed Admiral Proudmoore still hold ground here, under the shadow of their keep at Tiragarde.",
+        "The beach has its own inhabitants too: makrura clackers and shellhides, pygmy surf crawlers, scorpids, and sand sharks cruising off the shallows."
+      ],
+      "sources": ["creatures 3128, 3129, 3103, 3104, 3106, 3125, 5435 (who is found there)", "pre-Cataclysm lore: Proudmoore's fleet"]
+    },
+    {
+      "id": 14201,
+      "kind": "place",
+      "title": "The Eastern Shores",
+      "triggers": [{ "area": "Bladefist Bay" }, { "area": "Deadeye Shore" }, { "kill": 3105 }, { "kill": 3108 }],
+      "body": [
+        "Bladefist Bay and Deadeye Shore are stretches of Durotar's coast, where red earth runs down into the Great Sea. The bay recalls a name famous among the orcs, that of Kargath Bladefist.",
+        "Neither is a safe place to bathe. Makrura and surf crawlers, some of them foul with corruption, scuttle along the sand, scorpids and taillashers prowl above the tide line, and sand sharks wait in the water."
+      ],
+      "sources": ["creatures 3105, 3108, 3141, 3228, 3122, 3127, 5435 (who is found there)", "creature 16808 Warchief Kargath Bladefist (the name)"]
+    },
+    {
+      "id": 14202,
+      "kind": "place",
+      "title": "Darkspear Strand",
+      "triggers": [{ "area": "Darkspear Strand" }, { "talk": 40184 }, { "talk": 5941 }],
+      "body": [
+        "The troll beach by Sen'jin Village. Lau'Tiki fishes here, and Darkspear scouts keep watch, though makrura and the odd centaur drudge of the Kolkar still find their way down to the sand.",
+        "Lately the strand has taken on a warlike air. Vanira and Champion Uru'zin are here, among those answering Vol'jin's call to arms against Zalazane, who holds the Echo Isles that were once the tribe's home."
+      ],
+      "sources": ["creature 40184 gossip", "creatures 5941, 40184, 40253, 40416, 3119, 3104 (who is found there)"]
+    },
+    {
+      "id": 14203,
+      "kind": "place",
+      "title": "Spirit Rock",
+      "triggers": [{ "area": "Spirit Rock" }, { "talk": 5891 }, { "accept": 1517 }],
+      "body": [
+        "A holy place at the end of a hidden path, south-west of the shaman who sends initiates to find it. Here a young orc or troll drinks the earth sapta, a draught that binds the spirit to the element and lets the strong of will see it clearly.",
+        "A manifestation of earth answers. It teaches that the earth asks only humility, while the other elements are far less patient."
+      ],
+      "sources": ["quest 1517 description and offer text", "creatures 5891, 5890 (who is found there)"]
+    },
+    {
+      "id": 14204,
+      "kind": "place",
+      "title": "Shrine of the Dormant Flame",
+      "triggers": [{ "area": "Shrine of the Dormant Flame" }, { "talk": 5900 }, { "complete": 1524 }],
+      "body": [
+        "A shrine on one of the highest peaks of the land, reached by a concealed trail along the Southfury River. Telf Joolam watches over it, amid manifestations and spirits of fire.",
+        "Many who climb up in search of treasure find what looks like an empty place and turn back. To the shaman of the Horde it is sacred, and those who seek mastery of fire carry a torch here to be lit at its brazier."
+      ],
+      "sources": ["quest 1524 description and offer text", "creatures 5900, 5893, 5896 (who is found there)"]
+    },
+    {
+      "id": 14205,
+      "kind": "place",
+      "title": "Razormane Grounds",
+      "triggers": [{ "area": "Razormane Grounds" }, { "kill": 5824 }, { "kill": 3111 }],
+      "body": [
+        "Territory of the Razormane quilboar, who held this country before the orcs arrived and have not accepted the change. Their scouts, dustrunners, and battleguards roam the dry ground, led by the likes of Captain Flat Tusk and Geolord Mottle.",
+        "Felstalkers, demon hounds, have also been seen among them, an ill sign in a land where the Burning Blade already dabbles with such creatures."
+      ],
+      "sources": ["creatures 5824, 5826, 3111, 3112, 3113, 3114, 3102 (who is found there)"]
+    },
+    {
+      "id": 14206,
+      "kind": "place",
+      "title": "The Orgrimmar Farms",
+      "triggers": [{ "area": "Rocktusk Farm" }, { "area": "Jaggedswine Farm" }, { "talk": 24495 }, { "kill": 10685 }],
+      "body": [
+        "Rocktusk Farm and Jaggedswine Farm are homesteads where the orcs try to coax a living out of Durotar's hard soil, chiefly by raising swine. Adders and scorpids make a nuisance of themselves among the pens.",
+        "When Brewfest comes round, Rocktusk turns festive: brew sellers, bread, cheese, and sausage merchants set up stalls, and the dry farm fills with people who have no intention of doing any farming."
+      ],
+      "sources": ["creatures 23511, 23603, 23604, 23605, 24495, 10685, 3300, 3127 (who is found there)"]
+    },
+    {
+      "id": 14207,
+      "kind": "place",
+      "title": "Tor'kren Farm",
+      "triggers": [{ "area": "Tor'kren Farm" }, { "talk": 3193 }, { "accept": 816 }],
+      "body": [
+        "A farmstead northwest of Razor Hill, home of Misha Tor'kren. Swine root in the yard, while adders, scorpids, and corrupted scythemaws trouble the land around.",
+        "Misha waits for a son who will not come home. Kron stormed off west to hunt the crocolisks of the Southfury River after being warned of their strength, and Misha asks strangers to search the river and bring back any sign of his fate."
+      ],
+      "sources": ["quest 816 description and offer text", "creatures 3193, 3227, 10685, 3300, 3126 (who is found there)"]
+    },
+    {
       "id": 14030,
       "kind": "person",
       "title": "Eitrigg",

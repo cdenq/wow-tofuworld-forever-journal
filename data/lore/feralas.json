@@ -1,0 +1,399 @@
+{
+  "zone": 357,
+  "name": "Feralas",
+  "entries": [
+    {
+      "id": 357000,
+      "kind": "zone",
+      "title": "Feralas",
+      "triggers": [{ "areaId": 357 }],
+      "body": [
+        "A vast rainforest on the western side of Kalimdor, wet, green, and very old. Thousand Needles lies to the east, Desolace to the north, and the sea to the west, where a chain of islands stands off the coast. Trees of enormous size shade ruins that were once night elf towns and halls, the greatest of them the walled city now called Dire Maul.",
+        "Two camps watch each other across the forest. The night elves hold Feathermoon Stronghold on an island in the west, and the tauren of the Horde hold Camp Mojache near the middle of the land. Neither can claim the country between. Gordunni ogres squat in the old ruins, Woodpaw gnolls raid from the south, naga dig along the shore, the Grimtotem keep their own counsel, and a silithid hive is spreading in the far southeast."
+      ],
+      "sources": ["quests 2866, 2862, 4267, 2969, 7461", "creature 3936 gossip", "warcraft.wiki.gg: Feralas"]
+    },
+    {
+      "id": 357001,
+      "kind": "place",
+      "title": "Thalanaar",
+      "triggers": [{ "area": "Thalanaar" }, { "talk": 4048 }, { "complete": 4281 }],
+      "body": [
+        "A small night elf way station where the road out of Thousand Needles enters the forest. The druid Falfindel Waywarder lives here, along with a hippogryph keeper and a few traders and crafters. Parcels from Feathermoon Stronghold come by courier across the whole width of Feralas, a dangerous trip that does not always end well."
+      ],
+      "sources": ["quests 4281, 4125", "page text 433, 435"]
+    },
+    {
+      "id": 357002,
+      "kind": "place",
+      "title": "Camp Mojache",
+      "triggers": [{ "area": "Camp Mojache" }, { "talk": 7875 }, { "talk": 7777 }],
+      "body": [
+        "The chief Horde settlement in Feralas, a tauren camp with an inn, wind riders, and traders for leatherworkers. Hadoken Swiftstrider directs its defense against the gnolls from the south, while Rok Orhan keeps watch on the ogres to the north.",
+        "Others have business of their own here. Talo Thornhoof nurses an old grudge against the harpies, and Witch Doctor Uzer'i studies the spirits of slain creatures."
+      ],
+      "sources": ["quests 2862, 2902, 2975, 7730, 3121"]
+    },
+    {
+      "id": 357003,
+      "kind": "place",
+      "title": "Grimtotem Compound",
+      "triggers": [{ "area": "Grimtotem Compound" }, { "kill": 7725 }, { "accept": 2969 }],
+      "body": [
+        "A fortified camp of the Grimtotem, a tauren clan far more hostile than its kin. Its raiders, naturalists, and shamans have been catching sprite darters and penning them in bamboo cages, for reasons no outsider has learned.",
+        "The night elves want the little dragons freed, and some in the Horde have put a price on Grimtotem horns, so the clan has enemies on both sides."
+      ],
+      "sources": ["quests 2969, 2970, 2974, creatures 7725-7727"]
+    },
+    {
+      "id": 357004,
+      "kind": "place",
+      "title": "The Writhing Deep",
+      "triggers": [{ "area": "The Writhing Deep" }, { "kill": 5350 }, { "accept": 4135 }],
+      "body": [
+        "A twisted hollow south of the gnoll camps, given over to the Zukk'ash, a breed of silithid. Workers, stingers, wasps, and tunnelers crawl among pods large enough to hold a grown elf, and some of those pods are occupied.",
+        "The great insect Stinglasher wanders the Deep, and Qirot lurks there too. Both Feathermoon and Camp Mojache regard the hive as a danger to the whole of Feralas."
+      ],
+      "sources": ["quests 4135, 4265, 7730, 7731"]
+    },
+    {
+      "id": 357005,
+      "kind": "place",
+      "title": "Gordunni Outpost",
+      "triggers": [{ "area": "Gordunni Outpost" }, { "kill": 5229 }, { "accept": 2975 }],
+      "body": [
+        "A foothold of the Gordunni ogres north of Camp Mojache, where brutes and ogre mages keep guard. The ground around it holds buried cobalt that the ogres protect jealously, and it takes a shovel and some nerve to dig it up.",
+        "A soiled scroll found here hints at a dark ceremony led by the clan's mage-lords, which has set the Horde asking what the ogres are really doing."
+      ],
+      "sources": ["quests 2975, 2978, 2987"]
+    },
+    {
+      "id": 357006,
+      "kind": "place",
+      "title": "Feral Scar Vale",
+      "triggers": [{ "area": "Feral Scar Vale" }, { "kill": 5346 }, { "accept": 2767 }],
+      "body": [
+        "A vale of yetis, whose thick hides are prized by leatherworkers in both Feathermoon and Camp Mojache. The beast called Bloodroar the Stalker prowls among them.",
+        "A cave nearby shelters an unexpected guest: OOX-22/FE, a gnomish homing robot shaped like a chicken, crashed and badly in need of an escort to open ground."
+      ],
+      "sources": ["quests 2766, 2767, 2821; creatures 5346, 5292, 5295"]
+    },
+    {
+      "id": 357007,
+      "kind": "place",
+      "title": "Frayfeather Highlands",
+      "triggers": [{ "area": "Frayfeather Highlands" }, { "kill": 5347 }, { "kill": 5306 }],
+      "body": [
+        "Raised country that takes its name from the Frayfeather hippogryphs. Stagwings, skystormers, and patriarchs nest here, and the great hippogryph Antilus the Soarer rules the air above them.",
+        "Hippogryphs have long been loyal companions of the night elves. These wild ones have lately drawn the interest of a troll witch doctor, who wants their spirits for his own weapons."
+      ],
+      "sources": ["creatures 5304-5306, 5347", "quest 3124"]
+    },
+    {
+      "id": 357008,
+      "kind": "place",
+      "title": "The Forgotten Coast",
+      "triggers": [{ "area": "The Forgotten Coast" }, { "talk": 14637 }, { "accept": 7003 }],
+      "body": [
+        "The long western shore of the mainland, where the ferry from Feathermoon Stronghold puts in. Striders wade in the shallows, snapclaws and deepseers crawl up from the surf, and water elementals rise along the tide line.",
+        "A goblin named Zorbin Fandazzle has set up shop near the dock, though he already doubts that this was a wise place for it. He is busy refining a shrinking ray meant for giants."
+      ],
+      "sources": ["quests 7003, 7721; creature 14637 gossip; gameobject 177233"]
+    },
+    {
+      "id": 357009,
+      "kind": "place",
+      "title": "Dream Bough",
+      "triggers": [{ "area": "Dream Bough" }, { "kill": 14889 }, { "kill": 12497 }],
+      "body": [
+        "A great tree stands here, one of the rare places where the waking world touches the Emerald Dream, the green realm watched over by Ysera. Dragons and drakonid wardens of the green flight guard the approach, and they do not welcome visitors.",
+        "Something has gone badly wrong among them. Emeriss, a huge green dragon twisted by nightmare, has been seen at the Bough, where the creatures Lethlas and Dreamroarer also keep watch."
+      ],
+      "sources": ["creatures 14889, 5312, 12497, 5319", "page text 1799", "warcraft.wiki.gg: Great Trees"]
+    },
+    {
+      "id": 357010,
+      "kind": "place",
+      "title": "Jademir Lake",
+      "triggers": [{ "area": "Jademir Lake" }, { "area": "Oneiros" }, { "kill": 5317 }],
+      "body": [
+        "Jademir Lake lies in the north of Feralas, around the roots of the Dream Bough, with the spot called Oneiros close by. Jademir oracles, tree warders, and boughguards of the green dragonflight patrol both.",
+        "The guardians are wardens of a doorway into the Emerald Dream, and they treat every stranger on the water or the shore as a threat to it."
+      ],
+      "sources": ["creatures 5317, 5319, 5320", "quest 2879 (Dream Bough lies east of Ravenwind)"]
+    },
+    {
+      "id": 357011,
+      "kind": "place",
+      "title": "Ruins of Ravenwind",
+      "triggers": [{ "area": "Ruins of Ravenwind" }, { "talk": 7774 }, { "accept": 3063 }],
+      "body": [
+        "Fallen night elf buildings west of the Dream Bough, now overrun by the Northspring harpies under their queen, Edana Hatetalon. The Equinex Monolith stands among them, sealed, with old flames still burning around the ruins.",
+        "A dreamy night elf girl, Shay Leafrunner, has strayed here from her giant friend Rockbiter. Sprite dragons flit about, and Miblon Snarltooth grumbles in a doorway."
+      ],
+      "sources": ["quests 2879, 2844, 2845, 3062, 3063, 4041"]
+    },
+    {
+      "id": 357012,
+      "kind": "place",
+      "title": "Rage Scar Hold",
+      "triggers": [{ "area": "Rage Scar Hold" }, { "kill": 5296 }, { "accept": 7733 }],
+      "body": [
+        "A northern stronghold of yetis, the Rage Scar, who are tougher and fiercer than their cousins in Feral Scar Vale. Their hides cure harder too, which is why Pratt McGrubben of Feathermoon and Jangdor Swiftstrider of Camp Mojache will both pay for a good bundle of them."
+      ],
+      "sources": ["quests 7733, 7734, 7735"]
+    },
+    {
+      "id": 357013,
+      "kind": "place",
+      "title": "Feathermoon Stronghold",
+      "triggers": [{ "area": "Feathermoon Stronghold" }, { "talk": 3936 }, { "accept": 2866 }],
+      "body": [
+        "The night elf bastion in Feralas, built on Sardor Isle off the western coast. General Shandris Feathermoon commands it, with Latronicus Moonspear as her second against the naga and his wife Vestia, a priestess and scholar, studying whatever strange things come in.",
+        "Inside are an inn, hippogryphs, traders, and the tree house of the druid Quintis Jonespyre. The Sentinels here must hold back both the Hatecrest and the Horde."
+      ],
+      "sources": ["quests 2866, 2969, 3130, 4125, 4129; creature 3936 gossip"]
+    },
+    {
+      "id": 357014,
+      "kind": "place",
+      "title": "Ruins of Solarsal",
+      "triggers": [{ "area": "Ruins of Solarsal" }, { "kill": 5331 }, { "accept": 2866 }],
+      "body": [
+        "Ancient ruins south of the stronghold, left in peace until the Hatecrest naga moved in. Warriors, sirens, wave riders, and screamers now hold them.",
+        "At their heart stands a gazebo that is clearly newer than the stones around it, carved with repeating glyphs of unknown origin and warm to the touch. What it is for, and why the naga want this place, troubles General Feathermoon."
+      ],
+      "sources": ["quests 2866, 2867, 2869, 2870"]
+    },
+    {
+      "id": 357015,
+      "kind": "place",
+      "title": "The Twin Colossals",
+      "triggers": [{ "area": "The Twin Colossals" }, { "talk": 7765 }, { "talk": 7773 }],
+      "body": [
+        "Two towering peaks that dominate the northwest of Feralas. Land walkers and cliff giants tramp around their feet, and the wind serpent Arash-ethis hunts nearby.",
+        "Not every giant is hostile. Rockbiter camps here and frets about the elf child in his care, and Marli Wishrunner can send a curious traveller to the summit of a peak, with the warning that finding the way down is the traveller's own affair."
+      ],
+      "sources": ["quests 2844, 2845, 3567, 3127, 4041; creatures 5349, 5357, 5358"]
+    },
+    {
+      "id": 357016,
+      "kind": "place",
+      "title": "Sardor Isle",
+      "triggers": [{ "area": "Sardor Isle" }, { "kill": 5345 }, { "accept": 2869 }],
+      "body": [
+        "The island that carries Feathermoon Stronghold. Beyond the walls the shore is far from safe: Hatecrest naga come up from the south, coast crawlers scuttle in the shallows, and the one called Diamond Head is at large.",
+        "Latronicus Moonspear pays for naga scales as proof that the Hatecrest are being thinned, before they can try to take the whole island."
+      ],
+      "sources": ["quests 2869, 2866; creature 5345"]
+    },
+    {
+      "id": 357017,
+      "kind": "place",
+      "title": "Isle of Dread",
+      "triggers": [{ "area": "Isle of Dread" }, { "kill": 8136 }, { "kill": 12803 }],
+      "body": [
+        "A grim island across the water south of Solarsal. The Hatecrest have dug in here, and it was in a cave on this island that their lord Shalzaru uncovered a strange relic. Lady Szallah also holds court on its shores.",
+        "Higher up live the chimaeroks, two-headed beasts of great strength, led by Lord Lakmaeran."
+      ],
+      "sources": ["quest 2870; creatures 5343, 8136, 12800-12803"]
+    },
+    {
+      "id": 357018,
+      "kind": "place",
+      "title": "High Wilderness",
+      "triggers": [{ "area": "High Wilderness" }, { "kill": 5236 }, { "accept": 2980 }],
+      "body": [
+        "A stretch of land southwest of Camp Mojache that once belonged to the night elves. Their buildings lie broken, the trees are withered, and the Gordunni have made the place their own.",
+        "Both sides send fighters against the ogres here. The night elf Angelas Moonbreeze has a more personal reason: her Troyas keeps wandering into this country to study the ruins."
+      ],
+      "sources": ["quests 2980, 2982, 3124"]
+    },
+    {
+      "id": 357019,
+      "kind": "place",
+      "title": "Lower Wilds",
+      "triggers": [{ "area": "Lower Wilds" }, { "kill": 5356 }, { "kill": 5249 }],
+      "body": [
+        "The southern forest, thick and poorly tracked. Woodpaw mongrels, trappers, and brutes range through it from their camps, groddoc apes swing through the undergrowth, and longtooth howlers hunt in packs.",
+        "A wolf called Snarler is among the more dangerous things here. Anyone crossing southern Feralas to avoid Camp Mojache must pass through this country."
+      ],
+      "sources": ["creatures 5249, 5251, 5253, 5356, 5260", "quests 2862, 4131"]
+    },
+    {
+      "id": 357020,
+      "kind": "place",
+      "title": "Lariss Pavilion",
+      "triggers": [{ "area": "Lariss Pavilion" }, { "talk": 14355 }, { "accept": 7441 }],
+      "body": [
+        "A quiet elven pavilion where Azj'Tordin lives. He gave up his immortality to get free of Eldre'Thalas and its fallen prince, and lost his book of incantations to a thieving imp on the way out.",
+        "During the Lunar Festival, the spirit of a Grimtotem elder also rests here, remembering the days when his people hunted for glory and honor."
+      ],
+      "sources": ["quest 7441; creature 15581 gossip"]
+    },
+    {
+      "id": 357021,
+      "kind": "place",
+      "title": "Woodpaw Hills",
+      "triggers": [{ "area": "Woodpaw Hills" }, { "kill": 5258 }, { "accept": 2863 }],
+      "body": [
+        "Hill country south of Camp Mojache, held by the Woodpaw gnolls. Their camps are full of scavenged goods, and somewhere among them lie the plans for their raids.",
+        "The gnoll leaders call themselves Alphas. Hadoken Swiftstrider wants several of them cut down in quick succession to throw the pack into disorder. Old walking trees and Gnarl Leafbrother also roam these slopes."
+      ],
+      "sources": ["quests 2862, 2863, 2902, 4131; creature 5354"]
+    },
+    {
+      "id": 357022,
+      "kind": "place",
+      "title": "Woodpaw Den",
+      "triggers": [{ "area": "Woodpaw Den" }, { "kill": 5255 }, { "kill": 5254 }],
+      "body": [
+        "The den at the center of Woodpaw territory, guarded by reavers, mystics, and Alphas. From here the gnolls press north against the tauren with a savagery that seems almost desperate.",
+        "Their own battle maps explain it. Most of the arrows point south, toward an enemy that looks like an enormous insect."
+      ],
+      "sources": ["quests 2862, 2903; creatures 5254, 5255, 5258"]
+    },
+    {
+      "id": 357023,
+      "kind": "place",
+      "title": "Verdantis River",
+      "triggers": [{ "area": "Verdantis River" }, { "kill": 5287 }],
+      "body": [
+        "A river that winds through the heart of the forest, broad and green under the overhanging trees. Longtooth howlers come down to its banks. Camps, hills, and ruins of central Feralas lie round about, with Camp Mojache among them and the gnoll country off to the south."
+      ],
+      "sources": ["creature 5287", "warcraft.wiki.gg: Feralas"]
+    },
+    {
+      "id": 357024,
+      "kind": "place",
+      "title": "Ruins of Isildien",
+      "triggers": [{ "area": "Ruins of Isildien" }, { "kill": 5239 }, { "accept": 2979 }],
+      "body": [
+        "The remains of a night elf town in the south. Gordunni maulers, shamans, and mage-lords have moved into its broken halls, and the mage-lords carry orbs that the Horde badly wants to examine.",
+        "Wandering forest walkers, frayfeathers, and an old bear called Grizzlegut share the grounds. Scholars still pick through the rubble, and one of them came away with a plain looking stave that proved to be far more than that."
+      ],
+      "sources": ["quests 2939, 2979; creatures 5234, 5236, 5239, 5352"]
+    },
+    {
+      "id": 357025,
+      "kind": "place",
+      "title": "Dire Maul",
+      "triggers": [{ "area": "Dire Maul" }, { "kill": 11486 }, { "accept": 7461 }],
+      "body": [
+        "The ruined city of Eldre'Thalas, raised by the Highborne in the days of Queen Azshara. Much of it now belongs to the Gordok ogres, to satyrs, and to warped ancient protectors.",
+        "Deep inside, a few Shen'dralar elves linger around their great library under Prince Tortheldrin, who draws power from the demon Immol'thar, imprisoned there for thousands of years. Seekers of old lore and lost magic keep finding reasons to go in."
+      ],
+      "sources": ["quests 7441, 7461, 7481, 7482, 7488; creature 11486 gossip and lines", "warcraft.wiki.gg: Dire Maul"]
+    },
+    {
+      "id": 357300,
+      "kind": "person",
+      "title": "Shandris Feathermoon",
+      "triggers": [{ "talk": 3936 }, { "complete": 4266 }],
+      "body": [
+        "General of the Sentinel Army and one of Tyrande Whisperwind's most trusted officers, who took Shandris in as an orphan during the War of the Ancients. She led the night elf expedition into Feralas and commands the stronghold that bears her name.",
+        "She is careful with her soldiers. Though the naga worry her, she will not strip the walls to chase them while the Horde, or something worse, might strike at home."
+      ],
+      "sources": ["creature 3936", "quests 2866, 3130, 4125, 4266", "warcraft.wiki.gg: Shandris Feathermoon"]
+    },
+    {
+      "id": 357301,
+      "kind": "person",
+      "title": "Hadoken Swiftstrider",
+      "triggers": [{ "talk": 7875 }, { "complete": 2903 }],
+      "body": [
+        "A tauren of Camp Mojache who has taken charge of its defense. He wants the Woodpaw thinned and their Alphas killed, but he is not content with winning skirmishes. He insists on knowing why the gnolls have grown so frantic.",
+        "That question led him to their battle plans, then to the silithid in the Writhing Deep, and finally to a full report sent on to Orgrimmar."
+      ],
+      "sources": ["quests 2862, 2863, 2903, 7730, 7732"]
+    },
+    {
+      "id": 357302,
+      "kind": "person",
+      "title": "Rok Orhan",
+      "triggers": [{ "talk": 7777 }, { "complete": 3002 }],
+      "body": [
+        "An orc warrior stationed at Camp Mojache who has set himself against the Gordunni. He says their presence scars the land and that it can heal if they are driven back.",
+        "He knows his enemy well but admits he knows nothing of magic. When an orb taken from a Gordunni mage-lord comes into his hands, he sends it to the mage Uthel'nay in Orgrimmar."
+      ],
+      "sources": ["quests 2975, 2979, 2980, 3002"]
+    },
+    {
+      "id": 357303,
+      "kind": "person",
+      "title": "Kindal Moonweaver",
+      "triggers": [{ "talk": 7956 }, { "complete": 2969 }],
+      "body": [
+        "A night elf archer who watches the Grimtotem camp with her companion Jer'kai Moonweaver. She cannot bear to see sprite darters caged, and she is ready to run into the middle of the clan to open their pen.",
+        "Once the dragons are out she turns to striking back at their captors, and later she looks for homes for the orphaned eggs she has rescued."
+      ],
+      "sources": ["quests 2969, 2970, 3841"]
+    },
+    {
+      "id": 357304,
+      "kind": "person",
+      "title": "Witch Doctor Uzer'i",
+      "triggers": [{ "talk": 8115 }, { "accept": 3123 }],
+      "body": [
+        "A troll of Camp Mojache who holds that great power lies in the muisek, the spirit of a slain creature. With herbs from Neeru Fireblade in Orgrimmar he prepares vessels that shrink and trap a beast before its spirit can escape and take revenge.",
+        "Hippogryphs, faerie dragons, treants, and mountain giants are all on his list. What he captures he binds into weapons."
+      ],
+      "sources": ["creature 8115 gossip", "quests 3121-3129"]
+    },
+    {
+      "id": 357305,
+      "kind": "person",
+      "title": "Lord Shalzaru",
+      "triggers": [{ "kill": 8136 }, { "complete": 2870 }],
+      "body": [
+        "One of the crueler royals of the Hatecrest naga, and by the reports of Feathermoon's scouts a leader of their work in Feralas. While his followers dug, he uncovered an odd relic on the Isle of Dread.",
+        "The relic is neither naga work nor native to the ruins. Vestia Moonspear can only say that it is something alien, and that learning more will take time."
+      ],
+      "sources": ["quests 2870, 2871; creature 8136"]
+    },
+    {
+      "id": 357306,
+      "kind": "person",
+      "title": "Prince Tortheldrin",
+      "triggers": [{ "kill": 11486 }, { "complete": 7461 }],
+      "body": [
+        "Ruler of the Shen'dralar for ten thousand years, bound to the city he governs. He greets some visitors with offers to trade stories and others with fury.",
+        "His people once fed on the strength of an imprisoned demon. When that strength began to fail, he killed many of his own subjects to keep a larger share. The spirits of the dead want the madness ended."
+      ],
+      "sources": ["creature 11486 gossip and lines", "quest 7461", "warcraft.wiki.gg: Dire Maul"]
+    },
+    {
+      "id": 357400,
+      "kind": "history",
+      "title": "The Shen'dralar of Eldre'Thalas",
+      "triggers": [{ "talk": 14355 }, { "accept": 7461 }, { "area": "Dire Maul" }],
+      "body": [
+        "Before the Sundering, Eldre'Thalas was one of the proud cities of the Highborne, and the arcanists called the Shen'dralar tended its library. When the world broke apart, Prince Tortheldrin and his followers raised a shield that saved the city.",
+        "Survival had a price. Cut off from the Well of Eternity, the elves caged the demon Immol'thar and drank power from him through crystal pylons. As the prison weakened, the prince slaughtered many of his own people to hoard what remained. The survivors hid in the heart of the city while ogres, satyrs, and corrupted ancients took the rest."
+      ],
+      "sources": ["quests 7441, 7461, 7481", "warcraft.wiki.gg: Dire Maul"]
+    },
+    {
+      "id": 357401,
+      "kind": "history",
+      "title": "The Sentinels and the Horde",
+      "triggers": [{ "area": "Feathermoon Stronghold" }, { "area": "Camp Mojache" }, { "talk": 3936 }],
+      "body": [
+        "After the Third War the old peace of Kalimdor was gone, and night elves and the Horde were fighting in Ashenvale and Stonetalon. The Sentinel Army would not leave the wild lands further south open to its rivals, so General Feathermoon led an expedition into Feralas and fortified Sardor Isle.",
+        "The tauren hold Camp Mojache in the middle of the forest. There has been no great battle here, but each side plans with the other in mind, and a night elf courier will risk a long sea and jungle route simply to stay clear of the Horde."
+      ],
+      "sources": ["creature 3936 gossip", "quests 3130, 4125"]
+    },
+    {
+      "id": 357402,
+      "kind": "history",
+      "title": "The Silithid Come to Feralas",
+      "triggers": [{ "area": "The Writhing Deep" }, { "complete": 4267 }, { "complete": 7732 }],
+      "body": [
+        "A Feathermoon courier named Raschal set out for Thalanaar and vanished. His wrecked boat, a knife, and a druid's visions led searchers to the Woodpaw camps, where a note revealed that he had gone to investigate strange insects. He was found alive, sealed in a pod in the Writhing Deep.",
+        "The creatures are silithid, known to the Horde as the Zukk'ash hive. Their advance had been driving the gnolls north against Camp Mojache. Both Darnassus and Orgrimmar have now been warned, and those who know the silithid fear they serve a far greater power."
+      ],
+      "sources": ["quests 4125-4135, 4265-4267, 7730, 7732"]
+    }
+  ]
+}

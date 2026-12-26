@@ -1,0 +1,667 @@
+{
+  "zone": 394,
+  "name": "Grizzly Hills",
+  "entries": [
+    {
+      "id": 394000,
+      "kind": "zone",
+      "title": "Grizzly Hills",
+      "triggers": [{ "areaId": 394 }],
+      "body": [
+        "A broad country of pine forest, rivers, and low mountains in the south-east of Northrend, with Howling Fjord below it and Zul'Drak above. It is the old home of the furbolgs, whose capital, Grizzlemaw, stands in its middle, and of the bear god Ursoc whom they revere.",
+        "The quiet does not last long anywhere. Lumber, ore, and game have drawn both the Alliance and the Horde, who fight for every logging camp. Iron dwarves hold much of the eastern coast, the Scourge has taken the troll keep of Drak'Tharon, and a cult has been at work among the human trappers.",
+        "Beneath it all lie the broken remains of Vordrassil, a world tree that failed. Something in the ground there still poisons what it touches, and the furbolgs, once peaceful, are now at war with one another."
+      ],
+      "sources": ["quests 12207, 12231, 12247 (furbolgs, Ursoc, Vordrassil)", "quests 12073, 12093, 12204 (iron dwarves)", "quests 12292, 12412, 12170, 12444 (lumber war)", "quest 12134, 12164 (wolfcult)", "warcraft.wiki.gg: Grizzly Hills"]
+    },
+    {
+      "id": 394001,
+      "kind": "place",
+      "title": "Grizzlemaw",
+      "triggers": [{ "area": "Grizzlemaw" }, { "accept": 12242 }, { "kill": 26357 }],
+      "body": [
+        "The great den of the furbolgs, raised in and around the vast old trunk of Vordrassil in the middle of the hills. Frostpaw and Redfang furbolgs move through it, and they are no longer friendly to strangers.",
+        "Inside the hollow trunk the furbolgs tend a young sapling grown from the fallen world tree, and they have gathered its seeds. Druids of both the Alliance and the Horde hold that the tree must never be allowed to grow again."
+      ],
+      "sources": ["quests 12242, 12248 descriptions", "warcraft.wiki.gg: Grizzly Hills"]
+    },
+    {
+      "id": 394002,
+      "kind": "place",
+      "title": "Westfall Brigade Encampment",
+      "triggers": [{ "area": "Westfall Brigade Encampment" }, { "talk": 26212 }, { "accept": 11998 }],
+      "body": [
+        "The camp of the Westfall Brigade in the north-east. Captain Gryan Stoutmantle, who once fought the Defias in Westfall, commands it under orders to find another road toward Icecrown, and his best hope is the tunnel system beneath the iron dwarf city of Thor Modan.",
+        "Scholars of the Explorers' League share the camp. Highland mustangs run wild nearby, which is fortunate, because most of the Brigade's cavalry is away fighting for Venture Bay."
+      ],
+      "sources": ["npc 26212 gossip", "quests 11998, 12109, 12158, 12414 descriptions"]
+    },
+    {
+      "id": 394003,
+      "kind": "place",
+      "title": "Silverbrook",
+      "triggers": [{ "area": "Silverbrook" }, { "talk": 26821 }, { "accept": 12308 }],
+      "body": [
+        "A trappers' town in the north-west of the hills. Its people are hardy, know the country well, and at first seem willing to side with the Alliance. They fear the wolfsbane weed far more than farmers have any reason to.",
+        "The truth is in the journal of a townsman named Mikhail. A shadow-worshipping wolfcult came to Silverbrook, won over its neighbors one by one, and turned them into worgen. Those who would not join are caged or dead."
+      ],
+      "sources": ["quests 12105, 12295, 12299, 12307, 12308 descriptions"]
+    },
+    {
+      "id": 394004,
+      "kind": "place",
+      "title": "Vordrassil's Heart",
+      "triggers": [{ "area": "Vordrassil's Heart" }, { "kill": 26646 }, { "accept": 12213 }],
+      "body": [
+        "One of three places west of Grizzlemaw where the trunk of Vordrassil shattered when the druids brought it down. The fallen wood left a hollow from which roots run deep into the earth.",
+        "Entropic oozes crawl here, and a Saronite Horror lurks among them. Those who study the ground find a dark power in it, stronger the farther down they go, and far older than the things it has spawned."
+      ],
+      "sources": ["quests 12207, 12213, 12220 descriptions", "reference list (Saronite Horror)"]
+    },
+    {
+      "id": 394005,
+      "kind": "place",
+      "title": "Vordrassil's Tears",
+      "triggers": [{ "area": "Vordrassil's Tears" }, { "kill": 26366 }],
+      "body": [
+        "A second resting place of the shattered world tree. Where the wood struck the ground, a foul ooze began to seep out, and it has not stopped.",
+        "The slime is no natural thing. The same taint has since been found in the blood of the furbolgs who have gone wild to the east, which has led druids to suspect that whatever ruined the tree is now ruining them."
+      ],
+      "sources": ["quests 12207, 12219, 12229 descriptions"]
+    },
+    {
+      "id": 394006,
+      "kind": "place",
+      "title": "Vordrassil's Limb",
+      "triggers": [{ "area": "Vordrassil's Limb" }, { "accept": 12219 }],
+      "body": [
+        "A great fallen section of Vordrassil, lying where the druids' felling threw it. Imperial eagles hunt overhead, and entropic oozes gather below.",
+        "It is one of the three wounds that druids visit when they try to learn why the world tree failed. A geomancer's orb carried into the depths beneath it comes back tainted."
+      ],
+      "sources": ["quests 12207, 12219, 12220 descriptions", "reference list"]
+    },
+    {
+      "id": 394007,
+      "kind": "place",
+      "title": "Amberpine Lodge",
+      "triggers": [{ "area": "Amberpine Lodge" }, { "talk": 26875 }, { "accept": 12212 }],
+      "body": [
+        "A hunting lodge in the west that the Alliance has long kept for its woodsmen. War has put the military in charge, and Lieutenant Dumont gives the orders.",
+        "Around the hearth are Master Woodsman Anderhol, who is struggling to refill a storehouse the Horde has raided, Woodsman Drake, who watches the vrykul at Voldrune, and Hierophant Thayreen, a druid troubled by what the wind and trees are telling her."
+      ],
+      "sources": ["npc 26875, 27277 gossip", "quests 12212, 12222, 12219, 12511 descriptions"]
+    },
+    {
+      "id": 394008,
+      "kind": "place",
+      "title": "Solstice Village",
+      "triggers": [{ "area": "Solstice Village" }, { "kill": 26389 }, { "accept": 12134 }],
+      "body": [
+        "A village in the north-east that the wolfcult has made its own. Its hunters are trappers no longer, but worgen, and cultists move freely among the houses. A den of wolves lies over the hill.",
+        "This is where the revived Archmage Arugal was sent to do the Lich King's work. Sasha, a trapper's daughter, holds that the villagers are past saving, though she will risk everything to bring her own sister out alive."
+      ],
+      "sources": ["quests 12134, 12330, 12411 descriptions", "vision lines of npc 27624"]
+    },
+    {
+      "id": 394009,
+      "kind": "place",
+      "title": "Conquest Hold",
+      "triggers": [{ "area": "Conquest Hold" }, { "talk": 26860 }, { "accept": 12468 }],
+      "body": [
+        "The Horde's fortress in the south-west, ruled by Conqueror Krenna, an orc with a name for aggression even among orcs. Her task is to feed the war machine with lumber, ore, and water before the march on Icecrown.",
+        "Her sister Gorgonna serves beside her and often holds her back. Sergeant Nazgrim deals with the vrykul to the south, Windseer Grayhorn listens to a troubled earth, and the crowds gather at a fighting pit."
+      ],
+      "sources": ["npc 26860, 27262 gossip", "quests 12468, 12487, 12431 descriptions"]
+    },
+    {
+      "id": 394010,
+      "kind": "place",
+      "title": "Voldrune",
+      "triggers": [{ "area": "Voldrune" }, { "accept": 12222 }, { "kill": 27377 }],
+      "body": [
+        "A village of the Dragonflayer vrykul near the southern coast, preparing for war. Its strongest warriors ride savage proto-drakes, which they command through talismans imbued with flame by the village's flamebinders.",
+        "Thane Torvald Eriksson rules from the towers. His own favorite mount, Flamebringer, is kept in chains in the western part of the village, and whoever holds enough talismans can turn the beast against its master."
+      ],
+      "sources": ["quests 12222, 12255, 12256 descriptions"]
+    },
+    {
+      "id": 394011,
+      "kind": "place",
+      "title": "Granite Springs",
+      "triggers": [{ "area": "Granite Springs" }, { "talk": 26424 }, { "accept": 11984 }],
+      "body": [
+        "A rough camp in the far west, home to a gang of bounty hunters who sell live ice trolls to whoever pays. Samir runs the business, Budd does the dangerous part with little idea that he is doing it, and Mack Fearsen drinks.",
+        "Alliance and Horde both buy from them. In one of their cages sits a Drakkari named Drakuru, who has a proposal for any passerby willing to listen."
+      ],
+      "sources": ["npc 26424 gossip", "quests 11984, 11989, 12029, 12037, 12483 descriptions"]
+    },
+    {
+      "id": 394012,
+      "kind": "place",
+      "title": "Zeb'Halak",
+      "triggers": [{ "area": "Zeb'Halak" }, { "talk": 26543 }, { "accept": 12042 }],
+      "body": [
+        "A Drakkari settlement north of Granite Springs, built around a ziggurat. Plague spreaders and deathspeakers of the Scourge walk among sick and slaughtered trolls.",
+        "On the ziggurat stands a stone head with ruby eyes, one of which is the Eye of the Prophets, an artifact that Drakuru badly wants. Warlord Zim'bo, who swore a blood oath to defend Drak'Tharon and failed, hides in one of the huts."
+      ],
+      "sources": ["quests 12007, 12042, 12483, 12208 descriptions", "reference list"]
+    },
+    {
+      "id": 394013,
+      "kind": "place",
+      "title": "Drak'Tharon Keep",
+      "triggers": [{ "area": "Drak'Tharon Keep" }, { "accept": 12029 }, { "kill": 26570 }],
+      "body": [
+        "A mighty troll stronghold on the northern edge of the hills, guarding the way into Zul'Drak. It rises inside as a sacred ziggurat, and it once belonged to the Drakkari alone.",
+        "The Scourge now holds it. Famished dead trolls wander outside its walls, and the undead prophet Tharon'ja waits within. Both the Alliance and the Horde want the passage it controls, and Drakuru wants the keep itself cleansed."
+      ],
+      "sources": ["quests 11991, 12029, 12037, 12210, 12238, 13249", "warcraft.wiki.gg: Grizzly Hills"]
+    },
+    {
+      "id": 394014,
+      "kind": "place",
+      "title": "Camp Oneqwah",
+      "triggers": [{ "area": "Camp Oneqwah" }, { "talk": 26584 }, { "accept": 12195 }],
+      "body": [
+        "A camp of the taunka in the east, allied with the Horde. Chieftain Tormak the Scarred leads it, with Sage Paluna to consult the spirits and Scout Vor'takh to remind him what the Horde wants.",
+        "The taunka count the iron dwarves as an ancient enemy. A dwarf found fleeing Dun Argol, a prospector named Rokar, has given them an unexpected chance to strike back, whether he likes it or not."
+      ],
+      "sources": ["npc 26666 gossip", "quests 12054, 12165, 12195, 12204 descriptions", "npc 27221 lines"]
+    },
+    {
+      "id": 394015,
+      "kind": "place",
+      "title": "Eastwind Shore",
+      "triggers": [{ "area": "Eastwind Shore" }, { "accept": 12099 }, { "kill": 26417 }],
+      "body": [
+        "The long eastern coast of the hills. Runed giants trudge north along it, bound by iron dwarf magic and sent to fight their own kind, while rune-weavers and overseers keep the runes of compulsion that drive them.",
+        "The waters off the shore are good for salmon. Inland, stags graze and worgs prowl, and Syreian the Bonecarver is among the dangers a traveller may meet."
+      ],
+      "sources": ["quests 12093, 12099, 12279 descriptions", "reference list"]
+    },
+    {
+      "id": 394016,
+      "kind": "place",
+      "title": "The Broken Bluffs",
+      "triggers": [{ "area": "The Broken Bluffs" }],
+      "body": [
+        "A stretch of broken high ground in the eastern hills. Silvercoat stags roam here among the rocks and pines.",
+        "Their horns are valued by the taunka of Camp Oneqwah, who have long used them in healing poultices, strong enough to bring down the fever of a wounded guest, or of a prisoner they need alive."
+      ],
+      "sources": ["reference list", "quest 12195 (silvercoat stag horns)"]
+    },
+    {
+      "id": 394017,
+      "kind": "place",
+      "title": "Boulder Hills",
+      "triggers": [{ "area": "Boulder Hills" }, { "accept": 12070 }, { "kill": 26348 }],
+      "body": [
+        "Rocky hills in the north-east, near Thor Modan, where the Grizzly Hills giants and the iron dwarves are locked in battle. The giants of stone are hard pressed, for many of their brothers have been enthralled by runes and turned against them.",
+        "A shard of earth blessed by their leader, Kurun, can put new heart into the defenders. Wild highland mustangs run here too, and threshers burrow below."
+      ],
+      "sources": ["quests 12070, 11985, 12414 descriptions", "reference list"]
+    },
+    {
+      "id": 394018,
+      "kind": "place",
+      "title": "Rage Fang Shrine",
+      "triggers": [{ "area": "Rage Fang Shrine" }, { "talk": 27274 }, { "accept": 12231 }],
+      "body": [
+        "A furbolg shrine east of Grizzlemaw, held by the Frostpaw. It is the dwelling of Orsonn, son of Ursoc, who once roamed these hills freely and now expects to spend the rest of his days in a cave.",
+        "The furbolgs around it have turned savage, and their blood carries the same dark taint that seeps from the remains of Vordrassil. Orsonn and his sister have kept their own minds."
+      ],
+      "sources": ["npc 27274 gossip", "quests 12229, 12231, 12247 descriptions"]
+    },
+    {
+      "id": 394019,
+      "kind": "place",
+      "title": "Drakil'jin Ruins",
+      "triggers": [{ "area": "Drakil'jin Ruins" }, { "accept": 12116 }, { "kill": 26919 }],
+      "body": [
+        "An ancient Drakkari burial crypt on the north-eastern coast. A corrupted warlord fouls the place, and the spirits of the old dead cry out for a rest they cannot reach on their own.",
+        "Outside its doors stand gongs that Drak'aguul's mallet can sound. Whoever means to speak with the spirit of Gan'jo, who has waited long inside, must first cross over into death to meet him."
+      ],
+      "sources": ["quests 12068, 12116, 12121, 12137, 12082 descriptions"]
+    },
+    {
+      "id": 394020,
+      "kind": "place",
+      "title": "Blackriver Logging Camp",
+      "triggers": [{ "area": "Blackriver Logging Camp" }, { "accept": 12170 }, { "accept": 12444 }],
+      "body": [
+        "A logging camp the Venture Company left behind when the hills grew too dangerous for business. Of the three logging grounds fought over in the region, none is smaller.",
+        "Amberpine scouts and raiders from Conquest Hold now fight over it. Raider Captain Kronn and Scout Captain Carter each mean to see that the other side gets no lumber from these woods to turn into weapons."
+      ],
+      "sources": ["quests 12170, 12444 descriptions", "reference list"]
+    },
+    {
+      "id": 394021,
+      "kind": "place",
+      "title": "Heart's Blood Shrine",
+      "triggers": [{ "area": "Heart's Blood Shrine" }, { "talk": 27275 }, { "accept": 12054 }],
+      "body": [
+        "A furbolg shrine south of Camp Oneqwah, held by the Redfang. Kodian, daughter of Ursoc, watches over what she calls a once sacred place, where strangers seldom come.",
+        "The Redfang shamans grow spiritsbreath, an herb whose smoke lets a mystic seek counsel from the ancestors. Old Grumbald One-Eye carries it for his devotions to Ursoc, though his tribe is no longer at peace."
+      ],
+      "sources": ["npc 27275 gossip", "quests 12054, 12229, 12247 descriptions"]
+    },
+    {
+      "id": 394022,
+      "kind": "place",
+      "title": "Dun Argol",
+      "triggers": [{ "area": "Dun Argol" }, { "accept": 12129 }, { "kill": 26405 }],
+      "body": [
+        "A tiered iron dwarf city in the snows of the south-east. Its rune-smiths work day and night turning out war golems, lightning sentries hum on its walls, and a power core in the great hall at the top feeds them all.",
+        "Iron Thane Furyhammer rules it, shielded by a construct called The Anvil. Prospectors of the Explorers' League sit caged here, and in one building stands a pedestal through which the thane receives orders from someone named Loken."
+      ],
+      "sources": ["quests 12129, 12153, 12154, 12180, 12185 descriptions"]
+    },
+    {
+      "id": 394023,
+      "kind": "place",
+      "title": "Thor Modan",
+      "triggers": [{ "area": "Thor Modan" }, { "talk": 26335 }, { "accept": 12003 }],
+      "body": [
+        "The ancient iron dwarf capital in the north-east. Thousands of years ago stone giants tore the land apart, burying part of the city and laying the rest bare, and the iron dwarves have come back to reclaim it.",
+        "The war has begun again. Earthen fight runic golems in the plaza, giants hurl boulders into the trench from above, and Forgemaster Damrath urges his constructs on. Runed plates inside hold knowledge that others, too, are eager to read."
+      ],
+      "sources": ["quests 11981, 11982, 11998, 11993 descriptions", "npc 26334 lines"]
+    },
+    {
+      "id": 394024,
+      "kind": "place",
+      "title": "Blue Sky Logging Grounds",
+      "triggers": [{ "area": "Blue Sky Logging Grounds" }, { "talk": 27371 }, { "accept": 12244 }],
+      "body": [
+        "A large sawmill in the middle north, and one of the bloodiest places in the hills. Both sides want its timber, and the wounded lie thick on the field while healers beg any passerby for help.",
+        "Goblin shredders stand broken around the works. Mechanics of the Alliance and the Horde each try to haul them off, mend them, and send them south to fight at Venture Bay."
+      ],
+      "sources": ["quests 12244, 12270, 12288, 12296, 12042 descriptions"]
+    },
+    {
+      "id": 394025,
+      "kind": "place",
+      "title": "Redwood Trading Post",
+      "triggers": [{ "area": "Redwood Trading Post" }, { "talk": 26484 }, { "accept": 12279 }],
+      "body": [
+        "A small post on the tree line, kept by Hugh Glass, a trapper who has lived alone too long. His companion is a bear named Griselda, and he takes visitors for an old friend called Limpy Joe.",
+        "Glass is plainly not right in the head, but he brews the finest moonshine in the region, and he has heard of Loken. He also warns of wolfmen, from whom he says he escaped."
+      ],
+      "sources": ["npc 26484 lines", "quests 11998, 12204, 12279 descriptions"]
+    },
+    {
+      "id": 394026,
+      "kind": "place",
+      "title": "Heartwood Trading Post",
+      "triggers": [{ "area": "Heartwood Trading Post" }, { "talk": 26588 }, { "accept": 12027 }],
+      "body": [
+        "A lonely trading post with a tower, west of the Westfall Brigade's camp. Its most memorable occupant is a little girl named Emily, who went for a walk with her pet, Mr. Floppy, and was chased by wolves until she found somewhere to hide.",
+        "Her brother, Squire Walter, had duties and did not come along. The way home is short for a grown traveller and very long for a child, with worgs hungry for rabbit along it."
+      ],
+      "sources": ["npc 26588 gossip and lines", "quest 12027 description"]
+    },
+    {
+      "id": 394027,
+      "kind": "place",
+      "title": "Evergreen Trading Post",
+      "triggers": [{ "area": "Evergreen Trading Post" }, { "accept": 12292 }],
+      "body": [
+        "A trading post west of Conquest Hold, on the road that comes in over the Dragonspine Tributary. A grunt from the Hold keeps watch there.",
+        "A cedar chest held here has become a matter of diplomacy. The local trappers say the Horde took a relic from them, and they promise the Alliance their help if it is brought back."
+      ],
+      "sources": ["quests 12292, 12487 descriptions", "reference list"]
+    },
+    {
+      "id": 394028,
+      "kind": "place",
+      "title": "White Pine Trading Post",
+      "triggers": [{ "area": "White Pine Trading Post" }, { "talk": 26935 }, { "accept": 12330 }],
+      "body": [
+        "A stop along the road to Solstice Village, now the refuge of Sasha, a young huntress with a rifle and a grievance. The body of a slain trapper shows that the place has seen violence.",
+        "Here she holds Anatoly, a man of the wolfcult, and tries to force from him where her sister has been taken. He insists that serving the Lich King as a beast is better than rising as a corpse."
+      ],
+      "sources": ["quests 12329, 12330, 12134 descriptions", "npc 26971 lines"]
+    },
+    {
+      "id": 394029,
+      "kind": "place",
+      "title": "Aspen Grove Post",
+      "triggers": [{ "area": "Aspen Grove Post" }, { "talk": 27469 }, { "complete": 12293 }],
+      "body": [
+        "A trappers' post in the western hills, with a trader, a supplier, and a man named Ivan who speaks for them.",
+        "The Alliance bargains here, offering the recovered cedar chest in exchange for woodsmen who will serve as scouts and keep the army supplied. Ivan accepts readily, very readily indeed, and the true nature of these trappers only comes out later."
+      ],
+      "sources": ["quests 12293, 12294 descriptions", "reference list"]
+    },
+    {
+      "id": 394030,
+      "kind": "place",
+      "title": "Forest's Edge Post",
+      "triggers": [{ "area": "Forest's Edge Post" }, { "kill": 27547 }, { "accept": 12310 }],
+      "body": [
+        "A post in the south that the Silverbrook trappers use to block the road. Their leader here is Vladek, an initiate of the wolfcult, and hunters from the town stand with him.",
+        "Both Lieutenant Dumont and Conqueror Krenna order the post cleared. The Alliance has learned what its new allies really are, and the Horde means to make sure nobody else gains them."
+      ],
+      "sources": ["quests 12310, 12412 descriptions"]
+    },
+    {
+      "id": 394031,
+      "kind": "place",
+      "title": "Venture Bay",
+      "triggers": [{ "area": "Venture Bay" }, { "talk": 27520 }, { "accept": 12314 }],
+      "body": [
+        "A port in the south-west built by the Venture Company, with a sawmill, bunkhouses, stables, and a lighthouse. The goblins' workers are now reduced to stragglers hiding indoors while two armies fight over the docks.",
+        "Whoever holds the bay holds its lumber. Captain Zorna leads the Horde's assault, Captain Brightwater commands from an Alliance destroyer, and each side would rather sink the other's cargo than see it sail."
+      ],
+      "sources": ["quests 12314, 12315, 12323, 12432, 12433 descriptions"]
+    },
+    {
+      "id": 394032,
+      "kind": "place",
+      "title": "Bloodmoon Isle",
+      "triggers": [{ "area": "Bloodmoon Isle" }, { "kill": 27580 }, { "accept": 12164 }],
+      "body": [
+        "A dark island just off the north-eastern coast, the stronghold of the wolfcult and its master. Bloodmoon worgen and cultists roam its shore.",
+        "Three lieutenants guard the way: Selas, Varlam the Hand of Arugal, and the beast Goremaw. Captives from the villages are meant to be brought here and made into worgen, a fate that Sasha's young sister narrowly escapes."
+      ],
+      "sources": ["quest 12164 description", "reference list", "npc 27646 lines"]
+    },
+    {
+      "id": 394033,
+      "kind": "place",
+      "title": "Shadowfang Tower",
+      "triggers": [{ "area": "Shadowfang Tower" }, { "kill": 27018 }],
+      "body": [
+        "The tower on Bloodmoon Isle where the Shade of Arugal has made his seat. Its name recalls Shadowfang Keep in Silverpine, where the archmage first gathered his worgen and where he met his death.",
+        "Death did not hold him. From here he directs the spreading curse on behalf of the Lich King, with Goremaw and his cultists about him."
+      ],
+      "sources": ["quest 12164 description", "reference list", "vanilla lore: Shadowfang Keep"]
+    },
+    {
+      "id": 394034,
+      "kind": "place",
+      "title": "The Conquest Pit",
+      "triggers": [{ "area": "The Conquest Pit" }, { "talk": 26868 }, { "accept": 12427 }],
+      "body": [
+        "The fighting ring of Conquest Hold, noisy with spectators. Krenna forbids her enlisted soldiers to fight for sport, so the promoter Grennix Shivwiggle recruits free adventurers, who are not covered by the rule.",
+        "The bouts run from a bear to a crazed furbolg, an iron golem taken from Thor Modan, and a condemned orc who strangled his hangman. In the last of them the quarrel between Krenna and Gorgonna is settled with blood."
+      ],
+      "sources": ["quests 12427, 12429, 12430, 12431 descriptions"]
+    },
+    {
+      "id": 394035,
+      "kind": "place",
+      "title": "The Path of Iron",
+      "triggers": [{ "area": "The Path of Iron" }, { "accept": 12094 }],
+      "body": [
+        "A broad way through the eastern hills that runed giants walk, sharing the ground with longhoof grazers that pay them little mind.",
+        "Between this path and the edge of the forest rise ancient stone markers on places of power, where lines of magic cross. The giant Gavrock needs that power to break the runes that hold his people."
+      ],
+      "sources": ["quest 12094 description", "reference list"]
+    },
+    {
+      "id": 394036,
+      "kind": "place",
+      "title": "Ruins of Tethys",
+      "triggers": [{ "area": "Ruins of Tethys" }, { "talk": 26420 }, { "accept": 12093 }],
+      "body": [
+        "A cluster of small islands off the middle of the Eastwind Shore, scattered with old stonework. Here the stone giant Gavrock searches for a way to free his enslaved brothers.",
+        "Gavrock knows Loken well. He names him as the one who commands the iron dwarves in their war, directing their preparations from a hiding place with the aim of wiping out the stone giants altogether."
+      ],
+      "sources": ["npc 26420 lines", "quests 12081, 12093, 12094 descriptions"]
+    },
+    {
+      "id": 394037,
+      "kind": "place",
+      "title": "Silverbrook Hills",
+      "triggers": [{ "area": "Silverbrook Hills" }, { "accept": 12413 }, { "talk": 27497 }],
+      "body": [
+        "The wooded hills around Silverbrook. The town's defenders patrol them, and marauders from Conquest Hold probe from the west, while tallhorn stags graze between.",
+        "A trapper woman held captive here is offered an amnesty by Gorgonna, who suspects she is Mikhail's elder daughter and hopes that, once freed, she will lead the Horde to whoever commands the trappers."
+      ],
+      "sources": ["quests 12413, 12422, 12299, 12302 descriptions"]
+    },
+    {
+      "id": 394038,
+      "kind": "place",
+      "title": "Ruins of Drak'Zin",
+      "triggers": [{ "area": "Ruins of Drak'Zin" }, { "talk": 26500 }, { "accept": 11991 }],
+      "body": [
+        "Old Drakkari ruins in the far south-west, its walls covered in picture writing. Trolls still guard them among ice serpents and shimmering mushrooms.",
+        "Drakuru was caught here while reading the walls, which he says tell of artifacts made to keep Drak'Tharon impregnable. A brazier in the ruins lets his spirit return to finish the work while his body stays in its cage."
+      ],
+      "sources": ["quests 11991, 11984, 12483 descriptions", "reference list"]
+    },
+    {
+      "id": 394039,
+      "kind": "place",
+      "title": "Ashwood Post",
+      "triggers": [{ "area": "Ashwood Post" }],
+      "body": [
+        "A small trapping post in the eastern hills, not far from the lake that shares its name. An Ashwood trapper works from here.",
+        "It is one of many such holdings scattered through the forest, where people live by their snares and their trade. With the wolfcult loose among the trappers, a traveller does well to look twice at a friendly face."
+      ],
+      "sources": ["reference list (Ashwood Trapper)"]
+    },
+    {
+      "id": 394040,
+      "kind": "place",
+      "title": "Harkor's Camp",
+      "triggers": [{ "area": "Harkor's Camp" }, { "talk": 26884 }, { "accept": 12113 }],
+      "body": [
+        "A humble camp on the eastern coast, beside the haunted ruins of Drakil'jin. Harkor is cheerful, hungry, and waiting for a partner, and he has hated trolls ever since a band of them nearly shrank his head.",
+        "His neighbor Kraz sees matters very differently. He hears the voices of the dead Drakkari and has given himself to helping them find peace."
+      ],
+      "sources": ["npc 26884, 26886 gossip", "quests 12113, 12114, 12116 descriptions"]
+    },
+    {
+      "id": 394041,
+      "kind": "place",
+      "title": "Vordrassil Pass",
+      "triggers": [{ "area": "Vordrassil Pass" }, { "talk": 27581 }, { "accept": 12327 }],
+      "body": [
+        "A pass near the fallen world tree, with imperial eagles circling above. Close by is the camp of Ruuna the Blind, a seer who lost her sight and gained another kind on the same day.",
+        "People come to her for the future, but she holds that the past is often more useful. A potion of gossamer dust and a look into her crystal ball can show events that no living witness will tell."
+      ],
+      "sources": ["quests 12161, 12327, 12328 descriptions"]
+    },
+    {
+      "id": 394042,
+      "kind": "place",
+      "title": "Drak'atal Passage",
+      "triggers": [{ "area": "Drak'atal Passage" }, { "talk": 26701 }, { "accept": 12068 }],
+      "body": [
+        "A passage a short walk east of Blue Sky, defended by Drakkari and their serpent guardians. Injured refugees and plague-sick bears show that the Scourge is pressing hard on the trolls.",
+        "A pedestal here lets Drakuru be summoned once more, to receive the Heart of the Ancients and to name the last thing he needs: the old tablets buried at Drakil'jin."
+      ],
+      "sources": ["quests 12802, 12068 descriptions", "reference list"]
+    },
+    {
+      "id": 394043,
+      "kind": "place",
+      "title": "Ursoc's Den",
+      "triggers": [{ "area": "Ursoc's Den" }, { "talk": 27328 }, { "accept": 12236 }],
+      "body": [
+        "The den of the bear god Ursoc, north of Grizzlemaw. Fierce ursine guardians and dead miners haunt its tunnels.",
+        "Tur Ragepaw came north to learn about his kin and found them at war, and their god tainted. Near the den he waits, almost without hope. With his help Ursoc can be overcome, and the ashes of Vordrassil's sapling, purified, can be used to free the god's spirit."
+      ],
+      "sources": ["npc 27328 gossip and lines", "quests 12236, 12249 descriptions"]
+    },
+    {
+      "id": 394044,
+      "kind": "place",
+      "title": "Zim'bo's Hideout",
+      "triggers": [{ "area": "Zim'bo's Hideout" }, { "kill": 26544 }, { "accept": 12007 }],
+      "body": [
+        "The hut where the Drakkari warlord Zim'bo lies low in Zeb'Halak, near water thick with threshers and the bodies of slaughtered trolls.",
+        "Zim'bo swore with his blood to defend Drak'Tharon, and the keep has fallen. Drakuru holds that his life is forfeit, and that his mojo may at least serve to win the stronghold back."
+      ],
+      "sources": ["quest 12007 description", "reference list"]
+    },
+    {
+      "id": 394045,
+      "kind": "place",
+      "title": "The Forgotten Overlook",
+      "triggers": [{ "area": "The Forgotten Overlook" }],
+      "body": [
+        "A high, cold lookout where the hills climb into snow. Iceshard elementals move among the rocks, and frosthorn rams pick their way along the slopes.",
+        "No settlement or banner claims it. A traveller who climbs up here finds a wide view, a bitter wind, and company that is better watched from a distance."
+      ],
+      "sources": ["reference list", "quest 11284 (frosthorn ram meat)"]
+    },
+    {
+      "id": 394046,
+      "kind": "place",
+      "title": "Bonesnap's Camp",
+      "triggers": [{ "area": "Bonesnap's Camp" }, { "kill": 27493 }, { "accept": 12300 }],
+      "body": [
+        "A Horde camp north-west of Silverbrook, where Sergeant Bonesnap and marauders from Conquest Hold press the trappers. They hold a trapper prisoner.",
+        "Sergei of Silverbrook sends new friends here with a skinning knife and a hideous test: kill the orc and wear his hide. The captive in the camp begs them not to, and warns them against the people who sent them."
+      ],
+      "sources": ["quests 12300, 12302 descriptions"]
+    },
+    {
+      "id": 394047,
+      "kind": "place",
+      "title": "Ashwood Lake",
+      "triggers": [{ "area": "Ashwood Lake" }, { "talk": 33224 }],
+      "body": [
+        "A still lake in the eastern hills, loud with frogs. Most of them are only frogs.",
+        "At least one is not. Someone lies under a curse in that shape, and thanks whoever breaks it with real feeling, having given up hope of ever being free. Travellers with patience and a strong stomach have been known to try their luck along the bank."
+      ],
+      "sources": ["npc 33224 gossip", "reference list"]
+    },
+    {
+      "id": 394300,
+      "kind": "person",
+      "title": "Captain Gryan Stoutmantle",
+      "triggers": [{ "talk": 26212 }, { "accept": 12158 }],
+      "body": [
+        "Once the leader of the People's Militia in Westfall, Stoutmantle now commands the Westfall Brigade half a world from home. He says the Defias are beaten, and that if this new war is lost there may be no home to go back to.",
+        "A practical officer, he wants tunnels to the north, a working mine for the king, and results. When the Scourge masses in Zul'Drak, he sends his best onward to Light's Breach."
+      ],
+      "sources": ["npc 26212 gossip", "quests 11998, 12158, 12770"]
+    },
+    {
+      "id": 394301,
+      "kind": "person",
+      "title": "Conqueror Krenna",
+      "triggers": [{ "talk": 26860 }, { "accept": 12412 }],
+      "body": [
+        "Commander of Conquest Hold, Krenna demands obedience without questions and grants respect only when it is earned. She will not lose the hills to the Alliance, and she orders the trappers slaughtered before they can join the enemy.",
+        "Her cruelty strains even her sister Gorgonna, who argues that she is leading their people to ruin. The quarrel ends in the Conquest Pit, where Krenna falls and Gorgonna is left to mourn a sister and a tyrant in one."
+      ],
+      "sources": ["npc 26860 gossip and lines", "quests 12412, 12424, 12431"]
+    },
+    {
+      "id": 394302,
+      "kind": "person",
+      "title": "Sasha",
+      "triggers": [{ "talk": 26935 }, { "complete": 12164 }],
+      "body": [
+        "Daughter of Mikhail of Silverbrook, who sent her away while he tried to reason with his neighbors. She came back to find him dead, the town turned to worgen, and her little sister Anya taken.",
+        "Young, sharp-tongued, and a deadly shot with truesilver bullets, she trusts no one and has good cause. She saves Anya from a wolf den and then leads the strike on Bloodmoon Isle against the one who destroyed her family."
+      ],
+      "sources": ["npc 26935 gossip and lines", "quests 12105, 12302, 12134, 12411, 12164"]
+    },
+    {
+      "id": 394303,
+      "kind": "person",
+      "title": "Drakuru",
+      "triggers": [{ "talk": 26423 }, { "accept": 11989 }],
+      "body": [
+        "A Drakkari prisoner at Granite Springs who offers his captors' guests a truce sealed in blood. Smiling and persuasive, he speaks of saving his people and cleansing Drak'Tharon, and through his elixirs he guides his new friend to three ancient artifacts.",
+        "He keeps his word about the keep's treasures, then invites his ally to seek him out in Zul'Drak. There it becomes clear that he serves the Lich King, who, as Drakuru puts it, rewards obedience."
+      ],
+      "sources": ["npc 26423 gossip", "quests 11989 to 12238", "creature 28016 line"]
+    },
+    {
+      "id": 394304,
+      "kind": "person",
+      "title": "Arugal",
+      "triggers": [{ "kill": 27018 }, { "accept": 12327 }],
+      "body": [
+        "A wizard of the Kirin Tor who summoned worgen against the Scourge, lost control of them, went mad, and died in Shadowfang Keep. Gryan Stoutmantle has seen his grave.",
+        "The San'layn princes raised him at the Lich King's command and sent him to these hills. Now a shade, he spreads the worgen curse through his wolfcult, gathering trappers into an army for his new master and making an example of those who refuse."
+      ],
+      "sources": ["creature 27619, 27624 lines", "quests 12160, 12164", "vanilla lore: Archmage Arugal"]
+    },
+    {
+      "id": 394305,
+      "kind": "person",
+      "title": "Kurun",
+      "triggers": [{ "talk": 26260 }, { "accept": 11982 }],
+      "body": [
+        "The leader of the stone giants and earthen who besiege Thor Modan. From a hill above the city he directs the hurling of boulders into the trench where iron dwarves dig.",
+        "His kind have fought iron for ages, but there are too few of them, and the tunnels are too narrow for giants. He is glad of small help, sorry to fight his own enslaved brothers, and hopes the old city will fall silent for the last time."
+      ],
+      "sources": ["quests 11981, 11982, 11985, 12070, 12081"]
+    },
+    {
+      "id": 394306,
+      "kind": "person",
+      "title": "Hierophant Thayreen and Windseer Grayhorn",
+      "triggers": [{ "talk": 27295 }, { "talk": 27262 }],
+      "body": [
+        "A druid at Amberpine Lodge and a windseer at Conquest Hold, on opposite sides of a war, who read the same warning in the land. Each sends help to the ruins of Vordrassil, to the furbolg shrines, and into Grizzlemaw.",
+        "Their findings lead to the same hard answer: the sapling must burn and Ursoc must be overcome before he can be saved. The cleansing costs them dearly, leaving a blank stare where a keen mind had been."
+      ],
+      "sources": ["npc 27295, 27262 gossip", "quests 12207 to 12250"]
+    },
+    {
+      "id": 394307,
+      "kind": "person",
+      "title": "Tormak the Scarred",
+      "triggers": [{ "talk": 27221 }, { "accept": 12165 }],
+      "body": [
+        "Chieftain of the taunka at Camp Oneqwah and a new ally of the Horde. When hunters bring in a wounded dwarf, he nurses the stranger back to health, then makes it very clear how long the dwarf will live without being useful.",
+        "Through his prisoner's skill he turns a war golem of Dun Argol against its makers. He is surprised, and pleased, that the plan works."
+      ],
+      "sources": ["npc 27221 lines", "quests 12165, 12195, 12199"]
+    },
+    {
+      "id": 394400,
+      "kind": "history",
+      "title": "The Fall of Vordrassil",
+      "triggers": [{ "accept": 12213 }, { "accept": 12248 }, { "kill": 26633 }],
+      "body": [
+        "Long ago druids planted a tree in these hills, meant to be a new world tree. When it was fully grown they tore it down, and its trunk broke across three places to the west of the furbolg lands. The reason was largely forgotten.",
+        "The furbolgs have since raised a sapling from the old tree, meaning well, and its corruption has set tribe against tribe and reached their god Ursoc. When Ursoc's spirit is freed, it gives the answer: the druids were right, for the roots reach down to the dwelling of an Old God, Yogg-Saron."
+      ],
+      "sources": ["quests 12207, 12213, 12219, 12231, 12241, 12248", "creature 27373 line"]
+    },
+    {
+      "id": 394401,
+      "kind": "history",
+      "title": "The Curse of the Wolfcult",
+      "triggers": [{ "accept": 12105 }, { "accept": 12423 }, { "accept": 12158 }],
+      "body": [
+        "The trappers and miners of these hills were once ordinary folk. Then the wolfcult arrived in Silverbrook, preaching shadow, and won converts one household at a time. The miners of Hollowstone would not join, and were given to the Scourge as a lesson to the rest.",
+        "Behind the cult stood Arugal, raised from death by the Lich King's servants. Alliance and Horde each courted the trappers as allies before learning that they were worgen. The hunt ends on Bloodmoon Isle, where the archmage's shade is driven out."
+      ],
+      "sources": ["quests 12105, 12159, 12160, 12134, 12164", "creature 27619, 27624 lines"]
+    },
+    {
+      "id": 394402,
+      "kind": "history",
+      "title": "Iron Against Stone",
+      "triggers": [{ "accept": 11993 }, { "accept": 12058 }, { "accept": 12185 }],
+      "body": [
+        "Thousands of years ago the stone giants broke open Thor Modan, the iron dwarf capital. Now the iron dwarves are back, armed with golems and with runes that enslave giants, and they are preparing for a larger war at the command of Loken.",
+        "The dwarf explorer Brann Bronzebeard passed through before the fighting and left a torn journal. The runed plates he studied speak of a titan city, Ulduar, set among the storms. The Explorers' League wants to follow him, and the Horde wants to find him first."
+      ],
+      "sources": ["quests 11982, 11986, 11993, 12058, 12093, 12185, 12204"]
+    },
+    {
+      "id": 394403,
+      "kind": "history",
+      "title": "Drak'Tharon and the Drakkari",
+      "triggers": [{ "accept": 12208 }, { "accept": 12210 }, { "accept": 12238 }],
+      "body": [
+        "Drak'Tharon Keep was built by the Drakkari to bar the road to their empire in Zul'Drak. The Scourge has overrun it, and the trolls of the hills are caught between the dead on one side and strangers on the other.",
+        "Alliance and Horde both want the pass, and both buy captured trolls while they gather strength. Drakuru, one of the captives, offers a way in through old artifacts and ritual. The keep is cleansed, but the hand that guides the ritual has designs of its own."
+      ],
+      "sources": ["quests 12208, 12210, 12238, 11991, 12007"]
+    }
+  ]
+}

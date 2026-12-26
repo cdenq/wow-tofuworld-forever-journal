@@ -158,6 +158,28 @@
       "sources": ["quest 152 description (shipwrecks, murlocs on the coast)", "quests 136, 138, 139, 140 descriptions (Captain Sanders' Hidden Treasure)"]
     },
     {
+      "id": 40200,
+      "kind": "place",
+      "title": "Stendel's Pond",
+      "triggers": [{ "area": "Stendel's Pond" }, { "kill": 462 }, { "kill": 573 }],
+      "body": [
+        "A pond in the dry farm country of Westfall. Water draws every sort of creature here: goretusk boars, fleshripper vultures, and snakes among them, with Riverpaw gnolls and Defias smugglers prowling close by.",
+        "Two dangers are worth knowing by name. Vultros is a carrion bird that stands out from the other fleshrippers, and the Foe Reaper 4000 is a harvest machine still grinding across the fields long after anyone tended them."
+      ],
+      "sources": ["creatures 462, 573, 95, 124, 452, 1109, 157 (who is found there)"]
+    },
+    {
+      "id": 40201,
+      "kind": "place",
+      "title": "Demont's Place",
+      "triggers": [{ "area": "Demont's Place" }, { "kill": 449 }, { "kill": 501 }],
+      "body": [
+        "A spot in Westfall that carries a family name, though farmers are the last folk a visitor will meet there. Defias pathstalkers and knuckledusters haunt it, Riverpaw gnolls forage around it, including their herbalists, and goretusks and fleshrippers pick over what is left.",
+        "Like so much of this country, it shows what happens where the militia cannot reach: outlaws and gnolls settle into the space that working families once filled."
+      ],
+      "sources": ["creatures 121, 449, 501, 124, 123, 1109, 157 (who is found there)"]
+    },
+    {
       "id": 40030,
       "kind": "person",
       "title": "Gryan Stoutmantle",

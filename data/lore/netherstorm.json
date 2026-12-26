@@ -1,0 +1,617 @@
+{
+  "zone": 3523,
+  "name": "Netherstorm",
+  "entries": [
+    {
+      "id": 3523000,
+      "kind": "zone",
+      "title": "Netherstorm",
+      "triggers": [{ "areaId": 3523 }],
+      "body": [
+        "Where the green Plains of Farahlon once lay, broken islands now hang in the Twisting Nether, linked by narrow bridges under a violet sky. Raw energy crackles from the fissures, and the land is still coming apart.",
+        "Kael'thas Sunstrider's blood elves hold Tempest Keep, the great naaru vessel, and have planted manaforges across the islands to drink the power of the nether for it, hastening the ruin. The Burning Legion backs them from its own forges.",
+        "Others have come to stop them or to profit: the Aldor and the Scryers, goblins building a rocket at Area 52, ethereal traders and soldiers, and the ghosts of a Kirin Tor village that the Sun King destroyed."
+      ],
+      "sources": ["page texts 3506, 3508, 3510", "quests 10313, 10365, 10186, 10263", "warcraft.wiki.gg: Netherstorm"]
+    },
+    {
+      "id": 3523001,
+      "kind": "place",
+      "title": "Gyro-Plank Bridge",
+      "triggers": [{ "area": "Gyro-Plank Bridge" }, { "talk": 19569 }, { "accept": 10183 }],
+      "body": [
+        "The crossing from Blade's Edge into the Netherstorm, where Netherologist Coppernickels of B.O.O.M. has set up to study the ethereal currents, well away from the noise of town. The equipment is second hand and keeps breaking down.",
+        "The research points to an alarming conclusion: the energies loose in this land may rip everything apart within months. Coppernickels sends the notes up the road to Area 52."
+      ],
+      "sources": ["quests 10183", "npc 19569 gossip and spoken lines"]
+    },
+    {
+      "id": 3523002,
+      "kind": "place",
+      "title": "Area 52",
+      "triggers": [{ "area": "Area 52" }, { "talk": 19570 }, { "talk": 19468 }, { "talk": 19466 }],
+      "body": [
+        "A goblin boomtown and the first safe haven most travellers find in the Netherstorm. Rocket-Chief Fuselage and the engineers of B.O.O.M. are building the X-52 Nether-Rocket here, and their mining has torn a fissure clean through the town.",
+        "The Aldor and the Scryers both keep envoys here to watch the manaforges, and quarrel while they do it. A Consortium agent and the apprentice of a trapped archmage also wait for willing help."
+      ],
+      "sources": ["quests 10186, 10203, 10241, 10173, 10262", "npcs 19570, 19468 gossip"]
+    },
+    {
+      "id": 3523003,
+      "kind": "place",
+      "title": "Camp of Boom",
+      "triggers": [{ "area": "Camp of Boom" }, { "kill": 20284 }, { "accept": 10221 }],
+      "body": [
+        "The lair of Dr. Boom, a short way outside Area 52. He was once Sparky Uberthruster, a promising student of Lead Sapper Blastfizzle, until he went down into the fissure without a helmet. He came out changed, made off with most of the sappers' equipment, and has menaced the town with his walking bombs ever since. Blastfizzle wants him stopped, though not without a sniff of regret."
+      ],
+      "sources": ["quests 10221"]
+    },
+    {
+      "id": 3523004,
+      "kind": "place",
+      "title": "The Proving Grounds",
+      "triggers": [{ "area": "The Proving Grounds" }, { "talk": 19832 }, { "accept": 10248 }],
+      "body": [
+        "A testing yard on the eastern edge of Area 52, where Doctor Vomisa, Ph.T., joins fel reaver, ethereal, and goblin parts into new machines.",
+        "His latest is the Scrap Reaver X6000, run by a handheld controller and hurriedly put to work when the Legion turns its eye on the town. The doctor watches from his console and adjusts its servos while someone else takes the risks."
+      ],
+      "sources": ["quests 10247, 10248", "npc 19832 spoken lines"]
+    },
+    {
+      "id": 3523005,
+      "kind": "place",
+      "title": "Arklon Ruins",
+      "triggers": [{ "area": "Arklon Ruins" }, { "accept": 10173 }, { "accept": 10265 }],
+      "body": [
+        "The remains of a draenei settlement south-east of Area 52, now overrun by the Burning Legion, which is digging for something. Ekkorash the Inquisitor holds the staff of Archmage Vargoth, and the dreadlord Pentatharon holds a crystal that the Consortium wants to examine.",
+        "Goblin mining gear was abandoned here when the demons arrived, and B.O.O.M. would dearly like it beamed home."
+      ],
+      "sources": ["quests 10173, 10203, 10265", "npc 19217 gossip"]
+    },
+    {
+      "id": 3523006,
+      "kind": "place",
+      "title": "The Heap",
+      "triggers": [{ "area": "The Heap" }, { "talk": 19690 }, { "kill": 19641 }, { "accept": 10262 }],
+      "body": [
+        "A scrapyard of an island south of Area 52 that B.O.O.M. considers its own claim. N. D. Meancamp skulks at its edge, fuming at the ethereals who have moved in.",
+        "These are the Zaxxis, renegades who broke with the Consortium and now deal with the blood elves. Their leader, Warp-Raider Nesaad, camps near the south-western corner and has already survived one attempt on his life."
+      ],
+      "sources": ["quests 10205, 10206, 10262", "npc 19690 gossip"]
+    },
+    {
+      "id": 3523007,
+      "kind": "place",
+      "title": "Manaforge B'naar",
+      "triggers": [{ "area": "Manaforge B'naar" }, { "accept": 10189 }, { "accept": 10299 }, { "accept": 10329 }],
+      "body": [
+        "The nearest of the Sun King's manaforges to Area 52, lying to the west. Sunfury warp-masters and engineers draw energy from the land and send it through underground pipes, while magisters, bloodwarders, and arcane annihilators guard them.",
+        "Both the Aldor and the Scryers study the place closely. The machinery is of naaru design, and it has a safeguard: with Overseer Theredis's access crystal, its console can be made to shut the whole forge down."
+      ],
+      "sources": ["quests 10189, 10193, 10241, 10261, 10299, 10329"]
+    },
+    {
+      "id": 3523008,
+      "kind": "place",
+      "title": "Manaforge Coruu",
+      "triggers": [{ "area": "Manaforge Coruu" }, { "talk": 19840 }, { "accept": 10198 }, { "accept": 10321 }],
+      "body": [
+        "A manaforge east of Area 52, garrisoned by Sunfury arcanists and researchers. Caledis Brightdawn and fellow Scryer spies hide outside it, weaving disguises so that an ally can walk in and overhear Commander Dawnforge and Arcanist Ardonis.",
+        "Spellbinder Maryana keeps the Sigil of Krasus here, and the access crystal that can close the forge is carried by Overseer Seylanna."
+      ],
+      "sources": ["quests 10188, 10194, 10198, 10321"]
+    },
+    {
+      "id": 3523009,
+      "kind": "place",
+      "title": "Manaforge Duro",
+      "triggers": [{ "area": "Manaforge Duro" }, { "kill": 19705 }, { "accept": 10322 }, { "accept": 10267 }],
+      "body": [
+        "A manaforge on an island north of Sunfury Hold. Its swollen output has drawn swarms of mana creatures, and the Sunfury are losing control of it, with an explosion that would endanger all of Outland if nothing is done.",
+        "Master Daellis Dawnstrike and Summoner Kanthin, both veterans of the attack on Kirin'Var, are stationed here. The elves also sit on surveying equipment that they never paid the Consortium for."
+      ],
+      "sources": ["quests 10209, 10223, 10267, 10322"]
+    },
+    {
+      "id": 3523010,
+      "kind": "place",
+      "title": "Manaforge Ara",
+      "triggers": [{ "area": "Manaforge Ara" }, { "talk": 20920 }, { "accept": 10365 }, { "accept": 10323 }],
+      "body": [
+        "The north-western manaforge, the last to feed Tempest Keep once the others are closed. Nethermancers steady the flow of its blood gems under Overseer Azarad, who holds the final access crystal.",
+        "Here the secret comes out: demons serve alongside the Sunfury, some carrying orders under Kael'thas's seal. Magister Theledorn, ready to desert to the Scryers, is among those inside who have begun to doubt their prince."
+      ],
+      "sources": ["quests 10202, 10315, 10365, 10380, 10432"]
+    },
+    {
+      "id": 3523011,
+      "kind": "place",
+      "title": "Trelleum Mine",
+      "triggers": [{ "area": "Trelleum Mine" }, { "accept": 10317 }, { "talk": 20393 }],
+      "body": [
+        "A mine beneath Manaforge Ara, entered from the back of the island. Since the blood elves lost the diggings under Ultris, it has been their only source of material for running the forges.",
+        "Foreman Sundown, demoted and disillusioned, now calls the whole pilgrimage from Quel'Thalas a lie. He points whoever comes for him toward a better target, the doomguard Overmaster Grindgarr."
+      ],
+      "sources": ["quests 10317, 10318", "npc 20393 gossip"]
+    },
+    {
+      "id": 3523012,
+      "kind": "place",
+      "title": "Tuluman's Landing",
+      "triggers": [{ "area": "Tuluman's Landing" }, { "talk": 20112 }, { "talk": 20780 }, { "accept": 10380 }],
+      "body": [
+        "A small trading post beside the bridge to Manaforge Ara. Wind Trader Tuluman poses as a weapon merchant here while quietly serving Nexus-Prince Haramad, and Nether-Stalker Oazul keeps watch on the elves' forge.",
+        "The young draenei Kaylaan waits at the landing too. Ten of the Aldor went into Manaforge Ara, and Kaylaan alone came out."
+      ],
+      "sources": ["quests 10275, 10315, 10431", "npc 20780 gossip"]
+    },
+    {
+      "id": 3523013,
+      "kind": "place",
+      "title": "Ruins of Enkaat",
+      "triggers": [{ "area": "Ruins of Enkaat" }, { "talk": 19578 }, { "talk": 19589 }, { "accept": 10191 }],
+      "body": [
+        "Draenei ruins north of Area 52, haunted by the ghosts of those who lived there. Bot-Specialist Alley sends mechanical helpers, the Maxx A. Million line, to haul away the old machines, while goblins covet the crystals for their rocket engine.",
+        "The robots keep running out of charge. Phase hunters drifting in at the edges of the island carry enough energy to fill their batteries, if caught when nearly spent."
+      ],
+      "sources": ["quests 10186, 10190, 10191"]
+    },
+    {
+      "id": 3523014,
+      "kind": "place",
+      "title": "The Scrap Field",
+      "triggers": [{ "area": "The Scrap Field" }, { "kill": 19738 }, { "accept": 10232 }, { "accept": 10234 }],
+      "body": [
+        "A field of huge fel reaver parts across the bridge east of Area 52. The Burning Legion has moved onto what the goblins regard as their claim, with gan'arg engineers and mo'arg doomsmiths working the wreckage.",
+        "Their boss, Doomclaw, stays in the eastern part beneath the pipe. Mama Wheeler hopes that taking his claw will send the rest running, but his followers have their eye on Area 52."
+      ],
+      "sources": ["quests 10232, 10234, 10235, 10237", "npc 19738 spoken lines"]
+    },
+    {
+      "id": 3523015,
+      "kind": "place",
+      "title": "Invasion Point: Destroyer",
+      "triggers": [{ "area": "Invasion Point: Destroyer" }, { "accept": 10310 }, { "talk": 20281 }],
+      "body": [
+        "A Legion warp-gate south of the Scrap Field, which keeps the demons there supplied with fresh troops. The Consortium's Drijya scouts it with sabotage in mind and needs protection while working on the pylons and the heat manifold that sustain the gate. Once it blows, the reinforcements stop."
+      ],
+      "sources": ["quests 10310, 10311", "npc 20281 spoken lines"]
+    },
+    {
+      "id": 3523016,
+      "kind": "place",
+      "title": "Eco-Dome Midrealm",
+      "triggers": [{ "area": "Eco-Dome Midrealm" }, { "accept": 10418 }, { "accept": 10433 }],
+      "body": [
+        "One of the ethereals' domes, a pocket of calm, living air on the island east of Area 52. Ripfang lynxes, shimmerwing moths, and barbscale crocolisks thrive beneath it, and ivory bells, prized for healing, grow in clumps among the plants.",
+        "The dome's generators are failing. Pieces lie at the bottom of the small lake, where the crocolisks seem oddly interested in them."
+      ],
+      "sources": ["quests 10348, 10417, 10418, 10433"]
+    },
+    {
+      "id": 3523017,
+      "kind": "place",
+      "title": "Midrealm Post",
+      "triggers": [{ "area": "Midrealm Post" }, { "talk": 20066 }, { "talk": 19728 }, { "talk": 20810 }],
+      "body": [
+        "The trading post just inside Eco-Dome Midrealm. Gahruj speaks for the Consortium, Mehrdad worries over the dome's equipment, and Mama Wheeler of B.O.O.M. works on salvaged fel reaver parts.",
+        "Shauly Pore poses as a humble furrier, but was in fact sent from Area 52 to size up how the ethereals make their domes, and has a scheme for getting hold of the pieces."
+      ],
+      "sources": ["quests 10266, 10333, 10417, 10433, 10434"]
+    },
+    {
+      "id": 3523018,
+      "kind": "place",
+      "title": "The Stormspire",
+      "triggers": [{ "area": "The Stormspire" }, { "talk": 20084 }, { "talk": 20811 }, { "talk": 20471 }],
+      "body": [
+        "The Consortium's tower and trading city in the north, reached by an elevator at its foot. Nexus-Prince Haramad receives visitors at the top as a projected image, having too many enemies to risk more.",
+        "Below him the business never stops: engineer Ghabar tends the eco-domes, Aurine Moonblaze of the Cenarion Expedition studies what grows in them, and traders and prospectors hire help. Fel reavers lie aimed at the spire, not yet awake."
+      ],
+      "sources": ["quests 10268, 10423, 10426, 10855", "npc 20084 gossip"]
+    },
+    {
+      "id": 3523019,
+      "kind": "place",
+      "title": "Eco-Dome Skyperch",
+      "triggers": [{ "area": "Eco-Dome Skyperch" }, { "accept": 10426 }, { "accept": 10427 }],
+      "body": [
+        "One of the Consortium's domes near the Stormspire, grazed by talbuks and overgrown with Farahlon lashers. The domes make life return with startling speed, which delights Aurine Moonblaze, though focusing their energy on the lashers turns those plants savage.",
+        "She hopes this craft might someday heal ruined land, if anyone can learn to hold it in check."
+      ],
+      "sources": ["quests 10426, 10427", "npcs 20610, 20777, 20774"]
+    },
+    {
+      "id": 3523020,
+      "kind": "place",
+      "title": "Eco-Dome Sutheron",
+      "triggers": [{ "area": "Eco-Dome Sutheron" }, { "accept": 10424 }],
+      "body": [
+        "The dome that houses the Stormspire's main generator, at its far eastern edge. Talbuks and lashers live inside, along with Markaru.",
+        "When the smaller dome at Midrealm began to fail, Master Engineer Ghabar sent for readings here as well. They matched exactly, which suggested that the trouble was not ordinary damage from wildlife, but equipment that had broken or gone missing."
+      ],
+      "sources": ["quests 10424", "npcs 20775, 20777"]
+    },
+    {
+      "id": 3523021,
+      "kind": "place",
+      "title": "Eco-Dome Farfield",
+      "triggers": [{ "area": "Eco-Dome Farfield" }, { "talk": 20913 }, { "accept": 10436 }, { "accept": 10435 }],
+      "body": [
+        "A remote dome beyond the Netherstone, far to the north-east, where Tashar tests Ghabar's portable repair kit for failing generators. Scythetooth raptors must be cleared away first, and the great Tyrantus roams here as well.",
+        "The raptor nests hide a secret. Audi the Needle and a partner have been stowing stolen pieces of dome generators in them, and Tashar soon suspects that someone is robbing the Consortium."
+      ],
+      "sources": ["quests 10430, 10435, 10436, 10440"]
+    },
+    {
+      "id": 3523022,
+      "kind": "place",
+      "title": "The Netherstone",
+      "triggers": [{ "area": "Netherstone" }, { "kill": 20202 }, { "accept": 10290 }, { "accept": 10293 }],
+      "body": [
+        "A northern stretch of jutting crystal, never seen when the land was green. The Consortium calls its newly exposed mineral farahlite, in honor of the old country, and finds that it sells well.",
+        "The finest grade comes from the giants that walk among the formations. The richest of all juts from the back of Cragskaar, their patriarch."
+      ],
+      "sources": ["quests 10290, 10293"]
+    },
+    {
+      "id": 3523023,
+      "kind": "place",
+      "title": "Ruins of Farahlon",
+      "triggers": [{ "area": "Ruins of Farahlon" }, { "kill": 20138 }, { "accept": 10335 }, { "accept": 10336 }],
+      "body": [
+        "Draenei ruins in the north-east, marked by old banners. Zephyrion of the Consortium wants to excavate them, but the Burning Legion got there first.",
+        "The dreadlord Culuthas has since killed off the other demons and called up servants of his own, hounds and watching eyes. He also holds the prize that several powers were seeking: the ata'mal crystal of the draenei."
+      ],
+      "sources": ["quests 10276, 10335, 10336", "npc 20138 spoken lines"]
+    },
+    {
+      "id": 3523024,
+      "kind": "place",
+      "title": "Cosmowrench",
+      "triggers": [{ "area": "Cosmowrench" }, { "talk": 20515 }, { "talk": 22479 }, { "accept": 10924 }],
+      "body": [
+        "A goblin outpost on the edge of the void, far smaller than Area 52, kept in order by its own bruisers. Harpax handles flights, and Sab'aoth sells reagents and poisons.",
+        "Sab'aoth also buys the blood of warp chasers, a rare reagent too caustic for ordinary hands. An imp named Zeppit, who has a foul mouth and a wandering mind, does the collecting."
+      ],
+      "sources": ["quests 10924", "npc 22479 gossip"]
+    },
+    {
+      "id": 3523025,
+      "kind": "place",
+      "title": "The Vortex Fields",
+      "triggers": [{ "area": "The Vortex Fields" }, { "kill": 20932 }, { "kill": 18884 }],
+      "body": [
+        "A wild tract where warp chasers, mana snappers, and swiftwing shredders roam, with arcane vortexes spinning among them. Sunfury bowmen have been seen here, and the creature Nuramoc is known to range this way.",
+        "The chasers are what draw visitors on purpose, since their blood is worth good money to the reagent seller at Cosmowrench."
+      ],
+      "sources": ["quests 10924", "npcs 18884, 18883, 20673, 20932, 20207"]
+    },
+    {
+      "id": 3523026,
+      "kind": "place",
+      "title": "The Tempest Rift",
+      "triggers": [{ "area": "The Tempest Rift" }, { "kill": 19731 }],
+      "body": [
+        "A raw and unsettled reach of the Netherstorm, where nether beasts, warp chasers, and swiftwing shredders make their home. No town or camp stands here, and the few who cross it come to hunt or are passing through. The creatures are well suited to a land that the nether is slowly taking apart."
+      ],
+      "sources": ["npcs 19731, 18884, 20673"]
+    },
+    {
+      "id": 3523027,
+      "kind": "place",
+      "title": "Tempest Keep",
+      "triggers": [{ "area": "Tempest Keep" }, { "accept": 10257 }, { "accept": 10560 }],
+      "body": [
+        "The naaru fortress that hangs over the eastern Netherstorm. It brought naaru to Outland, until Kael'thas and his blood elves seized it, and now the manaforges feed it with power torn from the land.",
+        "Its wings are still garrisoned by the Sun King's forces. In the Botanica, Commander Sarannis carries the keystone to the curse on the Violet Tower, and A'dal in Shattrath calls for champions to strike at Kael'thas within the Keep."
+      ],
+      "sources": ["quests 10257, 10560", "warcraft.wiki.gg: Netherstorm, Tempest Keep"]
+    },
+    {
+      "id": 3523028,
+      "kind": "place",
+      "title": "Sunfury Hold",
+      "triggers": [{ "area": "Sunfury Hold" }, { "accept": 10222 }, { "accept": 10233 }],
+      "body": [
+        "A blood elf camp north-east of Kirin'Var. After sacking the village and sealing its archmage in his tower, the Sunfury withdrew here to toast their victory. Archers, researchers, flamekeepers, and ballistas fill it, under Spellreaver Marathelle.",
+        "The dead of Kirin'Var want the garrison slain and its tents and artillery burned, preferably with the elves' own torches, so that nothing is left to return to."
+      ],
+      "sources": ["quests 10222, 10233", "npc 19926"]
+    },
+    {
+      "id": 3523029,
+      "kind": "place",
+      "title": "Town Square",
+      "triggers": [{ "area": "Town Square" }, { "talk": 19488 }, { "talk": 19481 }, { "accept": 10184 }],
+      "body": [
+        "The southern heart of Kirin'Var Village, overlooked by the Violet Tower. Custodian Dieworth and Lieutenant-Sorcerer Morran, the only spirits still wholly themselves, try to restore order among the mages who died here and now rage through the ruins.",
+        "Some ghosts carry on their old lives, such as the apprentice smith Andrethan, still fretting over the piece that should make him a journeyman."
+      ],
+      "sources": ["quests 10184, 10331", "npcs 19488, 19489 gossip"]
+    },
+    {
+      "id": 3523030,
+      "kind": "place",
+      "title": "Wizard Row",
+      "triggers": [{ "area": "Wizard Row" }, { "accept": 10185 }, { "accept": 10182 }],
+      "body": [
+        "The quarter of Kirin'Var where the officers and mages had their lodgings, hit hardest when the Sunfury struck. A mana bomb tore a rift in the nether, and mana seekers and mageslayers have poured in ever since, feeding on the ruins and the spirits.",
+        "Battle-Mage Dathric's quarters stand here. Returning his sword to its rack lets his restless spirit sleep."
+      ],
+      "sources": ["quests 10182, 10185, 10343"]
+    },
+    {
+      "id": 3523031,
+      "kind": "place",
+      "title": "Chapel Yard",
+      "triggers": [{ "area": "Chapel Yard" }, { "kill": 20483 }, { "talk": 20415 }, { "accept": 10319 }],
+      "body": [
+        "The part of Kirin'Var across the covered bridge, thick with tormented souls. Naberius, once the archmage's apprentice, turned to necromancy, betrayed the tower's defenses, and became a lich who bends the dead to his will. His phylactery lies buried somewhere within his domain.",
+        "Not all here is grim. A patient cow named Bessy waits to be walked home to her owner, Thadell."
+      ],
+      "sources": ["quests 10316, 10319, 10320, 10337"]
+    },
+    {
+      "id": 3523032,
+      "kind": "place",
+      "title": "The Crumbling Waste",
+      "triggers": [{ "area": "The Crumbling Waste" }, { "kill": 20772 }, { "kill": 19940 }, { "accept": 10226 }],
+      "body": [
+        "The southern ledge of the island that holds Area 52, coming apart into the nether. Warp aberrations and sundered thunderers wander it, their power useful to goblin engineers.",
+        "Giants rule the ground. Netherock, their local king, has been hampering B.O.O.M.'s operations, and Apex, who carries crystals fit for scrying, is sought by those who want to break the curse on the Violet Tower."
+      ],
+      "sources": ["quests 10226, 10256, 10701", "npcs 18865, 18882"]
+    },
+    {
+      "id": 3523033,
+      "kind": "place",
+      "title": "Arklonis Ridge",
+      "triggers": [{ "area": "Arklonis Ridge" }, { "accept": 10342 }, { "accept": 10199 }],
+      "body": [
+        "A rocky ridge where Farahlon giants and crumblers stride between outcrops and shaleskin flayers creep among the purple rocks. Boots, a drink seller at Area 52, has plans for the oil locked in the flayers' shale, convinced that with a sting of nether ray venom it will finally lift the goblin rocket off the ground."
+      ],
+      "sources": ["quests 10342, 10199", "npcs 18885, 21077, 20210"]
+    },
+    {
+      "id": 3523034,
+      "kind": "place",
+      "title": "Forge Base: Oblivion",
+      "triggers": [{ "area": "Forge Base: Oblivion" }, { "kill": 20800 }, { "accept": 10855 }, { "accept": 10404 }],
+      "body": [
+        "A Legion works north-west of the Stormspire where fel reavers are assembled under Forgemaster Morug, who keeps half of the stone that opens the way to Socrethar.",
+        "Three finished reavers are pointed at the Stormspire. Nether-Stalker Nauthis has a cheap answer: take condensed nether gas from the gan'arg here and pour it into a sleeping reaver's tank, and let the engine wreck itself."
+      ],
+      "sources": ["quests 10404, 10407, 10855"]
+    },
+    {
+      "id": 3523035,
+      "kind": "place",
+      "title": "Forge Base: Gehenna",
+      "triggers": [{ "area": "Forge Base: Gehenna" }, { "kill": 20801 }, { "accept": 10856 }, { "accept": 10857 }],
+      "body": [
+        "The Legion's staging ground north of the Stormspire, where most of its teleporters stand and wrathbringers muster. Silroth holds the second half of Socrethar's teleportation stone.",
+        "The mo'arg who tend the teleporters carry demolition charges. A rod that meddles with their minds turns them into unwilling saboteurs of their own machines."
+      ],
+      "sources": ["quests 10407, 10856, 10857"]
+    },
+    {
+      "id": 3523036,
+      "kind": "place",
+      "title": "Invasion Point: Overlord",
+      "triggers": [{ "area": "Invasion Point: Overlord" }, { "accept": 10507 }, { "accept": 10409 }],
+      "body": [
+        "A Legion teleporter in the far north, between the forge bases. Only those who carry both halves of Socrethar's stone can use it to cross to his island, which he otherwise opens to his most trusted lieutenants alone. Aldor and Scryer champions alike set out from here to end his command."
+      ],
+      "sources": ["quests 10407, 10409, 10507"]
+    },
+    {
+      "id": 3523037,
+      "kind": "place",
+      "title": "Socrethar's Seat",
+      "triggers": [{ "area": "Socrethar's Seat" }, { "kill": 20132 }, { "complete": 10409 }, { "complete": 10507 }],
+      "body": [
+        "An island in the north-west from which the eredar Socrethar commands the Burning Legion in the Netherstorm, guarded by wrath lords and hatecryers. It can be reached only through his own teleporter.",
+        "Here the Aldor and the Scryers each mean to strike him down. For the Aldor the fight is bitter, since Socrethar turns young Kaylaan against his own people before the end."
+      ],
+      "sources": ["quests 10407, 10409, 10507, 10508", "npc 20132 spoken lines"]
+    },
+    {
+      "id": 3523038,
+      "kind": "place",
+      "title": "Celestial Ridge",
+      "triggers": [{ "area": "Celestial Ridge" }, { "talk": 20110 }, { "talk": 20111 }, { "accept": 10274 }],
+      "body": [
+        "A high ridge east of Ultris, reached by an ethereal teleport pad once it has power. Nether drakes breed here, and Wind Trader Marid sees a fortune in their essence.",
+        "Others are watching. A shrouded figure turns out to be Tyrygosa of the blue dragonflight, who studies these strange offspring of black dragons with Jorad Mace, and means to bring their leader, Veraku, to heel."
+      ],
+      "sources": ["quests 10270, 10271, 10272, 10274, 10281"]
+    },
+    {
+      "id": 3523039,
+      "kind": "place",
+      "title": "Protectorate Watch Post",
+      "triggers": [{ "area": "Protectorate Watch Post" }, { "talk": 20448 }, { "talk": 20907 }, { "talk": 20449 }],
+      "body": [
+        "The camp of the Protectorate, ethereal soldiers, on the island of Manaforge Ultris. Commander Ameer watches the hostile Ethereum, Professor Dabiri studies the void lord Dimensius, Researcher Navuud deals with his polluting residue, and Captain Saeed waits with his avengers for the order to march.",
+        "Dealer Hazzin, a quiet friend of Nexus-Prince Haramad, trades here too."
+      ],
+      "sources": ["quests 10269, 10411, 10437, 10439", "npcs 20448, 20907 gossip"]
+    },
+    {
+      "id": 3523040,
+      "kind": "place",
+      "title": "Manaforge Ultris",
+      "triggers": [{ "area": "Manaforge Ultris" }, { "kill": 19554 }, { "accept": 10438 }, { "accept": 10439 }],
+      "body": [
+        "A manaforge the blood elves have already lost. A tear in the nether opened above it, and through it came Dimensius the All-Devouring, whose link to the void shields him from harm. Sludge and void creatures foul the island around it.",
+        "The Protectorate's plan is to fly over on nether drakes, destroy the conduit that keeps the void lord out of reach, and then storm his lair."
+      ],
+      "sources": ["quests 10437, 10438, 10439", "npc 19830 gossip"]
+    },
+    {
+      "id": 3523041,
+      "kind": "place",
+      "title": "Access Shaft Zeon",
+      "triggers": [{ "area": "Access Shaft Zeon" }, { "talk": 20551 }, { "talk": 20552 }, { "kill": 20554 }],
+      "body": [
+        "A mine shaft on the southern side of Manaforge Ultris. The Protectorate agents Araxes and Ya-six tracked the void lord Arconus here and found him feeding on every creature in the tunnels. The fight split them up.",
+        "Araxes holds the entrance while Ya-six lies hurt below, among withered corpses that hide flesh beasts waiting to burst out."
+      ],
+      "sources": ["quests 10345, 10353", "npcs 20551, 20552"]
+    },
+    {
+      "id": 3523042,
+      "kind": "place",
+      "title": "Ethereum Staging Grounds",
+      "triggers": [{ "area": "Ethereum Staging Grounds" }, { "kill": 20454 }, { "accept": 10339 }, { "accept": 10408 }],
+      "body": [
+        "The base of the Ethereum, south of the Protectorate Watch Post, ringed with prison orbs, a training ground, and relays. Captain Zovax drills its soldiers, and captured Protectorate troops are locked away here.",
+        "The Ethereum did not come to hunt Dimensius. They came to take void energy into themselves and become nexus-stalkers. Over them all, behind force fields, waits Nexus-King Salhadaar."
+      ],
+      "sources": ["quests 10339, 10385, 10408, 10422"]
+    },
+    {
+      "id": 3523043,
+      "kind": "place",
+      "title": "Voidwind Plateau",
+      "triggers": [{ "area": "Voidwind Plateau" }, { "kill": 19568 }, { "kill": 20453 }],
+      "body": [
+        "A plateau near Ultris where the war of the ethereals spills into the open. Protectorate defenders and avengers hold against Ethereum shocktroopers, while voidshriekers and unending voidwraiths drift across the rock. The first of the points that the Consortium used to triangulate the ata'mal crystal lies out this way, toward Ultris."
+      ],
+      "sources": ["quests 10269, 10339", "npcs 20984, 20453, 19568, 18870, 20086"]
+    },
+    {
+      "id": 3523300,
+      "kind": "person",
+      "title": "Archmage Vargoth",
+      "triggers": [{ "talk": 19481 }, { "accept": 10188 }, { "accept": 10256 }],
+      "body": [
+        "The archmage who led the Kirin Tor's earliest venture into Draenor. Vargoth built Kirin'Var in Farahlon and held it for twenty years through war and the breaking of the world. When Kael'thas attacked, Vargoth raised a ward about the Violet Tower and was then sealed inside it by the prince's curse.",
+        "Ravandwyr, sent away with the archmage's staff, seeks helpers who can speak with the master, recover what was taken, and set him free."
+      ],
+      "sources": ["page texts 3506, 3510, 3511", "quests 10173, 10174, 10257", "npc 19488 gossip"]
+    },
+    {
+      "id": 3523301,
+      "kind": "person",
+      "title": "Custodian Dieworth",
+      "triggers": [{ "talk": 19488 }, { "accept": 10185 }, { "complete": 10320 }],
+      "body": [
+        "Keeper of Kirin'Var, to whom Archmage Vargoth left the running of the town. He died with everyone else when the Sunfury came, but his tie to the place was strong enough that he remains entirely himself.",
+        "He cannot enter the Violet Tower and does not know how to let go. So he works for his neighbors: quieting the mad spirits, avenging the fallen, and hunting the traitor who enslaves them."
+      ],
+      "sources": ["quests 10179, 10223, 10320", "npcs 19488, 19489 gossip"]
+    },
+    {
+      "id": 3523302,
+      "kind": "person",
+      "title": "Rocket-Chief Fuselage",
+      "triggers": [{ "talk": 19570 }, { "accept": 10186 }, { "complete": 10249 }],
+      "body": [
+        "The goblin commander of B.O.O.M. and the loud heart of Area 52. His masterpiece, the X-52 Nether-Rocket, still lacks most of its parts, its fuel, and its engine, none of which dampens his dreams of cruising the Twisting Nether.",
+        "He hands out grand titles to anyone who will fetch crystals or machinery for him, and when the Legion threatens the town, he finds someone clever to build a defense."
+      ],
+      "sources": ["quests 10186, 10224, 10237, 10249", "npc 19570 gossip"]
+    },
+    {
+      "id": 3523303,
+      "kind": "person",
+      "title": "Nexus-Prince Haramad",
+      "triggers": [{ "talk": 20084 }, { "accept": 10269 }, { "complete": 10276 }],
+      "body": [
+        "A prince of the Consortium, who speaks from the Stormspire through a projected image. He has his agents gather surveying equipment and take bearings across the islands in search of a draenei crystal said to grant godlike power.",
+        "When the crystal is placed in his hands, the selflessness of those who brought it moves him, and he gives it up to the naaru instead of selling it to another master."
+      ],
+      "sources": ["quests 10268, 10269, 10276, 10280", "npc 20084 gossip and spoken lines"]
+    },
+    {
+      "id": 3523304,
+      "kind": "person",
+      "title": "Commander Ameer",
+      "triggers": [{ "talk": 20448 }, { "accept": 10970 }, { "accept": 10973 }],
+      "body": [
+        "Commander of the Protectorate in the Netherstorm. He bristles at outsiders who think all ethereals alike, and draws a sharp line between his soldiers and the Ethereum.",
+        "Patient and suspicious, he pieces together prisoner tags and keys until they reveal the stasis chambers hidden far off at Bash'ir in Blade's Edge, then appears there by projection to see them purged."
+      ],
+      "sources": ["quests 10971, 10973, 10974", "npc 20448 gossip"]
+    },
+    {
+      "id": 3523305,
+      "kind": "person",
+      "title": "Spymaster Thalodien",
+      "triggers": [{ "talk": 19468 }, { "accept": 10189 }, { "accept": 10365 }],
+      "body": [
+        "The Scryers' spymaster at Area 52. Thalodien once believed that reaching Outland to rejoin Kael'thas was the right course, and has bitterly changed that view on learning what the prince intended.",
+        "Sharp, flippant, and eager for blood, the spymaster directs the theft of rosters, the killing of specialists, and the shutting down of the manaforges, while trading insults with the Aldor envoys nearby."
+      ],
+      "sources": ["quests 10189, 10193, 10365", "npc 19468 gossip and spoken lines"]
+    },
+    {
+      "id": 3523306,
+      "kind": "person",
+      "title": "Socrethar",
+      "triggers": [{ "kill": 20132 }, { "accept": 10407 }, { "accept": 10508 }],
+      "body": [
+        "An eredar whose very name makes most draenei shudder, and the Legion's commander in the Netherstorm. From his island he directs the forges that lend the Sunfury their strength.",
+        "His power to corrupt is such that armies are of little use against him, and only the strong of will can stand in his presence. The Aldor learn this cruelly when he claims young Kaylaan."
+      ],
+      "sources": ["quests 10407, 10409", "npc 20132 spoken lines"]
+    },
+    {
+      "id": 3523307,
+      "kind": "person",
+      "title": "Dimensius the All-Devouring",
+      "triggers": [{ "kill": 19554 }, { "accept": 10437 }, { "complete": 10439 }],
+      "body": [
+        "A void lord who came through the tear above Manaforge Ultris and sends void creatures to do his work. He boasts that he is without end and that all will be devoured in time.",
+        "The Protectorate has hunted him for a thousand years. While the tear holds, he cannot be physically harmed, so his foes must first cut that link before Captain Saeed leads the charge."
+      ],
+      "sources": ["quests 10437, 10439", "npc 19554 spoken lines"]
+    },
+    {
+      "id": 3523400,
+      "kind": "history",
+      "title": "The Breaking of Farahlon",
+      "triggers": [{ "areaId": 3523 }, { "talk": 19217 }, { "accept": 10290 }],
+      "body": [
+        "Farahlon was once a lush land of green hills, home to draenei settlements and, nearby, the Laughing Skull orcs. Then Ner'zhul opened his reckless portals, and Draenor tore itself apart. The hills of Farahlon began to crumble as the Twisting Nether seeped into the earth.",
+        "What remains is the Netherstorm: islands adrift, draenei towns turned to haunted ruins, and new crystals thrusting up where grass used to grow. Little of the old country survives but its ruins and its name, which the Consortium now gives to the mineral that it mines here."
+      ],
+      "sources": ["page texts 3506, 3508", "quests 10290", "npc 19217 gossip"]
+    },
+    {
+      "id": 3523401,
+      "kind": "history",
+      "title": "The Fall of Kirin'Var",
+      "triggers": [{ "accept": 10343 }, { "accept": 10312 }, { "area": "Town Square" }],
+      "body": [
+        "The Kirin Tor mages who marched through the Dark Portal with the Alliance made their base at Kirin'Var. Most of the army went home, but they were stranded, and they endured for twenty years, feasting on conjured food and guarded by Dathric's blade.",
+        "Then Kael'thas came, with floating ships, thousands of soldiers, and a mana bomb. The village was slaughtered, Vargoth was imprisoned in the Violet Tower, and the apprentice Naberius betrayed him. The dead did not leave. Mana creatures now devour them, and Naberius enslaves the strongest."
+      ],
+      "sources": ["page texts 3506, 3509, 3510", "quests 10319, 10343", "npc 19488 gossip"]
+    },
+    {
+      "id": 3523402,
+      "kind": "history",
+      "title": "The Sun King's Manaforges",
+      "triggers": [{ "accept": 10313 }, { "accept": 10299 }, { "accept": 10329 }],
+      "body": [
+        "Kael'thas Sunstrider seized Tempest Keep, a vessel of the naaru, and set his followers to building manaforges across the Netherstorm. Forged from naaru technology, they pull energy from the land and pipe it to the Keep, in amounts that could destroy what little remains of Outland.",
+        "The Sha'tar sent the Aldor and the Scryers to stop them. Wrecking a forge risks a catastrophic blast, but each can be closed safely with an overseer's crystal. As they go dark one by one, the investigators uncover the worse truth: the Burning Legion is the Sun King's ally."
+      ],
+      "sources": ["quests 10243, 10299, 10313, 10323", "warcraft.wiki.gg: Netherstorm"]
+    },
+    {
+      "id": 3523403,
+      "kind": "history",
+      "title": "The Ata'mal Crystal",
+      "triggers": [{ "accept": 10276 }, { "complete": 10280 }, { "kill": 20138 }],
+      "body": [
+        "When the Prophet Velen set out on the journey that carried the Exodar away, he left a crystal with those of his people who stayed behind. The draenei called it Spirit's Song, one of the ata'mal crystals, and legend said it gave its bearer the power of a god.",
+        "It passed into the hands of the Legion, and the dreadlord Culuthas held it in the Ruins of Farahlon. The Consortium tracked it down by triangulation. Nexus-Prince Haramad, who might have sold it, instead sent it to A'dal in Shattrath."
+      ],
+      "sources": ["quests 10269, 10276, 10280"]
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "zone": 46,
+  "name": "Burning Steppes",
+  "entries": [
+    {
+      "id": 46000,
+      "kind": "zone",
+      "title": "Burning Steppes",
+      "triggers": [{ "areaId": 46 }],
+      "body": [
+        "The Burning Steppes lie on the southern side of Blackrock Mountain, a waste of ash, cinder, and lava that was once part of the Redridge range. The great eruption that raised the mountain ruined this land, and the city of the Dark Iron dwarves that stood here is now a smoking shell.",
+        "War has never left it since. Blackrock orcs hold strongholds under the mountain's shadow, Firegut ogres guard Dreadmaul Rock on their behalf, and dragonkin of the black flight prowl the slopes. Against them stand two small footholds, the Alliance post at Morgan's Vigil and the Horde refuge at Flame Crest. Scholars, treasure hunters, and soldiers who have seen too much share the ash with them."
+      ],
+      "sources": ["ref/46.md", "page texts 1915-1930", "quests 3821, 4182, 4183"]
+    },
+    {
+      "id": 46001,
+      "kind": "place",
+      "title": "Dreadmaul Rock",
+      "triggers": [{ "area": "Dreadmaul Rock" }, { "kill": 9604 }, { "accept": 3822 }],
+      "body": [
+        "Dreadmaul Rock is a great crag riddled with caves and mines, held by the ogres of the Firegut clan. They are allies of the Blackrock orcs, keeping the mineral wealth of the rock under guard and the supply lines open. Ogre chiefs such as Gorgon'och and Krom'Grul lord over its tunnels.",
+        "Darker things happen here too. Sha'ni Proudtusk led a Horde patrol to look into ogre rituals on the rock and never returned, and her restless spirit still lingers near the altar where she died."
+      ],
+      "sources": ["quests 3821-3825"]
+    },
+    {
+      "id": 46002,
+      "kind": "place",
+      "title": "Ruins of Thaurissan",
+      "triggers": [{ "area": "Ruins of Thaurissan" }, { "kill": 8978 }, { "accept": 4296 }],
+      "body": [
+        "Broken walls and fallen towers are all that remain of Thaurissan, once the city of the Dark Iron dwarves. Their ruler summoned the Firelord here in a bid to win a war, and the eruption that followed destroyed the city and raised Blackrock Mountain.",
+        "Relics still lie among the rubble, including a tablet said to preserve the knowledge of seven ancient dwarves. Historians and treasure hunters come looking for them, though guardians such as Thauris Balgarr do not welcome visitors."
+      ],
+      "sources": ["quests 3701, 4296, 4766", "page texts 1915-1930"]
+    },
+    {
+      "id": 46003,
+      "kind": "place",
+      "title": "Flame Crest",
+      "triggers": [{ "area": "Flame Crest" }, { "talk": 13177 }, { "talk": 9536 }],
+      "body": [
+        "Flame Crest is the Horde's perch in the steppes, northwest of Dreadmaul Rock, where the wind rider master Vahgruk keeps mounts ready and a cave offers shelter from the heat.",
+        "It draws an odd company. The goblin scholar Tinkee Steamboil studies dragon whelps here, Maxwort Uberglint dreams of dwarven riches, Yuka Screwspigot hunts for a wayward brother, and the elf Mathredis Firestar seeks the lost librams of an elven master."
+      ],
+      "sources": ["ref/46.md", "quests 4296, 4324, 4726"]
+    },
+    {
+      "id": 46004,
+      "kind": "place",
+      "title": "Blackrock Stronghold",
+      "triggers": [{ "area": "Blackrock Stronghold" }, { "talk": 9520 }, { "kill": 9046 }],
+      "body": [
+        "This fortress of the Blackrock orcs bristles with battlemasters, sorcerers, warlocks, and slayers, with sentries of the Scarshield Legion posted among them. Its makers regard it as theirs by right of blood and fire, and intruders rarely walk out again.",
+        "Grark Lorkrub shelters within these walls, a traitor to the Horde who was caught passing its daily secrets to the Blackrock. Warriors from Kargath have been sent to clap him in thorium shackles and march him home through the mountain."
+      ],
+      "sources": ["quests 4121, 4122", "ref/46.md"]
+    },
+    {
+      "id": 46005,
+      "kind": "place",
+      "title": "The Pillar of Ash",
+      "triggers": [{ "area": "The Pillar of Ash" }, { "kill": 7055 }, { "kill": 7032 }],
+      "body": [
+        "The Pillar of Ash is a scorched stretch of the steppes where little moves that does not bite or burn. Blackrock soldiers and warlocks patrol it with their worgs, greater obsidian elementals grind across the cinders, and fire beetles and lava crabs scuttle near the molten rock. A traveller here does well to watch both the ground and the horizon."
+      ],
+      "sources": ["ref/46.md"]
+    },
+    {
+      "id": 46006,
+      "kind": "place",
+      "title": "Blackrock Mountain",
+      "triggers": [{ "areaId": 254 }, { "talk": 8888 }, { "talk": 14387 }],
+      "body": [
+        "Blackrock Mountain towers over the steppes, a black cone of fire born when the Firelord was called into the world. Within it lie the Dark Iron city in the depths and the orc citadel of Blackrock Spire above, and Anvilrage dwarves patrol its approaches.",
+        "The ghost of Franclorn Forgewright, a famed dwarven architect, lingers by a tomb inside. Lothos Riftwaker, a student of rifts, can open a way to the Firelord's molten core for those who prove they have reached it."
+      ],
+      "sources": ["quests 3801, 3802, 7487", "page texts 1915-1930"]
+    },
+    {
+      "id": 46007,
+      "kind": "place",
+      "title": "Altar of Storms",
+      "triggers": [{ "area": "Altar of Storms" }, { "talk": 14436 }, { "talk": 14437 }],
+      "body": [
+        "The Altar of Storms is a place of old and ugly power, watched by Blackrock warlocks. Mor'zul Bloodbringer camps beside it, a master of demon lore who teaches seasoned warlocks the ritual that binds a dreadsteed.",
+        "His servant Gorzeeki Wildeyes, a goblin alchemist with a taste for spiders and beetles, mixes the strange inks and reagents the rite demands. Neither of them asks much about how their ingredients were gathered."
+      ],
+      "sources": ["quests 7562, 7564, 7623"]
+    },
+    {
+      "id": 46008,
+      "kind": "place",
+      "title": "Blackrock Pass",
+      "triggers": [{ "area": "Blackrock Pass" }, { "kill": 7031 }, { "kill": 9777 }],
+      "body": [
+        "Blackrock Pass winds through cracked stone and drifting cinders. Obsidian elementals lumber along it, flamekin sprites and spitters dart between the fissures, and lava crabs wait where the ground glows. No post or camp offers shelter here, so those who cross it keep moving and save their strength for whatever stirs out of the rock."
+      ],
+      "sources": ["ref/46.md"]
+    },
+    {
+      "id": 46009,
+      "kind": "place",
+      "title": "Morgan's Vigil",
+      "triggers": [{ "area": "Morgan's Vigil" }, { "talk": 9560 }, { "talk": 9562 }],
+      "body": [
+        "Morgan's Vigil is the Alliance's lonely watch over the steppes, a small post on high ground with Borgus Stoutarm's gryphons for a lifeline. Marshal Maxwell commands it, Helendis Riverhorn tracks the dragonkin below, and Jalinda Sprig worries over expeditions into the mountain.",
+        "The long vigil has worn on its people. Oralius plans assaults on the ogres while arguing with a companion no one else can see."
+      ],
+      "sources": ["quests 3823, 4182, 4224, 4262", "ref/46.md"]
+    },
+    {
+      "id": 46010,
+      "kind": "place",
+      "title": "Slither Rock",
+      "triggers": [{ "area": "Slither Rock" }, { "talk": 9459 }, { "kill": 7047 }],
+      "body": [
+        "Slither Rock is a craggy haunt of black broodlings, and the lair of Cyrus Therepentous, who has no patience for visitors. Cyrus speaks of the black flight as one who belongs to it and calls other folk mortals. Those who seek his favor must show a molt from a black dragon as proof of worth, and even then receive little courtesy."
+      ],
+      "sources": ["quests 4022-4024", "ref/46.md"]
+    },
+    {
+      "id": 46011,
+      "kind": "place",
+      "title": "Terror Wing Path",
+      "triggers": [{ "area": "Terror Wing Path" }, { "kill": 7044 }, { "kill": 10077 }],
+      "body": [
+        "Terror Wing Path earns its name. Black drakes wheel overhead, while dragonspawn and wyrmkin march below them, and broodlings snap at passing heels. Ember worgs and venomtip scorpids hunt among the rocks, the great scorpid Deathmaw roams in search of prey, and a malfunctioning reaver stalks about, a machine of war that no longer answers to anyone."
+      ],
+      "sources": ["quest 4182", "ref/46.md"]
+    },
+    {
+      "id": 46012,
+      "kind": "place",
+      "title": "Draco'dar",
+      "triggers": [{ "area": "Draco'dar" }, { "talk": 14529 }, { "kill": 8976 }],
+      "body": [
+        "Draco'dar is dragon country, where searscale drakes and giant ember worgs roam the blackened ground and the mighty Hematos keeps its own territory. In the middle of this peril lives Franklin the Friendly, who brushes off talk of the lava and urges guests to enjoy the gifts of nature. Whether he is wise or simply past caring is hard to say."
+      ],
+      "sources": ["ref/46.md"]
+    },
+    {
+      "id": 46300,
+      "kind": "person",
+      "title": "Marshal Maxwell",
+      "triggers": [{ "talk": 9560 }, { "accept": 4224 }, { "complete": 4241 }],
+      "body": [
+        "Marshal Maxwell commands the Alliance forces at Morgan's Vigil. He lost his predecessor's work when Marshal Windsor was ambushed by a Blackrock raiding party, and he set about finding both the man and his evidence.",
+        "Once the Blackrock command inside the Spire is mapped for him, Maxwell plans its beheading: the war master Voone first, then the ogre Highlord Omokk, then the overlord Wyrmthalak."
+      ],
+      "sources": ["quests 4224, 4241, 4242, 5002, 5081"]
+    },
+    {
+      "id": 46301,
+      "kind": "person",
+      "title": "Oralius",
+      "triggers": [{ "talk": 9177 }, { "complete": 3825 }, { "complete": 4283 }],
+      "body": [
+        "Oralius serves at Morgan's Vigil as the sworn scourge of the Firegut ogres. His plans come in phases: thin their ranks, take the head of the brute lord Gor'tesh, then plant it atop Dreadmaul Rock to sow panic.",
+        "His mind has not held up as well as his zeal. He collects ogre ears and orc medallions, quarrels with an unseen Captain Winky, and insists that he alone is sane."
+      ],
+      "sources": ["quests 3823-3825, 4283"]
+    },
+    {
+      "id": 46302,
+      "kind": "person",
+      "title": "Cyrus Therepentous",
+      "triggers": [{ "talk": 9459 }, { "accept": 4022 }, { "complete": 4024 }],
+      "body": [
+        "Cyrus Therepentous broods in a lair among the rocks and treats callers with open contempt. Those who wish to deal with the black flight must first show him a black dragon's molt.",
+        "His own craving is for fire. He longs to feel the essence of the mountain wash over him, and sends the worthy into Blackrock Depths to destroy Bael'Gar, a giant born of the Firelord's flames, and capture the blaze from his remains."
+      ],
+      "sources": ["quests 4022-4024"]
+    },
+    {
+      "id": 46303,
+      "kind": "person",
+      "title": "Tinkee Steamboil",
+      "triggers": [{ "talk": 10267 }, { "accept": 4726 }, { "accept": 5522 }],
+      "body": [
+        "Tinkee Steamboil is a goblin scholar who studies the dragonkin of the steppes from Flame Crest. She builds the Draco-Incarcinatrix 900 to draw essence from whelps, and hopes one day to freeze their eggs.",
+        "She answers to a master named Vectus whose motives she does not question. A letter leads her to send the frozen eggs to Leonid Barthalomew of the Argent Dawn, who has tricked her to keep them from an evil hand."
+      ],
+      "sources": ["quests 4726, 4808, 5522"]
+    },
+    {
+      "id": 46304,
+      "kind": "person",
+      "title": "Ragged John",
+      "triggers": [{ "talk": 9563 }, { "accept": 4866 }, { "accept": 4862 }],
+      "body": [
+        "Ragged John was with Marshal Windsor when Blackrock raiders fell upon the company, and he lived to tell of it from a cave in the steppes. He greets visitors with a hiccup and a suspicious eye.",
+        "His great love is brewing. He has heard the Blackrock whisper of Mother's Milk, a deadly venom from a giant spider in the Spire, and wants some for his ale, carried out in the veins of a willing volunteer."
+      ],
+      "sources": ["quests 4224, 4866", "ref/46.md"]
+    },
+    {
+      "id": 46305,
+      "kind": "person",
+      "title": "Franclorn Forgewright",
+      "triggers": [{ "talk": 8888 }, { "accept": 3801 }, { "accept": 3802 }],
+      "body": [
+        "Franclorn Forgewright was a great architect of the dwarves, whose stonework still stands across a war torn world. Now a ghost, he waits by his tomb within Blackrock Mountain.",
+        "He offers the key to the accursed Dark Iron city in exchange for a service. The hammer Ironfel must be taken from Fineous Darkvire and set into the hands of the statue raised in Forgewright's honor, where it will remain his forever."
+      ],
+      "sources": ["quests 3801, 3802"]
+    },
+    {
+      "id": 46400,
+      "kind": "history",
+      "title": "The Birth of the Fire Mountain",
+      "triggers": [{ "area": "Ruins of Thaurissan" }, { "areaId": 254 }],
+      "body": [
+        "After the dwarven clans fell out and fought the War of the Three Hammers, the Dark Iron made a home in the Redridge heights. Their Sorcerer-Thane, Thaurissan, facing defeat, reached for a power that might destroy his foes. What answered was Ragnaros the Firelord.",
+        "The summoning tore the land apart. A mountain of fire rose where the city's surroundings had been, and ever since, it has parted these scorched steppes from their northern neighbor, the Searing Gorge. The Firelord enslaved the Dark Iron who had called him, and their descendants serve him still in the depths below."
+      ],
+      "sources": ["page texts 1915-1930"]
+    },
+    {
+      "id": 46401,
+      "kind": "history",
+      "title": "The Flight Behind the Orcs",
+      "triggers": [{ "area": "Morgan's Vigil" }, { "accept": 4183 }, { "complete": 4184 }],
+      "body": [
+        "The defenders of Morgan's Vigil first took the Blackrock orcs for savages shaped by a hard homeland. Watching them there taught a grimmer truth: the black dragonflight stirs their rage and rules them, using them as beasts of burden and fodder for war.",
+        "Their true master is Nefarian, who holds the upper reaches of Blackrock Spire. Helendis Riverhorn's warning traveled from this ridge to Lakeshire and on to Stormwind, for if Lakeshire fell, Darkshire and the rest of the kingdom would lie open behind it."
+      ],
+      "sources": ["quests 4183-4186, 5002"]
+    },
+    {
+      "id": 46402,
+      "kind": "history",
+      "title": "Windsor's Lost Proof",
+      "triggers": [{ "talk": 9563 }, { "complete": 4242 }, { "accept": 4241 }],
+      "body": [
+        "Marshal Windsor gathered a great store of intelligence on the Blackrock menace, seeking proof that the court of Stormwind could not ignore. Raiders struck his party, carried him into Blackrock Depths, and the documents were lost.",
+        "Found in his cell, Windsor was bitter. He held that Highlord Bolvar Fordragon was blind, since the proof stood two feet away from him. He meant Lady Katrana Prestor, the trusted advisor later unmasked as the dragon Onyxia."
+      ],
+      "sources": ["quests 4224, 4241, 4242"]
+    }
+  ]
+}

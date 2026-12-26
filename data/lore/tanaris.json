@@ -1,0 +1,380 @@
+{
+  "zone": 440,
+  "name": "Tanaris",
+  "entries": [
+    {
+      "id": 440000,
+      "kind": "zone",
+      "title": "Tanaris",
+      "triggers": [{ "areaId": 440 }],
+      "body": [
+        "A great desert of dunes and bare rock in the southeast of Kalimdor, with the sea along its eastern side. Thousand Needles lies to the north and Un'Goro Crater to the west. Water is the most precious thing here, and most quarrels begin over it.",
+        "Goblins run Gadgetzan and the harbor at Steamwheedle. Around them press Wastewander nomads, Sandfury trolls, Dunemaul ogres, Southsea pirates, and burrowing silithid. Older powers hide in the sands as well: the sealed titan complex of Uldum, and the Caverns of Time, where the bronze dragonflight keeps watch over history."
+      ],
+      "sources": ["quests 1690, 992, 162, 2946", "page text 1893", "warcraft.wiki.gg: Tanaris (Classic)"]
+    },
+    {
+      "id": 440001,
+      "kind": "place",
+      "title": "Gadgetzan",
+      "triggers": [{ "area": "Gadgetzan" }, { "talk": 7407 }, { "talk": 7724 }],
+      "body": [
+        "A walled goblin town founded by folk from Undermine, and the crossroads of Tanaris. Gryphons and wind riders both land here, and traders, smiths, engineers, and an inn serve anyone with money.",
+        "The Gadgetzan Water Company is the power in town. Chief Engineer Bilgewhizzle and Senior Surveyor Fizzledowser worry about nomads on the wells and bugs under them, while Marin Noggenfogger stands in the heat looking for a drink that will truly quench his thirst."
+      ],
+      "sources": ["quests 379, 992, 1690, 2605", "warcraft.wiki.gg: Tanaris (Classic)"]
+    },
+    {
+      "id": 440002,
+      "kind": "place",
+      "title": "Steamwheedle Port",
+      "triggers": [{ "area": "Steamwheedle Port" }, { "talk": 7882 }, { "talk": 8579 }],
+      "body": [
+        "A goblin harbor on the eastern coast, trading by sea with Booty Bay. Stoley tends the bar, Security Chief Bilgewhizzle tries to keep the peace, and Haughty Modiste hunts for the next fashion.",
+        "Odd characters wash up here. Yeh'kinya, a troll, ponders the fate of the god Hakkar, Prospector Ironboot shares that concern, and the gnome Narain Soothfancy offers soothsaying of uncertain quality."
+      ],
+      "sources": ["quests 2872, 2876, 8365, 8366, 3520; creature 11811"]
+    },
+    {
+      "id": 440003,
+      "kind": "place",
+      "title": "Zul'Farrak",
+      "triggers": [{ "area": "Zul'Farrak" }, { "kill": 8199 }, { "accept": 3527 }],
+      "body": [
+        "The walled city of the Sandfury trolls in the northwest of the desert. The Sandfury guard it fiercely, with Warleader Krazzilak among their captains and basilisks basking outside.",
+        "Within lie a sacred pool from which the trolls can summon the hydra Gahz'rilla, a colony of scarabs, the shrine of the long dead Theka the Martyr, and the hydromancer Velratha. Ancient tablets said to hold a way of containing Hakkar's essence were carried here."
+      ],
+      "sources": ["quests 2770, 2846, 3042, 3527, 2865"]
+    },
+    {
+      "id": 440004,
+      "kind": "place",
+      "title": "Sandsorrow Watch",
+      "triggers": [{ "area": "Sandsorrow Watch" }, { "kill": 8200 }, { "accept": 992 }],
+      "body": [
+        "A Sandfury outpost in the north, built around one of the desert's few open pools. Axe throwers, firecallers, and hideskinners hold it under Jin'Zallah the Sandbringer, while rocs circle overhead.",
+        "The Gadgetzan Water Company would dearly like a sample of that water. Whoever goes for it finds that the trolls are not the only trouble, for silithid have been drinking the desert dry."
+      ],
+      "sources": ["quest 992; creatures 5645-5647, 8200"]
+    },
+    {
+      "id": 440005,
+      "kind": "place",
+      "title": "Waterspring Field",
+      "triggers": [{ "area": "Waterspring Field" }, { "kill": 7847 }, { "accept": 1690 }],
+      "body": [
+        "A cluster of wells east of Gadgetzan, seized by the Wastewander nomads. Bandits, thieves, rogues, assassins, and shadow mages guard the water under their leader, Caliph Scorpidsting.",
+        "The Water Company calls them thieves and murderers and pays for every water pouch taken back. A price is on the caliph's head as well."
+      ],
+      "sources": ["quests 1690, 1691, 1707, 2781"]
+    },
+    {
+      "id": 440006,
+      "kind": "place",
+      "title": "Noonshade Ruins",
+      "triggers": [{ "area": "Noonshade Ruins" }, { "kill": 5618 }, { "kill": 5616 }],
+      "body": [
+        "Weathered ruins standing in the sand between Gadgetzan and the eastern sea. Wastewander bandits and thieves camp among the broken walls, out of the worst of the sun.",
+        "Scorpid hunters, starving hyenas, and glasshide basilisks prowl around them, so that anyone who comes to argue with the nomads must first get past the wildlife."
+      ],
+      "sources": ["creatures 5616, 5618, 5422, 5425"]
+    },
+    {
+      "id": 440007,
+      "kind": "place",
+      "title": "Wavestrider Beach",
+      "triggers": [{ "area": "Wavestrider Beach" }, { "kill": 14123 }, { "kill": 5623 }],
+      "body": [
+        "A long stretch of the eastern shore south of Steamwheedle Port. The Wastewander range down to the water here, and steeljaw snappers haul themselves up onto the sand.",
+        "It looks like a pleasant place to rest after the dunes. It is not, unless one is prepared to share it with rogues, shadow mages, and very large turtles."
+      ],
+      "sources": ["creatures 5615-5623, 14123"]
+    },
+    {
+      "id": 440008,
+      "kind": "place",
+      "title": "Zalashji's Den",
+      "triggers": [{ "area": "Zalashji's Den" }, { "talk": 8617 }],
+      "body": [
+        "A small den near the eastern shore where Zalashji lives, well away from the bustle of the goblin towns. Steeljaw snappers wander the sand close by.",
+        "Few have reason to come this far, and those who do usually arrive with a particular errand for the occupant."
+      ],
+      "sources": ["creatures 8617, 14123"]
+    },
+    {
+      "id": 440009,
+      "kind": "place",
+      "title": "Land's End Beach",
+      "triggers": [{ "area": "Land's End Beach" }, { "talk": 15526 }, { "accept": 8599 }],
+      "body": [
+        "The far southern tip of the coast, where surf gliders swim. A gyrocopter once crashed here carrying a gnome named Narain Soothfancy.",
+        "Meridith, a mermaid, pulled him from the wreckage and has not stopped thinking about him since. Narain, for his part, is alarmed by the idea that a fish could be in love with him."
+      ],
+      "sources": ["quests 8597, 8599; creature 15526"]
+    },
+    {
+      "id": 440010,
+      "kind": "place",
+      "title": "South Seas",
+      "triggers": [{ "area": "South Seas" }, { "accept": 8597 }, { "kill": 7855 }],
+      "body": [
+        "The open water and small islands off the southern coast. Southsea pirates, freebooters, and swashbucklers roam these parts, never far from plunder.",
+        "On one island south of Land's End Beach, Narain Soothfancy once buried a book, Draconic for Dummies, in a place he was certain no one could find. Someone did, and left a note in its stead."
+      ],
+      "sources": ["quest 8597; creatures 7855, 7856, 7858"]
+    },
+    {
+      "id": 440011,
+      "kind": "place",
+      "title": "Lost Rigger Cove",
+      "triggers": [{ "area": "Lost Rigger Cove" }, { "kill": 7883 }, { "kill": 8203 }],
+      "body": [
+        "A pirate haven on the eastern coast, sheltered from view. The Southsea crews keep docks and ships here under captains such as Andre Firebeard, with Kregg Keelhaul among them.",
+        "They have been ignoring the protection money the Steamwheedle Cartel pays them, and they keep careful notes of goblin shipping. They have even held a reindeer named Metzen for ransom."
+      ],
+      "sources": ["quests 2875, 2876, 8366", "page text 2842", "creature 15664"]
+    },
+    {
+      "id": 440012,
+      "kind": "place",
+      "title": "The Gaping Chasm",
+      "triggers": [{ "area": "The Gaping Chasm" }, { "kill": 8205 }, { "accept": 10 }],
+      "body": [
+        "A great pit in the southern desert, overrun by the Hazzali silithid: sandreavers, stingers, and tunnelers, with the huge Haarka the Ravenous among them.",
+        "A young goblin surveyor named Scrimshank went out to study the insects here and never came back. A gnomish homing robot, shaped like a chicken, has also crashed close to the rim."
+      ],
+      "sources": ["quests 10, 351, 648; creatures 5450-5454, 8205"]
+    },
+    {
+      "id": 440013,
+      "kind": "place",
+      "title": "The Noxious Lair",
+      "triggers": [{ "area": "The Noxious Lair" }, { "kill": 8204 }, { "accept": 82 }],
+      "body": [
+        "A silithid hive where pools of water once stood. The Centipaar swarm over it, workers, wasps, and tunnelers together, and they are draining what water remains. Soriid the Devourer feeds among them.",
+        "Gadgetzan's alchemist, examining pieces of these creatures, finds them unlike any insect he knows and suspects that something else is directing them."
+      ],
+      "sources": ["quests 82, 110; creatures 5455-5460, 8204"]
+    },
+    {
+      "id": 440014,
+      "kind": "place",
+      "title": "Thistleshrub Valley",
+      "triggers": [{ "area": "Thistleshrub Valley" }, { "kill": 5490 }, { "accept": 3362 }],
+      "body": [
+        "A green hollow in the southwest that goblins call the cactus garden, an odd sight in so dry a land. Walking plants live here: gnarled thistleshrubs, rootshapers, and dew collectors.",
+        "The dew collectors store water in special glands, which is exactly what a certain thirsty goblin in Gadgetzan is after. Tran'rek wants the valley thinned before he dares go back."
+      ],
+      "sources": ["quests 2605, 3362; creatures 5481, 5485, 5490"]
+    },
+    {
+      "id": 440015,
+      "kind": "place",
+      "title": "Dunemaul Compound",
+      "triggers": [{ "area": "Dunemaul Compound" }, { "kill": 12046 }, { "accept": 5863 }],
+      "body": [
+        "A camp raised by a large band of nomadic ogres who recently arrived in Tanaris. Brutes, enforcers, warlocks, and ogre mages gather here under Gor'marok the Ravager.",
+        "Cyclok the Mad and Omgorn the Lost are about as well. Andi Lynn of Gadgetzan argues that the ogres must be broken now, before they grow into a force that cannot be moved."
+      ],
+      "sources": ["quest 5863; creatures 5471-5475, 8201, 8202"]
+    },
+    {
+      "id": 440016,
+      "kind": "place",
+      "title": "Eastmoon Ruins and Southmoon Ruins",
+      "triggers": [{ "area": "Eastmoon Ruins" }, { "area": "Southmoon Ruins" }, { "kill": 8201 }, { "kill": 5471 }],
+      "body": [
+        "Two sets of old troll ruins in the south. Bands from the Dunemaul Compound have moved into both, so that ogres now squat in halls the trolls built.",
+        "At the Eastmoon Ruins, land ragers and petrifying basilisks share the ground with them. At the Southmoon Ruins, searing rocs wheel overhead, and Omgorn the Lost is known to wander through."
+      ],
+      "sources": ["quest 5863; creatures 5421, 5430, 5465, 8201"]
+    },
+    {
+      "id": 440017,
+      "kind": "place",
+      "title": "Valley of the Watchers",
+      "triggers": [{ "area": "Valley of the Watchers" }, { "talk": 5389 }, { "accept": 2954 }],
+      "body": [
+        "A rocky valley in the south that holds the sealed gates of Uldum. Before the gates stands a stone pedestal, and the platinum discs found in Uldaman can wake a Stone Watcher from it.",
+        "Prospector Gunstan of the Explorers' League keeps watch here, and during the Lunar Festival the spirit of a tauren elder, Ragetotem, may be met. Dune smashers and scorpids do not care who comes looking for titan secrets."
+      ],
+      "sources": ["quests 2946, 2954, 2965"]
+    },
+    {
+      "id": 440018,
+      "kind": "place",
+      "title": "Uldum",
+      "triggers": [{ "area": "Uldum" }, { "accept": 2946 }],
+      "body": [
+        "One of the ancient cities of the titans, named with Uldaman and Ulduar as places where the earthen first took shape. When the world was sundered, the grieving earthen sealed themselves away in such halls.",
+        "Its gates stay shut. The guardian at the entrance asks for the Plates of Uldum, and without them no one passes. Many believe the place is only a myth."
+      ],
+      "sources": ["page text 1893", "quests 2946, 2954, 2965"]
+    },
+    {
+      "id": 440019,
+      "kind": "place",
+      "title": "Broken Pillar",
+      "triggers": [{ "area": "Broken Pillar" }, { "talk": 7771 }, { "accept": 3161 }],
+      "body": [
+        "A lonely landmark of standing stone in the middle of the desert. The goblin Marvon Rivetseeker crashed his zeppelin near it and decided he might as well start his research on the spot.",
+        "Marvon studies the old troll cultures, hunts for ornaments carved in the likeness of Gahz'rilla, and remembers a frightening visit to the Sunken Temple."
+      ],
+      "sources": ["quests 3161, 3444; creature 7771 gossip"]
+    },
+    {
+      "id": 440020,
+      "kind": "place",
+      "title": "Abyssal Sands",
+      "triggers": [{ "area": "Abyssal Sands" }, { "kill": 8207 }, { "kill": 8667 }],
+      "body": [
+        "The wide dune sea at the heart of northern Tanaris, south of Gadgetzan. There is little shade and no water, only wind that raises whirling vortexes from the sand.",
+        "Rocs and fire rocs soar over it, the Greater Firebird most dreaded among them, and starving hyenas trail anyone who looks too weary to make it across."
+      ],
+      "sources": ["creatures 5425, 5428, 5429, 8207, 8667"]
+    },
+    {
+      "id": 440021,
+      "kind": "place",
+      "title": "Southbreak Shore",
+      "triggers": [{ "area": "Southbreak Shore" }, { "talk": 7770 }, { "kill": 5467 }],
+      "body": [
+        "The southern coast below the Caverns of Time, where coast striders and deep dwellers wade in the surf and hyenas pace the beach.",
+        "A goblin named Winkey keeps to this shore. A few merchants have set up as well, selling armor, provisions, and reagents to those on their way to serve the Keepers of Time."
+      ],
+      "sources": ["creatures 5466, 5467, 7770, 20080-20082, 21643"]
+    },
+    {
+      "id": 440022,
+      "kind": "place",
+      "title": "Caverns of Time",
+      "triggers": [{ "area": "Caverns of Time" }, { "talk": 15192 }, { "accept": 10277 }],
+      "body": [
+        "The home of the bronze dragonflight, whose Aspect Nozdormu guards the flow of time. Anachronos watches here, and Andormu and the Keepers of Time receive those they are willing to trust.",
+        "A new flight of dragons, the Infinite, is tampering with the past. The Keepers send helpers back to moments such as Thrall's escape from Durnholde, so that history happens as it should."
+      ],
+      "sources": ["quests 10277, 10282, 10296", "creature 15192 gossip", "warcraft.wiki.gg: Tanaris (Classic)"]
+    },
+    {
+      "id": 440300,
+      "kind": "person",
+      "title": "Chief Engineer Bilgewhizzle",
+      "triggers": [{ "talk": 7407 }, { "complete": 1690 }],
+      "body": [
+        "A senior goblin of the Gadgetzan Water Company, forever short of water and patience. The Wastewander have seized nearly every well, and he calls on anyone willing to go east and deal them justice.",
+        "He also sells power sources, lends help to apothecaries with field kits, and pays the bounty on Caliph Scorpidsting. Very little that he does is free."
+      ],
+      "sources": ["quests 379, 1690, 1691, 2781"]
+    },
+    {
+      "id": 440301,
+      "kind": "person",
+      "title": "Senior Surveyor Fizzledowser",
+      "triggers": [{ "talk": 7724 }, { "complete": 10 }],
+      "body": [
+        "The Water Company's chief surveyor, whose job is to find water nobody else has claimed. His surveys turned up something far worse than nomads: insects sucking the desert dry.",
+        "After losing his assistant Scrimshank, he sends word to scholars of both Horde and Alliance. He fears that the bugs answer to some hidden master."
+      ],
+      "sources": ["quests 10, 82, 162, 992"]
+    },
+    {
+      "id": 440302,
+      "kind": "person",
+      "title": "Marin Noggenfogger",
+      "triggers": [{ "talk": 7564 }, { "complete": 2662 }],
+      "body": [
+        "A goblin with a thirst that the desert will not let him forget. His plan is to brew the perfect drink from the water glands of the thistleshrub dew collectors.",
+        "The result tastes dreadful until a friend named Sprinkle adds her secret, an underwater mushroom from the Hinterlands. Thus is born Noggenfogger Elixir, with which he fully expects to make millions."
+      ],
+      "sources": ["quests 2605, 2606, 2641, 2661, 2662; creature 7564 gossip"]
+    },
+    {
+      "id": 440303,
+      "kind": "person",
+      "title": "Yeh'kinya",
+      "triggers": [{ "talk": 8579 }, { "complete": 3527 }],
+      "body": [
+        "A troll of Steamwheedle Port who speaks of an old prophecy that the Soulflayer, Hakkar, will return. He says he doubts the myth, yet wants the god's essence kept from anyone who would misuse it.",
+        "He collects the spirits of screeching serpents from Feralas and the Mosh'aru tablets from Zul'Farrak. It is a lie. He serves the Soulflayer, and all that is brought to him hastens Hakkar's rebirth in Zul'Gurub."
+      ],
+      "sources": ["quests 3520, 3527; creature 8579 gossip and lines", "quest 8181 text and turn-in"]
+    },
+    {
+      "id": 440304,
+      "kind": "person",
+      "title": "Narain Soothfancy",
+      "triggers": [{ "talk": 11811 }, { "complete": 8728 }],
+      "body": [
+        "A gnome soothsayer who credits his psychic powers to a gyrocopter crash, and reads sealed envelopes with more confidence than accuracy.",
+        "For all his foolishness he has real skill. Those who bring him a ledger written in Draconic by the blue dragon Azuregos find that he can have a buoy made to its plan, once he has his goggles, his book, and a very large chicken."
+      ],
+      "sources": ["quests 8576, 8597, 8599, 8728; creature 11811 gossip"]
+    },
+    {
+      "id": 440305,
+      "kind": "person",
+      "title": "Anachronos",
+      "triggers": [{ "talk": 15192 }, { "complete": 8742 }],
+      "body": [
+        "A bronze dragon, child of Nozdormu. A thousand years ago, when the night elves were losing to the Qiraji, Fandral Staghelm came to him in Tanaris to beg for the aid of the dragonflights.",
+        "He has grown wary of mortals since, and has watched other great dragons brought low by betrayal. Yet he waits for one who will take up the Scepter of the Shifting Sands and break the hold of C'Thun."
+      ],
+      "sources": ["quests 8555, 8742; creature 15192 gossip", "page text 2798, 2800"]
+    },
+    {
+      "id": 440306,
+      "kind": "person",
+      "title": "Caliph Scorpidsting",
+      "triggers": [{ "kill": 7847 }, { "complete": 2781 }],
+      "body": [
+        "The leader of the Wastewander outlaws, who hold the wells of eastern Tanaris. To the Water Company of Gadgetzan he is a murderer and a thief who has seized its property and killed its workers.",
+        "The goblins reckon that without him their squatters might at last be driven off the water, and they have posted a generous price for his head."
+      ],
+      "sources": ["quest 2781; creature 7847"]
+    },
+    {
+      "id": 440400,
+      "kind": "history",
+      "title": "The Titans and Uldum",
+      "triggers": [{ "accept": 2954 }, { "complete": 2954 }, { "area": "Uldum" }, { "area": "Valley of the Watchers" }],
+      "body": [
+        "In the first age the titans shaped the world and left cities of stone behind them. Uldum was one of them, where the earthen came into being. When the Well of Eternity destroyed itself and broke the world, the earthen felt the earth's pain, forgot much of who they were, and shut themselves away.",
+        "Their doors in the southern desert have stayed closed. Lately the Explorers' League and the sages of Thunder Bluff have both traced clues from the platinum discs of Uldaman to this valley, each eager to learn what the makers stored inside."
+      ],
+      "sources": ["page text 1893", "quests 2946, 2963, 2965"]
+    },
+    {
+      "id": 440401,
+      "kind": "history",
+      "title": "The War for Water",
+      "triggers": [{ "accept": 1690 }, { "complete": 1691 }, { "area": "Gadgetzan" }, { "area": "Waterspring Field" }],
+      "body": [
+        "Gadgetzan lives by its wells, and its water is run as a business. The Wastewander nomads have taken almost all the sources out in the desert, and the Water Company answers with bounties and hired blades.",
+        "Every pouch carried back is counted. Surveyors are sent ever farther to tap new pools, even under the noses of the Sandfury, and there they have met a rival that no bounty will frighten off: the silithid."
+      ],
+      "sources": ["quests 992, 1690, 1691, 1707, 2781"]
+    },
+    {
+      "id": 440402,
+      "kind": "history",
+      "title": "The Silithid Beneath the Sand",
+      "triggers": [{ "accept": 82 }, { "complete": 162 }, { "complete": 32 }, { "area": "The Noxious Lair" }, { "area": "The Gaping Chasm" }],
+      "body": [
+        "Insects have broken out in two places, the Noxious Lair and the Gaping Chasm. At first the goblins took reports of water-drinking bugs for nomad trickery. Surveyor Scrimshank's death put an end to the doubt.",
+        "Analysis showed creatures too cunning to be acting alone. Night elf and orc scholars recognize them as silithid, servants of a much greater threat. The goblins' alchemist traces the trail west into Un'Goro, to the hive of a queen."
+      ],
+      "sources": ["quests 10, 32, 82, 162, 4496"]
+    },
+    {
+      "id": 440403,
+      "kind": "history",
+      "title": "The Sandfury and the Essence of Hakkar",
+      "triggers": [{ "accept": 3520 }, { "accept": 3527 }, { "talk": 8579 }, { "area": "Zul'Farrak" }],
+      "body": [
+        "Trolls ruled this land long before any goblin came, and left ruins across it. The Sandfury still hold Zul'Farrak, where they call on the hydra Gahz'rilla, a beast their ancestors honored as a god.",
+        "The city also keeps a secret of wider concern. Two tablets bearing the prophecy of Mosh'aru, which tells how the essence of the blood god Hakkar may be contained, lie within its walls. Those who fear the god's return have to take them by force."
+      ],
+      "sources": ["quests 2770, 3161, 3520, 3527, 8182"]
+    }
+  ]
+}

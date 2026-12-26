@@ -1,0 +1,227 @@
+{
+  "zone": 1637,
+  "name": "Orgrimmar",
+  "entries": [
+    {
+      "id": 1637000,
+      "kind": "zone",
+      "title": "Orgrimmar",
+      "triggers": [{ "areaId": 1637 }],
+      "body": [
+        "Orgrimmar is the capital of the Horde, a fortress city of hide, timber, and iron wedged into red canyons on the northern edge of Durotar. It is named for Orgrim Doomhammer, the warchief who did not live to see his people free in a land of their own.",
+        "The city is a chain of valleys joined by narrow ways, watched from the cliffs and guarded at the great gate. Orcs built it, but trolls, tauren, Forsaken, and blood elves crowd its streets as well.",
+        "Warchief Thrall governs from Grommash Hold. Not all his enemies are outside the walls, for dark warlocks have found places to hide beneath his own city."
+      ],
+      "sources": ["creature 4949 title and gossip", "quests 5727, 5761", "from recall, not checked against a source: founding of Orgrimmar"]
+    },
+    {
+      "id": 1637001,
+      "kind": "place",
+      "title": "The Valley of Strength",
+      "triggers": [{ "talk": 3320 }, { "talk": 6929 }, { "talk": 10880 }, { "talk": 14392 }],
+      "body": [
+        "Past the main gate the first valley opens, loud with trade. Here are the bank, the auction house, and the inn of Innkeeper Gryshka, who tells newcomers to lay their axes by the fire and share the tales of their battles.",
+        "Warcaller Gorlach shouts the news of far wars, and the rallying cries that honor great victories ring across the square. It is the first sight of Orgrimmar for most who arrive on foot."
+      ],
+      "sources": ["creature 6929, 10880 gossip", "creature 14392 lines", "points of interest: Bank, Inn, Auction House", "creature positions"]
+    },
+    {
+      "id": 1637002,
+      "kind": "place",
+      "title": "The Valley of Wisdom",
+      "triggers": [{ "talk": 3344 }, { "talk": 4047 }, { "talk": 13417 }],
+      "body": [
+        "This valley at the back of the city is given to counsel and to the spirits. Grommash Hold rises within it, and the shamans keep their places close to the Warchief's seat.",
+        "Kardris Dreamseeker teaches those whom the spirits have guided to her, and Zor Lonetree, an elder far seer, sends the faithful on errands to Stonetalon. It is quieter here than by the gate."
+      ],
+      "sources": ["creature 3344 gossip", "creature 4047 title and quests 1061, 7541", "creature positions"]
+    },
+    {
+      "id": 1637003,
+      "kind": "place",
+      "title": "Grommash Hold",
+      "triggers": [{ "talk": 4949 }, { "talk": 3144 }, { "talk": 10540 }, { "talk": 16012 }],
+      "body": [
+        "The hall of the Warchief is named for Grom Hellscream, the orc who broke the demons' hold on his people at the cost of his life. Thrall sits here among his closest advisers.",
+        "Eitrigg, an old veteran, offers wisdom, and Vol'jin speaks for the Darkspear trolls. Even a stranger such as Mokvar may be granted sanctuary within the Warchief's domain, so long as they bring no trouble to the door."
+      ],
+      "sources": ["creature 16012 gossip", "quest 4941", "creature positions of 4949, 3144, 10540", "from recall, not checked against a source: Grom Hellscream and Mannoroth"]
+    },
+    {
+      "id": 1637004,
+      "kind": "place",
+      "title": "The Drag",
+      "triggers": [{ "talk": 3363 }, { "talk": 3365 }, { "talk": 3345 }, { "talk": 3347 }],
+      "body": [
+        "A long, shaded street of shops winds between the valleys. Here tailors, leatherworkers, enchanters, and alchemists ply their trades, among them Magar the tailor, Karolek the leatherworker, Godan the enchanter, and Yelmak with his potions.",
+        "The canyon walls close in overhead and the crowd is thick. A traveller who needs cloth, hides, or a flask will usually find it somewhere along this way."
+      ],
+      "sources": ["points of interest: Magar's Cloth Goods, Kodohide Leatherworkers, Godan's Runeworks, Yelmak's Alchemy and Potions", "creature positions"]
+    },
+    {
+      "id": 1637005,
+      "kind": "place",
+      "title": "The Cleft of Shadow",
+      "triggers": [{ "talk": 3216 }, { "talk": 3401 }, { "talk": 5875 }],
+      "body": [
+        "Below the level of the streets lies a dim cleft where the Horde keeps the arts it does not wholly trust. Rogues of the Shattered Hand and warlocks do their work here.",
+        "Neeru Fireblade offers the young Warchief's cause his aid from this place, and Gan'rul Bloodeye guides new warlocks. A passage nearby leads down into Ragefire Chasm, where the Searing Blade gathers."
+      ],
+      "sources": ["creature 3216 gossip", "creature 3401 gossip", "quests 5727, 5728, 5761", "points of interest: Shadowswift Brotherhood, Darkfire Enclave"]
+    },
+    {
+      "id": 1637006,
+      "kind": "place",
+      "title": "The Valley of Honor",
+      "triggers": [{ "talk": 3353 }, { "talk": 2704 }, { "talk": 7792 }],
+      "body": [
+        "Warriors and hunters rule the eastern valley. Grezz Ragefist wastes no time on the idle, Hanashi teaches new weapons with good troll cheer, and the Hall of the Brave stands open to those who seek battle.",
+        "Forges burn here as well. Armorers and weaponsmiths work near the Burning Anvil, and Aturk the Anvil remembers the old ways of the craft."
+      ],
+      "sources": ["creature 3353, 2704 gossip", "quest 2756", "points of interest: Hall of the Brave, The Burning Anvil", "creature positions"]
+    },
+    {
+      "id": 1637007,
+      "kind": "place",
+      "title": "The Valley of Spirits",
+      "triggers": [{ "talk": 5958 }, { "talk": 5883 }, { "talk": 5885 }],
+      "body": [
+        "On the southwestern side of the city the trolls have their huts around a pool of dark water. Mages and priests take pupils here, among them Enyo and Deino of the arcane arts.",
+        "Thuul teaches the making of portals, and doubts aloud that just anyone has the mind to grasp it. The Spirit Lodge and Darkbriar Lodge give the valley its air of old island magic."
+      ],
+      "sources": ["creature 5958 gossip", "points of interest: Spirit Lodge, Darkbriar Lodge", "creature positions"]
+    },
+    {
+      "id": 1637300,
+      "kind": "person",
+      "title": "Thrall",
+      "triggers": [{ "talk": 4949 }, { "accept": 5726 }, { "complete": 7490 }],
+      "body": [
+        "Born to slavery and raised by humans as a gladiator, Thrall escaped, freed his people from the internment camps, and led them across the sea to Kalimdor. He is Warchief of the Horde and a shaman.",
+        "He counts every member of the Horde as an equal, and holds that only wisdom and honor raise his people above the Scourge. A warrior must defend the Horde, he says, but also know when to show mercy."
+      ],
+      "sources": ["creature 4949 gossip", "from recall, not checked against a source: Thrall"]
+    },
+    {
+      "id": 1637301,
+      "kind": "person",
+      "title": "Vol'jin",
+      "triggers": [{ "talk": 10540 }],
+      "body": [
+        "Vol'jin is chief of the Darkspear trolls, who owe their survival to Thrall and have been loyal to the Horde since. He keeps his place in Grommash Hold, close to the Warchief.",
+        "He greets champions as gifts sent by fate. Though his tribe lives in Orgrimmar and along the Durotar coast, their old home in the Echo Isles has been taken from them by one of their own, a witch doctor turned traitor."
+      ],
+      "sources": ["creature 10540 title and gossip", "from recall, not checked against a source: Zalazane and the Echo Isles"]
+    },
+    {
+      "id": 1637302,
+      "kind": "person",
+      "title": "Eitrigg",
+      "triggers": [{ "talk": 3144 }, { "accept": 4941 }],
+      "body": [
+        "Eitrigg is an old orc of the Blackrock clan who turned from the wars of the old Horde and lived long apart from his kind until Thrall brought him home.",
+        "The Warchief relies on his knowledge. When word came that Rend Blackhand still lived, it was Eitrigg whose counsel was sought first, for none knows the ways of the Blackrock better, and no one with a claim to vengeance should be denied it."
+      ],
+      "sources": ["quest 4941", "from recall, not checked against a source: Of Blood and Honor"]
+    },
+    {
+      "id": 1637303,
+      "kind": "person",
+      "title": "High Overlord Saurfang",
+      "triggers": [{ "talk": 14720 }],
+      "body": [
+        "Varok Saurfang is a veteran of every war the orcs have fought since they came to Azeroth, and High Overlord of the Horde's armies. He stands watch near the gate of Orgrimmar.",
+        "He carries old shame for what the orcs did under demonic bloodlust. The war in Northrend took from him his son Dranosh, who fell before the Wrath Gate and was raised again by the Lich King."
+      ],
+      "sources": ["creature 14720 title and position", "from recall, not checked against a source: Wrathgate, Dranosh Saurfang"]
+    },
+    {
+      "id": 1637304,
+      "kind": "person",
+      "title": "Overlord Runthak",
+      "triggers": [{ "talk": 14392 }, { "accept": 7490 }],
+      "body": [
+        "Runthak calls himself the one who carries out the Warchief's commands without question, and says simply that he is the Horde.",
+        "When the head of a great dragon is brought to Orgrimmar, his voice gathers the people to celebrate. He calls them to look upon the fallen beast and bow to the might of those who slew it, and lets no one doubt the power of the Warchief."
+      ],
+      "sources": ["creature 14392 gossip and lines"]
+    },
+    {
+      "id": 1637305,
+      "kind": "person",
+      "title": "Neeru Fireblade",
+      "triggers": [{ "talk": 3216 }, { "accept": 5727 }, { "accept": 5761 }],
+      "body": [
+        "Neeru presents himself as a loyal warlock who wishes to prove that not every one of his craft wants to destroy the Horde from within. He volunteers his help to the Warchief.",
+        "Thrall knows better. Neeru is the leader of the Burning Blade inside the city, and the Warchief leaves him in place on purpose, meaning to use him against greater enemies. Friends, Neeru himself advises, serve their own ends."
+      ],
+      "sources": ["creature 3216 gossip", "quests 5727, 5761"]
+    },
+    {
+      "id": 1637306,
+      "kind": "person",
+      "title": "Innkeeper Gryshka",
+      "triggers": [{ "talk": 6929 }, { "accept": 936 }],
+      "body": [
+        "Gryshka keeps the inn in the Valley of Strength. She holds that if the orcs are to make these new lands their own, the battle weary must have somewhere to rest.",
+        "Her house is where many travelers first hear of errands further afield, and she sends the seasoned on to Arch Druid Hamuul Runetotem in Thunder Bluff when the druids call for help."
+      ],
+      "sources": ["creature 6929 gossip", "quest 936"]
+    },
+    {
+      "id": 1637307,
+      "kind": "person",
+      "title": "Shenthul",
+      "triggers": [{ "talk": 3401 }, { "accept": 2460 }],
+      "body": [
+        "Shenthul teaches rogues in the Cleft of Shadow and speaks for the Shattered Hand. He claims that his order is the veil over all Kalimdor: protector, judge, and executioner.",
+        "The Hand sees all and knows all, or so he says. Those who prove themselves are sent into the field, and must first learn the order's salute before they can be trusted with deeper work."
+      ],
+      "sources": ["creature 3401 gossip", "quests 2458, 2460"]
+    },
+    {
+      "id": 1637400,
+      "kind": "history",
+      "title": "A Home in Durotar",
+      "triggers": [{ "talk": 4949 }, { "talk": 3144 }],
+      "body": [
+        "After fleeing the Eastern Kingdoms, Thrall's orcs came to Kalimdor, allied with the Darkspear trolls and the tauren, and fought beside humans and night elves to defeat the Burning Legion at Mount Hyjal.",
+        "With that war ended, the Warchief claimed a harsh red land for his people and named it Durotar after his father. Its capital took the name of Orgrim Doomhammer. For the first time in living memory the orcs had a home that neither demons nor jailers had chosen for them."
+      ],
+      "sources": ["from recall, not checked against a source: Warcraft III, founding of Durotar"]
+    },
+    {
+      "id": 1637401,
+      "kind": "history",
+      "title": "The Hidden Enemy",
+      "triggers": [{ "accept": 5726 }, { "complete": 5728 }, { "talk": 3216 }],
+      "body": [
+        "Thrall learned that the Burning Blade, servants of the Shadow Council, had crept into the lands of the Horde and into the capital itself. To strike too soon would only drive the rot deeper.",
+        "He sent a young champion, unknown to the cult, to Skull Rock for an officer's insignia, and then to the warlock Neeru Fireblade. The leaders of the allied Searing Blade, hidden in Ragefire Chasm beneath the city, were then hunted down, a small but welcome blow."
+      ],
+      "sources": ["quests 5726, 5727, 5728"]
+    },
+    {
+      "id": 1637402,
+      "kind": "history",
+      "title": "The False Warchief",
+      "triggers": [{ "accept": 4974 }, { "complete": 4974 }, { "accept": 4941 }],
+      "body": [
+        "Rend Blackhand, son of the old warchief of the first Horde, was thought to have died decades ago. Instead he held Blackrock Spire, styled himself Warchief, and sheltered under the wings of the black dragonflight.",
+        "Eitrigg was consulted, and Thrall slammed his fist on the arm of his throne and ordered the pretender destroyed. When Rend's head was brought back to Orgrimmar, the Blackrock legion fell into disorder and the city celebrated its champions."
+      ],
+      "sources": ["quests 4941, 4974", "creature 4949 lines"]
+    },
+    {
+      "id": 1637403,
+      "kind": "history",
+      "title": "The Dragon Heads on Display",
+      "triggers": [{ "accept": 7490 }, { "talk": 14392 }],
+      "body": [
+        "The brood of the Black Dragonflight has twice given Orgrimmar cause to rejoice. When Onyxia, mother of the brood, was slain in her lair, her head was carried to the Warchief, who declared it a great victory and honored those who won it.",
+        "Nefarian's death brought the same uproar. Overlord Runthak called the people to gather and gaze upon the trophy, sure that the blow would stir even the great dragon Aspects from their malaise."
+      ],
+      "sources": ["quest 7490", "creature 14392 lines"]
+    }
+  ]
+}

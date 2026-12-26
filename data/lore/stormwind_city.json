@@ -1,0 +1,260 @@
+{
+  "zone": 1519,
+  "name": "Stormwind City",
+  "entries": [
+    {
+      "id": 1519000,
+      "kind": "zone",
+      "title": "Stormwind City",
+      "triggers": [{ "areaId": 1519 }],
+      "body": [
+        "Stormwind is the capital of the human kingdom and the seat of its king, a walled city of white stone and blue roofs on the northern edge of Elwynn Forest. Canals divide it into quarters for trade, faith, magic, craft, and government, and behind them rises Stormwind Keep.",
+        "Much of what stands today is new. The orcs razed the old city in the First War, and the Stonemasons' Guild raised it again, only to be left unpaid by the nobles. That quarrel gave birth to the Defias Brotherhood, which still troubles the kingdom.",
+        "King Varian Wrynn has lately returned after a long absence to reclaim his throne. Humans share the streets with dwarves, gnomes, night elves, and draenei, and ships leave the new harbor for the frozen north."
+      ],
+      "sources": ["page text: the letter to Lord Stoutmantle on the Stonemasons", "creature 29611 gossip", "creature 26548 gossip", "quest 396"]
+    },
+    {
+      "id": 1519001,
+      "kind": "place",
+      "title": "Valley of Heroes",
+      "triggers": [{ "area": "Valley of Heroes" }, { "talk": 466 }, { "talk": 14721 }, { "talk": 14394 }],
+      "body": [
+        "The great gate of Stormwind opens onto a long bridge lined with statues of heroes of the Alliance. Every visitor on foot passes beneath them, and General Marcus Jonathan, High Commander of the city's defense, keeps watch over the approach.",
+        "Public triumphs are proclaimed here. Field Marshal Afrasiabi and Major Mattingly call the citizens together when a great enemy of the kingdom falls, and the heads of dragons have been hung from the arches for all to see."
+      ],
+      "sources": ["creature 466, 14721, 14394 text", "creature 12580 lines", "quests 7495, 7782"]
+    },
+    {
+      "id": 1519002,
+      "kind": "place",
+      "title": "Stormwind Harbor",
+      "triggers": [{ "area": "Stormwind Harbor" }, { "talk": 26548 }, { "talk": 29154 }, { "talk": 29287 }],
+      "body": [
+        "The harbor lies on the northwestern side of the city, a new work of stone quays built for a kingdom going to war overseas. Dockmaster Leesha Tannerby sends travelers aboard the steam-powered Kraken, bound for Valiance Keep in the Borean Tundra, and other ships sail for Kalimdor.",
+        "Not every voyage runs to plan: Captain Paul Carver's ship, the Assurance, is overrun with bugs and cannot leave for Northrend. Thargold Ironwing offers a view of the whole harbor from the air."
+      ],
+      "sources": ["creature 26548, 28650, 29154, 29287 gossip"]
+    },
+    {
+      "id": 1519003,
+      "kind": "place",
+      "title": "The Trade District",
+      "triggers": [{ "talk": 2457 }, { "talk": 6740 }, { "talk": 4974 }, { "talk": 2198 }],
+      "body": [
+        "The first quarter inside the gates is the busiest part of the city. Bankers of the Burnside family guard the counting house, Innkeeper Allison runs a crowded inn, and Aldwin Laughlin registers new guilds. Shops of every kind line the streets and canals.",
+        "Crier Goodman calls out news from both continents, and calls to distant fronts often reach the citizens through him first. The Trias family sells cheese here, a trade that hides more than it seems."
+      ],
+      "sources": ["creature 2457, 4974, 2198 gossip", "quests 1015, 5066", "quest 350", "quest 332", "creature positions"]
+    },
+    {
+      "id": 1519004,
+      "kind": "place",
+      "title": "Cathedral Square",
+      "triggers": [{ "talk": 1284 }, { "talk": 376 }, { "talk": 928 }, { "talk": 1646 }],
+      "body": [
+        "The Cathedral of Light towers over the northern side of the city, one of the finest works the Stonemasons left behind. Archbishop Benedictus presides there, High Priestess Laurena teaches the priests, and Lord Grayson Shadowbreaker trains the paladins.",
+        "The square before it is a place of fountains and quiet talk. Baros Alexston, the city architect, can be found nearby, and the Orphan Matron looks after the orphans that war has left behind."
+      ],
+      "sources": ["page text: Stonemasons built the Cathedral of Light", "creature 14450 gossip", "quest 399 objective", "creature positions"]
+    },
+    {
+      "id": 1519005,
+      "kind": "place",
+      "title": "Stormwind Keep",
+      "triggers": [{ "talk": 29611 }, { "talk": 1747 }, { "talk": 1440 }, { "talk": 2285 }],
+      "body": [
+        "The royal keep stands at the far side of the city, raised again by the same masons who built the cathedral. King Varian Wrynn holds court in its throne room with the young Prince Anduin at his side, and nobles such as Count Remington Ridgewell wait in its halls.",
+        "The keep also shelters the Royal Library. It is so large that visitors are lost without the librarians, and Milton Sheaf is said to know every shelf in it by heart."
+      ],
+      "sources": ["page text: Stonemasons and Stormwind Keep", "quest 343 description", "creature positions of 29611, 1747, 1440, 2285"]
+    },
+    {
+      "id": 1519006,
+      "kind": "place",
+      "title": "Old Town",
+      "triggers": [{ "talk": 332 }, { "talk": 13283 }, { "talk": 914 }, { "talk": 5482 }],
+      "body": [
+        "Old Town is a rough quarter of narrow lanes, taverns, and barracks on the near side of the keep. Soldiers drill here, warrior and rogue trainers take pupils, and the watch keeps an uneasy peace.",
+        "It is also home to SI:7, the king's intelligence service. Master Mathias Shaw runs it from a headquarters that welcomes few visitors, and much of the kingdom's secret business passes across the desks there before the court ever hears of it."
+      ],
+      "sources": ["creature 332 gossip", "quests 6182 (barracks in Old Town), 2206", "creature positions"]
+    },
+    {
+      "id": 1519007,
+      "kind": "place",
+      "title": "The Dwarven District",
+      "triggers": [{ "talk": 1416 }, { "talk": 5413 }, { "talk": 5515 }, { "talk": 5511 }],
+      "body": [
+        "Smoke and hammering mark the quarter where the dwarves of Ironforge have settled. Grimand Elmore boasts of the finest craftsmanship on any continent, Furen Longbeard works at the forge beside him, and Therum Deepforge will hand any willing youngster an apron and a hammer.",
+        "Gnomish engineers keep their benches here too, and Einris Brightspear instructs hunters. The underground tram to Ironforge, the Deeprun Tram, links the two allied capitals."
+      ],
+      "sources": ["creature 1416, 5511, 5515 gossip", "quests 353, 2041", "quest 6661 (Deeprun)", "creature positions"]
+    },
+    {
+      "id": 1519008,
+      "kind": "place",
+      "title": "The Mage Quarter",
+      "triggers": [{ "talk": 331 }, { "talk": 5497 }, { "talk": 6122 }, { "talk": 1141 }],
+      "body": [
+        "Green lawns and purple roofs surround the Wizard's Sanctum, a tall tower where the mages of Stormwind study. High Sorcerer Andromath and his colleagues guard dangerous books, and Jennea Cannon sends apprentices to chase down magic gone astray, even into the Blue Recluse tavern.",
+        "Darker studies go on below another tavern, the Slaughtered Lamb, where Gakin the Darkbinder and Demisette Cloyce teach warlocks. The city tolerates them, though few citizens care to ask what happens in the cellar."
+      ],
+      "sources": ["quests 1920, 1938", "quest 24428 (basement of the Slaughtered Lamb)", "creature 461 gossip", "creature positions"]
+    },
+    {
+      "id": 1519009,
+      "kind": "place",
+      "title": "The Park",
+      "triggers": [{ "talk": 5504 }, { "talk": 5505 }, { "talk": 5506 }],
+      "body": [
+        "On the western edge of the city a garden of grass and water has been given over to the night elves. Druids such as Sheldras Moontree and Theridran teach here, and they insist that peace can be found even inside walls of cold stone.",
+        "Their wares are made by craftsmen of Teldrassil and carried across the sea, and their presence shows how close the elves and humans have grown."
+      ],
+      "sources": ["creature 5504, 5505 gossip", "creature positions"]
+    },
+    {
+      "id": 1519300,
+      "kind": "person",
+      "title": "King Varian Wrynn",
+      "triggers": [{ "talk": 29611 }, { "accept": 13369 }],
+      "body": [
+        "The King of Stormwind vanished and left his realm to regents and schemers. He fought his way back across the world to recover his past and reclaim his throne, and he now rules in person once more.",
+        "Varian is a warrior king with little patience for the Horde. Even so, he agreed, at the urging of Lady Jaina Proudmoore, to send a mission to Orgrimmar to question its Warchief."
+      ],
+      "sources": ["creature 29611 gossip", "quest 13369 description"]
+    },
+    {
+      "id": 1519301,
+      "kind": "person",
+      "title": "Prince Anduin Wrynn",
+      "triggers": [{ "talk": 1747 }],
+      "body": [
+        "Anduin is the son of King Varian and heir to the throne. He was still a child when his father disappeared, and for a time the crown of Stormwind rested on him while others governed in his name.",
+        "He is courteous to all who come before him. With his father home again he stands at the king's side in the throne room of the keep, learning the work that will one day be his."
+      ],
+      "sources": ["creature 1747 gossip and title", "from recall, not checked against a source: Varian's disappearance and Anduin's regency"]
+    },
+    {
+      "id": 1519302,
+      "kind": "person",
+      "title": "Highlord Bolvar Fordragon",
+      "triggers": [{ "talk": 1748 }, { "accept": 6501 }, { "complete": 6403 }],
+      "body": [
+        "A paladin of great standing, Bolvar Fordragon governed Stormwind through the years when the king was missing. He did not know that the adviser at his elbow held his mind in thrall through an enchanted medallion.",
+        "Once freed, he set about turning the dragon's own device against her, and sent champions out to restore its power. He later led the Alliance army to Northrend, to the war against the Lich King."
+      ],
+      "sources": ["quests 6403, 6501 texts", "from recall, not checked against a source: Wrathgate"]
+    },
+    {
+      "id": 1519303,
+      "kind": "person",
+      "title": "Lady Katrana Prestor",
+      "triggers": [{ "accept": 6403 }, { "accept": 396 }, { "talk": 1749 }],
+      "body": [
+        "For years a charming noblewoman named Katrana Prestor was the most trusted voice at the court of Stormwind. She was in truth Onyxia, brood mother of the Black Dragonflight and sister of Nefarian, wearing a human face.",
+        "Her counsel left the kingdom weak and divided. When Marshal Reginald Windsor named her before the whole court, she dropped the pretense and fled to her lair in Dustwallow Marsh."
+      ],
+      "sources": ["quest 6403 description", "creature 12580 and 1749 lines", "quest 6501"]
+    },
+    {
+      "id": 1519304,
+      "kind": "person",
+      "title": "Archbishop Benedictus",
+      "triggers": [{ "talk": 1284 }],
+      "body": [
+        "Archbishop Benedictus is the head of the Church of the Holy Light in Stormwind. He receives petitioners in the great cathedral, and the faithful of the kingdom look to him for guidance in years marked by war, plague, and the risen dead.",
+        "His office carries weight far beyond the altar, for the church trains both the priests who tend the sick and the paladins who march with the armies."
+      ],
+      "sources": ["creature 1284 location", "quest 3636", "from recall, not checked against a source: Church of the Holy Light"]
+    },
+    {
+      "id": 1519305,
+      "kind": "person",
+      "title": "Master Mathias Shaw",
+      "triggers": [{ "talk": 332 }, { "accept": 350 }, { "accept": 6182 }],
+      "body": [
+        "Mathias Shaw leads SI:7, the eyes and daggers of the crown. He recruits promising rogues, warns them that the service will deny them if they are caught, and expects results all the same.",
+        "It was Shaw who worked to unravel the Defias conspiracy that reached into the nobility, and his agents also watch the Forsaken. He is a careful man who knows that in Stormwind the wrong name spoken aloud can cost a life."
+      ],
+      "sources": ["creature 332 title", "quests 395, 2206, 6182"]
+    },
+    {
+      "id": 1519306,
+      "kind": "person",
+      "title": "Elling Trias",
+      "triggers": [{ "talk": 482 }, { "accept": 394 }, { "accept": 1243 }, { "accept": 2745 }],
+      "body": [
+        "To his neighbors Elling Trias is the Master of Cheese, running a shop with his wife Elaine and an apprentice. To those who need him he is a discreet hand in the shadow business of the crown.",
+        "Trias follows the trail of a missing diplomat from one informant to the next, and he guides the plot to expose traitors inside the keep itself. Mathias Shaw advises that his part in such things should never be spoken of."
+      ],
+      "sources": ["creature 482, 483, 4981 titles", "quests 395, 1243, 2745, 434"]
+    },
+    {
+      "id": 1519307,
+      "kind": "person",
+      "title": "General Marcus Jonathan",
+      "triggers": [{ "talk": 466 }],
+      "body": [
+        "The High Commander of Stormwind Defense stands at the city gate, where nothing enters unseen. He served under Turalyon in earlier days alongside Reginald Windsor, and both men were shaped by that great paladin.",
+        "His duty once forced a terrible choice on him, when orders required him to bar the way to his old comrade. Ashamed of the politicians he served, he stood aside and let Windsor pass."
+      ],
+      "sources": ["creature 466 lines", "creature 12580 lines"]
+    },
+    {
+      "id": 1519308,
+      "kind": "person",
+      "title": "Baros Alexston",
+      "triggers": [{ "talk": 1646 }, { "accept": 389 }, { "accept": 399 }],
+      "body": [
+        "Baros Alexston is the city architect. He grew up on a farm in Westfall that thieves have since burned and taken, and he still longs for the small keepsakes of his boyhood.",
+        "He was once close to the Stonemasons. Offered this post when he would not follow Edwin VanCleef, he stayed in Stormwind, and he now helps to trace what the Defias are planning, both inside the Stockade and among the nobles."
+      ],
+      "sources": ["quest 399 description", "page text: Alexston's account of being offered the post of city architect", "quests 389, 396"]
+    },
+    {
+      "id": 1519400,
+      "kind": "history",
+      "title": "The Razing and the Rebuilding",
+      "triggers": [{ "talk": 1646 }, { "area": "Valley of Heroes" }],
+      "body": [
+        "The orcs of the First War left Stormwind a ruin. When the time came to raise it again, the kingdom turned to the Stonemasons' Guild, led by Edwin VanCleef, the most skilled builders among men.",
+        "The masons toiled for years, and the Cathedral of Light and Stormwind Keep still show their art. But the nobles had run up vast debts in expanding the army, and when the work was done they would not pay what was promised. The masons left broke and bitter."
+      ],
+      "sources": ["page text: letter to Lord Stoutmantle on the Stonemasons and VanCleef"]
+    },
+    {
+      "id": 1519401,
+      "kind": "history",
+      "title": "The Riots and the Defias Brotherhood",
+      "triggers": [{ "accept": 389 }, { "accept": 395 }, { "complete": 396 }],
+      "body": [
+        "The unpaid Stonemasons did not go quietly. Riots broke out, and VanCleef's lieutenant Bazil Thredd ended up a prisoner in the Stockade, where he has since stirred the inmates to revolt. VanCleef led the rest away to become the Defias Brotherhood, which took root in Westfall and built a hidden network far beyond it.",
+        "The trail of the conspiracy later led back into the city. Lord Gregor Lescovar, a noble in league with the Brotherhood, was slain in the keep's garden, and a report of the affair went up to the throne."
+      ],
+      "sources": ["page text: Alexston's account and the Stonemasons letter", "quests 389, 392, 395, 434"]
+    },
+    {
+      "id": 1519402,
+      "kind": "history",
+      "title": "The Missing King",
+      "triggers": [{ "talk": 29611 }, { "talk": 1747 }, { "talk": 1748 }],
+      "body": [
+        "King Varian Wrynn disappeared while on a diplomatic voyage, and Stormwind was left with a child for its sovereign. Highlord Bolvar Fordragon governed as regent, while Lady Prestor whispered at his side and the business of the realm drifted.",
+        "Varian at length fought his way home, rediscovered who he was, and took back the crown. He returned to a kingdom that had faced many trials without him, and he has set a harder course ever since."
+      ],
+      "sources": ["creature 29611 gossip", "quest 6403", "from recall, not checked against a source: Varian's disappearance"]
+    },
+    {
+      "id": 1519403,
+      "kind": "history",
+      "title": "The Unmasking of Onyxia",
+      "triggers": [{ "complete": 6403 }, { "accept": 7495 }, { "talk": 14394 }],
+      "body": [
+        "Reginald Windsor, a marshal long thought lost, came back bearing proof that Lady Prestor was no woman at all. He walked from the city gate to the keep with armed friends around him and called her by her true name, Onyxia.",
+        "Windsor died in the fight that followed, and Highlord Bolvar was freed from her spell. In time heroes tracked the dragon to her lair and killed her, and her head was carried back to Stormwind, where the whole city celebrated."
+      ],
+      "sources": ["quests 6402, 6403, 7495 texts", "creature 14394 lines", "creature 12580 lines"]
+    }
+  ]
+}

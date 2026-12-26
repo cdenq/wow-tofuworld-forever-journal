@@ -1,0 +1,161 @@
+{
+  "zone": 41,
+  "name": "Deadwind Pass",
+  "entries": [
+    {
+      "id": 41000,
+      "kind": "zone",
+      "title": "Deadwind Pass",
+      "triggers": [{ "areaId": 41 }],
+      "body": [
+        "A grey, barren cleft in the mountains between Duskwood and the Swamp of Sorrows, where almost nothing green survives and the wind seems to carry no life with it. Ogres squat in the ravines, sky shadows wheel above, and the dead are restless.",
+        "At its heart rises Karazhan, the tower of Medivh, last Guardian of Tirisfal. Many ley lines of the world meet beneath it. Since the Guardian's death the tower and the land about it have been darkened, and the mages of the Violet Eye now keep watch at its door.",
+        "Riders out of this pass have brought terror as far as the farms of Duskwood."
+      ],
+      "sources": ["creature 17613 and 18253 gossip", "quest 95 description", "warcraft.wiki.gg: Deadwind Pass"]
+    },
+    {
+      "id": 41001,
+      "kind": "place",
+      "title": "Karazhan",
+      "triggers": [{ "area": "Karazhan" }, { "talk": 17613 }, { "accept": 9824 }],
+      "body": [
+        "The pale tower of Medivh, built where the ley lines of Azeroth converge. Ghosts crowd its grounds: restless shades, damned souls, wailing spectres, and caretakers who still will not leave their posts.",
+        "Archmages of the Violet Eye have set up outside. Agents they send in have a way of not coming back, and the energies that ought to pour from such a place have gone strangely silent, save for a faint demonic echo."
+      ],
+      "sources": ["quests 9630, 9824, 9825 texts", "creature 17613 gossip", "creatures 12377 to 12379, 7370"]
+    },
+    {
+      "id": 41002,
+      "kind": "place",
+      "title": "Deadwind Ravine",
+      "triggers": [{ "area": "Deadwind Ravine" }, { "kill": 7376 }],
+      "body": [
+        "The long, bare ravine that carries the road through the pass, between walls of dead grey stone. Sky shadows circle overhead and ley sprites flicker here and there, drawn by the currents of power that run toward the tower.",
+        "Travellers between Duskwood and the eastern swamp have little choice but to come this way, and few choose to stop."
+      ],
+      "sources": ["creatures 7376, 12381", "creature 17613 gossip (ley lines)"]
+    },
+    {
+      "id": 41003,
+      "kind": "place",
+      "title": "The Vice",
+      "triggers": [{ "area": "The Vice" }, { "kill": 7371 }, { "kill": 7379 }],
+      "body": [
+        "A narrow, crooked stretch of the pass where the Deadwind ogres have dug in with their camps and mounds. Brutes, maulers, warlocks, and ogre magi hold it, and they fall on anyone who tries the road to Karazhan.",
+        "The living are not the only inhabitants. Damned souls, spectres, and unliving caretakers drift among the rocks."
+      ],
+      "sources": ["creatures 7369, 7371, 7372, 7379, 12377 to 12379", "warcraft.wiki.gg: Deadwind Pass"]
+    },
+    {
+      "id": 41004,
+      "kind": "place",
+      "title": "Morgan's Plot",
+      "triggers": [{ "area": "Morgan's Plot" }],
+      "body": [
+        "A graveyard near the tower. A small human village with its church once grew up in the shadow of Karazhan, and both were long ago abandoned.",
+        "Restless shades and wailing spectres linger among what is left. A spirit healer also keeps vigil here, offering the only welcome that the place has to give."
+      ],
+      "sources": ["creatures 6491, 7370, 12377", "warcraft.wiki.gg: Deadwind Pass (Morgan's Plot)"]
+    },
+    {
+      "id": 41005,
+      "kind": "place",
+      "title": "Deadman's Crossing",
+      "triggers": [{ "area": "Deadman's Crossing" }],
+      "body": [
+        "A crossing place in the pass, well named. No one makes a home here and no sentry keeps it. It is a meeting of bare tracks in a land of grey rock, where the wind does most of the talking.",
+        "Those bound for Duskwood, the swamp, or the tower do best to take their bearings quickly and move on."
+      ],
+      "sources": ["zone place list", "warcraft.wiki.gg: Deadwind Pass (subzone on the map)"]
+    },
+    {
+      "id": 41006,
+      "kind": "place",
+      "title": "Sleeping Gorge",
+      "triggers": [{ "area": "Sleeping Gorge" }, { "kill": 7376 }],
+      "body": [
+        "A still gorge tucked among the mountains of Deadwind. It holds no camp, no road of any consequence, and no one to trade with.",
+        "Only the sky shadows seem to find it worth their while, gliding silently above the rocks. The quiet is complete, and not the comforting sort."
+      ],
+      "sources": ["creature 7376 found in the area", "warcraft.wiki.gg: Deadwind Pass (subzone on the map)"]
+    },
+    {
+      "id": 41300,
+      "kind": "person",
+      "title": "Archmage Alturus",
+      "triggers": [{ "talk": 17613 }, { "accept": 9825 }, { "complete": 9840 }],
+      "body": [
+        "The mage of the Violet Eye who directs its work from the foot of Karazhan. Alturus is curious about everything and admits that unknowns bother him.",
+        "He collects ghostly essences, takes scryings from the water beneath the tower, and hunts for Medivh's own journal. Past his prime for climbing, he sends bolder folk inside, and it is to him that they report what they find."
+      ],
+      "sources": ["quests 9630, 9824, 9825, 9844 texts"]
+    },
+    {
+      "id": 41301,
+      "kind": "person",
+      "title": "Archmage Leryda",
+      "triggers": [{ "talk": 18253 }, { "accept": 10729 }],
+      "body": [
+        "Another of the Violet Eye's mages at Karazhan. Leryda bestows the order's signet on those it has come to trust, and warns that the path one chooses with it should not be taken lightly.",
+        "Leryda is careful about what is known of the Guardian: the tower darkened when Medivh died, or at least when he was believed to have died."
+      ],
+      "sources": ["creature 18253 gossip", "quest 10729 text"]
+    },
+    {
+      "id": 41302,
+      "kind": "person",
+      "title": "Medivh",
+      "triggers": [{ "accept": 9630 }, { "accept": 9645 }],
+      "body": [
+        "The last Guardian of Tirisfal and master of Karazhan, son of Aegwynn. From before his birth he carried the spirit of Sargeras within him, and it drove him to open the Dark Portal and bring the orcs to Azeroth.",
+        "His friends had to bring him down at the close of that struggle. His tower remains, and with it a journal whose pages hold his memories in a way no ordinary book could."
+      ],
+      "sources": ["book pages 1936 to 1941", "quests 9630, 9645 texts", "warcraft.wiki.gg: Deadwind Pass"]
+    },
+    {
+      "id": 41303,
+      "kind": "person",
+      "title": "Khadgar",
+      "triggers": [{ "accept": 9838 }],
+      "body": [
+        "Once Medivh's apprentice, and later a leader of the Alliance expedition into the orc homeworld, Khadgar helped to slay his own master when the Guardian was lost to Sargeras.",
+        "His concern for Karazhan has not ended. He sends trusted agents to the Violet Eye when signs of danger gather at the tower, with a word of caution: the order does vital work, but one should not let it make a tool of anyone."
+      ],
+      "sources": ["book page 289", "quest 9838 description", "warcraft.wiki.gg: Deadwind Pass"]
+    },
+    {
+      "id": 41400,
+      "kind": "history",
+      "title": "The Fall of the Guardian",
+      "triggers": [{ "areaId": 41 }, { "accept": 9645 }],
+      "body": [
+        "Karazhan stands where the ley lines meet, and Medivh, son of the Guardian Aegwynn, made it his home. Unknown to all, the dark titan Sargeras had hidden within him since before he was born. Through Medivh the way between worlds was opened, and war came to the kingdoms.",
+        "Anduin Lothar and Khadgar slew the Guardian in his tower. His death let loose foul energies that blighted the country around, turning Deadwind to a waste and casting gloom over the woods to the west. The tower has been a place of shadows since."
+      ],
+      "sources": ["warcraft.wiki.gg: Deadwind Pass", "book pages 1936 to 1941", "creature 18253 gossip"]
+    },
+    {
+      "id": 41401,
+      "kind": "history",
+      "title": "Arcanagos and Nightbane",
+      "triggers": [{ "accept": 9680 }, { "accept": 9644 }],
+      "body": [
+        "Medivh once fought a blue dragon named Arcanagos and destroyed it. The Violet Eye suspects that the Guardian bound a little of himself into the spells that did it. The charred remains still lie in Deadwind, and fragments of bone in the mountains south of the tower hum with power.",
+        "A blackened urn on the Master's Terrace can call the dead dragon back as the terror named Nightbane. The Violet Eye risks exactly that, in the hope of recovering a trace of the Guardian's essence and learning what he truly was."
+      ],
+      "sources": ["quests 9644, 9680 texts"]
+    },
+    {
+      "id": 41402,
+      "kind": "history",
+      "title": "The Watch of the Violet Eye",
+      "triggers": [{ "accept": 9838 }, { "accept": 9844 }],
+      "body": [
+        "The Violet Eye, an order bound to Dalaran, has long kept its eye on Medivh's tower. When Karazhan was shut, its agent Keanna had already died inside, leaving a coded log behind.",
+        "Her last entries told of an emissary of the Burning Legion at the top of the tower. Because Karazhan is a door into the nether and a beacon to other worlds, the mages will not let such a creature hold it, and they have sent champions in to drive it out."
+      ],
+      "sources": ["quests 9838, 9840, 9844 texts"]
+    }
+  ]
+}

@@ -1,0 +1,534 @@
+{
+  "zone": 3518,
+  "name": "Nagrand",
+  "entries": [
+    {
+      "id": 3518000,
+      "kind": "zone",
+      "title": "Nagrand",
+      "triggers": [{ "areaId": 3518 }],
+      "body": [
+        "Of all the lands left in Outland, Nagrand has suffered least. Green plains roll between mountains, herds of clefthoof, talbuk, and elekk graze beside quiet lakes, and hunters come from Azeroth for the sport. The broken edges of the world are never far, yet much of old Draenor survives here.",
+        "Its peace is uneasy. The Mag'har, brown orcs untouched by demons, hold Garadar in the north, while the Broken of the Kurenai make their home at Telaar in the south. Ogres of the Boulderfist and Warmaul clans press on both, the Murkblood raid the west, and the Burning Legion has raised forge camps there. In the southwest stands Oshu'gun, a mountain of crystal sacred to the orcs, and above the western basin the ruined city of Halaa is fought over by Horde and Alliance."
+      ],
+      "sources": ["quests 9789, 9854, 9863, 9871, 10011, 10101, 11502", "npc 18106 gossip"]
+    },
+    {
+      "id": 3518001,
+      "kind": "place",
+      "title": "Garadar",
+      "triggers": [{ "area": "Garadar" }, { "talk": 18063 }, { "talk": 18141 }],
+      "body": [
+        "The town of the Mag'har in the north of Nagrand, home to clans that escaped demonic corruption and the red pox. Greatmother Geyah, its eldest and wisest, lies ailing in the great hall, and Garrosh, son of Grom Hellscream, leads with a heavy heart.",
+        "Others are not so resigned. Jorin Deadeye urges war on the ogres, the Lightning Sons farseers cry out against the Murkblood, and the matrons struggle to keep the people fed and supplied."
+      ],
+      "sources": ["quests 9863, 9891, 9906, 10044, 9916", "npcs 18063, 18106 gossip"]
+    },
+    {
+      "id": 3518002,
+      "kind": "place",
+      "title": "Telaar",
+      "triggers": [{ "area": "Telaar" }, { "talk": 18183 }, { "talk": 18408 }],
+      "body": [
+        "A town of the Kurenai in southern Nagrand, built by Broken draenei who have found their way back to reason and faith. Arechron leads them, Warden Moi'bff Jill posts bounties, and Huntress Bintook and Mo'mor the Breaker watch for invaders.",
+        "The Kurenai are caught between enemies. Ogres gather to the east, the Murkblood have sacked a village to the northwest, and the orcs, who see only Broken when they look at them, trust them no better than before."
+      ],
+      "sources": ["quests 9878, 9874, 9917, 9921, 10476", "npc 18183"]
+    },
+    {
+      "id": 3518003,
+      "kind": "place",
+      "title": "Burning Blade Ruins",
+      "triggers": [{ "area": "Burning Blade Ruins" }, { "talk": 18261 }, { "talk": 18369 }],
+      "body": [
+        "The old stronghold of the Burning Blade clan in southeastern Nagrand, now overrun by Boulderfist ogres. Great pyres burn on its upper levels, where Mag'har and Kurenai alike have cause to strike.",
+        "The ogres answer to Lantresor of the Blade, an aged orc blademaster who once passed through the Dark Portal and has since come home. He would rather turn his enemies on one another than fight them all himself."
+      ],
+      "sources": ["quests 9906, 9910, 9921, 10107, 10108", "npc 18261 gossip"]
+    },
+    {
+      "id": 3518004,
+      "kind": "place",
+      "title": "Clan Watch",
+      "triggers": [{ "area": "Clan Watch" }, { "talk": 19035 }, { "accept": 10109 }],
+      "body": [
+        "A small site in the south of Nagrand, quiet save for the toads about it. Its name recalls a time when the orc clans held these plains.",
+        "Across from it a goblin named Wazat has set up camp. He is wholly taken with some spotted eggs in a nearby tree and with the contraption he means to use to reach them, a thing that launches its rider through the air."
+      ],
+      "sources": ["quests 10109, 10111", "npc 19035", "creature 1420"]
+    },
+    {
+      "id": 3518005,
+      "kind": "place",
+      "title": "Skysong Lake",
+      "triggers": [{ "area": "Skysong Lake" }, { "accept": 9804 }, { "kill": 17153 }],
+      "body": [
+        "A broad lake south of the Throne of the Elements, grazed about by talbuk and prowled by a beast called Goretooth.",
+        "Its water spirits have grown violent, disturbed by corruption that reaches into Nagrand's waterways. The Earthen Ring, taking no pride in the work, asks for help in putting down the agitated spirits before the harm spreads to the sacred waters."
+      ],
+      "sources": ["quests 9804, 9869", "creatures 17153, 17144, 17131"]
+    },
+    {
+      "id": 3518006,
+      "kind": "place",
+      "title": "Throne of the Elements",
+      "triggers": [{ "area": "Throne of the Elements" }, { "talk": 18099 }, { "talk": 18071 }],
+      "body": [
+        "A sacred place in the northern hills where the furies of the elements dwell: Gordawg of earth, Incineratus of fire, Aborius of water, and Kalandrios of air. The shamans of the Earthen Ring attend them and listen.",
+        "The furies are troubled. Spirits of water sicken, the earth is tortured by some force from below, and the shamans ask willing strangers to help them heal the land before the unrest grows worse."
+      ],
+      "sources": ["quests 9800, 9818, 9819, 9869, 9870", "npcs 18099 to 18102"]
+    },
+    {
+      "id": 3518007,
+      "kind": "place",
+      "title": "Laughing Skull Ruins",
+      "triggers": [{ "area": "Laughing Skull Ruins" }, { "kill": 18413 }, { "accept": 9939 }, { "accept": 9940 }],
+      "body": [
+        "The remains of a village of the Laughing Skull clan in the northern mountains, now held by Warmaul ogres. Their shamans and reavers follow Zorbo the Advisor, whose attacks on Garadar and Telaar have earned him a price on his head in both towns.",
+        "It was one of the homes of the orc ancestors, and Mother Kashur sends a visitor here to learn whether any spirit still lingers."
+      ],
+      "sources": ["quests 9931, 9939, 9940, 10085"]
+    },
+    {
+      "id": 3518008,
+      "kind": "place",
+      "title": "Warmaul Hill",
+      "triggers": [{ "area": "Warmaul Hill" }, { "talk": 18445 }, { "kill": 18423 }],
+      "body": [
+        "A mountain in the northwest riddled with caves and crowded with Warmaul ogres. Their king, Cho'war the Pillager, drove out the gronn who once ruled here and forged the clan from the ogres the giants left behind.",
+        "The hill is full of cages. Mag'har taken from a funeral procession wait to be eaten, and so does Corki, the hapless son of Telaar's chief. A secret deeper still is that some ogres here worship Gurok, a traitor to the elements."
+      ],
+      "sources": ["quests 9853, 9946, 9948, 9954, 9955"]
+    },
+    {
+      "id": 3518009,
+      "kind": "place",
+      "title": "Lake Sunspring",
+      "triggers": [{ "area": "Lake Sunspring" }, { "accept": 9810 }, { "kill": 18145 }],
+      "body": [
+        "A lake in the west that serves as the chief source of water for much of the region. The Murkblood have thrown the bodies of murdered orcs into it, and the Kurenai fear it will be fouled for good unless the dead are burned.",
+        "A second sickness lies in its depths. A polluted essence born of the spirit Watoosun hides there, and the Earthen Ring wants it destroyed along with its corrupt offspring."
+      ],
+      "sources": ["quests 9810, 9874"]
+    },
+    {
+      "id": 3518010,
+      "kind": "place",
+      "title": "Sunspring Post",
+      "triggers": [{ "area": "Sunspring Post" }, { "accept": 9867 }, { "kill": 18204 }],
+      "body": [
+        "A Mag'har fishing village beside Lake Sunspring until the Murkblood sacked it, killing or driving out every orc who lived there. Their brutes, raiders, and putrifiers hold it now under their leader Ortor, who was an honorable shaman of sorts among the Broken before he changed.",
+        "Captives of both Mag'har and Kurenai remain. The invaders are torturing them to learn where to find a relic called the totem of Kar'dash."
+      ],
+      "sources": ["quests 9862, 9867, 9868, 9873, 9879"]
+    },
+    {
+      "id": 3518011,
+      "kind": "place",
+      "title": "Aeris Landing",
+      "triggers": [{ "area": "Aeris Landing" }, { "talk": 18265 }, { "talk": 18276 }],
+      "body": [
+        "The camp of the Consortium, ethereal traders, north of Oshu'gun. They came to mine the crystal mountain, then were told to hold off so as not to anger the naaru connected with it, a delay that eats at their profits.",
+        "Gezhe, who runs the operation, has turned it into a clearing house for smuggled gems, ogre warbeads, and ivory. Zerid minds security on a very thin budget, with voidspawn wandering close by."
+      ],
+      "sources": ["quests 9882, 9893, 9913, 9914, 9925", "npc 18265 gossip"]
+    },
+    {
+      "id": 3518012,
+      "kind": "place",
+      "title": "Forge Camp: Fear",
+      "triggers": [{ "area": "Forge Camp: Fear" }, { "kill": 18536 }, { "accept": 10011 }],
+      "body": [
+        "The southern of the two main Legion forge camps in western Nagrand, with a transporter to bring in demons, a forge, warding towers, and wrathguards manning fel cannons. Xirkos, Overseer of Fear, commands it.",
+        "Fel steel cannot be broken by ordinary means. The only answer is to slay the overseer, take the key, and turn the camp's own cannons upon it, as the demon hunter Altruis advises."
+      ],
+      "sources": ["quests 9999, 10001, 10011", "npc 18417 gossip"]
+    },
+    {
+      "id": 3518013,
+      "kind": "place",
+      "title": "Forge Camp: Hate",
+      "triggers": [{ "area": "Forge Camp: Hate" }, { "kill": 18535 }, { "accept": 10001 }],
+      "body": [
+        "A Legion forge camp in the west of Nagrand, built like its twin with a transporter, a forge, spell wards, and guns. Demos, Overseer of Hate, rules it, while mo'arg engineers and gan'arg tinkerers keep the works going.",
+        "Its mo'arg master planner carries blueprints that show how the camp is laid out. Altruis the Sufferer wants them, for someone who once built for the Legion may know how to unmake such places."
+      ],
+      "sources": ["quests 9999, 10001, 10004, 10011", "npc 18417 gossip"]
+    },
+    {
+      "id": 3518014,
+      "kind": "place",
+      "title": "Northwind Cleft",
+      "triggers": [{ "area": "Northwind Cleft" }, { "talk": 20812 }, { "accept": 9922 }, { "accept": 9907 }],
+      "body": [
+        "The northern of the two rifts in the Halaani Basin, where Boulderfist shock troops hide their mounds. Warriors and mages of the clan guard it, along with crushers formed of fouled stone.",
+        "Supplies stolen from Garadar have been carried here, and Corki of Telaar, who went looking into the ogre menace on behalf of his \"uncle\" Mo'mor, ended up a prisoner once again."
+      ],
+      "sources": ["quests 9907, 9916, 9922, 9924"]
+    },
+    {
+      "id": 3518015,
+      "kind": "place",
+      "title": "Southwind Cleft",
+      "triggers": [{ "area": "Southwind Cleft" }, { "accept": 9922 }, { "accept": 9916 }, { "kill": 17136 }],
+      "body": [
+        "The southern of the twin clefts of the Halaani Basin, a narrow gash packed with Boulderfist ogres and their mounds. From hideouts like this the clan's war parties reach across the plains.",
+        "Both the Mag'har of Garadar and the Kurenai of Telaar send fighters to clear it, the one to show the ogres that orcs are not weak, the other to stop an invasion before it gathers."
+      ],
+      "sources": ["quests 9907, 9916, 9922"]
+    },
+    {
+      "id": 3518016,
+      "kind": "place",
+      "title": "Halaa",
+      "triggers": [{ "area": "Halaa" }, { "talk": 18816 }, { "talk": 18817 }],
+      "body": [
+        "An abandoned draenei city high above the western basin, once the chief place where its builders studied the crystals of the naaru. Their research notes still lie within, and the powder of Oshu'gun clings to everything nearby.",
+        "Its value has made it a war zone. Horde and Alliance take and retake it, and whoever holds it finds researchers and merchants ready to trade for crystal powder. Sensible travellers from Garadar give it a wide berth."
+      ],
+      "sources": ["quests 9864, 10074, 10076, 11502, 11503"]
+    },
+    {
+      "id": 3518017,
+      "kind": "place",
+      "title": "Oshu'gun",
+      "triggers": [{ "area": "Oshu'gun" }, { "kill": 18661 }, { "accept": 9882 }],
+      "body": [
+        "A vast mountain of crystal rising from the southwest, which the orcs named the diamond mountain. Each spring the clans once gathered here, and their shamans spoke with the ancestors. The spirits fell silent when the clans became a Horde.",
+        "It is in truth the fallen ship of the draenei. Now the Consortium covets it, rogue ethereals chip away at it, voidspawn haunt it, and agents of the Shadow Council perform rituals in its halls."
+      ],
+      "sources": ["quests 9882, 9900, 10101", "creatures 18658, 18661, 17981"]
+    },
+    {
+      "id": 3518018,
+      "kind": "place",
+      "title": "Spirit Fields",
+      "triggers": [{ "area": "Spirit Fields" }, { "talk": 17545 }, { "kill": 18683 }],
+      "body": [
+        "The open ground about Oshu'gun, where restless orc spirits drift among living cyclones and aged clefthoof. Great beasts and worse roam here, including the gronn Durn the Hungerer and, it is said, the clefthoof Banthar.",
+        "The naaru K'ure lies within the wreck of its vessel nearby. Ethereal thieves, cultists, and strange dark distortions have all drawn the curious to these fields."
+      ],
+      "sources": ["quests 9851, 9900, 9937, 10101, 11880"]
+    },
+    {
+      "id": 3518019,
+      "kind": "place",
+      "title": "Ancestral Grounds",
+      "triggers": [{ "area": "Ancestral Grounds" }, { "talk": 18687 }, { "accept": 10082 }],
+      "body": [
+        "The burial ground of the Mag'har in the southwest, normally a place of stillness. Funeral processions from Garadar carry their elders here, though ogres have lately made the road deadly.",
+        "Mother Kashur watches over the grounds, and she is alarmed. The ancestral spirits have risen in agitation and keep rising however often they are laid to rest, as something draws them south toward Oshu'gun."
+      ],
+      "sources": ["quests 9944, 10081, 10082, 10085"]
+    },
+    {
+      "id": 3518020,
+      "kind": "place",
+      "title": "Windyreed Village",
+      "triggers": [{ "area": "Windyreed Village" }, { "accept": 9805 }, { "kill": 17141 }],
+      "body": [
+        "A huddle of huts southeast of the Throne of the Elements, settled by Lost Ones who were driven out of the swamps of Zangarmarsh. The shamans say they are spreading their filth into Nagrand.",
+        "With the blessing of the furies, the Earthen Ring sends helpers to set living fire to the huts, a harsh remedy meant to stop the pollution at its source."
+      ],
+      "sources": ["quests 9805", "creatures 17139, 17141"]
+    },
+    {
+      "id": 3518021,
+      "kind": "place",
+      "title": "Elemental Plateau",
+      "triggers": [{ "area": "Elemental Plateau" }, { "kill": 22313 }, { "kill": 22310 }],
+      "body": [
+        "A high shelf in the far north, above the lands of the Throne of the Elements. Nothing mortal lives here.",
+        "Elemental spirits hold it instead: rumbling hearts of earth, ripping winds, crashing waves, and raging souls of fire. Few travellers reach it, and those who do find the elements in their rawest and least patient form."
+      ],
+      "sources": ["creatures 22309, 22310, 22311, 22313"]
+    },
+    {
+      "id": 3518022,
+      "kind": "place",
+      "title": "Kil'sorrow Fortress",
+      "triggers": [{ "area": "Kil'sorrow Fortress" }, { "kill": 18391 }, { "accept": 9935 }, { "accept": 9936 }],
+      "body": [
+        "A stronghold in the southeastern corner of the plains, hard by Terokkar, held by the Kil'sorrow orcs, servants of the Shadow Council. Cultists, spellbinders, deathsworn, and dark worgs fill it under Giselda the Crone.",
+        "Giselda is wanted in both Garadar and Telaar for murder, sacrifice, kidnapping, and dealings with the Legion. Lantresor means to raid the place and pin the blame on the Warmaul ogres."
+      ],
+      "sources": ["quests 9927, 9928, 9935, 9936", "npc 18261 gossip"]
+    },
+    {
+      "id": 3518023,
+      "kind": "place",
+      "title": "The Ring of Trials",
+      "triggers": [{ "area": "The Ring of Trials" }, { "talk": 18895 }, { "talk": 18897 }],
+      "body": [
+        "A fighting arena in the heart of Nagrand where teams of gladiators test themselves against one another before a crowd, with nothing at stake but skill, pride, and prizes.",
+        "Ear-Biter, the arena battlemaster, and \"King\" Dond, who organizes the bouts, welcome challengers. Garokk, who once held the battlemaster's post, loiters nearby, and a vendor does a steady trade with the fighters."
+      ],
+      "sources": ["npcs 18439, 18895, 18897, 25176"]
+    },
+    {
+      "id": 3518024,
+      "kind": "place",
+      "title": "Halaani Basin",
+      "triggers": [{ "area": "Halaani Basin" }, { "accept": 9815 }, { "kill": 17154 }],
+      "body": [
+        "The wide low ground beneath the city of Halaa in western Nagrand, cut by the Northwind and Southwind clefts where the Boulderfist lurk.",
+        "Its waters are among the most damaged in the land. Muck spawns slither here and leave tainted debris that spreads if not gathered up, so the Earthen Ring asks that they be destroyed and their cores carried away. The beast Goretooth also hunts these shores."
+      ],
+      "sources": ["quests 9815, 9907, 9922", "creatures 17154, 17144"]
+    },
+    {
+      "id": 3518025,
+      "kind": "place",
+      "title": "Mag'hari Procession",
+      "triggers": [{ "area": "Mag'hari Procession" }, { "talk": 18229 }, { "talk": 18414 }, { "talk": 18415 }],
+      "body": [
+        "On the western road lies what is left of a funeral procession that set out from Garadar for the Ancestral Grounds. Warmaul ogres ambushed it, killed many, carried others off, and dishonored the dead elder whom the mourners were bearing to rest.",
+        "Of thirty orcs, Elder Yorley and Elder Ungriz hold on here. A youth named Saurfang, found nearly dead near Sunspring, has joined them, burning to avenge his slain companions."
+      ],
+      "sources": ["quests 9944, 9945, 9946, 9948, 9865"]
+    },
+    {
+      "id": 3518026,
+      "kind": "place",
+      "title": "Nesingwary Safari",
+      "triggers": [{ "area": "Nesingwary Safari" }, { "talk": 18180 }, { "talk": 18200 }],
+      "body": [
+        "The camp of the famed hunter Hemet Nesingwary, in the northeast near the way to Zangarmarsh. Hunters who once stalked the jungles of Stranglethorn have followed him to Outland for bigger game.",
+        "Shado \"Fitz\" Farstrider speaks for the windroc hunt, Harold Lane for the talbuk, and Hemet himself for the clefthoof. Those who master all three may go after Tusker, the queen of the elekk."
+      ],
+      "sources": ["quests 9789, 9852, 9854, 9857, 10113, 10114", "npc 18180 gossip"]
+    },
+    {
+      "id": 3518027,
+      "kind": "place",
+      "title": "Laughing Skull Courtyard",
+      "triggers": [{ "area": "Laughing Skull Courtyard" }, { "accept": 9932 }, { "kill": 17138 }],
+      "body": [
+        "An open court within the Laughing Skull Ruins, where Warmaul reavers and shamans gather around a blazing pyre.",
+        "The pyre plays a part in Lantresor's scheme. A column of smoke raised from it with a wet blanket signals his ogres to creep in and leave the bodies of Kil'sorrow soldiers about, so that the Warmaul will believe themselves attacked."
+      ],
+      "sources": ["quests 9932", "creatures 17138, 18064"]
+    },
+    {
+      "id": 3518028,
+      "kind": "place",
+      "title": "The Ring of Blood",
+      "triggers": [{ "area": "The Ring of Blood" }, { "talk": 18471 }, { "accept": 9962 }, { "complete": 9977 }],
+      "body": [
+        "An arena of the Warmaul in the north of Nagrand, where the goblin Gurgthock matches willing fighters against fearsome opponents and bets heavily on the outcome.",
+        "The challengers come one after another: the clefthoof Brokentoe, the Murkblood twins called the Blue Brothers, the giant Rokdar, the void creature Skra'gath, and the Warmaul champion. Victory over them brings the ogres' own hero, Mogor, into the ring."
+      ],
+      "sources": ["quests 9962, 9967, 9970, 9972, 9973, 9977", "npc 18471 lines"]
+    },
+    {
+      "id": 3518029,
+      "kind": "place",
+      "title": "Arena Floor",
+      "triggers": [{ "area": "Arena Floor" }, { "accept": 9967 }, { "accept": 9972 }],
+      "body": [
+        "The trampled ground at the center of the fighting pit, where bouts are settled. By the custom that Gurgthock explains to newcomers, a contest ends when one side or the other lies face down upon it.",
+        "Many have. The goblin is cheerful about the winners and equally frank about the red stain that the losers leave behind."
+      ],
+      "sources": ["quest 9962", "npc 18471 lines"]
+    },
+    {
+      "id": 3518030,
+      "kind": "place",
+      "title": "Telaari Basin",
+      "triggers": [{ "area": "Telaari Basin" }, { "accept": 9819 }, { "kill": 18334 }],
+      "body": [
+        "The lowland around Telaar in southern Nagrand, grazed by wild elekk and alive with windrocs and prairie dogs. The elekk carry fine ivory, which the Consortium is glad to buy.",
+        "Tortured earth spirits stir near the mountains here. Gordawg, fury of earth, wants them put back to sleep, while enraged crushers of poisoned stone roam the slopes."
+      ],
+      "sources": ["quests 9819, 9821, 9914", "creatures 18334, 17156, 18062"]
+    },
+    {
+      "id": 3518031,
+      "kind": "place",
+      "title": "The Barrier Hills",
+      "triggers": [{ "area": "The Barrier Hills" }, { "kill": 17156 }],
+      "body": [
+        "The hills that wall off Nagrand's eastern side, toward Terokkar Forest and the city of Shattrath. Talbuk stags browse the slopes under scattered trees.",
+        "Here as in other high and rocky places, tortured earth spirits have woken, a sign of the trouble that the shamans of the Throne feel rising from below."
+      ],
+      "sources": ["creatures 17156, 17130", "quest 9819"]
+    },
+    {
+      "id": 3518032,
+      "kind": "place",
+      "title": "The High Path and the Low Path",
+      "triggers": [{ "area": "The High Path" }, { "area": "The Low Path" }, { "talk": 19687 }],
+      "body": [
+        "The High Path is one of the ways between Nagrand and the lands to the east, and a peacekeeper from Shattrath City stands watch upon it, a welcome sight to those coming from Terokkar.",
+        "The Low Path runs below, a quieter way where talbuk stags graze and little else troubles the traveller."
+      ],
+      "sources": ["area table: The High Path, The Low Path", "creatures 19687, 17130"]
+    },
+    {
+      "id": 3518033,
+      "kind": "place",
+      "title": "Windyreed Pass",
+      "triggers": [{ "area": "Windyreed Pass" }, { "talk": 18294 }, { "accept": 9897 }],
+      "body": [
+        "A pass in the northeast of Nagrand, not far from the Nesingwary camp, where windrocs circle overhead.",
+        "Kristen Dipswitch can be found here, a traveller lately rid of an unwelcome companion named Gankly. Grateful to be free of him, she shares the bundles of skins she gathered in Zangarmarsh, which the hunters at the safari are glad to receive."
+      ],
+      "sources": ["quest 9897", "npc 18294", "creature 17128"]
+    },
+    {
+      "id": 3518034,
+      "kind": "place",
+      "title": "Zangar Ridge",
+      "triggers": [{ "area": "Zangar Ridge" }, { "kill": 17131 }, { "accept": 9858 }],
+      "body": [
+        "A ridge on Nagrand's side of the boundary with Zangarmarsh, where the green plains meet the edge of the swamp country.",
+        "Talbuk thorngrazers, tougher and warier than the stags, shelter beneath its trees. Hunters from Nesingwary's camp seek them as the second trial of the talbuk hunt, though Harold Lane, who set it, is too poorly to go himself."
+      ],
+      "sources": ["quest 9858", "creature 17131"]
+    },
+    {
+      "id": 3518035,
+      "kind": "place",
+      "title": "The Twilight Ridge",
+      "triggers": [{ "area": "The Twilight Ridge" }, { "talk": 22981 }, { "kill": 22357 }],
+      "body": [
+        "A lofty ridge in the far west, reached only from the air. Watcher Elaira keeps a lonely post here, where she trains wild sparrowhawks as eyes for those with business at Skettis in Terokkar.",
+        "It is no safe perch. Deathshadow acolytes, archons, overlords, and hounds camp on the heights, and Reth'hedron the Subduer, a mighty demon, holds sway among them."
+      ],
+      "sources": ["quests 10987, 11089, 11090", "npc 22981 lines", "creatures 22341, 22343, 22357, 22393, 22394"]
+    },
+    {
+      "id": 3518036,
+      "kind": "place",
+      "title": "Abandoned Armory",
+      "triggers": [{ "area": "Abandoned Armory" }, { "talk": 19844 }, { "accept": 10252 }],
+      "body": [
+        "An old armory north of Telaar, now held by Boulderfist ogres and home to a learned Broken named Nitrin.",
+        "Nitrin's son communed with demons and became Levixus, who now stands over the ruins of Auchindoun with a book of the dead, binding tortured souls to his will. Nitrin knows the rite that lets the living see the dead, and offers it to one who will stop the boy."
+      ],
+      "sources": ["quests 10251, 10252", "npc 19844", "page text 2983"]
+    },
+    {
+      "id": 3518300,
+      "kind": "person",
+      "title": "Greatmother Geyah",
+      "triggers": [{ "talk": 18141 }, { "accept": 10044 }],
+      "body": [
+        "The eldest of the Mag'har, Geyah is the mother of Durotan and keeper of her people's memory. Ill and bedridden at Garadar, she still guides those who seek the ancestors.",
+        "She knows her grandson when she sees him. Thrall, she tells him, was to be named Go'el, and he is the rightful chieftain of the Frostwolves. She had never dared to hope that Durotan's child had lived."
+      ],
+      "sources": ["quests 10045, 10175, 10212", "npc 18141 lines"]
+    },
+    {
+      "id": 3518301,
+      "kind": "person",
+      "title": "Garrosh Hellscream",
+      "triggers": [{ "talk": 18063 }, { "accept": 10172 }],
+      "body": [
+        "Son of Grom Hellscream and chieftain of the Mag'har, Garrosh has lived under the shadow of what he knows of his father: that Grom was the first to drink the demon's blood and doom the orcs. He believes his line cursed and himself unfit to lead.",
+        "Thrall shows him the rest of the story, of how Grom redeemed himself. The burden lifts, and Garrosh proclaims his name with pride at last."
+      ],
+      "sources": ["quests 10171, 10172", "npc 18063 lines", "npc 18141 lines"]
+    },
+    {
+      "id": 3518302,
+      "kind": "person",
+      "title": "Jorin Deadeye",
+      "triggers": [{ "talk": 18106 }, { "accept": 10107 }],
+      "body": [
+        "The last of the line of Deadeye, Jorin is the son of Kilrogg, who led the Bleeding Hollow clan. He survived the red pox and the breaking of the world, and he has no patience for surrender.",
+        "While Garrosh broods, Jorin sends fighters against the Boulderfist to show the ogres that the Mag'har are not easy prey, and he seeks out their master to force an end to the attacks."
+      ],
+      "sources": ["quests 9891, 9906, 9907, 10107", "npc 18106 gossip"]
+    },
+    {
+      "id": 3518303,
+      "kind": "person",
+      "title": "Arechron",
+      "triggers": [{ "talk": 18183 }, { "accept": 9954 }],
+      "body": [
+        "The leader of the Kurenai at Telaar, Arechron must guard his people from ogres and Murkblood while the orcs eye them with old hatred. He once knew Ortor of Murkblood as a noble Broken, and he asks that his former friend be killed.",
+        "His other trial is his son Corki, who keeps getting captured by ogres. Arechron calls him foolish and sends rescuers all the same."
+      ],
+      "sources": ["quests 9873, 9924, 9954, 9955"]
+    },
+    {
+      "id": 3518304,
+      "kind": "person",
+      "title": "Lantresor of the Blade",
+      "triggers": [{ "talk": 18261 }, { "accept": 9927 }],
+      "body": [
+        "A blademaster who commands the Boulderfist ogres from the Burning Blade Ruins, Lantresor greets visitors with open menace. Yet he will bargain, because the Warmaul and the Kil'sorrow threaten his followers.",
+        "His plan is a double deception that sets those two foes upon each other with planted banners and bodies. When it works, he sends peace offerings to Telaar and Garadar."
+      ],
+      "sources": ["quests 9927, 9928, 9931, 9932, 9933, 9934", "npc 18261 gossip"]
+    },
+    {
+      "id": 3518305,
+      "kind": "person",
+      "title": "Altruis the Sufferer",
+      "triggers": [{ "talk": 18417 }, { "accept": 9991 }],
+      "body": [
+        "A demon hunter who owes no allegiance to Illidan, though he once learned from him, Altruis camps in western Nagrand with a nether drake named Nethrandamus. He trusts nobody until they have proved they are enemies of the Legion.",
+        "He studies the forge camps from the air, gathers what allies he can, and plans their ruin. His own quarrel reaches further, to the Illidari and their new demon hunters."
+      ],
+      "sources": ["quests 9991, 9999, 10004, 10640, 10646, 10668", "npc 18417 gossip"]
+    },
+    {
+      "id": 3518306,
+      "kind": "person",
+      "title": "Hemet Nesingwary",
+      "triggers": [{ "talk": 18180 }, { "accept": 9852 }],
+      "body": [
+        "The celebrated big game hunter of Azeroth has brought his safari to Outland, and he judges newcomers by what they can bring down. Old companions from Stranglethorn get a warm word and a harder task.",
+        "His final challenge is Tusker, a giant elekk that roams a bluff overlooking Oshu'gun. Others have fled it or been trampled, and Hemet cheerfully suggests leaving a letter for one's kin."
+      ],
+      "sources": ["quests 9789, 9852", "npc 18180 gossip"]
+    },
+    {
+      "id": 3518400,
+      "kind": "history",
+      "title": "The Fallen Ship of Oshu'gun",
+      "triggers": [{ "area": "Oshu'gun" }, { "talk": 17545 }, { "accept": 10101 }],
+      "body": [
+        "Many centuries ago the vessel that carried the draenei to this world fell from the sky and came to rest in Nagrand. The naaru K'ure was trapped within it, weakened. The orcs, knowing nothing of this, named the crystal peak Oshu'gun, gathered there each spring, and spoke with their ancestors in its shadow.",
+        "As K'ure's strength bled away, a void grew in its place and drew in the souls of orcs, generation after generation. The Burning Legion has learned to draw void creatures from that wound. K'ure's one hope is A'dal, a fellow naaru in Shattrath City."
+      ],
+      "sources": ["quests 10101, 10102", "npc 17545"]
+    },
+    {
+      "id": 3518401,
+      "kind": "history",
+      "title": "Thrall Finds His Blood",
+      "triggers": [{ "area": "Garadar" }, { "accept": 10175 }, { "accept": 10212 }],
+      "body": [
+        "When the Horde came back through the Dark Portal, word reached the Mag'har that a son of Durotan ruled beyond it, free of any demon's hold. Geyah, believing herself near death, sent for him.",
+        "Thrall came to Garadar and learned that his grandmother lived. She gave him the name his father had chosen. He in turn gave Garrosh the truth about Grom, whom the young chieftain had known only as the orc who damned his people. The meeting bound the Mag'har to the Horde of Azeroth and roused their leader from despair."
+      ],
+      "sources": ["quests 9406, 10175, 10212", "npc 18141 lines", "npc 18063 lines"]
+    },
+    {
+      "id": 3518402,
+      "kind": "history",
+      "title": "The Fall of Sunspring",
+      "triggers": [{ "area": "Sunspring Post" }, { "accept": 9867 }, { "accept": 9874 }],
+      "body": [
+        "The Murkblood, a tribe of Broken who serve Musel'ek, a beast lord of Coilfang, fell upon the Mag'har fishing village of Sunspring and killed or drove away its people. They threw the dead into the lake and began twisting the spirits of air and water to their use, searching all the while for the totem of Kar'dash.",
+        "The raid did double harm. To many orcs one Broken looks like another, so the Kurenai of Telaar, who had no part in it, found old hatred kindled anew against them."
+      ],
+      "sources": ["quests 9862, 9867, 9873, 9874, 9878"]
+    },
+    {
+      "id": 3518403,
+      "kind": "history",
+      "title": "The Rise of the Warmaul",
+      "triggers": [{ "area": "Warmaul Hill" }, { "accept": 9946 }],
+      "body": [
+        "For decades the orcs of Nagrand contended with ogres, and the ogre clans of the north served the gronn, the one-eyed giants who held the caves of the mountains. Then an ogre named Cho'war drove the gronn out, declared himself king, and swept the old clans into one, the Warmaul.",
+        "The new kingdom pushes south. The Boulderfist give ground before it and crowd upon Telaar and Garadar, while Warmaul raiders strike caravans and even a funeral procession on the road to the Ancestral Grounds."
+      ],
+      "sources": ["quests 9920, 9945, 9946, 9955, 9956"]
+    }
+  ]
+}

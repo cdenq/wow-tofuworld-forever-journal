@@ -180,6 +180,72 @@
       "sources": ["pre-Cataclysm geography of the Elwynn-Redridge border"]
     },
     {
+      "id": 12200,
+      "kind": "place",
+      "title": "Crystal Lake",
+      "triggers": [{ "area": "Crystal Lake" }, { "talk": 1651 }, { "accept": 112 }],
+      "body": [
+        "A small lake just east of Goldshire, where fishermen try their luck and murlocs splash in the shallows. Lee Brown teaches the craft of fishing to anyone patient enough to learn it.",
+        "The murlocs have a habit of gathering crystal kelp, a plant that usually grows in the sea. William Pestle in Goldshire wants some for an invisibility liquor, meant to help young Maybell slip away to see Tommy Joe."
+      ],
+      "sources": ["quest 112 description", "creature 1651 gossip", "creatures 383, 735, 285 (who is found there)"]
+    },
+    {
+      "id": 12201,
+      "kind": "place",
+      "title": "Heroes' Vigil",
+      "triggers": [{ "area": "Heroes' Vigil" }, { "talk": 6172 }, { "complete": 1786 }],
+      "body": [
+        "Stone Cairn Lake, in north-eastern Elwynn, holds a lonely island at its heart. Henze Faulk and Gazin Tenorm came here looking for proof that the Defias had crept inside the kingdom's borders, and they found it: men of the Brotherhood poring over documents.",
+        "The two attacked and were overwhelmed by Defias spellcasters. Gazin escaped to Stormwind. Henze held them off and fell, and only the Light can raise him."
+      ],
+      "sources": ["quests 1781, 1786 descriptions and offer texts", "creatures 6172, 474 (who is found there)"]
+    },
+    {
+      "id": 12202,
+      "kind": "place",
+      "title": "Forest's Edge",
+      "triggers": [{ "area": "Forest's Edge" }, { "kill": 448 }, { "complete": 176 }],
+      "body": [
+        "The wooded south-western fringe of Elwynn, toward Westfall. Deer and young bears share it with far worse company: Riverpaw gnolls have pushed in here, among them Gruff Swiftbite and the huge brute called Hogger.",
+        "Hogger has beaten every attempt to take him, and the Stormwind army has put a heavy price on his head. Marshal Dughan in Goldshire pays it to whoever brings back proof. Guards still walk this country, but not in numbers that would settle the matter."
+      ],
+      "sources": ["quest 176 description and offer text", "creatures 1423, 100, 448, 97 (who is found there)"]
+    },
+    {
+      "id": 12203,
+      "kind": "place",
+      "title": "Thunder Falls",
+      "triggers": [{ "area": "Thunder Falls" }, { "kill": 116 }],
+      "body": [
+        "Falling water in the northwestern hills of Elwynn, above Mirror Lake, a pleasant sight that no traveller should linger over carelessly. Defias bandits lurk in the area, and wild turkeys wander through the undergrowth, quite untroubled by the outlaws.",
+        "The bandits are part of the same Brotherhood that has troubled the kingdom from Westfall to the vineyards, and their presence so near the capital shows how bold it has grown."
+      ],
+      "sources": ["creatures 116, 32820 (who is found there)"]
+    },
+    {
+      "id": 12204,
+      "kind": "place",
+      "title": "Mirror Lake",
+      "triggers": [{ "area": "Mirror Lake" }, { "area": "Mirror Lake Orchard" }, { "accept": 1861 }, { "kill": 99 }],
+      "body": [
+        "Mirror Lake lies south-west of the gates of Stormwind, fed by a waterfall. The mage Jennea Cannon worries that old magical struggles have disturbed the currents of the world, and she sends apprentices to the foot of the falls for a flask of water to test for taint.",
+        "Below, Mirror Lake Orchard has become rough ground. Defias cutpurses and bandits prowl among the trees with mangy wolves and forest spiders, and a rogue known as Morgaine the Sly keeps to the orchard."
+      ],
+      "sources": ["quest 1861 description and offer text", "creatures 99, 94, 116, 525, 30, 61 (who is found there)"]
+    },
+    {
+      "id": 12205,
+      "kind": "place",
+      "title": "Jerod's Landing",
+      "triggers": [{ "area": "Jerod's Landing" }, { "kill": 6846 }, { "accept": 2206 }],
+      "body": [
+        "A river landing south of Goldshire that the Defias have seized for their own use. From its docks they smuggle goods in quantity from Redridge down to Westfall, under the eye of a dockmaster and his hired hands.",
+        "Stormwind's spymaster, Mathias Shaw, has noticed. He sends trusted rogues to slip into the dock house and lift the shipping schedule from the Dockmaster, with the warning that SI:7 will deny all knowledge of anyone who is caught."
+      ],
+      "sources": ["quest 2206 description", "creatures 6846, 6927 (who is found there)"]
+    },
+    {
       "id": 12030,
       "kind": "person",
       "title": "Marshal McBride",

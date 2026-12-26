@@ -1,0 +1,325 @@
+{
+  "zone": 405,
+  "name": "Desolace",
+  "entries": [
+    {
+      "id": 405000,
+      "kind": "zone",
+      "title": "Desolace",
+      "triggers": [{ "areaId": 405 }],
+      "body": [
+        "A gray and barren country on the western coast of Kalimdor, between the Stonetalon Mountains to the north and Feralas to the south. Cracked plains, bleached bones, and broken ruins stretch from the eastern hills to the sea, where naga hold the reefs.",
+        "This is the homeland of the centaur, split into warring clans: the Kolkar, the Gelkis, the Magram, and the Maraudine. Their hatred of one another is the only thing that keeps them from overrunning their neighbors. Outsiders have pushed in all the same. The Alliance holds Nijel's Point, the Horde holds Ghost Walker Post and Shadowprey Village, and the Burning Blade calls demons in the south."
+      ],
+      "sources": ["quests 1365, 1382, 1454, 5581, 7064", "warcraft.wiki.gg: Desolace (Classic)"]
+    },
+    {
+      "id": 405001,
+      "kind": "place",
+      "title": "Nijel's Point",
+      "triggers": [{ "area": "Nijel's Point" }, { "talk": 5396 }, { "accept": 1437 }],
+      "body": [
+        "The Alliance foothold in Desolace, set among old night elf ruins on high ground in the north, with an inn and hippogryphs. Captain Pentigast weighs which centaur clan to court, and Vahlarriel Demonslayer searches for two missing Darnassian nobles.",
+        "A dwarf of Reclaimers Inc., Kreldig Ungor, takes salvage work from anyone with coin, and Brother Anton of the Scarlet Crusade recruits here against the undead."
+      ],
+      "sources": ["quests 1385, 1437, 1454, 261", "warcraft.wiki.gg: Desolace (Classic)"]
+    },
+    {
+      "id": 405002,
+      "kind": "place",
+      "title": "Ghost Walker Post",
+      "triggers": [{ "area": "Ghost Walker Post" }, { "talk": 5395 }, { "accept": 1365 }],
+      "body": [
+        "A tauren outpost on the hills above the Kodo Graveyard, and the heart of Horde efforts against the centaur. Felgur Twocuts gathers intelligence on the clans, and Gurda Wildmane argues for allying with one of them to destroy the rest.",
+        "Maurin Bonesplitter, a warlock, and the swordsman Takata Steelblade keep their eyes on the demons. Nataka Longhorn misses the taste of fresh fish."
+      ],
+      "sources": ["quests 1362, 1365, 1367, 1480, 5386"]
+    },
+    {
+      "id": 405003,
+      "kind": "place",
+      "title": "Shadowprey Village",
+      "triggers": [{ "area": "Shadowprey Village" }, { "talk": 10182 }, { "talk": 11624 }],
+      "body": [
+        "A Darkspear troll fishing village on the western shore, with wind riders, an inn, and plenty of boats and nets. The fisherfolk dive for their catch, and one of them swears that bubbling fissures on the sea floor will give a swimmer air.",
+        "Rexxar, champion of the Horde, is to be found here, as is Taiga Wisemane, who works to close the demon gates in the south."
+      ],
+      "sources": ["quests 5381, 6142, 6143", "creature 11317 gossip", "creature 10182"]
+    },
+    {
+      "id": 405004,
+      "kind": "place",
+      "title": "Sar'theris Strand",
+      "triggers": [{ "area": "Sar'theris Strand" }, { "talk": 13699 }, { "accept": 7064 }],
+      "body": [
+        "A stretch of western beach where deepstrider giants wade and the Slitherblade naga come ashore. The one called Accursed Slitherblade haunts it, and so does a great crab known as Crusty.",
+        "The dryad Selendra waits near here with a sorrowful errand brought down from Stonetalon. She and her sisters seek the remains of Zaetar, first son of Cenarius, lost for ages beneath the earth."
+      ],
+      "sources": ["quest 7064; creature 13699 gossip; creatures 4687, 14229, 18241"]
+    },
+    {
+      "id": 405005,
+      "kind": "place",
+      "title": "Ranazjar Isle",
+      "triggers": [{ "area": "Ranazjar Isle" }, { "kill": 4718 }, { "accept": 6027 }],
+      "body": [
+        "A small island off the northwest coast, thick with Slitherblade warriors, oracles, tidehunters, and sea witches. Fishing crews from Shadowprey used to work the waters until the naga slaughtered one.",
+        "A serpent statue here answers to a certain gem, calling up the guardian of a book of naga secrets. A sea captain's locked treasure chest is said to be hidden on the isle as well, waiting for both of its keys."
+      ],
+      "sources": ["quests 6027, 6143, 6161; creatures 4712-4719"]
+    },
+    {
+      "id": 405006,
+      "kind": "place",
+      "title": "Ethel Rethor",
+      "triggers": [{ "area": "Ethel Rethor" }, { "talk": 11863 }, { "accept": 5741 }],
+      "body": [
+        "A coastal ruin of the ancient night elves, half given to the sea, with naga, thunder lizards, and basilisks about it. In a tower here lives Azore Aldamort of the Argent Dawn.",
+        "Azore watches for relics too dangerous to leave lying around. A sceptre said to be able to drown cities and a lost book of the naga are both on the list."
+      ],
+      "sources": ["quests 5741, 6027, 1482; creatures 4711-4713"]
+    },
+    {
+      "id": 405007,
+      "kind": "place",
+      "title": "Tethris Aran",
+      "triggers": [{ "area": "Tethris Aran" }, { "kill": 4696 }, { "kill": 4692 }],
+      "body": [
+        "Open country in the north of Desolace, the first that greets a traveller coming down from the Stonetalon Mountains. Scorpashi snappers, gritjaw basilisks, and dread swoops hunt across the dry ground, and whirlwind rippers spin among them.",
+        "It is here that many newcomers learn how little shelter Desolace offers between one outpost and the next."
+      ],
+      "sources": ["creatures 4692, 4696, 4728, 11576"]
+    },
+    {
+      "id": 405008,
+      "kind": "place",
+      "title": "Sargeron",
+      "triggers": [{ "area": "Sargeron" }, { "kill": 4674 }, { "accept": 1458 }],
+      "body": [
+        "Ancient elven ruins in the northeast, broken in the Sundering and now held by the Hatefury satyrs. Rogues, shadowstalkers, felsworn, and hellcallers lurk among the fallen stones, and Prince Kellen is found with them.",
+        "Their horns and claws fetch a price as reagents, and a shadowstalker's scalp can help break the wards of a demon lord."
+      ],
+      "sources": ["quests 1458, 1481; creatures 4670-4675, 14225"]
+    },
+    {
+      "id": 405009,
+      "kind": "place",
+      "title": "Kolkar Village",
+      "triggers": [{ "area": "Kolkar Village" }, { "kill": 5600 }, { "accept": 5821 }],
+      "body": [
+        "Ancestral ground of the Kolkar, the smallest of the clans, against the eastern mountains. Khan Dez'hepah leads them, and war drums from the camp are enough to stop a caravan in its tracks.",
+        "The Kolkar have spread as far as the Barrens, which gives the Horde reason to strike their chief, and rival centaur are glad to send outsiders against them too."
+      ],
+      "sources": ["quests 1365, 1384, 1386, 5821", "warcraft.wiki.gg: Desolace (Classic)"]
+    },
+    {
+      "id": 405010,
+      "kind": "place",
+      "title": "Magram Village",
+      "triggers": [{ "area": "Magram Village" }, { "talk": 5398 }, { "accept": 1385 }],
+      "body": [
+        "The yurts of the Magram clan in the southeast, pitched near brackish pools below the hills. Khan Jehn rules here, and the Magram believe that strength is all a centaur needs.",
+        "Warug speaks for them on the edge of the village. Those who spill enough Gelkis blood may be heard, and are then asked to do more of the same."
+      ],
+      "sources": ["quests 1367, 1370, 1374, 1385", "warcraft.wiki.gg: Desolace (Classic)"]
+    },
+    {
+      "id": 405011,
+      "kind": "place",
+      "title": "Gelkis Village",
+      "triggers": [{ "area": "Gelkis Village" }, { "talk": 5397 }, { "accept": 1368 }],
+      "body": [
+        "The home of the Gelkis clan in the southwest, set in a great ravine. Unlike their Magram rivals, the Gelkis trust in earth magic and in Theradras, the mother of all centaur, to protect them.",
+        "Crystals called the tears of Theradras are hoarded in a cave here. The shaman Uthek the Wise receives outsiders on the outskirts, so long as they have proven themselves enemies of the Magram."
+      ],
+      "sources": ["quests 1368, 1369, 1373, 1380", "warcraft.wiki.gg: Desolace (Classic)"]
+    },
+    {
+      "id": 405012,
+      "kind": "place",
+      "title": "Valley of Spears",
+      "triggers": [{ "area": "Valley of Spears" }, { "talk": 13697 }, { "kill": 12239 }],
+      "body": [
+        "Canyon country of the Maraudine centaur, and the way down into Maraudon, the holy burial caverns they guard. The spirits of the first three khans linger here. A war horn on a high bluff can summon the living khan's riders.",
+        "Cavindra escaped the caves but left her brothers and sisters behind, trapped by the corruption within. Melizza Brimbuzzle came to trade with the Maraudine and found herself close to their cooking pot."
+      ],
+      "sources": ["quests 1380, 6132, 7044, 7067; creatures 11688, 12239-12241"]
+    },
+    {
+      "id": 405013,
+      "kind": "place",
+      "title": "Mannoroc Coven",
+      "triggers": [{ "area": "Mannoroc Coven" }, { "kill": 5760 }, { "accept": 5581 }],
+      "body": [
+        "A blasted hollow in the south where the Burning Blade opens portals to bring demons into the world. Doomwarders and nether sisters stand guard, and the demon lord Azrethoc works here with the warlock Jugkar Grim'rod.",
+        "Even the Gizelton caravan's kodo grow nervous passing it. A centaur outcast, the Pariah, lives at its edge with ideas his clans will not hear."
+      ],
+      "sources": ["quests 1488, 5381, 5581, 5943; creatures 4677-4684, 13717"]
+    },
+    {
+      "id": 405014,
+      "kind": "place",
+      "title": "Thunder Axe Fortress",
+      "triggers": [{ "area": "Thunder Axe Fortress" }, { "talk": 5644 }, { "accept": 5381 }],
+      "body": [
+        "A walled stronghold of the Burning Blade in the middle of Desolace, with watchtowers, seers, shadowmages, and reavers. A red crystal within it locks away the Demon Box, which holds the Hand of Iruxos.",
+        "Captives are held here too. Dalinda Malem and her brother Tyranis were brought in after their escort was slaughtered, and she fears she is meant for sacrifice."
+      ],
+      "sources": ["quests 1438, 1440, 5381, 5741"]
+    },
+    {
+      "id": 405015,
+      "kind": "place",
+      "title": "Shadowbreak Ravine",
+      "triggers": [{ "area": "Shadowbreak Ravine" }, { "kill": 4668 }, { "kill": 13836 }],
+      "body": [
+        "A ravine given over to the Burning Blade and its demon work. Summoners and invokers chant here, ley hunters prowl for magic, and nightmare steeds of the Burning Blade stamp beside a captured stallion.",
+        "It is one of the clearest signs that the cult in Desolace is not merely hiding. It is busy, and it is building its strength."
+      ],
+      "sources": ["creatures 4668, 4685, 4705, 13836, 13837", "warcraft.wiki.gg: Desolace (Classic)"]
+    },
+    {
+      "id": 405016,
+      "kind": "place",
+      "title": "Kodo Graveyard",
+      "triggers": [{ "area": "Kodo Graveyard" }, { "talk": 6019 }, { "accept": 5501 }],
+      "body": [
+        "A wide field of enormous skeletons where the kodo of Desolace come to die. Aged, dying, and ancient beasts still shuffle among the bones, and carrion horrors and basilisks feed on what is left.",
+        "Goblins and a gnome or two see opportunity. Kodo bones are sold for furniture, instruments, and even blasting powder, and Hornizz Brimbuzzle has made camp beside the field."
+      ],
+      "sources": ["quests 5501, 5561; creatures 4700-4702, 6019"]
+    },
+    {
+      "id": 405017,
+      "kind": "place",
+      "title": "Kormek's Hut",
+      "triggers": [{ "area": "Kormek's Hut" }, { "talk": 11438 }, { "accept": 5501 }],
+      "body": [
+        "A lone hut where the goblin Bibbly F'utzbuckle runs a bone business and dreams of being the richest of his kind. A caravan collects his kodo bones and sells them on in Shadowprey Village.",
+        "He shares the spot with Willow, who serves the Twilight's Hammer. Thunder lizards and basilisks wander close."
+      ],
+      "sources": ["quests 5501, 7028; creatures 11438, 13656"]
+    },
+    {
+      "id": 405018,
+      "kind": "place",
+      "title": "Scrabblescrew's Camp",
+      "triggers": [{ "area": "Scrabblescrew's Camp" }, { "talk": 11596 }, { "accept": 5561 }],
+      "body": [
+        "The camp of Smeed Scrabblescrew, a goblin who has learned to jolt worn out kodo back to life with a device he calls a kombobulator and lead them home tame.",
+        "Smeed is in business with Cork and Rigger Gizelton, whose caravan carries goods across Desolace past the Kolkar and the demons of Mannoroc. Guards who see it through collect their pay here."
+      ],
+      "sources": ["quests 5561, 5821, 5943"]
+    },
+    {
+      "id": 405019,
+      "kind": "place",
+      "title": "Valley of Bones",
+      "triggers": [{ "area": "Valley of Bones" }, { "kill": 11561 }, { "accept": 6134 }],
+      "body": [
+        "A haunted valley in the south where Magram ghosts gather around two colossal skeletons called the Dead Goliaths. Undead ravagers and outcast necromancers move among the remains.",
+        "The Scarlet Crusade wants the undead destroyed. Hornizz Brimbuzzle only wants the ghosts for their ectoplasm, which he hopes to sell back to the frightened Magram."
+      ],
+      "sources": ["quests 261, 6134; creatures 11559, 11561, 11578"]
+    },
+    {
+      "id": 405300,
+      "kind": "person",
+      "title": "Selendra",
+      "triggers": [{ "talk": 13699 }, { "complete": 7064 }],
+      "body": [
+        "A dryad who has come down from the Stonetalon Mountains with her sisters to end a very old tragedy. Princess Theradras, an elemental of the earth, holds the bones of Zaetar, son of Cenarius, deep in Maraudon.",
+        "Selendra cannot defeat Theradras herself, so she looks for mortals strong enough to do it, and hopes that Zaetar's remains can at last be brought home."
+      ],
+      "sources": ["quests 7064, 7065", "creature 13699 gossip"]
+    },
+    {
+      "id": 405301,
+      "kind": "person",
+      "title": "The Centaur Pariah",
+      "triggers": [{ "talk": 13717 }, { "complete": 7067 }],
+      "body": [
+        "A centaur cast out as a heretic, living alone near Mannoroc Coven. He holds that his people should be proud of their heritage and stop fighting over scraps and demon infested land.",
+        "He means to unite the tribes. For that he needs the Amulet of Union from Maraudon, the burial halls no outsider is meant to enter."
+      ],
+      "sources": ["creature 13717 gossip", "quest 7067"]
+    },
+    {
+      "id": 405302,
+      "kind": "person",
+      "title": "Uthek the Wise",
+      "triggers": [{ "talk": 5397 }, { "complete": 1374 }],
+      "body": [
+        "Shaman of the Gelkis, who says the earth speaks to her. She counts the dead of the Magram before she trusts a stranger, then asks for their meat stores, a shard of draenethyst from the Swamp of Sorrows, and at last the head of their khan.",
+        "She expects the Gelkis to rule when their rivals are gone."
+      ],
+      "sources": ["quests 1368, 1370, 1373, 1374, 1382"]
+    },
+    {
+      "id": 405303,
+      "kind": "person",
+      "title": "Warug",
+      "triggers": [{ "talk": 5398 }, { "complete": 1375 }],
+      "body": [
+        "Spokesman of the Magram, blunt and boastful. He laughs at the idea that Theradras protects anyone, and wants the crystals of the Gelkis smashed to prove it.",
+        "His promises have limits worth noting. To a friend of the Magram he offers only that they will be spared when all the others are trampled."
+      ],
+      "sources": ["quests 1367, 1369, 1375, 1381"]
+    },
+    {
+      "id": 405304,
+      "kind": "person",
+      "title": "Felgur Twocuts",
+      "triggers": [{ "talk": 5395 }, { "complete": 1365 }],
+      "body": [
+        "A Horde soldier sent to Ghost Walker Post to learn all he can about the centaur, on the word of Regthar Deathgate that they will remain a threat so long as they are strong here.",
+        "He expects a long struggle. His method is to kill leaders, collect ears, and let the clans learn to fear the Horde's banner before they think of expanding or uniting."
+      ],
+      "sources": ["quests 1362, 1365, 1366"]
+    },
+    {
+      "id": 405305,
+      "kind": "person",
+      "title": "Dalinda Malem",
+      "triggers": [{ "talk": 5644 }, { "complete": 1440 }],
+      "body": [
+        "A daughter of a Darnassian merchant house who followed her brother into Desolace. Tyranis had begun to hunger for arcane knowledge, against the ways of their people, and tried to impress their captors with it.",
+        "Held in Thunder Axe Fortress, she will not leave until she knows his fate. Learning that he had to be slain, she grieves, admits it was necessary, and walks out to face Darnassus alone."
+      ],
+      "sources": ["quests 1437-1440"]
+    },
+    {
+      "id": 405400,
+      "kind": "history",
+      "title": "The Birth of the Centaur",
+      "triggers": [{ "talk": 13699 }, { "complete": 7064 }, { "area": "Valley of Spears" }],
+      "body": [
+        "Ages ago Zaetar, first son of the demigod Cenarius, took as his mate Theradras, an elemental princess of the earth. Their children were the centaur.",
+        "The centaur repaid their father by killing him. Theradras kept his remains, and his spirit has stayed with them beneath what is now Maraudon, where life has sprung from the place he lies. The clans call her their mother, though they disagree on whether she watches over them at all. The first khans are remembered as ghosts in the canyons above."
+      ],
+      "sources": ["quests 7064, 7065, 7066", "warcraft.wiki.gg: Desolace (Classic)"]
+    },
+    {
+      "id": 405401,
+      "kind": "history",
+      "title": "The War of the Clans",
+      "triggers": [{ "accept": 1367 }, { "accept": 1382 }, { "area": "Magram Village" }, { "area": "Gelkis Village" }],
+      "body": [
+        "In ancient times the night elves kept the centaur in check. When the Burning Legion came, the elves drew back to survive, and the centaur took Desolace for themselves, later driving out the tauren.",
+        "They have fought among themselves ever since. Both Horde and Alliance dread the day the clans join together, and both have found the same answer: take a side. Whether the chosen ally is Magram or Gelkis, the price of friendship is the blood of the other, and each clan expects to rule when the war is done."
+      ],
+      "sources": ["quests 1365, 1367, 1368, 1382, 1385", "warcraft.wiki.gg: Desolace (Classic)"]
+    },
+    {
+      "id": 405402,
+      "kind": "history",
+      "title": "The Burning Blade and Its Demons",
+      "triggers": [{ "accept": 5581 }, { "complete": 1488 }, { "area": "Thunder Axe Fortress" }, { "area": "Mannoroc Coven" }],
+      "body": [
+        "The Burning Blade has made Desolace one of its strongholds. From Thunder Axe Fortress and Mannoroc Coven its warlocks draw demons through portals, using the severed Hand of Iruxos to open them.",
+        "A scrap of flayed demon skin proved to be a contract signed by Lord Azrethoc, who seeks a hold over the cult. Horde champions have been sent to banish the portals and slay the demon, while Alliance hands have fought through the same fortress to free its captives."
+      ],
+      "sources": ["quests 5381, 5581, 1480-1488"]
+    }
+  ]
+}

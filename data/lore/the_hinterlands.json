@@ -1,0 +1,325 @@
+{
+  "zone": 47,
+  "name": "The Hinterlands",
+  "entries": [
+    {
+      "id": 47000,
+      "kind": "zone",
+      "title": "The Hinterlands",
+      "triggers": [{ "areaId": 47 }],
+      "body": [
+        "East of Hillsbrad and south of the Plaguelands rises a high, green country of pine forest, sharp ridges, and sea cliffs, still largely untouched by the sickness next door. The Wildhammer dwarves made it theirs when they could no longer live in Grim Batol. From Aerie Peak in the west they ride their gryphons over the whole of it.",
+        "The trolls say they were here first. The Witherbark raid the gryphon aeries, the Vilebranch hold their terraced city of Jintha'Alor and eat their own kind, and the small Revantusk tribe on the eastern shore has cast its lot with the Horde. High elves keep a lodge in the northwest, wolves and owlbeasts hunt the woods, and in the north a great tree guards a gate into the Emerald Dream."
+      ],
+      "sources": ["page text 1927 to 1931", "quests 2880, 7841, 7844", "creature 5636 gossip"]
+    },
+    {
+      "id": 47001,
+      "kind": "place",
+      "title": "The Overlook Cliffs",
+      "triggers": [{ "area": "The Overlook Cliffs" }, { "kill": 7977 }, { "accept": 7816 }],
+      "body": [
+        "The high bluffs of the eastern coast, looking out over the sea and a few small islands. Saltwater snapjaw turtles crowd the shore below, led by an old brute called Gammerita, and silvermane stalkers and a beast named Ironback prowl the heights.",
+        "The turtles are a plague to the fishing trolls of Revantusk, and Gammerita swallowed the best lure their angler owned. A Witherbark troll named Rin'ji also hid a carved tablet on an island out here, where he hoped nobody would look."
+      ],
+      "sources": ["quests 2742, 7815, 7816"]
+    },
+    {
+      "id": 47002,
+      "kind": "place",
+      "title": "Aerie Peak",
+      "triggers": [{ "area": "Aerie Peak" }, { "talk": 5635 }, { "talk": 5636 }, { "accept": 1450 }],
+      "body": [
+        "The home of the Wildhammer clan, carved into the slopes of a great peak at the western end of the region, with gryphons wheeling overhead. The Wildhammers built it after they left Grim Batol, and they chose open mountainsides over halls beneath the rock.",
+        "High Thane Falstad Wildhammer leads the clan, and Gryphon Master Talonaxe runs the aviary. Strangers find the dwarves slow to trust. An Alliance ambassador has been waiting patiently for an audience, and Fraggar Thundermantle insists that friendship here is earned by deeds."
+      ],
+      "sources": ["creature 5636 gossip", "page text 1928", "quests 2880, 7843"]
+    },
+    {
+      "id": 47003,
+      "kind": "place",
+      "title": "Wildhammer Keep",
+      "triggers": [{ "area": "Wildhammer Keep" }, { "talk": 7744 }, { "talk": 4782 }],
+      "body": [
+        "The hall at the heart of Aerie Peak, where the clan eats, drinks, and works. Truk Wildbeard tends the bar, Innkeeper Thulfram finds beds, and craftspeople deal in leather and iron.",
+        "Drakk Stonehand teaches the finer points of leatherworking here, and Agnar Beastamer has a way with young animals. It is a warm place after the wind of the heights, though the welcome is warmest for those who have already done the Wildhammers a good turn."
+      ],
+      "sources": ["ref 47 (Innkeeper Thulfram, Truk Wildbeard, leatherworkers and smiths)"]
+    },
+    {
+      "id": 47004,
+      "kind": "place",
+      "title": "Quel'Danil Lodge",
+      "triggers": [{ "area": "Quel'Danil Lodge" }, { "talk": 8214 }, { "talk": 7780 }, { "accept": 2742 }],
+      "body": [
+        "A lodge of the high elves in the northwest of the region, watched by Highvale scouts, outrunners, rangers, and marksmen. Jalinde Summerdrake lives among them, and vicious owlbeasts stalk the woods around.",
+        "The elves have drawn close to the Wildhammers, which the Revantusk trolls take as an act of war. The lodge also holds a prisoner: a Witherbark called Rin'ji, who has lost his axe and begs even his enemies to help him escape."
+      ],
+      "sources": ["quests 2742, 7841"]
+    },
+    {
+      "id": 47005,
+      "kind": "place",
+      "title": "Skulk Rock",
+      "triggers": [{ "area": "Skulk Rock" }, { "kill": 8212 }, { "accept": 2877 }, { "accept": 77 }],
+      "body": [
+        "A great rock near the head of the river, where the Horde once had a base and then abandoned it. Green sludges and jade oozes have crawled over everything that was left, under a particularly large one called The Reak.",
+        "The Wildhammers have plans for the ground and want it scrubbed clean. Treasure hunters have other reasons to visit, for crates of Hinterlands Honey Ripple were left behind, and a gnome's wandering homing robot waits not far off."
+      ],
+      "sources": ["quests 77, 836, 2877"]
+    },
+    {
+      "id": 47006,
+      "kind": "place",
+      "title": "Zun'watha",
+      "triggers": [{ "area": "Zun'watha" }, { "kill": 8219 }, { "accept": 2932 }],
+      "body": [
+        "One of the two smaller villages of the Witherbark trolls, where zealots and scalpers keep watch among huts and cages, and mangy wolves scavenge.",
+        "Nimboya of the Darkspears holds that the Witherbark betrayed Thrall, and sends agents to plant a pike hung with their skulls in the village. The Wildhammers have their own reason to look into the cages, ever since the gryphon child Sharpbeak vanished."
+      ],
+      "sources": ["quests 2932, 2988", "ref 47"]
+    },
+    {
+      "id": 47007,
+      "kind": "place",
+      "title": "Shadra'Alor",
+      "triggers": [{ "area": "Shadra'Alor" }, { "talk": 5598 }, { "accept": 9476 }, { "accept": 2937 }],
+      "body": [
+        "A Witherbark holy place in the south, with three temples around a lake and an altar to the spider god Shadra. Callers, sadists, and broodguards defend it, and the stalker Witherheart lies in wait.",
+        "It draws the desperate. The dwarf Featherbeard came here alone to recover stolen gryphon eggs and did not leave. An exile of the Atal'ai, cast out for doubting his prophet, lives nearby, and the Darkspears know a rite that will call Shadra herself to the altar."
+      ],
+      "sources": ["quests 1444, 2937, 9475, 9476", "page text 2907"]
+    },
+    {
+      "id": 47008,
+      "kind": "place",
+      "title": "Jintha'Alor",
+      "triggers": [{ "area": "Jintha'Alor" }, { "talk": 14757 }, { "kill": 7995 }, { "accept": 2994 }],
+      "body": [
+        "The capital of the Vilebranch, a troll city climbing in terraces up a mountain in the south. Headhunters, shadowcasters, witch doctors, and war wolves guard every stair, and vessels of tainted blood stand about, feeding the tribe the power and madness of the blood god.",
+        "Vile Priestess Hexx rules at the top. Her captives have included Sharpbeak, heir of the finest gryphon in Aerie Peak, and Elder Torntusk of Revantusk, held for sacrifice to Hakkar."
+      ],
+      "sources": ["quests 2994, 7845, 7850, 7861"]
+    },
+    {
+      "id": 47009,
+      "kind": "place",
+      "title": "The Altar of Zul",
+      "triggers": [{ "area": "The Altar of Zul" }, { "kill": 8216 }, { "accept": 2989 }],
+      "body": [
+        "A stepped troll altar on the western edge of Vilebranch land. The tribe performs sacrifices on it, and axe throwers, witch doctors, soothsayers, and scalpers swarm the approaches.",
+        "Keepers named Qiaga and Morta'gya stand over it, and a sacred mallet in their care matters to anyone who knows the old stories of Zul'Farrak: it must be taken from here to the altar at the summit of Jintha'Alor to be given its power."
+      ],
+      "sources": ["quest 2989", "page text 1091", "ref 47"]
+    },
+    {
+      "id": 47010,
+      "kind": "place",
+      "title": "Seradane",
+      "triggers": [{ "area": "Seradane" }, { "kill": 14888 }, { "kill": 5718 }],
+      "body": [
+        "A grove in the far north around one of the Great Trees, beneath which lies a portal to the Emerald Dream. Verdantine oracles, tree warders, and boughguards of the green dragonflight hold it, with the drakes Rothos and Dreamtracker.",
+        "Something is badly wrong. Lethon, once a lieutenant of the dreamer Ysera, has returned from the Dream twisted by the Nightmare, and he may appear here. This is no place to wander into alone."
+      ],
+      "sources": ["ref 47 (Rothos, Dreamtracker, Lethon, Verdantine keepers)", "warcraft.wiki.gg: Seradane"]
+    },
+    {
+      "id": 47011,
+      "kind": "place",
+      "title": "Featherbeard's Hovel",
+      "triggers": [{ "area": "Featherbeard's Hovel" }, { "kill": 8211 }, { "accept": 9469 }],
+      "body": [
+        "A humble dwelling south of Aerie Peak, home of Featherbeard, a dwarf revered for his wisdom and his skill in training gryphons. A beast called Old Cliff Jumper hunts nearby.",
+        "The owner is not at home. His journal remains, full of worry about troll raids on the aeries and a rash of stolen eggs. The last entry, written in haste, names a Witherbark witch doctor as the culprit and announces that Featherbeard is off to Shadra'Alor."
+      ],
+      "sources": ["quests 9469, 9476"]
+    },
+    {
+      "id": 47012,
+      "kind": "place",
+      "title": "Shindigger's Camp",
+      "triggers": [{ "area": "Shindigger's Camp" }, { "talk": 5634 }, { "talk": 7801 }, { "accept": 1452 }],
+      "body": [
+        "A small camp where Rhapsody Shindigger keeps his bottles and Gilveradin Sunchaser keeps his accounts of fine drink.",
+        "Shindigger is a cheerful, hiccuping dwarf who once flew over the Swamp of Sorrows with a whole keg of stout inside him, fell into the water, and found a sunken troll temple the hard way. He will tell the tale, but only after someone brings him the makings of a proper Kalimdor cocktail."
+      ],
+      "sources": ["quests 77, 1452, 1469"]
+    },
+    {
+      "id": 47013,
+      "kind": "place",
+      "title": "Plaguemist Ravine",
+      "triggers": [{ "area": "Plaguemist Ravine" }],
+      "body": [
+        "A narrow way through the mountains in the northwest of the region, beyond the woods west of Quel'Danil Lodge. It leads north toward Caer Darrow in the Western Plaguelands.",
+        "A poisonous mist hangs along the path, in sharp contrast to the clean forest at its mouth, and nothing seems to live there. It is a reminder to the people of the Hinterlands of how close the blight has come."
+      ],
+      "sources": ["warcraft.wiki.gg: Plaguemist Ravine"]
+    },
+    {
+      "id": 47014,
+      "kind": "place",
+      "title": "Valorwind Lake",
+      "triggers": [{ "area": "Valorwind Lake" }, { "kill": 2928 }],
+      "body": [
+        "A clear lake set among the wooded hills. Silvermane howlers come down to drink, and primitive owlbeasts lumber about the banks.",
+        "No village stands on its shore, which makes it one of the quieter corners of a quarrelsome land. The quiet should not be trusted too far, since the wolves of this country have lost their fear and hunt in packs."
+      ],
+      "sources": ["ref 47 (Silvermane Howler, Primitive Owlbeast)"]
+    },
+    {
+      "id": 47015,
+      "kind": "place",
+      "title": "Agol'watha",
+      "triggers": [{ "area": "Agol'watha" }, { "kill": 2656 }, { "accept": 7839 }],
+      "body": [
+        "An old troll temple site in the northeast, where owlbeasts, howling wolves, sludges, and oozes have moved in among the stones.",
+        "The Vilebranch make use of these ruins too. When raiders from that tribe robbed the smith of Revantusk Village, scouts reported his tools here or at the neighboring temple of Shaol'watha. They were a gift from a gnome who once saved his life, and he wants them back."
+      ],
+      "sources": ["quest 7839", "ref 47"]
+    },
+    {
+      "id": 47016,
+      "kind": "place",
+      "title": "Hiri'watha",
+      "triggers": [{ "area": "Hiri'watha" }, { "kill": 8219 }, { "accept": 2988 }],
+      "body": [
+        "The other small village of the Witherbark trolls. Venombloods and hideskinners work among the huts under the eye of Zul'arek Hatefowler, and owlbeasts and wolves prowl outside.",
+        "The villagers hoard bottles of a green venom, drawn from some kind of spider, which interests the apothecaries of Tarren Mill greatly. It is also one of the places where a Darkspear pike may be planted as a warning."
+      ],
+      "sources": ["quests 2932, 2933, 2988", "ref 47"]
+    },
+    {
+      "id": 47017,
+      "kind": "place",
+      "title": "The Creeping Ruin",
+      "triggers": [{ "area": "The Creeping Ruin" }, { "kill": 2655 }],
+      "body": [
+        "A broken troll ruin that has earned its name. Jade oozes and green sludges slide over the fallen blocks, coating stone and soil alike.",
+        "Primitive owlbeasts shamble at the edges and silvermane stalkers wait in the brush for anything that slips. No troll tribe seems eager to take the place back from its tenants."
+      ],
+      "sources": ["ref 47 (Primitive Owlbeast, Jade Ooze, Green Sludge, Silvermane Stalker)"]
+    },
+    {
+      "id": 47018,
+      "kind": "place",
+      "title": "Bogen's Ledge",
+      "triggers": [{ "area": "Bogen's Ledge" }, { "kill": 17235 }, { "accept": 9470 }],
+      "body": [
+        "A rocky shelf west of Shadra'Alor with a cave cut into it. Witherbark sadists guard the way, and owlbeasts and wolves roam below.",
+        "In the cave shelters Witch Doctor Mai'jin with a pet spider named Tcha'kaz. Mai'jin is the one suspected of sending raiders against the Wildhammer aeries, and the Alliance ambassador means to prove his people's worth to the dwarves by having him killed."
+      ],
+      "sources": ["quest 9470", "ref 47"]
+    },
+    {
+      "id": 47019,
+      "kind": "place",
+      "title": "Shaol'watha",
+      "triggers": [{ "area": "Shaol'watha" }, { "kill": 2926 }, { "accept": 7839 }],
+      "body": [
+        "A troll temple in the northeast of the region, sister to Agol'watha. Its walls are crumbling, and silvermane stalkers have made a hunting ground of the courtyards.",
+        "Vilebranch trolls are known to pass through. Smith Slagtree of Revantusk, robbed in one of their raids, has been told that his treasured tools may lie somewhere in this temple or the other."
+      ],
+      "sources": ["quest 7839", "ref 47"]
+    },
+    {
+      "id": 47020,
+      "kind": "place",
+      "title": "Revantusk Village",
+      "triggers": [{ "area": "Revantusk Village" }, { "talk": 14736 }, { "talk": 14731 }, { "accept": 7844 }],
+      "body": [
+        "A troll village on the eastern coast, home of the Revantusk, who have allied with the Horde. Wind riders land here, and a cheerful crowd of traders, fishers, and cooks goes about its day, including Lard the innkeeper, who is very fond of food.",
+        "Life is hard between the sea and the Vilebranch. Primal Torntusk has lost her mate to a night raid, the hunt master has lost his brother, and the tribe answers Wildhammer and high elf with equal fury."
+      ],
+      "sources": ["quests 7815, 7841, 7844, 7845", "creature 4314"]
+    },
+    {
+      "id": 47300,
+      "kind": "person",
+      "title": "Falstad Wildhammer",
+      "triggers": [{ "talk": 5635 }, { "accept": 1450 }],
+      "body": [
+        "High Thane of the Wildhammer clan, gryphon rider and hero of the old war against the Horde. He leads a people who count themselves free of any king, and who judge strangers by what they do.",
+        "The Alliance would dearly like his clan's close friendship, and has sent an ambassador to wait on him. Business sometimes takes him to Ironforge, and then Talonaxe minds the Peak. News of a dead clansman could turn his eye from diplomacy to war on the trolls."
+      ],
+      "sources": ["creature 5635", "page text 1928 to 1931", "quests 9469, 9475"]
+    },
+    {
+      "id": 47301,
+      "kind": "person",
+      "title": "Gryphon Master Talonaxe",
+      "triggers": [{ "talk": 5636 }, { "accept": 2988 }, { "accept": 2994 }],
+      "body": [
+        "Master of the aviary at Aerie Peak, who speaks of the gryphons as kin. When young Sharpbeak vanished while hunting with his parents, Talonaxe took it as a blow to the future of the whole flight.",
+        "The search led from troll cages to the Altar of Zul, then to a Wildhammer diviner who had gone south to study darker arts, and at last to the summit of Jintha'Alor. Talonaxe admits that the sight of the family reunited brought tears to an old dwarf."
+      ],
+      "sources": ["quests 2988 to 2994", "creature 5636 gossip"]
+    },
+    {
+      "id": 47302,
+      "kind": "person",
+      "title": "Primal Torntusk",
+      "triggers": [{ "talk": 14736 }, { "accept": 7845 }, { "accept": 7850 }],
+      "body": [
+        "Leader of the Revantusk in their village on the coast. When Vilebranch raiders carried off her mate, she learned that he was being kept atop Jintha'Alor to be sacrificed to the blood god.",
+        "She wants more than a rescue. The vessels of tainted blood that drive the Vilebranch must be taken and cleansed, and Priestess Hexx and her elite guard brought down, though Torntusk knows that another will rise in Hexx's place."
+      ],
+      "sources": ["quests 7845, 7850, 7861"]
+    },
+    {
+      "id": 47303,
+      "kind": "person",
+      "title": "Vile Priestess Hexx",
+      "triggers": [{ "kill": 7995 }, { "accept": 7861 }, { "accept": 2994 }],
+      "body": [
+        "The high priestess of the Vilebranch, who holds court on the highest terrace of Jintha'Alor, ringed by the Aman'zasi guard.",
+        "Her magic is what gives her tribe its unnatural ferocity, drawn from the blood god and kept in dark vessels throughout the city. She has a gryphon in a cage and an elder of another tribe marked for the altar, so both the dwarves of Aerie Peak and the trolls of Revantusk want her dead."
+      ],
+      "sources": ["quests 2994, 7850, 7861"]
+    },
+    {
+      "id": 47304,
+      "kind": "person",
+      "title": "Ambassador Rualeth",
+      "triggers": [{ "talk": 17223 }, { "accept": 9469 }, { "accept": 9470 }],
+      "body": [
+        "An envoy of the Alliance who has come to Aerie Peak to win the Wildhammers' closer friendship, and has found their wariness of outsiders even greater than reported.",
+        "While waiting for an audience, Rualeth works at proving good faith: wolves culled, a troll witch doctor slain, and help sought from Featherbeard, who favored closer ties. The dwarf's death in the troll temples puts the whole mission in doubt."
+      ],
+      "sources": ["quests 9469, 9470, 9471, 9475", "creature 17223 gossip"]
+    },
+    {
+      "id": 47400,
+      "kind": "history",
+      "title": "The Wildhammers come north",
+      "triggers": [{ "area": "Aerie Peak" }, { "accept": 1450 }],
+      "body": [
+        "Three dwarf clans once shared Ironforge. When the High King died they fought for it, and the Wildhammers, driven out, founded a kingdom at Grim Batol. The Dark Irons attacked them there, led by the sorceress Modgud, and Khardros Wildhammer slew her. Her death left such a taint on the fortress that his people could not live in it.",
+        "Rather than return to Ironforge as guests, Khardros led them north into these forests and raised Aerie Peak. Here they grew close to the land, bonded with the gryphons, and drifted apart from their Bronzebeard cousins."
+      ],
+      "sources": ["page text 1915 to 1931"]
+    },
+    {
+      "id": 47401,
+      "kind": "history",
+      "title": "The troll tribes",
+      "triggers": [{ "area": "Jintha'Alor" }, { "accept": 7844 }, { "accept": 2880 }],
+      "body": [
+        "Forest trolls held this country long before any dwarf, and they regard the Wildhammers as squatters. Three tribes live here now with little in common but their blood and their address.",
+        "The Witherbark worship at Shadra'Alor and raid the aeries. The Vilebranch of Jintha'Alor devour other trolls and serve the blood god. The Revantusk have allied with the Horde and speak with longing of Zul'jin, the great chieftain, believing that he would have wiped out the Vilebranch with ease had he returned."
+      ],
+      "sources": ["quests 2880, 2932, 7844, 9470"]
+    },
+    {
+      "id": 47402,
+      "kind": "history",
+      "title": "The raids on the aeries",
+      "triggers": [{ "area": "Featherbeard's Hovel" }, { "accept": 9476 }, { "accept": 9475 }],
+      "body": [
+        "Witherbark raiders have been climbing to the Wildhammer aeries and carrying off eggs. Featherbeard, who trained gryphons better than anyone living, traced the thefts to the witch doctor Mai'jin and set out for Shadra'Alor, meaning to bring the facts to Falstad afterward.",
+        "His bones were found upon an altar, with a map in his hand marking where the eggs were hidden among the three temples. The loss of so respected an elder promises a harsh answer from Aerie Peak."
+      ],
+      "sources": ["quests 9469, 9475, 9476", "page text 2907"]
+    }
+  ]
+}

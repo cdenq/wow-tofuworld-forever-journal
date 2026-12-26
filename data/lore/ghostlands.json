@@ -257,6 +257,61 @@
       "sources": ["quest 9281 description and reward text", "creature 16480 gossip"]
     },
     {
+      "id": 3433200,
+      "kind": "place",
+      "title": "Hatchet Hills",
+      "triggers": [{ "area": "Hatchet Hills" }, { "talk": 23559 }, { "accept": 11132 }],
+      "body": [
+        "Hills in the south-east of the Ghostlands, within reach of the Amani stronghold of Zul'Aman. The treasure hunter Budd Nedreck, never short of grand promises, has pitched camp here with provisioners, a flight master, and a bodyguard.",
+        "Budd is certain that vast riches lie inside the troll city. His first crew went in after the beast-lord Nalorakk and vanished, along with his map, so he is looking for bolder company willing to fetch it back."
+      ],
+      "sources": ["quests 11132, 11171 descriptions", "creature 23559 gossip"]
+    },
+    {
+      "id": 3433201,
+      "kind": "place",
+      "title": "Amani Pass",
+      "triggers": [{ "area": "Amani Pass" }, { "talk": 23559 }],
+      "body": [
+        "The road that climbs from the Ghostlands toward Zul'Aman, the walled home of the Amani forest trolls. The trolls were enemies of the high elves long before the Scourge ever came, and this is their doorstep.",
+        "Those drawn by talk of treasure pass this way, past the camp in the Hatchet Hills. Budd Nedreck's bodyguard can be seen here, a fair hint of how safe the hunter feels."
+      ],
+      "sources": ["creatures 25145 (who is found there)", "quest 11132 description", "pre-Cataclysm lore: Zul'Aman, Amani"]
+    },
+    {
+      "id": 3433202,
+      "kind": "place",
+      "title": "Elrendar River",
+      "triggers": [{ "area": "Elrendar River" }, { "talk": 17224 }, { "accept": 9460 }],
+      "body": [
+        "The river that marks off the Ghostlands from the greener woods of Eversong. South of it the land is sick: the Dead Scar crosses the water, mistbats hunt the unwary, and mana shifters and arcane devourers drift about.",
+        "The scout Keltus Darkleaf watches night elf intruders from along the river, far to the south-west where it forks around Goldenmist Village. He has been too absorbed in his watching to send any reports home."
+      ],
+      "sources": ["quests 9485, 9529, 9532, 9460 descriptions", "creatures 17224, 17314, 16310, 16304, 16353 (who is found there)"]
+    },
+    {
+      "id": 3433203,
+      "kind": "place",
+      "title": "Isle of Tribulations",
+      "triggers": [{ "area": "Isle of Tribulations" }, { "accept": 9678 }, { "complete": 9678 }],
+      "body": [
+        "An island off the north-eastern reaches of the Ghostlands, where nerubian guards skitter. The Blood Knights use it to test the minds of their initiates.",
+        "In a shallow cave stands a brazier. The initiate kneels, lights it, and focuses on what appears, for Knight-Lord Bloodvalor holds that without discipline and will a warrior of the Light is little better than a street thug. The order has harsher lessons waiting afterward."
+      ],
+      "sources": ["quest 9678 description and offer text", "creatures 16313 (who is found there)"]
+    },
+    {
+      "id": 3433204,
+      "kind": "place",
+      "title": "Thalassian Pass",
+      "triggers": [{ "area": "Thalassian Pass" }, { "kill": 16352 }],
+      "body": [
+        "The mountain pass at the southern end of the Ghostlands, the old way between Quel'Thalas and the plaguelands of Lordaeron. It was through these southern lands that the Scourge marched on the elven kingdom.",
+        "Today great spindleweb spiders have strung the pass with their webs. A traveller heading south should expect them, and should expect worse beyond the mountains."
+      ],
+      "sources": ["creatures 16352 (who is found there)", "pre-Cataclysm lore: Warcraft III, Scourge invasion of Quel'Thalas"]
+    },
+    {
       "id": 3433030,
       "kind": "person",
       "title": "Dar'Khan Drathir",

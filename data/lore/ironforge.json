@@ -1,0 +1,249 @@
+{
+  "zone": 1537,
+  "name": "Ironforge",
+  "entries": [
+    {
+      "id": 1537000,
+      "kind": "zone",
+      "title": "Ironforge",
+      "triggers": [{ "areaId": 1537 }],
+      "body": [
+        "Ironforge is the city of the dwarves, hewn out of the living rock beneath a snowbound mountain of Dun Morogh. Its wide galleries curve around the Great Forge, where rivers of molten metal light the halls and the sound of hammers never quite stops.",
+        "The dwarves believe they descend from the earthen, stone beings shaped by the titans, who woke in Uldaman softened into flesh. They founded this home beneath the highest mountain in the land and have held it through civil war and worse.",
+        "King Magni Bronzebeard rules here. The gnomes who fled Gnomeregan now live within the walls as well, and a tram runs through the earth to Stormwind."
+      ],
+      "sources": ["page texts 1894-1896, 1917", "quest 2929 (gnomes displaced)", "quest 6661 (Deeprun)", "creature 2784 title"]
+    },
+    {
+      "id": 1537001,
+      "kind": "place",
+      "title": "The Great Forge",
+      "triggers": [{ "talk": 6031 }, { "talk": 8879 }, { "area": "Ironforge" }],
+      "body": [
+        "The heart of the city is its forge. The first dwarves built it within the mountain as an altar to Khaz'goroth, the titan shaper of the world, and the city that grew around it took its name from that work.",
+        "Smiths crowd its anvils. Tormus Deepforge labors nearby, outfitting fighters for the troubles of the south, and apprentices learn the trade under the glow of the metal."
+      ],
+      "sources": ["page text 1896", "creature 6031 quests 1578, 1618, 1681", "creature positions"]
+    },
+    {
+      "id": 1537002,
+      "kind": "place",
+      "title": "The Commons",
+      "triggers": [{ "talk": 2461 }, { "talk": 5111 }, { "talk": 9099 }],
+      "body": [
+        "Inside the great gate lies the busiest ward of Ironforge. Bankers such as Bailey Stonemantle guard the vaults, auctioneers shout over the crowd, and Sraaz sells pies to anyone who stops long enough.",
+        "Innkeeper Firebrew keeps a warm house close by, with a standing invitation to fill a tankard and pull up a chair. There is never a shortage of stories there, or of kegs waiting to be emptied."
+      ],
+      "sources": ["creature 5111 gossip", "creature 2461, 9099 titles and gossip", "creature positions"]
+    },
+    {
+      "id": 1537003,
+      "kind": "place",
+      "title": "The Military Ward",
+      "triggers": [{ "talk": 5117 }, { "talk": 7976 }, { "talk": 8517 }],
+      "body": [
+        "The dwarves give a whole quarter to the arts of war. Trainers drill hunters and warriors around the Hall of Arms, weapon merchants keep their racks full, and Regnus Thundergranite instructs those who would hunt with beast and gun.",
+        "The station of the Deeprun Tram lies beyond, in Tinker Town, so soldiers bound for Stormwind are never far from their ride. Xiggs Fuselighter deals in flares and signals for pilots who fly far afield."
+      ],
+      "sources": ["creature 5117, 7976 titles", "point of interest: Hall of Arms", "quests 3451, 3483", "creature positions"]
+    },
+    {
+      "id": 1537004,
+      "kind": "place",
+      "title": "The Mystic Ward",
+      "triggers": [{ "talk": 5149 }, { "talk": 6826 }],
+      "body": [
+        "This quieter ward holds the Hall of Mysteries, where the faithful and the learned gather. Brandur Ironhammer teaches paladins there, and allows that even those who do not follow the Light as a knight would may come to them for help.",
+        "Talvash del Kissel lives nearby, a nervous artisan who studies enchanted jewelry and is quick to hope that a knock at his door does not mean a summons or a fee collector."
+      ],
+      "sources": ["creature 5149, 6826 gossip", "point of interest: Hall of Mysteries", "creature positions"]
+    },
+    {
+      "id": 1537005,
+      "kind": "place",
+      "title": "The Forlorn Cavern",
+      "triggers": [{ "talk": 5172 }, { "talk": 5161 }],
+      "body": [
+        "At the back of the mountain a dark pool fills a cavern that most citizens avoid. Grimnur Stonebrand fishes its still waters and teaches others to do the same.",
+        "The shadows also suit less welcome trades. Briarthorn instructs warlocks here and tolerates no doubters of the dark arts, and rogues learn their craft in the same gloom, well out of sight of the king's guards."
+      ],
+      "sources": ["creature 5161, 5172 gossip", "points of interest: Ironforge Warlock Trainer, Rogue Trainer", "creature positions"]
+    },
+    {
+      "id": 1537006,
+      "kind": "place",
+      "title": "Tinker Town",
+      "triggers": [{ "talk": 7937 }, { "talk": 1246 }, { "talk": 9616 }],
+      "body": [
+        "The gnomes driven out of Gnomeregan have made a corner of the dwarven city their own, full of gears, pipes, and half-finished machines. High Tinker Mekkatorque welcomes visitors and plans the day his people will take their home back.",
+        "Vosur Brakthel, a dwarf, works here too, learning alchemy from a small but expert teacher. The Deeprun Tram to Stormwind departs from this quarter."
+      ],
+      "sources": ["creature 7937 gossip", "quest 2929", "creature 1246 gossip", "creature positions"]
+    },
+    {
+      "id": 1537007,
+      "kind": "place",
+      "title": "The Hall of Explorers",
+      "triggers": [{ "talk": 2916 }, { "talk": 5387 }, { "talk": 8256 }],
+      "body": [
+        "The Explorers' League keeps its museum and library here, crowded with bones, relics, and maps. Historian Karnik tends the books, High Explorer Magellas follows the trail of the titans, and Curator Thorius always has a spot saved for a worthy new exhibit.",
+        "The work reaches far beyond the mountain. Finds from Uldaman have set the League to asking what else the makers left behind, including what may lie in the sands of Tanaris."
+      ],
+      "sources": ["quests 2963, 2964, 3201", "creature 2916, 9616 gossip"]
+    },
+    {
+      "id": 1537008,
+      "kind": "place",
+      "title": "The High Seat",
+      "triggers": [{ "talk": 2784 }, { "talk": 8879 }, { "talk": 16013 }],
+      "body": [
+        "The throne of Ironforge stands in a hall deep in the mountain, watched by burly royal guards. King Magni receives petitioners here, from grieving widows to envoys of far lands.",
+        "Royal Historian Archesonus waits at the king's side, ready to recount the history of the city and of the Dark Irons to anyone who asks. Those seeking an audience may wait a long while, and few complain of feeling unsafe as they do."
+      ],
+      "sources": ["creature 8879, 16013 gossip", "quests 683, 3702"]
+    },
+    {
+      "id": 1537300,
+      "kind": "person",
+      "title": "King Magni Bronzebeard",
+      "triggers": [{ "talk": 2784 }, { "accept": 686 }, { "accept": 4362 }],
+      "body": [
+        "Magni Bronzebeard is Lord of Ironforge and head of his clan. He bears the cost of war heavily: when a widow writes of a husband lost in battle, he commissions a memorial, though he holds that the fight must go on.",
+        "His own family has not been spared. His daughter Moira was carried off into the depths of Blackrock Mountain, and he has begged champions to bring her home."
+      ],
+      "sources": ["quests 686, 4362"]
+    },
+    {
+      "id": 1537301,
+      "kind": "person",
+      "title": "Princess Moira Bronzebeard",
+      "triggers": [{ "accept": 4362 }, { "complete": 4362 }, { "talk": 8929 }],
+      "body": [
+        "Moira is the daughter of King Magni. She was taken to the Dark Iron city within Blackrock Mountain and became the consort of its emperor, Dagran Thaurissan.",
+        "Her father is certain that a spell binds her, and asked for the emperor's death to break it. When Thaurissan fell, Moira wept for him and demanded to know why, which is not what anyone in Ironforge had expected to hear."
+      ],
+      "sources": ["quest 4362 description and turn-in", "from recall, not checked against a source: Blackrock Depths"]
+    },
+    {
+      "id": 1537302,
+      "kind": "person",
+      "title": "High Tinker Mekkatorque",
+      "triggers": [{ "talk": 7937 }, { "accept": 2929 }],
+      "body": [
+        "The king of the gnomes holds his court in exile. He trusted Mekgineer Thermaplugg, who betrayed him and the whole gnomish people for power and wealth, and left Mekkatorque with a lost city.",
+        "He has not given up. He calls Thermaplugg a king of nothing, asks brave strangers to put an end to him, and vows that the gnomes will not rest until Gnomeregan is theirs again."
+      ],
+      "sources": ["creature 7937 title", "quest 2929"]
+    },
+    {
+      "id": 1537303,
+      "kind": "person",
+      "title": "Historian Karnik",
+      "triggers": [{ "talk": 2916 }, { "accept": 2946 }, { "accept": 3448 }],
+      "body": [
+        "Karnik keeps the books of the Explorers' League and answers any question that has been written down. When the discs recovered from Uldaman set the League talking, it was he who found clues linking them to the Valley of the Watchers in Tanaris.",
+        "He sends trusted couriers on to the gates of Uldum, and passes other old burdens, such as the study of ancient runes, to colleagues better suited to them."
+      ],
+      "sources": ["creature 2916 gossip", "quests 2963, 2946, 3448"]
+    },
+    {
+      "id": 1537304,
+      "kind": "person",
+      "title": "High Explorer Magellas",
+      "triggers": [{ "talk": 5387 }, { "accept": 2963 }],
+      "body": [
+        "Magellas is a leader of the Explorers' League and a man of great enthusiasm. He sees in every recovered relic the chance to open secrets no one had thought within reach.",
+        "He explains to those who helped in Uldaman that the discs found there held vast knowledge of the makers, of which only the surface was seen. Rumor has it that the makers left other such stores across the world."
+      ],
+      "sources": ["quests 2963, 2439"]
+    },
+    {
+      "id": 1537305,
+      "kind": "person",
+      "title": "Grand Mason Marblesten",
+      "triggers": [{ "talk": 2790 }, { "accept": 689 }, { "accept": 700 }],
+      "body": [
+        "The Grand Mason of the Royal Stonecutters Union is the man the king calls when stone must speak for the dead. When Magni orders a memorial for the fallen Sully Balloo, Marblesten sets to work at once, once he has good granite from Lordaeron.",
+        "He laments what has become of that land, and takes quiet pride in a finished piece that he is sure will please his king."
+      ],
+      "sources": ["creature 2790 subname", "quests 686, 689, 700"]
+    },
+    {
+      "id": 1537306,
+      "kind": "person",
+      "title": "Royal Historian Archesonus",
+      "triggers": [{ "talk": 8879 }, { "accept": 3701 }, { "accept": 3702 }],
+      "body": [
+        "The royal historian stands close to the throne and is glad to teach anyone who wants to know where Ironforge came from. His special concern is the old feud with the Dark Irons.",
+        "He sends the curious to Thaurissan's ruined city in the Burning Steppes to gather what the relics there can tell, warns them of the assassins who guard those secrets, and repays them with the tale of the Dark Iron clan."
+      ],
+      "sources": ["creature 8879 gossip", "quests 3701, 3702"]
+    },
+    {
+      "id": 1537307,
+      "kind": "person",
+      "title": "Sara Balloo",
+      "triggers": [{ "talk": 2695 }, { "accept": 683 }],
+      "body": [
+        "Sara Balloo is a dwarven widow. Word of her husband Sully's death reaches her in a last letter from him, and grief overwhelms her.",
+        "Too distraught to stand before the throne herself, she asks another to carry her note to King Magni. Her plea moves the king to raise a memorial, and reminds the court what the Alliance's wars cost the families of the mountain."
+      ],
+      "sources": ["creature 2695 lines", "quests 637, 683, 686"]
+    },
+    {
+      "id": 1537400,
+      "kind": "history",
+      "title": "From Earthen to Dwarves",
+      "triggers": [{ "talk": 2916 }, { "talk": 8879 }, { "talk": 5387 }],
+      "body": [
+        "In the dwarven account, the titans shaped beings of living stone called the earthen to work the deep places of the world. When the Well of Eternity burst and the world was broken, the earthen sealed themselves in their vaults, Uldaman among them.",
+        "Long afterward they woke, changed: their stone hides had become skin and their power over rock had faded. They called themselves dwarves, left Uldaman, and founded a kingdom under the highest mountain, naming the land Khaz Modan after the titan who shaped it."
+      ],
+      "sources": ["page texts 1893-1896"]
+    },
+    {
+      "id": 1537401,
+      "kind": "history",
+      "title": "The War of the Three Hammers",
+      "triggers": [{ "accept": 3702 }, { "talk": 8879 }],
+      "body": [
+        "The High King Modimus Anvilmar ruled all dwarves, but three clans grew strong beneath him: the Bronzebeards, the Wildhammers, and the Dark Irons. When he died of old age, they went to war for Ironforge. The Bronzebeards prevailed and drove the other two out from under the mountain.",
+        "The Wildhammers founded a home at Grim Batol. The Dark Irons later attacked both kingdoms at once, led by the sorcerer-thane Thaurissan and his wife Modgud, and were beaten on both fronts."
+      ],
+      "sources": ["page texts 1914-1922"]
+    },
+    {
+      "id": 1537402,
+      "kind": "history",
+      "title": "The Coming of Ragnaros",
+      "triggers": [{ "accept": 3701 }, { "accept": 3702 }],
+      "body": [
+        "With his armies broken and his enemies marching south toward him, Thaurissan turned to desperate magic. He called for a servant from the depths that would win him the war, and woke Ragnaros the Firelord, whom the titans had banished when the world was young.",
+        "Ragnaros burst into the world, breaking apart the Redridge Mountains and raising a volcano where he came. The Dark Irons were left in thrall to what they had summoned, and Blackrock Mountain has burned ever since."
+      ],
+      "sources": ["page texts 1923, 1924", "from recall, not checked against a source: Dark Iron servitude to Ragnaros"]
+    },
+    {
+      "id": 1537403,
+      "kind": "history",
+      "title": "The Flight of the Gnomes",
+      "triggers": [{ "accept": 2929 }, { "talk": 7937 }],
+      "body": [
+        "Gnomeregan was the great city of the gnomes, a neighbor of Ironforge in the mountains of Dun Morogh. Troggs overran it, and Mekgineer Thermaplugg's treachery turned disaster into ruin.",
+        "The survivors came to their dwarven allies and were given room to live and work. Tinker Town is meant as a lodging and not a home: the gnomes are still counting the days until they can march back and drive the usurper out."
+      ],
+      "sources": ["quest 2929", "from recall, not checked against a source: trogg invasion of Gnomeregan"]
+    },
+    {
+      "id": 1537404,
+      "kind": "history",
+      "title": "The Memorial for Sully Balloo",
+      "triggers": [{ "complete": 683 }, { "complete": 700 }],
+      "body": [
+        "A widow's note set the royal masons to work. King Magni could not give Sully Balloo back to his wife, but he could see that the soldier was not forgotten. Grand Mason Marblesten cut the memorial from fine Lordaeron granite.",
+        "The king judged the stone a small thing beside a life. No dwarf lasts forever, he reflected, and he hoped that those who come later would see it and understand that soldiers like Sully died for them."
+      ],
+      "sources": ["quests 683, 686, 689, 700 texts"]
+    }
+  ]
+}

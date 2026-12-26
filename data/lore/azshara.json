@@ -1,0 +1,392 @@
+{
+  "zone": 16,
+  "name": "Azshara",
+  "entries": [
+    {
+      "id": 16000,
+      "kind": "zone",
+      "title": "Azshara",
+      "triggers": [{ "areaId": 16 }],
+      "body": [
+        "A long, broken coastland northeast of Durotar, beyond Ashenvale's eastern edge, where red and gold woods end in high cliffs above the sea. Once the night elves' Highborne raised temples and towers here, and the region still carries the name of their queen, Azshara. Their ruins now lie from the inland shrines down to the surf.",
+        "Much lives in them. Naga of the Spitelash hold the drowned temples, satyrs foul the inland camps, restless Highborne spirits linger, blue dragonkin guard a lake, and cliff giants stride the southern headlands.",
+        "Mortal settlements are small. The Horde watches from Valormok, the night elves from Talrendis Point, and blood elf surveyors dig for old magic. Most other visitors come looking for someone, a wizard, a demon hunter, or a lord of the waters."
+      ],
+      "sources": ["quests 5535, 5536, 3517, 3504 descriptions", "page texts 643, 644", "npc 8576 gossip", "pre-Cataclysm lore from memory: Azshara"]
+    },
+    {
+      "id": 16001,
+      "kind": "place",
+      "title": "Valormok",
+      "triggers": [{ "area": "Valormok" }, { "talk": 8576 }, { "talk": 8587 }],
+      "body": [
+        "The Horde's small camp on a rise in western Azshara, with a wind rider master, a smith, and a cook. Ag'tor Bloodfist, who spent years learning this backwater, now calls it the front line, the road by which Orgrimmar can reach Ashenvale.",
+        "His brother Haggrum remembers when the two of them camped alone in this wilderness. Jediga, who was sent here as a punishment, has turned her exile into a trade in ancient tablets."
+      ],
+      "sources": ["npcs 8576, 8586 gossip", "quest 3517 description"]
+    },
+    {
+      "id": 16002,
+      "kind": "place",
+      "title": "Talrendis Point",
+      "triggers": [{ "area": "Talrendis Point" }, { "talk": 11548 }, { "talk": 12577 }],
+      "body": [
+        "A Sentinel post on the western edge of Azshara, near Ashenvale, with a hippogryph master to carry travelers onward. The night elves keep a watchful guard here.",
+        "They share the camp with a tauren named Loh'atu, on the understanding that he brings no trouble. He is looking into disturbances in the land, and because that serves the elves too, they let him stay. He asks help against the Highborne spirits and the Haldarr satyrs."
+      ],
+      "sources": ["npc 11548 gossip", "quests 5535, 5536 descriptions", "reference: Jarrodenus, Azshara Sentinel"]
+    },
+    {
+      "id": 16003,
+      "kind": "place",
+      "title": "Southfury River",
+      "triggers": [{ "area": "Southfury River" }, { "kill": 6117 }],
+      "body": [
+        "The great river that marks the western side of Azshara, flowing south between these woods and the lands of the Horde. Its banks on this side are wild.",
+        "Highborne apparitions and lichlings drift near the water, remnants of the elves who once studied the arcane in this country, and thunderhead hippogryphs wheel overhead."
+      ],
+      "sources": ["quest 5535 description", "reference: Southfury River creatures", "pre-Cataclysm lore from memory: Southfury River"]
+    },
+    {
+      "id": 16004,
+      "kind": "place",
+      "title": "Shadowsong Shrine",
+      "triggers": [{ "area": "Shadowsong Shrine" }, { "accept": 5535 }, { "kill": 6118 }],
+      "body": [
+        "An old elven shrine in the west of Azshara, northeast of Talrendis Point, where Highborne apparitions and lichlings still crowd the stones. Their hunger for magic draws other dangers to them.",
+        "A spirit known as Varo'then's Ghost haunts the place as well. Loh'atu has promised the Sentinels to free these souls from their bonds wherever he finds them, and he welcomes any hand willing to share the work."
+      ],
+      "sources": ["quest 5535 description and offer text", "reference: Varo'then's Ghost"]
+    },
+    {
+      "id": 16005,
+      "kind": "place",
+      "title": "Haldarr Encampment",
+      "triggers": [{ "area": "Haldarr Encampment" }, { "accept": 5536 }, { "talk": 8397 }],
+      "body": [
+        "The camp of the Haldarr satyrs in southwestern Azshara, south of Valormok. Satyrs, tricksters, and felsworn gather among the trees, a corruption of the night elf race now loose on ground that Cenarius once walked.",
+        "Sentinel Keldara Sunblade is found near the camp. Loh'atu, sworn to the Earthmother to help the elves clear such creatures, asks travelers to thin their numbers."
+      ],
+      "sources": ["quests 5536, 3504 descriptions", "reference: Haldarr Encampment"]
+    },
+    {
+      "id": 16006,
+      "kind": "place",
+      "title": "Forlorn Ridge",
+      "triggers": [{ "area": "Forlorn Ridge" }, { "kill": 8766 }],
+      "body": [
+        "A lonely height in the west of Azshara, where the woods are quiet and few travelers have reason to stop. Mosshoof coursers, great stags that the Cenarion Circle holds sacred, move across it, and forest oozes creep through the undergrowth.",
+        "The oozes swallow almost anything they pass over, which makes them unexpectedly interesting to a wizard searching for scraps of lost books."
+      ],
+      "sources": ["quests 8235, 8255 descriptions", "reference: Forlorn Ridge creatures"]
+    },
+    {
+      "id": 16007,
+      "kind": "place",
+      "title": "Lake Mennar",
+      "triggers": [{ "area": "Lake Mennar" }, { "kill": 6129 }, { "kill": 6131 }],
+      "body": [
+        "A still lake in the southern interior of Azshara, held by dragonkin of the blue flight. Magelords, mageweavers, and scalebanes stand watch around its shores, and cliff walkers pass nearby.",
+        "Little is said openly of what they guard, but the blue flight is keeper of magic, and this country is thick with the remains of Highborne sorcery. A traveler without a reason to come is wise to go around."
+      ],
+      "sources": ["reference: Lake Mennar creatures", "pre-Cataclysm lore from memory: Blue dragonflight"]
+    },
+    {
+      "id": 16008,
+      "kind": "place",
+      "title": "Timbermaw Hold",
+      "triggers": [{ "area": "Timbermaw Hold" }, { "kill": 6651 }],
+      "body": [
+        "A furbolg stronghold in the northwest of Azshara, near the way toward Felwood and Winterspring. Warriors, shamans, pathfinders, and den watchers of the Timbermaw move among the trees, under the eye of Gatekeeper Rageroar.",
+        "The furbolgs here are quick to treat strangers as enemies. Great webs spun by timberweb recluses and the cries of thunderhead stagwings add to the unease."
+      ],
+      "sources": ["reference: Timbermaw Hold creatures", "pre-Cataclysm lore from memory: Timbermaw Hold"]
+    },
+    {
+      "id": 16009,
+      "kind": "place",
+      "title": "Ursolan",
+      "triggers": [{ "area": "Ursolan" }, { "kill": 6189 }],
+      "body": [
+        "A furbolg village in northern Azshara, where ursas, shamans, and den watchers of the Timbermaw keep their dens. Spiders, stags, and hippogryphs share the surrounding woods.",
+        "The furbolgs are a proud people of the old forests, and those here give outsiders no welcome. A spirit healer stands nearby for travelers who learn that the hard way."
+      ],
+      "sources": ["reference: Ursolan creatures"]
+    },
+    {
+      "id": 16010,
+      "kind": "place",
+      "title": "Legash Encampment",
+      "triggers": [{ "area": "Legash Encampment" }, { "talk": 8420 }, { "accept": 3601 }, { "kill": 6652 }],
+      "body": [
+        "The camp of the Legashi satyrs in the north of Azshara, where rogues and hellcallers serve under Master Feardred. Cliff giants and mistwing chimaeras roam close by.",
+        "A goblin called Kim'jael also lurks here, nursing a grievance. Blood elves hired him to help search for treasure, then turned on him, and he wants his compass, his scope, and his stuffed chicken back."
+      ],
+      "sources": ["quest 3601 description", "reference: Legash Encampment"]
+    },
+    {
+      "id": 16011,
+      "kind": "place",
+      "title": "Thalassian Base Camp",
+      "triggers": [{ "area": "Thalassian Base Camp" }, { "accept": 5534 }, { "kill": 6647 }],
+      "body": [
+        "The blood elves' camp in northern Azshara, where surveyors and reclaimers comb the country for magical treasures under Magister Hawkhelm. They have a way of grinding the enchanted things they find into a glittering dust.",
+        "They are not trusted. A goblin scout says they tried to kill him once his work was done, an apprentice sent to trade with them was slain out of hand, and orcs who came to protect their mage met the same fate."
+      ],
+      "sources": ["quests 3601, 8251, 3504 descriptions"]
+    },
+    {
+      "id": 16012,
+      "kind": "place",
+      "title": "Bear's Head",
+      "triggers": [{ "area": "Bear's Head" }, { "talk": 8379 }, { "talk": 11705 }],
+      "body": [
+        "A height of sheer cliffs in the northwest, where Archmage Xylem has built his tower out of ordinary reach. The only way up is a teleport cast by his servants, and his apprentice Nyrill waits to send guests back down.",
+        "Elves such as Rayan Dawnrisen, Joy Ar'nareth, and Coral Moongale are also to be found on the headland, while furbolgs of the Timbermaw roam the woods below."
+      ],
+      "sources": ["quests 3561, 8250 descriptions", "npc 8399 gossip", "reference: Bear's Head"]
+    },
+    {
+      "id": 16013,
+      "kind": "place",
+      "title": "Bitter Reaches",
+      "triggers": [{ "area": "Bitter Reaches" }, { "kill": 6646 }, { "kill": 14464 }],
+      "body": [
+        "The bleak northern cliffs of Azshara, ranged by cliff giants, chimaeras, and the old giant called Monnos the Elder. The Thunderhead Patriarch, lord of the local hippogryphs, is seen above them.",
+        "At times elemental invaders of the earth break through here, led by the hulking Avalanchion, who boasts in a crude voice that mortals are too frightened to face him."
+      ],
+      "sources": ["reference: Bitter Reaches creatures", "npc 14464 lines"]
+    },
+    {
+      "id": 16014,
+      "kind": "place",
+      "title": "Ruins of Eldarath",
+      "triggers": [{ "area": "Ruins of Eldarath" }, { "accept": 3517 }, { "talk": 7866 }, { "kill": 6649 }],
+      "body": [
+        "The largest of the Highborne ruins, spread along the coast where the main road ends. Spitelash naga under Lady Sesspira hold it, and the lingering Highborne wander among the broken walls.",
+        "Runes and tablets named for the mages Beth'Amara, Jin'yael, Markri, and Sael'hai still lie here, and scholars, traders, and thieves all want them. Peter Galen, a master of dragonscale leatherwork, is also found in the ruins."
+      ],
+      "sources": ["quests 3449, 3517, 8256 descriptions", "reference: Ruins of Eldarath"]
+    },
+    {
+      "id": 16015,
+      "kind": "place",
+      "title": "Temple of Zin-Malor",
+      "triggers": [{ "area": "Temple of Zin-Malor" }, { "accept": 9362 }, { "kill": 8408 }, { "kill": 6650 }],
+      "body": [
+        "A ruined Highborne temple near Eldarath, now thronged with Spitelash sirens, myrmidons, and serpent guards. General Fangferror commands there, and Warlord Krellian hides behind his guards clutching a prismatic shell of great power.",
+        "The temple keeps older things too. It gave its name to a crystal made to hold arcane forces, and sacred Highborne writings about it are said to lie there still."
+      ],
+      "sources": ["quests 9362, 5246 texts", "reference: Temple of Zin-Malor"]
+    },
+    {
+      "id": 16016,
+      "kind": "place",
+      "title": "Tower of Eldara",
+      "triggers": [{ "area": "Tower of Eldara" }, { "kill": 6352 }],
+      "body": [
+        "An old elven tower on the eastern coast of Azshara, left to the sea's creatures. Wavethrashers, amphibious beasts found only along these shores, prowl near it, with coralshell lurkers and makrinni scrabblers in the shallows.",
+        "The crustacean folk of the Storm Bay hold the waters around it. Hunters prize the reflective scales of the wavethrasher as a sign of their own strength."
+      ],
+      "sources": ["quest 8231 description", "reference: Tower of Eldara creatures"]
+    },
+    {
+      "id": 16017,
+      "kind": "place",
+      "title": "Jagged Reef",
+      "triggers": [{ "area": "Jagged Reef" }, { "kill": 6347 }, { "kill": 12125 }],
+      "body": [
+        "The sharp rocks and deep water off Azshara's far shore. Mammoth sharks cruise between the reefs, and coralshell tortoises, snapclaws, and young wavethrashers crowd the shallows below Storm Bay warriors.",
+        "A swimmer here has few places to rest. Ships that try to anchor off this coast have found it no safer than the land."
+      ],
+      "sources": ["reference: Jagged Reef creatures", "quest 3382 description"]
+    },
+    {
+      "id": 16018,
+      "kind": "place",
+      "title": "Rethress Sanctum",
+      "triggers": [{ "area": "Rethress Sanctum" }, { "kill": 6349 }, { "kill": 6351 }],
+      "body": [
+        "A spot on the southeastern shore of Azshara, southwest of Ravencrest Monument, far from any road. Storm Bay oracles and makrinni razorclaws hold it, and the great wavethrasher, largest of its kind, hunts in the waters close by.",
+        "It is a lonely stretch of rock and surf, and few travelers have any errand that brings them so far."
+      ],
+      "sources": ["reference: Rethress Sanctum creatures", "pre-Cataclysm lore from memory: Azshara"]
+    },
+    {
+      "id": 16019,
+      "kind": "place",
+      "title": "The Ruined Reaches",
+      "triggers": [{ "area": "The Ruined Reaches" }, { "talk": 8380 }, { "accept": 3382 }],
+      "body": [
+        "A stretch of shore strewn with the wreck of the Horizon Scout. The ship was seeking a safe anchorage when naga attacked an hour after sundown, searching for something they did not find.",
+        "Captain Vanessa Beltis holds the survivors together while her scouts watch the valley mouth. Among the stranded are goblin traders, Jubie and Blimo Gadgetspring, and passengers who still have business to finish ashore."
+      ],
+      "sources": ["quest 3382 description and offer text", "npc 8380 gossip", "reference: The Ruined Reaches"]
+    },
+    {
+      "id": 16020,
+      "kind": "place",
+      "title": "Temple of Arkkoran",
+      "triggers": [{ "area": "Temple of Arkkoran" }, { "talk": 6134 }, { "accept": 3510 }],
+      "body": [
+        "A temple at the water's edge, the seat of the giant Lord Arkkoroc, whom some call a lesser deity. The crab-like Arkkoran folk, muckdwellers and oracles among them, fill the surrounding shallows and turn on intruders.",
+        "Arkkoroc knows things others do not, including the true names of demons. He parts with none of it for free."
+      ],
+      "sources": ["quests 3509, 3510, 3511 descriptions", "reference: Temple of Arkkoran"]
+    },
+    {
+      "id": 16021,
+      "kind": "place",
+      "title": "Hetaera's Clutch",
+      "triggers": [{ "area": "Hetaera's Clutch" }, { "kill": 6140 }, { "complete": 3510 }],
+      "body": [
+        "The nesting waters of Hetaera, a many-headed hydra who calls herself ruler of these seas. The Sons and Servants of Arkkoroc wade here, and mammoth sharks circle offshore.",
+        "Lord Arkkoroc says she kills his children and names her a false god. He wants all of her heads."
+      ],
+      "sources": ["quest 3510 description", "reference: Hetaera's Clutch"]
+    },
+    {
+      "id": 16022,
+      "kind": "place",
+      "title": "Bay of Storms",
+      "triggers": [{ "area": "Bay of Storms" }, { "talk": 13278 }, { "talk": 7783 }, { "accept": 8729 }],
+      "body": [
+        "The wide, restless bay between Azshara's northern and southern arms, with a swirling maelstrom choked with wreckage. On its islands dwell two unusual hosts, the demon hunter Loramus Thalipedes with his felhound guardians, and Duke Hydraxis of the Waterlords with his honor guard.",
+        "Something far larger lives below. A summoning buoy cast into the maelstrom calls up Maws, a monster that carries a shard of the ancient Scepter of the Shifting Sands."
+      ],
+      "sources": ["quests 8729, 3509, 6804, 2744 texts", "reference: Bay of Storms"]
+    },
+    {
+      "id": 16023,
+      "kind": "place",
+      "title": "The Shattered Strand",
+      "triggers": [{ "area": "The Shattered Strand" }, { "talk": 8405 }, { "kill": 13896 }],
+      "body": [
+        "The torn shore in the middle of Azshara, east of the Ruins of Eldarath, where the servants of Arkkoroc wade below the bluffs. Ogtinc, a furbolg who gave up life among his people to serve the Cenarion Circle, teaches from the cliffs inland, and the great turtle Scalebeard prowls the water.",
+        "Hunters who seek Ogtinc out are sent after wavethrashers, mosshoof coursers, and the green drake Morphaz."
+      ],
+      "sources": ["quests 8151, 8254, 8231 texts", "npc 616230 gossip", "reference: The Shattered Strand"]
+    },
+    {
+      "id": 16024,
+      "kind": "place",
+      "title": "Southridge Beach",
+      "triggers": [{ "area": "Southridge Beach" }, { "kill": 6146 }],
+      "body": [
+        "The long beach below Azshara's southern cliffs, pounded by cliff breakers, the giants who eat stone and old masonry. The hard crystal called Azsharite that they leave behind is sought by those who forge weapons against demons.",
+        "Caravan Master Tset is found along this shore. The demon hunter Loramus lends his felhounds to those who come digging, for they can sniff out the deposits that lie hidden here."
+      ],
+      "sources": ["quest 3602 description", "reference: Southridge Beach"]
+    },
+    {
+      "id": 16025,
+      "kind": "place",
+      "title": "Ravencrest Monument",
+      "triggers": [{ "area": "Ravencrest Monument" }, { "talk": 15600 }, { "kill": 7885 }],
+      "body": [
+        "A monument on the southern headland that bears the name of Ravencrest, a great noble house of the ancient night elves, whose lord led their armies in the War of the Ancients. Spitelash battlemasters and enchantresses now stand around it.",
+        "During the Lunar Festival the spirit of Elder Skygleam appears here, speaking of the truths that the wise may read in the stars."
+      ],
+      "sources": ["npc 15600 gossip", "quest 8720", "reference: Ravencrest Monument", "pre-Cataclysm lore from memory: Kur'talos Ravencrest"]
+    },
+    {
+      "id": 16300,
+      "kind": "person",
+      "title": "Loramus Thalipedes",
+      "triggers": [{ "talk": 7783 }, { "accept": 3141 }, { "accept": 3602 }],
+      "body": [
+        "A blind demon hunter who lives on the islands of Azshara with felbound guardians for company. He tells mortals that they have sight yet see nothing, and he doubts that most who seek him grasp what they are facing.",
+        "His knowledge is turned against Razelikh, a demon lord of the Blasted Lands. To break him, Loramus seeks the demon's true name from Arkkoroc and a weapon of tempered Azsharite to bear it."
+      ],
+      "sources": ["npc 7783 gossip", "quests 2744, 3508, 3509, 3602, 3621 descriptions"]
+    },
+    {
+      "id": 16301,
+      "kind": "person",
+      "title": "Archmage Xylem",
+      "triggers": [{ "talk": 8379 }, { "accept": 9362 }, { "accept": 8253 }],
+      "body": [
+        "A human wizard of great power and sharp tongue, who watches Azshara from a tower on the cliffs. Jediga says he behaves like no human she has ever met and trusts him less than anyone she deals with.",
+        "Xylem collects magic in every form, from coral and scrying shells to stolen books. He still wants back an arcane shard swallowed, along with his apprentice, by the green drake Morphaz in the Sunken Temple."
+      ],
+      "sources": ["quests 3561, 8252, 8253, 9362 texts"]
+    },
+    {
+      "id": 16302,
+      "kind": "person",
+      "title": "Jediga",
+      "triggers": [{ "talk": 8587 }, { "accept": 3517 }, { "complete": 3565 }],
+      "body": [
+        "An orc stationed at Valormok as a punishment from Belgrom Rockmaul, who has made the most of it. She studied what lay unclaimed in Azshara and set up a quiet business selling Highborne tablets.",
+        "Her buyers include Magatha Grimtotem in Thunder Bluff, a warlock in Orgrimmar, an apothecary in the Undercity, and Archmage Xylem. She shares the profits with whoever fetches the goods and keeps a wary eye on every customer."
+      ],
+      "sources": ["quests 3517, 3518, 3541, 3542, 3561, 3565 descriptions"]
+    },
+    {
+      "id": 16303,
+      "kind": "person",
+      "title": "Lord Arkkoroc",
+      "triggers": [{ "talk": 6134 }, { "complete": 3509 }, { "accept": 3510 }],
+      "body": [
+        "A towering giant who rules from his temple on the shore and speaks of the creatures of the sea as his children. To mortals he is something close to a lesser god, and he laughs when one comes asking about demon lords.",
+        "His help has a price. When the hydra Hetaera is dead, he wrings the blood from her heads to temper a weapon and gives up the name of Razelikh the Defiler."
+      ],
+      "sources": ["quests 3509, 3510, 3511 texts"]
+    },
+    {
+      "id": 16304,
+      "kind": "person",
+      "title": "Azuregos",
+      "triggers": [{ "talk": 6109 }, { "kill": 6109 }, { "talk": 15481 }],
+      "body": [
+        "A great dragon of the blue flight who ranges the southern reaches of Azshara. He declares the land under his protection and the secrets of the arcane inviolate, and he treats curiosity as something that must be paid for.",
+        "The blue flight also charged him with a shard of the Scepter of the Shifting Sands. Even after he falls, his spirit keeps the watch, amused and impatient with those who come asking."
+      ],
+      "sources": ["npcs 6109, 15481 gossip and lines", "quest 8575"]
+    },
+    {
+      "id": 16305,
+      "kind": "person",
+      "title": "Duke Hydraxis",
+      "triggers": [{ "talk": 13278 }, { "accept": 6821 }, { "accept": 6804 }],
+      "body": [
+        "A lord of the water elementals who has taken a place in Azshara to wage his people's war against the lords of fire, earth, and air. Mortals, he says, cannot understand the struggle, but a bargain may serve both sides.",
+        "He sends allies to cure his poisoned scouts in the plaguelands, to douse the runes of the Molten Core, and to strike at the servants of Ragnaros."
+      ],
+      "sources": ["npc 13278 gossip", "quests 6804, 6805, 6821, 6824 descriptions"]
+    },
+    {
+      "id": 16400,
+      "kind": "history",
+      "title": "The Queen and the Highborne",
+      "triggers": [{ "area": "Ruins of Eldarath" }, { "accept": 3449 }, { "accept": 5535 }],
+      "body": [
+        "Before the Sundering, the night elves were ruled by Queen Azshara, and her favored servants, the Highborne, were the most gifted wielders of magic among them. With her blessing they probed the Well of Eternity with ever less caution, despite the warnings of Cenarius and others.",
+        "Their recklessness drew the Burning Legion and ended in the breaking of the world. The queen's cities fell, many of her people were swallowed by the sea and became the naga, and this shore was left with her name, their ruins, and their unquiet dead."
+      ],
+      "sources": ["page texts 643, 644, 646, 647", "quest 5535 description", "pre-Cataclysm lore from memory: War of the Ancients, Naga"]
+    },
+    {
+      "id": 16401,
+      "kind": "history",
+      "title": "The Betrayal of Belgrom",
+      "triggers": [{ "area": "Thalassian Base Camp" }, { "complete": 3506 }, { "accept": 3504 }, { "accept": 3505 }],
+      "body": [
+        "Magus Rimtori, a blood elf, promised Belgrom Rockmaul that Azshara held great riches and powerful items, and he sent warriors to guard her search. She killed them. Forces sent after her died or fled.",
+        "Ag'tor Bloodfist takes up the vengeance from Valormok. Her own notes reveal a circle of focusing crystals, one bound to her and the others to something far darker. Breaking the right one lays her open, and her head travels to Orgrimmar."
+      ],
+      "sources": ["quests 3504, 3505, 3506, 3507 texts"]
+    },
+    {
+      "id": 16402,
+      "kind": "history",
+      "title": "The Forging of Felbane",
+      "triggers": [{ "area": "Bay of Storms" }, { "accept": 3621 }, { "complete": 3602 }, { "accept": 2744 }],
+      "body": [
+        "The demon lord Razelikh, master of three guardians in the Blasted Lands, cannot be harmed by any ordinary blade, and his servants cannot die while they stay in his domain. The search for a remedy leads to Azshara and to Loramus Thalipedes.",
+        "The work draws on the whole coast: the demon's name from Lord Arkkoroc, a temper from the blood of Hetaera, and crystal left by the cliff giants. Galvan the Ancient, a smith in Stranglethorn, forges the weapons from them."
+      ],
+      "sources": ["quests 2744, 3509, 3511, 3602, 3621 descriptions"]
+    }
+  ]
+}

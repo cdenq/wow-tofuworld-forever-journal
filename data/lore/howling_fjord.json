@@ -1,0 +1,700 @@
+{
+  "zone": 495,
+  "name": "Howling Fjord",
+  "entries": [
+    {
+      "id": 495000,
+      "kind": "zone",
+      "title": "Howling Fjord",
+      "triggers": [{ "areaId": 495 }],
+      "body": [
+        "Sheer cliffs, deep inlets, and pine forest make up the south-eastern coast of Northrend. For many who cross the sea to fight the Lich King, this is the first land they set foot on: the Alliance at Valgarde on Daggercap Bay, and the Forsaken at Vengeance Landing.",
+        "Neither finds it empty. The vrykul, half-giants long asleep, have woken in their villages and keeps, with Utgarde as their great stronghold. They raid the newcomers without mercy and bend their ambitions toward the Scourge.",
+        "Older neighbors are caught in the middle. The tuskarr of Kamagua, the taunka of Camp Winterhoof, and the spirits of the glades all face changes they did not choose, while pirates loot graves along the southern shore."
+      ],
+      "sources": ["quests 11228, 11229, 11243 (landings)", "quests 11235, 11248, 11344 (vrykul)", "quests 11167, 11504", "npc 24129 gossip (taunka)", "warcraft.wiki.gg: Howling Fjord"]
+    },
+    {
+      "id": 495001,
+      "kind": "place",
+      "title": "Daggercap Bay",
+      "triggers": [{ "area": "Daggercap Bay" }, { "talk": 23730 }, { "accept": 11443 }],
+      "body": [
+        "The inlet below Valgarde, one of the few safe harbors the Alliance can claim, though safe is a generous word. Dragonflayer raiders harry the shore, their harpoon guns threaten shipping, and hammerhead sharks cruise below.",
+        "The floor of the bay is strewn with wrecks and lost supplies. Harold Lagras walks among them in a diving bell, and the old seer Thoralius lost his reagent pouch to one of the sunken ships."
+      ],
+      "sources": ["quests 11443, 11333, 11421", "reference list"]
+    },
+    {
+      "id": 495002,
+      "kind": "place",
+      "title": "Valgarde",
+      "triggers": [{ "area": "Valgarde" }, { "talk": 23546 }, { "accept": 11243 }],
+      "body": [
+        "The Alliance port on the southern coast, built by hand in the shadow of the cliffs and under attack almost from the start. Vice Admiral Keller holds command and has no intention of giving it up.",
+        "Dragonflayer invaders and their worgs batter the front gate, and scouts have been left impaled outside. If the town falls, the Alliance loses its supply line into this part of Northrend. Explorers, scholars, and Argent Crusaders all pass through."
+      ],
+      "sources": ["npc 23546 gossip", "quests 11228, 11243, 11244, 11255"]
+    },
+    {
+      "id": 495003,
+      "kind": "place",
+      "title": "Wyrmskull Village",
+      "triggers": [{ "area": "Wyrmskull Village" }, { "accept": 11255 }],
+      "body": [
+        "A Dragonflayer village just north of Valgarde, built over ruins much older than its present walls, with the mouth of the Utgarde Catacombs at its far end. Prisoners from the port are held here.",
+        "A mystic named Yanis leads the tribesmen from a cave beside the worg pit. Those who walk the spirit world here find val'kyr on watch, and may meet the Lich King himself, who treats a mortal as fruit not yet ripe for picking."
+      ],
+      "sources": ["quests 11255, 11273, 11290, 11343", "creature 24248 lines"]
+    },
+    {
+      "id": 495004,
+      "kind": "place",
+      "title": "Nifflevar",
+      "triggers": [{ "area": "Nifflevar" }, { "accept": 11344 }, { "kill": 24644 }],
+      "body": [
+        "A vrykul town on the bluffs north of Wyrmskull, bristling with harpoon guns that Harpoon Master Yavus directs. Rune-seers, warriors, and hunting hounds guard it.",
+        "Its spirits remember a day fifteen thousand years ago, when King Ymiron blamed the titans for the small, weak children born to his people and ordered every one of them put to death. A bard named Helgus once lived here and set down three sagas, which Forsaken scholars are anxious to save."
+      ],
+      "sources": ["quests 11344, 11423, 11430, 12482", "creature 24321 lines"]
+    },
+    {
+      "id": 495005,
+      "kind": "place",
+      "title": "The Isle of Spears",
+      "triggers": [{ "area": "The Isle of Spears" }, { "kill": 24673 }, { "accept": 11457 }],
+      "body": [
+        "A large island off the western coast, with green ground for shoveltusk and snowy heights where frostwing chimaera nest. Spearfang worgs roam it too.",
+        "An abandoned ship rots on its shore, holding a cursed staff taken from a vrykul grave, and the madman Abdul stands between it and anyone who wants it. The pirate Black Conrad hid treasure on a northeastern plateau, and his ghost has not left."
+      ],
+      "sources": ["quests 11456, 11457, 11467, 11511"]
+    },
+    {
+      "id": 495006,
+      "kind": "place",
+      "title": "Kamagua",
+      "triggers": [{ "area": "Kamagua" }, { "talk": 24755 }, { "accept": 11456 }],
+      "body": [
+        "A village of the Kalu'ak tuskarr on the western coast, reached by the Ancient Lift. Elder Atuik is its chieftain, and fishing is its life.",
+        "Hard times have arrived. Survivors of the pirate raid on Iskaal keep coming in, the catch is thin, and the dead have risen on the old hunting trail. Boats run from here to Moa'ki Harbor in the Dragonblight, and Anuniaq worries that the coming of so many strangers, and the loss of the sea lions, threaten the old way of life."
+      ],
+      "sources": ["npc 24755, 24810 gossip", "quests 11456, 11507, 11572"]
+    },
+    {
+      "id": 495007,
+      "kind": "place",
+      "title": "Garvan's Reef",
+      "triggers": [{ "area": "Garvan's Reef" }, { "talk": 24643 }, { "kill": 24742 }],
+      "body": [
+        "A rocky island off the south-western coast, the lair of the Northsea Freebooters. Sea lions bask on its north-western ice floes, where their great alpha bull, Big Roy, held court.",
+        "Grezzix Spindlesnap, a goblin spy for hire who trades what he knows about the pirates, keeps his ship nearby. The pirates' leader, Jonah Sterling, has gone mad and withdrawn to a cave, and some of his own crew would not mourn him."
+      ],
+      "sources": ["quests 11463, 11469, 11471, 11508"]
+    },
+    {
+      "id": 495008,
+      "kind": "place",
+      "title": "Scalawag Point",
+      "triggers": [{ "area": "Scalawag Point" }, { "talk": 24537 }, { "accept": 11464 }],
+      "body": [
+        "The pirates' camp of tents and moored ships. Handsome Terry deals in antiques, \"Silvermoon\" Harry hoards blood elf finery, Taruk chases unpaid gambling debts, and Annie Bonn has plans for the captaincy.",
+        "The Freebooters have attacked Alliance and Horde fleets alike, raided the tuskarr, and plundered vrykul graves. Outsiders can find work here, so long as they watch their purses and their backs."
+      ],
+      "sources": ["quests 11434, 11464, 11469, 11471, 11479"]
+    },
+    {
+      "id": 495009,
+      "kind": "place",
+      "title": "New Agamand",
+      "triggers": [{ "area": "New Agamand" }, { "talk": 24251 }, { "accept": 11305 }],
+      "body": [
+        "A Forsaken settlement in the south, where the Royal Apothecary Society does the work that a military outpost cannot. Chief Plaguebringer Harris and Plaguebringer Tillinghast brew new strains of their plague, and \"Hacksaw\" Jenny stitches abominations from whatever parts she can find.",
+        "Their subjects are the Dragonflayer vrykul of nearby Halgrind. After long failure, the apothecaries here arrive at last at a weapon they call Blight, which is sent onward to Venomspite."
+      ],
+      "sources": ["npc 24251 gossip", "quests 11279, 11305, 11310, 12181"]
+    },
+    {
+      "id": 495010,
+      "kind": "place",
+      "title": "The Ancient Lift",
+      "triggers": [{ "area": "The Ancient Lift" }, { "talk": 23804 }, { "accept": 11504 }],
+      "body": [
+        "An old lift on the cliffs that carries travellers down toward Kamagua. Orfus of Kamagua keeps watch beside it and warns passersby to turn back.",
+        "The hunting trail to the east has become deadly since the dead began to rise at Shield Hill. Orfus asks brave strangers to find out why, and later to carry the stolen treasures of those graves back where they belong."
+      ],
+      "sources": ["npc 23804 gossip", "quests 11504, 11507, 11568"]
+    },
+    {
+      "id": 495011,
+      "kind": "place",
+      "title": "Halgrind",
+      "triggers": [{ "area": "Halgrind" }, { "accept": 11307 }, { "kill": 24198 }],
+      "body": [
+        "A Dragonflayer village in the middle south that the Forsaken have made into a testing ground. Great tanks of sludge stand around it, and plaguebringers spray its people from above and below.",
+        "Its chieftain, Thorvald, has fled. Some of the afflicted vrykul refuse to die, proto-drakes sicken, and at least one careless apothecary has been dragged inside. An Alliance scout watches it all with growing alarm."
+      ],
+      "sources": ["quests 11202, 11305, 11307, 11310, 11327"]
+    },
+    {
+      "id": 495012,
+      "kind": "place",
+      "title": "Baelgun's Excavation Site",
+      "triggers": [{ "area": "Baelgun's Excavation Site" }, { "accept": 11495 }],
+      "body": [
+        "A dig on the southern bluffs that the Explorers' League was forced to abandon when the iron dwarves attacked. Fjord hawks nest around it, their matriarch among them.",
+        "The League opened a cavern here that rolls with thunder, and few who entered it came back. Inside stands a titan statue, and what the iron dwarves are about has its trail leading away to the Storm Peaks and a name, Loken."
+      ],
+      "sources": ["quests 11475, 11495", "reference list"]
+    },
+    {
+      "id": 495013,
+      "kind": "place",
+      "title": "Explorers' League Outpost",
+      "triggers": [{ "area": "Explorers' League Outpost" }, { "talk": 24717 }, { "accept": 11474 }],
+      "body": [
+        "The League's last stand on the high bluffs of the south-east. Stanwad the cryptographer leads what remains of his team, more than half of which is dead or missing since the iron dwarves drove them from their digs.",
+        "Walt builds a disguise in the shape of an iron construct to get back inside. Hidalgo the Master Falconer trains rock falcons and speaks very highly of himself and his bird, Excelsior."
+      ],
+      "sources": ["quests 11448, 11460, 11474, 11475", "npc 24750 gossip"]
+    },
+    {
+      "id": 495014,
+      "kind": "place",
+      "title": "Westguard Keep",
+      "triggers": [{ "area": "Westguard Keep" }, { "talk": 23749 }, { "accept": 11157 }],
+      "body": [
+        "The Alliance fortress in the west, where Captain Adams commands with fewer soldiers than he needs. Mage-Lieutenant Malister advises him, and Father Levariol watches for the Scourge.",
+        "Trouble presses from all sides: a burning forest to the south-east, pirates blockading the strait, the vrykul fortresses to the north and east, and Forsaken experiments that smell of treachery. A captive vrykul sits in the cells below."
+      ],
+      "sources": ["npc 23749 gossip", "quests 11157, 11153, 11235, 11330"]
+    },
+    {
+      "id": 495015,
+      "kind": "place",
+      "title": "Steel Gate",
+      "triggers": [{ "area": "Steel Gate" }, { "talk": 23891 }, { "accept": 11390 }],
+      "body": [
+        "A great Explorers' League dig in the north-west, run by Overseer Irena Stonemantle, whose father frets about her from Westguard Keep. Flying machines haul sacks of relics out of the trench.",
+        "Visitors share the site. Sage Mistwalker of the Horde and Watcher Moonleaf of the Alliance are both troubled by dreams of a worg calling for help from the Rivenwood, the haunted forest nearby."
+      ],
+      "sources": ["quests 11175, 11286, 11390, 11317, 11322"]
+    },
+    {
+      "id": 495016,
+      "kind": "place",
+      "title": "Vengeance Landing",
+      "triggers": [{ "area": "Vengeance Landing" }, { "talk": 23780 }, { "accept": 11270 }],
+      "body": [
+        "The Forsaken foothold on the eastern coast. High Executor Anselm, who says every soldier here has come to see Arthas dead, commands it on behalf of Sylvanas.",
+        "War with the North Fleet of Stormwind rages on the doorstep, and Anselm orders the fallen burned lest they rise again. Apothecary Lysander has lost a shipment of plague to the Alliance, bat handlers fly sorties over the sea, and a lift leads west toward the vrykul."
+      ],
+      "sources": ["npc 23780 gossip", "quests 11167, 11229, 11270"]
+    },
+    {
+      "id": 495017,
+      "kind": "place",
+      "title": "Baleheim",
+      "triggers": [{ "area": "Baleheim" }, { "accept": 11283 }, { "kill": 24238 }],
+      "body": [
+        "A town of the Winterskorn vrykul inland from Vengeance Landing, with longhouses, watchtowers, bridges, and barracks. Its chieftain, Bjorn Halgurdsson, is known for a hot temper.",
+        "Any attack on the eastern settlements is likely to start here, so both the Forsaken and the Alliance strike first. The one burns its buildings, and the other plants a banner in the middle of town and dares the vrykul to take it down."
+      ],
+      "sources": ["quests 11283, 11285, 11295, 11429, 12481"]
+    },
+    {
+      "id": 495018,
+      "kind": "place",
+      "title": "Skorn",
+      "triggers": [{ "area": "Skorn" }, { "accept": 11248 }, { "kill": 23671 }],
+      "body": [
+        "The fortress of the Winterskorn, with casters on its four towers and a great pyre before the thane's lodge. Its people have only lately awakened and are preparing to march.",
+        "The thane, Halfdan the Ice-Hearted, seeks more than conquest. A scroll of dragon skin shows a rite by which a worthy vrykul rises past death, with a shadowy figure watching. Halfdan means to perform it, and whoever cuts him down proves him unworthy."
+      ],
+      "sources": ["quests 11245, 11248, 11249, 11256", "creature 23671 lines"]
+    },
+    {
+      "id": 495019,
+      "kind": "place",
+      "title": "Fort Wildervar",
+      "triggers": [{ "area": "Fort Wildervar" }, { "talk": 24176 }, { "accept": 11284 }],
+      "body": [
+        "An Alliance outpost in the north-east, being made ready for the expedition that will push into the Grizzly Hills. Its miners dig ore for weapons across the bridge, where a giant yeti has lately taken up residence.",
+        "Researcher Aderan and Prospector Belvar study the iron dwarves and their runes. Trapper Jethan has his eye on a hippogryph the locals call Steelfeather, which Gil Grisert would rather he left alone."
+      ],
+      "sources": ["quests 11284, 11292, 11346, 11355, 11418"]
+    },
+    {
+      "id": 495020,
+      "kind": "place",
+      "title": "Ivald's Ruin",
+      "triggers": [{ "area": "Ivald's Ruin" }, { "talk": 24811 }, { "accept": 11477 }],
+      "body": [
+        "An old ruin on the south-eastern heights, lost by the Explorers' League to the iron dwarves. Donny has made camp nearby to keep an eye on them.",
+        "What he sees is strange. Iron rune destroyers, laborers, and sages are not digging anything up. They are burying the site, as though they want no one ever to find it. Shoveltusk graze around them, unconcerned."
+      ],
+      "sources": ["quests 11475, 11477", "npc 24811 gossip"]
+    },
+    {
+      "id": 495021,
+      "kind": "place",
+      "title": "Gjalerbron",
+      "triggers": [{ "area": "Gjalerbron" }, { "accept": 11235 }, { "kill": 24018 }],
+      "body": [
+        "The great vrykul fortress in the north, and a place the taunka consider forbidden. Its name begins with a sound like 'sh', a westerner is told. Warriors, rune-casters, and sleep-watchers hold it, with captives caged inside.",
+        "Necrolords of the Scourge work here under Necro Overlord Mezhen. Wyrmcaller Vile commands the frost wyrm Glacion, intended for an assault on the settlements below, and in the Waking Halls beneath, more vrykul lie dormant."
+      ],
+      "sources": ["quests 11231, 11235, 11236, 11238, 11432"]
+    },
+    {
+      "id": 495022,
+      "kind": "place",
+      "title": "Camp Winterhoof",
+      "triggers": [{ "area": "Camp Winterhoof" }, { "talk": 24129 }, { "accept": 11256 }],
+      "body": [
+        "A taunka camp in the north under Chieftain Ashtotem, with the Horde as its new friends. The dead walk, strange giants have awakened, and the elders speak of leaving for safer lands.",
+        "Not everyone agrees. Ahota Whitefrost would stand and fight, while others gather hippogryph down for the long march, prepare a last yeti hunt, and ask the spirits what comes next. Greatmother Ankha says she is too old to carry all she owns away with her."
+      ],
+      "sources": ["npc 24129, 24127 gossip", "quests 11256, 11271, 11275"]
+    },
+    {
+      "id": 495023,
+      "kind": "place",
+      "title": "Ember Clutch",
+      "triggers": [{ "area": "Ember Clutch" }, { "talk": 23870 }, { "accept": 11182 }],
+      "body": [
+        "A forest in the south that has burned for longer than anyone can count, kept alight by old magic. It is the mating ground of a proto-drake brood mother and her consorts.",
+        "Lately the fire has begun to spread. The ancient treants who live within it lay the blame on newly awakened vrykul, led by Skeld Drakeson, who are trying to enslave the young drakes once more."
+      ],
+      "sources": ["npc 23870 gossip", "quests 11157, 11182"]
+    },
+    {
+      "id": 495024,
+      "kind": "place",
+      "title": "Derelict Strand",
+      "triggers": [{ "area": "Derelict Strand" }, { "talk": 23784 }, { "accept": 11241 }],
+      "body": [
+        "A beach north-east of Vengeance Landing where sailors of Stormwind's North Fleet are making a stubborn stand behind their cannons. Captain Olster, Lieutenant Celeyne, and Sergeant Lorric lead them.",
+        "Off shore lies the Forsaken fleet, and it wants those guns marked and destroyed. Apothecary Hanes, a prisoner in the Alliance camp, is eager to leave and more eager to set its supplies alight on the way out."
+      ],
+      "sources": ["quests 11167, 11232, 11233, 11241"]
+    },
+    {
+      "id": 495025,
+      "kind": "place",
+      "title": "The Frozen Glade",
+      "triggers": [{ "area": "The Frozen Glade" }, { "talk": 24117 }, { "accept": 11313 }],
+      "body": [
+        "A snowbound glade in the north where Lurielle and her dryad sisters still keep their senses. They watched the first Alliance scouts pass, weary and freezing, and chose not to harm them.",
+        "The sisters know that the land is changing and that they cannot mend it alone. Ice elementals that were once their companions have turned on them, and they gather the fallen ones' cores in hope of restoring them some day."
+      ],
+      "sources": ["quests 11302, 11313, 11314", "npc 24117 gossip"]
+    },
+    {
+      "id": 495026,
+      "kind": "place",
+      "title": "The Vibrant Glade",
+      "triggers": [{ "area": "The Vibrant Glade" }, { "accept": 11314 }, { "kill": 23678 }],
+      "body": [
+        "A once lovely glade south-west of the Frozen Glade. Strange forces have thawed it, and the change has driven the nymphs who live here out of their minds.",
+        "Their beds of scarlet ivy have turned on them too, and now clutch at any who come near. Lurielle holds out hope that her pendant can bring some of her sisters back to themselves."
+      ],
+      "sources": ["quests 11314, 11315"]
+    },
+    {
+      "id": 495027,
+      "kind": "place",
+      "title": "The Twisted Glade",
+      "triggers": [{ "area": "The Twisted Glade" }, { "accept": 11316 }, { "kill": 24638 }],
+      "body": [
+        "West of the Frozen Glade lies a grove that was once tended by dryads and keepers together. The sisters here are dead. The keepers survived, blacksouled, and now sow poisonous spores and raise thorny horrors from the water and soil.",
+        "The worst of them is Keeper Witherleaf. The nymphs once thought of these keepers as brothers, and they grieve even as they ask for their destruction."
+      ],
+      "sources": ["quests 11316, 11319, 11428"]
+    },
+    {
+      "id": 495028,
+      "kind": "place",
+      "title": "Rivenwood",
+      "triggers": [{ "area": "Rivenwood" }, { "talk": 24261 }, { "kill": 24277 }],
+      "body": [
+        "A haunted forest in the north-west, thick with the webs of the riven widows. Taunka hunters lie wrapped in their cocoons, and vrykul spirits wander between the trees.",
+        "A worg named Ulfang calls for help in dreams. A strange white worg, Garwal, has stolen his pack, and Garwal is no worg at all but a worgen. It came south from the Grizzly Hills, where, so far as anyone at Steel Gate knew, there were none."
+      ],
+      "sources": ["npc 24261 gossip", "quests 11296, 11323, 11324", "quests 11324, 11326 turn-in texts"]
+    },
+    {
+      "id": 495029,
+      "kind": "place",
+      "title": "Caldemere Lake",
+      "triggers": [{ "area": "Caldemere Lake" }, { "talk": 24056 }, { "accept": 11329 }],
+      "body": [
+        "A freezing lake by Fort Wildervar, where ice elementals move and a sunken boat rests near the middle. Christopher Sloan fishes it to fill barrel after barrel for the coming expedition.",
+        "Northern barbfish among its water plants make fine bait, perhaps too fine. Sloan swears that a monster called Frostfin, with great teeth and icicles on its fins, nearly pulled him under."
+      ],
+      "sources": ["quests 11329, 11410", "reference list"]
+    },
+    {
+      "id": 495030,
+      "kind": "place",
+      "title": "Shield Hill",
+      "triggers": [{ "area": "Shield Hill" }, { "accept": 11424 }, { "kill": 24874 }],
+      "body": [
+        "An ancient vrykul burial ground on the southern coast, where the dead walk, touched by no plague of either the Forsaken or the Lich King. \"Hacksaw\" Jenny finds their bones useful and oddly unsettling.",
+        "Pirates broke open the mounds and carried off a frozen heart, a shield, a staff, and a suit of armor. The dead have been restless ever since, and returning the relics only reveals that something worse is coming from the sea."
+      ],
+      "sources": ["quests 11424, 11504, 11512, 11567, 11568"]
+    },
+    {
+      "id": 495031,
+      "kind": "place",
+      "title": "Lake Cauldros",
+      "triggers": [{ "area": "Lake Cauldros" }, { "kill": 26823 }, { "kill": 23772 }],
+      "body": [
+        "A broad lake in the eastern middle of the fjord. Howling wolvar train shoveltusk along its shores, keeping tamed beasts apart from the wild ones, and spotted hippogryphs fly overhead.",
+        "Winterskorn spearmen range down to the water too, so the wolvar do not have the lake entirely to themselves, and a traveller has two sets of unfriendly eyes to avoid."
+      ],
+      "sources": ["reference list"]
+    },
+    {
+      "id": 495032,
+      "kind": "place",
+      "title": "Cauldros Isle",
+      "triggers": [{ "area": "Cauldros Isle" }, { "kill": 26826 }],
+      "body": [
+        "An island in Lake Cauldros that the Howling wolvar have made their home. Lookouts watch the shore, shamans and trainers go about their work, and the chieftain rules from among them.",
+        "Tamed shoveltusk live alongside the wolvar, with fjord rats underfoot. The wolvar are a small, fierce people who do not welcome callers, however politely they arrive."
+      ],
+      "sources": ["reference list"]
+    },
+    {
+      "id": 495033,
+      "kind": "place",
+      "title": "Bleeding Vale",
+      "triggers": [{ "area": "Bleeding Vale" }, { "talk": 23778 }, { "accept": 11233 }],
+      "body": [
+        "The battlefield south of Vengeance Landing, littered with the dead. Dark Ranger Lyana and Deathstalker Razael direct the Forsaken fighting here against the stranded sailors of the North Fleet.",
+        "Lyana admits that her enemies know they will die and fight tooth and nail all the same. Her rangers try to keep them split from their main force while the cannons on both sides have their say."
+      ],
+      "sources": ["npc 23778 gossip", "quests 11221, 11232, 11233"]
+    },
+    {
+      "id": 495034,
+      "kind": "place",
+      "title": "Giants' Run",
+      "triggers": [{ "area": "Giants' Run" }, { "accept": 11348 }, { "kill": 24334 }],
+      "body": [
+        "A rocky stretch in the east where iron dwarves bind stone giants with runes. Binder Murdis leads them, and captive giants stand waiting for their marks.",
+        "Once carved, the giants march north and west toward Frostblade Peak, drawn by something they cannot resist. A tamed rune of command can turn an unaltered giant against the dwarves for a while before it returns to its own mind."
+      ],
+      "sources": ["quests 11348, 11355, 11358, 11359"]
+    },
+    {
+      "id": 495035,
+      "kind": "place",
+      "title": "Apothecary Camp",
+      "triggers": [{ "area": "Apothecary Camp" }, { "talk": 24152 }, { "accept": 11298 }],
+      "body": [
+        "A Forsaken camp of the Royal Apothecary Society in the north-west. Apothecary Malthus and Apothecary Grick study the madness of the dwarves in Whisper Gulch, each sure that the other has the wrong method.",
+        "Malthus wants their beer and Grick wants their brains. Apothecary Anastasia has her own concern: the Scourge on the Chillmere Coast, and the crystals that shield the work they do there."
+      ],
+      "sources": ["quests 11298, 11301, 11397, 11399"]
+    },
+    {
+      "id": 495036,
+      "kind": "place",
+      "title": "Ember Spear Tower",
+      "triggers": [{ "area": "Ember Spear Tower" }, { "talk": 23906 }, { "accept": 11202 }],
+      "body": [
+        "An abandoned vrykul tower just west of Halgrind. It gives Scout Knowles cover from which to spy on the Forsaken, as close as he dares to go.",
+        "Knowles was sent by Captain Adams, and what he reports is grim: tanks of sludge, apothecaries, and plague sprayed on the village below. He has torches from the Ember Clutch that burn for days, and ideas about how to use them."
+      ],
+      "sources": ["npc 23906 gossip", "quests 11199, 11202, 11327"]
+    },
+    {
+      "id": 495037,
+      "kind": "place",
+      "title": "Gjalerhorn",
+      "triggers": [{ "area": "Gjalerhorn" }, { "kill": 24023 }, { "accept": 11452 }],
+      "body": [
+        "The northern heights of the Gjalerbron stronghold, where workers and scavengers toil and necrolords keep watch.",
+        "Here Queen Angerboda labors to wake her husband, King Ymiron, from his long sleep. The ritual goes slowly, she demands more sacrifices, and she complains that the help her Scourge allies promised has not hurried it along. Whoever reaches her in time can end her part in it."
+      ],
+      "sources": ["quests 11452, 11453", "creature 24023 lines", "reference list"]
+    },
+    {
+      "id": 495038,
+      "kind": "place",
+      "title": "Frostblade Peak",
+      "triggers": [{ "area": "Frostblade Peak" }, { "accept": 11322 }, { "kill": 24371 }],
+      "body": [
+        "A snowy mountain in the north-east, with a shrine at its summit reached by a single path from the western foot. Those who meditate there quiet their inner turmoil.",
+        "The heights are far from quiet otherwise. Howling cyclones and iceshard elementals roam, hippogryphs raise their young, and in the foothills stands Megalith, the mightiest of the rune-bound giants, built to lead the rest."
+      ],
+      "sources": ["quests 11317, 11322, 11359, 11311"]
+    },
+    {
+      "id": 495039,
+      "kind": "place",
+      "title": "The West and North Spear Towers",
+      "triggers": [{ "area": "West Spear Tower" }, { "area": "North Spear Tower" }],
+      "body": [
+        "Two more of the old vrykul towers that stand about the fjord. At the West Spear Tower, shoveltusk foragers browse and Fanggore worgs hunt them.",
+        "The North Spear Tower is a lonelier spot, where animals lie caught in traps left by hunters who make their living from meat and fur. Neither tower is garrisoned by either of the great powers, and both make useful landmarks."
+      ],
+      "sources": ["reference list", "quest 11292 (traps)", "npc 23906 gossip (old vrykul tower)"]
+    },
+    {
+      "id": 495040,
+      "kind": "place",
+      "title": "Chillmere Coast",
+      "triggers": [{ "area": "Chillmere Coast" }, { "talk": 23833 }, { "accept": 11394 }],
+      "body": [
+        "A beach on the north-western shore where explorer Jaren went looking for artifacts and found the Scourge instead. Crystals shielded by dark magic turn the coast's murlocs into the walking dead.",
+        "Jaren, betrothed to Irena Stonemantle, hides and watches. On a small island nearby an old murloc named Old Icefin mourns a son, Rotgill, who is now a mur'ghoul, and asks by scratching pictures for the son's trident."
+      ],
+      "sources": ["quests 11393, 11394, 11396, 11422"]
+    },
+    {
+      "id": 495041,
+      "kind": "place",
+      "title": "Whisper Gulch",
+      "triggers": [{ "area": "Whisper Gulch" }, { "accept": 11218 }, { "kill": 23967 }],
+      "body": [
+        "A narrow gulch rich in ore and gems, where members of the Explorers' League have lost their minds. They keep mining and attack whoever passes, and a voice with no visible owner is said to speak here.",
+        "Sapper Steelring got out with his skin intact and remains shaken by the change in his colleagues. The Forsaken blamed the dwarves' kegs, only to find the drink to be perfectly ordinary beer."
+      ],
+      "sources": ["quests 11218, 11298, 11301", "npc 23976 gossip"]
+    },
+    {
+      "id": 495042,
+      "kind": "place",
+      "title": "Sorlof's Strand",
+      "triggers": [{ "area": "Sorlof's Strand" }, { "kill": 24914 }, { "accept": 11529 }],
+      "body": [
+        "A stretch of southern shore that belongs to Sorlof, a giant of great size who holds a shield that ghostly pirates consider theirs.",
+        "The ghost ship Sister Mercy calls at a small island nearby, gathering souls for her crew. Captain Ellis, dead some while, fights Sorlof from her decks, and needs a living hand to fire the big gun."
+      ],
+      "sources": ["quests 11519, 11529", "creature 24910 lines"]
+    },
+    {
+      "id": 495043,
+      "kind": "place",
+      "title": "Iskaal",
+      "triggers": [{ "area": "Iskaal" }, { "accept": 11458 }, { "kill": 24900 }],
+      "body": [
+        "A tuskarr village on the Isle of Spears, raided by Northsea pirates. Survivors have fled to Kamagua, and the slain lie where they fell.",
+        "The slavers who attacked it have lost their wits and killed their own captives. Elder Atuik, who would rather fish than fight, lends a horn that calls Kalu'ak warriors to whoever goes to avenge the village."
+      ],
+      "sources": ["quests 11456, 11458"]
+    },
+    {
+      "id": 495044,
+      "kind": "place",
+      "title": "Thorvald's Camp",
+      "triggers": [{ "area": "Thorvald's Camp" }, { "kill": 27926 }],
+      "body": [
+        "A small camp in the south where Thorvald, chieftain of Halgrind, has withdrawn with a few Dragonflayer guardians after the Forsaken took his village. Shoveltusk graze around it.",
+        "His flight has not put him out of reach. As a patriarch of his clan, he carries blood that Chief Plaguebringer Harris wants for a strain of plague made to fit the vrykul."
+      ],
+      "sources": ["quest 11305", "reference list"]
+    },
+    {
+      "id": 495045,
+      "kind": "place",
+      "title": "Ghostblade Post",
+      "triggers": [{ "area": "Ghostblade Post" }, { "talk": 27922 }, { "accept": 12482 }],
+      "body": [
+        "A small Forsaken post south of Nifflevar, held by Ranger Captain Areiel and her dark rangers while they wait for reinforcements.",
+        "Areiel would like to take the town before the Alliance does. Scribe Seguine shares the camp and worries about something else: that the war will wipe out vrykul learning along with the vrykul, when their ancient knowledge deserves to survive them."
+      ],
+      "sources": ["quests 11423, 12482"]
+    },
+    {
+      "id": 495046,
+      "kind": "place",
+      "title": "Lydell's Ambush",
+      "triggers": [{ "area": "Lydell's Ambush" }, { "talk": 24458 }, { "accept": 12481 }],
+      "body": [
+        "A hiding place in the east where Lydell and the Forsaken assassins of Vengeance Landing lie in wait. Vrykul bodies show that the waiting has paid off.",
+        "Lydell's plan for Chieftain Bjorn of Baleheim is simple. Someone reads him an insult in his own tongue, cobbled together from what the Forsaken have pieced out of it, and runs back here with the furious chieftain close behind."
+      ],
+      "sources": ["quests 11303, 12481"]
+    },
+    {
+      "id": 495047,
+      "kind": "place",
+      "title": "Vengeance Lift",
+      "triggers": [{ "area": "Vengeance Lift" }, { "talk": 24027 }, { "accept": 11282 }],
+      "body": [
+        "The lift and blockade west of Vengeance Landing, held by Sergeant Gorth, an abomination who was made sergeant for being good at killing and now regrets how little of it sergeants do.",
+        "Crossbowmen hold back the Winterskorn here. Longrunner Nanik of the taunka has come to seek help for Camp Winterhoof, where the vrykul are massing faster than his people can cut them down."
+      ],
+      "sources": ["npc 24027 gossip", "quests 11282, 11295, 12566"]
+    },
+    {
+      "id": 495048,
+      "kind": "place",
+      "title": "Balejar Watch",
+      "triggers": [{ "area": "Balejar Watch" }, { "kill": 24016 }, { "accept": 11282 }],
+      "body": [
+        "The ground beyond the Forsaken blockade, where Winterskorn defenders throw themselves at the line and the Forsaken answer with crossbows and war machines.",
+        "When enough of them fall, their champions come out, among them Gunnar Thorvardsson, Oric the Baleful, and the one called Ulf the Bloodletter. Sergeant Gorth wants a banner of the Dark Lady driven through each of them, so that the vrykul may learn to be afraid."
+      ],
+      "sources": ["quest 11282", "reference list"]
+    },
+    {
+      "id": 495049,
+      "kind": "place",
+      "title": "Twin Shores",
+      "triggers": [{ "area": "Twin Shores" }, { "accept": 11472 }, { "kill": 24786 }],
+      "body": [
+        "A pair of small islands south-east of Kamagua, where reef bulls gather. Rabid brown bears and crabs share the sand.",
+        "The sea lions have stopped breeding since pirates boiled down their alpha bull for soap. The tuskarr try to help by luring bulls across the strait to the cows with tasty reef fish, a patient kind of matchmaking that they hope will refill the isles with pups."
+      ],
+      "sources": ["quest 11472", "reference list"]
+    },
+    {
+      "id": 495050,
+      "kind": "place",
+      "title": "Winter's Breath Lake",
+      "triggers": [{ "area": "Winter's Breath Lake" }, { "talk": 33303 }],
+      "body": [
+        "A frozen lake high in the north of the fjord. At its center a maiden stands encased in ice, guardian of an ancient sword.",
+        "Only the heat of an everburning ember, taken from a lord of flame in the Crystalsong Forest, can free her. She gives up the blade with relief, calling it a curse that has brought her nothing but ill, and hopes its new bearer can master its power."
+      ],
+      "sources": ["quests 13616, 13670", "npc 33303 lines"]
+    },
+    {
+      "id": 495300,
+      "kind": "person",
+      "title": "Vice Admiral Keller",
+      "triggers": [{ "talk": 23546 }, { "accept": 11290 }],
+      "body": [
+        "Commander of Valgarde, proud that the port was built with his people's own blood and tears. He sends help to the walls, rescues for the impaled scouts, and raiders after the Dragonflayer battle plans.",
+        "Not everyone admires him. Captain Adams calls him an insufferable egomaniac for keeping so many troops at the port. Keller knows that word from Westguard has stopped coming, and hurries the warning westward."
+      ],
+      "sources": ["npc 23546 gossip", "quests 11243, 11255, 11290, 11291"]
+    },
+    {
+      "id": 495301,
+      "kind": "person",
+      "title": "Captain Adams",
+      "triggers": [{ "talk": 23749 }, { "accept": 11235 }],
+      "body": [
+        "The Alliance commander at Westguard Keep, expected to hold his own walls and garrison Fort Wildervar with too few soldiers. He relies heavily on capable strangers.",
+        "Adams fights on every front at once: the burning woods, Skorn, and Gjalerbron. When the Forsaken plague comes to light, he turns even on those who claim to share his war with the Scourge, and orders their tanks at New Agamand bombed."
+      ],
+      "sources": ["npc 23749 gossip", "quests 11157, 11235, 11236, 11248, 11332"]
+    },
+    {
+      "id": 495302,
+      "kind": "person",
+      "title": "High Executor Anselm",
+      "triggers": [{ "talk": 23780 }, { "accept": 11221 }],
+      "body": [
+        "A lifelong soldier who has served under many banners, always in other people's wars. This one is his own: he and his troops have come to kill Arthas.",
+        "Cold and exacting, he tests newcomers with grim chores before trusting them. When an elf prince in Utgarde Keep, Keleseth, insults his queen and kills his men, Anselm orders him slain where the vrykul can see it."
+      ],
+      "sources": ["npc 23780 gossip", "quests 11270, 11272, 11295"]
+    },
+    {
+      "id": 495303,
+      "kind": "person",
+      "title": "Chief Plaguebringer Harris",
+      "triggers": [{ "talk": 24251 }, { "complete": 11307 }],
+      "body": [
+        "Master of the plaguebringers at New Agamand, a man who calls his kind more practical than other apothecaries. He teaches eagerly and counts almost any result as a success.",
+        "When his field test fails to dissolve the vrykul of Halgrind, he decides that setting them against one another will do just as well. His long labor ends in a strain he is thrilled to name Blight."
+      ],
+      "sources": ["npc 24251 gossip", "quests 11305 to 11308, 12181"]
+    },
+    {
+      "id": 495304,
+      "kind": "person",
+      "title": "Chieftain Ashtotem",
+      "triggers": [{ "talk": 24129 }, { "accept": 11263 }],
+      "body": [
+        "Leader of the taunka at Camp Winterhoof. He sees the dead waking and arriving from over the ocean, and knows that his people lack the strength to hold the camp for long.",
+        "He would rather move them north alive than lose them in a brave stand. Meanwhile he asks his new Horde allies to buy them time, at Skorn and at forbidden Gjalerbron."
+      ],
+      "sources": ["npc 24129 gossip", "quests 11256, 11263, 11264, 11453"]
+    },
+    {
+      "id": 495305,
+      "kind": "person",
+      "title": "Lurielle",
+      "triggers": [{ "talk": 24117 }, { "accept": 11428 }],
+      "body": [
+        "A dryad of the Frozen Glade who speaks for her surviving sisters. Gentle and cautious, she had hoped the newcomers would send someone to talk, for her people seldom stray from their glades.",
+        "She mourns for what has been lost, blames herself for not thinking sooner of her pendant, and promises the captured spirits of the ice that she will do all she can to restore them."
+      ],
+      "sources": ["npc 24117 gossip", "quests 11302, 11313 to 11319, 11428"]
+    },
+    {
+      "id": 495306,
+      "kind": "person",
+      "title": "Orfus of Kamagua",
+      "triggers": [{ "talk": 23804 }, { "complete": 11568 }],
+      "body": [
+        "One of the strongest warriors of the Kalu'ak, posted at the Ancient Lift. When the dead rise on the hunting trail, he traces the cause to pirates who robbed the vrykul graves at Shield Hill.",
+        "He gathers the stolen heart, shield, staff, and armor and sends them home to rest. What follows chills him: creatures of the sea are coming, without mercy for the tuskarr, and his people must make ready."
+      ],
+      "sources": ["quests 11504, 11507, 11568, 11572"]
+    },
+    {
+      "id": 495307,
+      "kind": "person",
+      "title": "King Ymiron",
+      "triggers": [{ "kill": 26861 }, { "complete": 11344 }],
+      "body": [
+        "An ancient king of the vrykul. Faced with a generation of small and sickly children, he declared that the titans had cursed his people, cast off the old gods, and demanded that all allegiance go to himself.",
+        "He ordered every malformed infant destroyed at birth. Then he slept for ages. His queen's rite to wake him can be broken, but the Lich King carries him off, and Ymiron is not yet finished."
+      ],
+      "sources": ["creature 24321 lines", "quests 11344, 11452"]
+    },
+    {
+      "id": 495400,
+      "kind": "history",
+      "title": "The Children of the Vrykul",
+      "triggers": [{ "accept": 11333 }, { "accept": 11343 }, { "complete": 11344 }],
+      "body": [
+        "The Explorers' League came to the fjord believing that the old ruins belonged to some lost forebear of humanity. The seer Thoralius sent a spirit walker into the past, and the visions told a different story.",
+        "Fifteen thousand years ago the vrykul began to bear small, weak children. King Ymiron condemned them all to death. The visions show that these children were human, and that no missing link was ever lost. The vrykul themselves are the ancestors of humankind, and parent race and offspring now face each other across the walls of Valgarde."
+      ],
+      "sources": ["quests 11278, 11343, 11344", "creature 24321 lines"]
+    },
+    {
+      "id": 495401,
+      "kind": "history",
+      "title": "Two Landings",
+      "triggers": [{ "accept": 11228 }, { "accept": 11229 }, { "accept": 11270 }],
+      "body": [
+        "Both great powers chose this coast as a road into Northrend. The Alliance raised Valgarde on Daggercap Bay, and the Forsaken of Sylvanas built Vengeance Landing farther to the north-east. Each came to make war on Arthas, and each found the vrykul waiting.",
+        "They soon found each other as well. The North Fleet of Stormwind and the Forsaken ships clashed off the Derelict Strand, leaving the beach heaped with dead. The Forsaken brought a new plague meant to consume the living and the undead alike, and tested it on vrykul and Alliance sailors."
+      ],
+      "sources": ["quests 11167, 11228, 11229, 11232, 11270"]
+    },
+    {
+      "id": 495402,
+      "kind": "history",
+      "title": "The Robbing of Shield Hill",
+      "triggers": [{ "accept": 11424 }, { "accept": 11567 }, { "accept": 11572 }],
+      "body": [
+        "The Northsea Freebooters dug into the vrykul burial mounds at Shield Hill and carried off their treasures. Bad luck followed each piece. Jonah Sterling lost his mind after lifting a frozen heart, a ship carrying the staff was abandoned, and a Forsaken destroyer seized the armor.",
+        "The dead rose and walked the tuskarr hunting trail. Orfus of Kamagua saw the relics gathered and returned, but the rites did not end the matter. Sea-borne horrors, the kvaldir, are on their way, and the Kalu'ak are preparing for battle."
+      ],
+      "sources": ["quests 11504, 11511, 11512, 11567, 11568, 11572"]
+    },
+    {
+      "id": 495403,
+      "kind": "history",
+      "title": "The Waking of the King",
+      "triggers": [{ "accept": 11452 }, { "accept": 11453 }, { "complete": 11249 }],
+      "body": [
+        "The vrykul of the fjord slept for ages and woke as the Lich King stirred. Their villages armed, their thanes reached for a place among the dead, and the Scourge came to court them.",
+        "In Gjalerbron, Queen Angerboda set about waking King Ymiron, aided by necrolords. Champions from Westguard Keep and Camp Winterhoof break in and kill her, but the Lich King takes her husband away. The ritual is stopped too late to keep Ymiron out of Arthas's service, and the newcomers expect to meet him again."
+      ],
+      "sources": ["quests 11249, 11263, 11452, 11453", "creature 24023 lines"]
+    }
+  ]
+}

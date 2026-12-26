@@ -1,0 +1,303 @@
+{
+  "zone": 36,
+  "name": "Alterac Mountains",
+  "entries": [
+    {
+      "id": 36000,
+      "kind": "zone",
+      "title": "Alterac Mountains",
+      "triggers": [{ "areaId": 36 }],
+      "body": [
+        "Cold, steep, and snowbound, these mountains once sheltered one of the seven human kingdoms. Alterac's king, Aiden Perenolde, sold the passes to the orcs during the Second War, and his realm was occupied and broken for it. Its capital now lies in ruins with ogres camped in the streets.",
+        "The old nobility did not give up. Dispossessed lords lead the Syndicate, a brotherhood of thieves and killers with camps across the slopes, and they look hungrily down at Southshore. Below them, the mages of Dalaran keep prisoners beside Lordamere Lake and patrol the edges of the great crater their city left. Dwarves of the Stormpike clan gather near the headland for the war in Alterac Valley, and hidden among the hills, a league of assassins minds its own business."
+      ],
+      "sources": ["quests 500, 505, 544", "warcraft.wiki.gg: Alterac (kingdom)"]
+    },
+    {
+      "id": 36001,
+      "kind": "place",
+      "title": "Lordamere Internment Camp",
+      "triggers": [{ "area": "Lordamere Internment Camp" }, { "kill": 2415 }, { "accept": 544 }],
+      "body": [
+        "A walled camp near Lordamere Lake, built in the years after the Second War to hold captured orcs. The wizards of Dalaran now run it, with Warden Belamoore in charge and theurgists and shield guards on watch.",
+        "Among those held here are four Forsaken, Kegan Darkmar and his companions, who fled the Undercity with treasures from a sealed vault. The Magus at Tarren Mill wants the relics back and has no tender feelings for the thieves. Gray bears and moss creepers wander close to the fences."
+      ],
+      "sources": ["quests 544, 556", "warcraft.wiki.gg: internment camps"]
+    },
+    {
+      "id": 36002,
+      "kind": "place",
+      "title": "Dalaran Crater",
+      "triggers": [{ "area": "Dalaran Crater" }, { "talk": 2543 }, { "talk": 18165 }, { "accept": 545 }],
+      "body": [
+        "Here stood the city of the mages. Ruined in the Third War and afterward rebuilt under a shimmering dome, Dalaran has since lifted itself whole from the earth and gone north to Northrend, leaving a vast bowl behind.",
+        "Archmage Ansirem Runeweaver of the Kirin Tor and Archmage Cedric of the Violet Eye can still be found on its outskirts, with workers, theurgists, and guards. Cedric insists that the city is as mighty as ever, whatever the landscape suggests."
+      ],
+      "sources": ["quests 545, 9826", "creature 18165 gossip", "warcraft.wiki.gg: Dalaran"]
+    },
+    {
+      "id": 36003,
+      "kind": "place",
+      "title": "Strahnbrad",
+      "triggers": [{ "area": "Strahnbrad" }, { "talk": 2316 }, { "kill": 2306 }, { "accept": 512 }],
+      "body": [
+        "A broken town that the Syndicate has turned into something like a headquarters. Former nobles of Alterac pass as common cutthroats here, betrayed only by their signet rings, and Baron Vardus and his wizards haunt the place.",
+        "It is also a prison. The orc Gol'dir, who led a party from Durotar on the Warchief's errand, has been made to haul and dig here in chains, with Jailor Borhuin holding the key."
+      ],
+      "sources": ["quests 503, 512, 523", "warcraft.wiki.gg: Alterac (kingdom)"]
+    },
+    {
+      "id": 36004,
+      "kind": "place",
+      "title": "Ruins of Alterac",
+      "triggers": [{ "area": "Ruins of Alterac" }, { "kill": 2257 }, { "accept": 504 }],
+      "body": [
+        "The fallen capital of the old kingdom, high in the mountains. The Crushridge ogres have made it their own, and their chief, Mug'thol, lords over the rubble with his lieutenants Targ, Muckrake, and Glommus.",
+        "Treasure still turns up in the wreckage. Grel'borg the Miser, an ogre mage, is rumored to wander the streets with the old Perenolde tiara, searching for more. A goblin named Bro'kin sells alchemy supplies to those who can reach him."
+      ],
+      "sources": ["quests 500, 504, 518, 520, 543"]
+    },
+    {
+      "id": 36005,
+      "kind": "place",
+      "title": "Crushridge Hold",
+      "triggers": [{ "area": "Crushridge Hold" }, { "kill": 2453 }, { "accept": 500 }],
+      "body": [
+        "The ogre mound that the Crushridge clan has dug into the mountainside near the ruined city. Ogres and brutes crowd it, and a hulking fighter named Lo'Grosh stands among them.",
+        "Southshore's marshal takes the mound seriously. If the ogres feel safe up here, he reasons, their next move will be down into the foothills and straight to the town's front door, so he pays for their knucklebones."
+      ],
+      "sources": ["quests 500, 518"]
+    },
+    {
+      "id": 36006,
+      "kind": "place",
+      "title": "Slaughter Hollow",
+      "triggers": [{ "area": "Slaughter Hollow" }, { "kill": 2252 }],
+      "body": [
+        "A grim hollow in the hills beside the Crushridge camps, where ogres and brutes tramp about and mountain rams pick their way along the slopes. Lo'Grosh ranges this far.",
+        "Of all people, a goblin trader has set up here. Rizz Loosebolt sells engineering supplies to whoever can get past the neighbors, which suggests that he finds the custom worth the risk."
+      ],
+      "sources": ["ref 36 (Rizz Loosebolt, Lo'Grosh, Crushridge ogres)"]
+    },
+    {
+      "id": 36007,
+      "kind": "place",
+      "title": "The Uplands",
+      "triggers": [{ "area": "The Uplands" }, { "kill": 2245 }, { "accept": 537 }],
+      "body": [
+        "The high valley north of Strahnbrad, where the Syndicate is at its strongest. Saboteurs and sentries watch the paths, mountain lions prowl, and Argus shadow mages, envoys of a secretive order called the Argus Wake, consort with the bandits.",
+        "Nancy Vishas lives up here with old Grandpa Vishas. Her husband is an interrogator of the Scarlet Crusade, and a Forsaken he tortured wants back the wedding ring that Vishas took from him and gave to her."
+      ],
+      "sources": ["quests 523, 537, 1051"]
+    },
+    {
+      "id": 36008,
+      "kind": "place",
+      "title": "Lordamere Lake",
+      "triggers": [{ "area": "Lordamere Lake" }, { "kill": 1958 }],
+      "body": [
+        "The great lake that washes the western foot of these mountains and reaches north toward the old capital of Lordaeron. Vile Fin murlocs chant along its shallows, biting fish school beneath, and snapjaw turtles sun on the banks.",
+        "Lords and wizards alike have built beside it. Aliden Perenolde's manor stands on its shore, and Dalaran's prison camp is not far off."
+      ],
+      "sources": ["ref 36 (Vile Fin Tidecaller, Lake Frenzy, Snapjaw)", "quest 507"]
+    },
+    {
+      "id": 36009,
+      "kind": "place",
+      "title": "Gallows' Corner",
+      "triggers": [{ "area": "Gallows' Corner" }, { "kill": 2253 }],
+      "body": [
+        "A crossroads corner in the mountains with an ominous name. Whoever once did justice here, the Crushridge clan has the run of it now.",
+        "Brutes and ogres loiter at the spot and set upon whoever comes by, which makes it a poor place to stop and read a signpost. Those traveling between the ruins and the lower slopes keep their weapons ready."
+      ],
+      "sources": ["ref 36 (Crushridge Brute, Crushridge Ogre)"]
+    },
+    {
+      "id": 36010,
+      "kind": "place",
+      "title": "Gavin's Naze",
+      "triggers": [{ "area": "Gavin's Naze" }, { "talk": 13777 }, { "kill": 16392 }],
+      "body": [
+        "A rocky spur in the south of the mountains, where Sergeant Durgen Stormpike and his battleguard hold a post for the war in Alterac Valley. The sergeant drills newcomers to give the Frostwolf nothing but name, rank, and number.",
+        "Captain Armando Ossex is also found here, along with a fearsome creature called Araga and no shortage of mountain lions."
+      ],
+      "sources": ["creature 13777 gossip and quests", "ref 36"]
+    },
+    {
+      "id": 36011,
+      "kind": "place",
+      "title": "Sofera's Naze",
+      "triggers": [{ "area": "Sofera's Naze" }, { "talk": 2333 }, { "accept": 505 }, { "accept": 535 }],
+      "body": [
+        "A headland north and west of Tarren Mill where the Syndicate keeps one of its camps. Footpads, thieves, and wizards gather round the fires, with a killer called Jimmy the Bleeder among them.",
+        "Henchman Valik lies wounded here, certain that he is dying. He will tell what he knows to an enemy who brings him one last mug of stout from Southshore, the very town his friends are plotting against."
+      ],
+      "sources": ["quests 505, 535"]
+    },
+    {
+      "id": 36012,
+      "kind": "place",
+      "title": "Corrahn's Dagger",
+      "triggers": [{ "area": "Corrahn's Dagger" }, { "kill": 2240 }, { "accept": 505 }],
+      "body": [
+        "A pointed ridge above the foothills, the second of the Syndicate's southern camps. Footpads and thieves use it to watch the roads, and mountain lions share the heights with them.",
+        "The magistrate of Southshore believes that the Syndicate hired the killers of the man who held the office before him. He sends volunteers up here to thin the camp, hoping that some of those they strike down had a hand in it."
+      ],
+      "sources": ["quest 505", "ref 36"]
+    },
+    {
+      "id": 36013,
+      "kind": "place",
+      "title": "The Headland",
+      "triggers": [{ "area": "The Headland" }, { "talk": 13841 }, { "talk": 13816 }],
+      "body": [
+        "A shoulder of the mountains where the Alliance musters for Alterac Valley. Lieutenant Haggerdin recruits for the Stormpike Guard, Prospector Stonehewer speaks for the expedition's interests, and supply officers and battleguards come and go.",
+        "A Brigadier General watches over the camp, and soldiers from Southshore stand with the dwarves. Even here the wildlife does not care whose war it is."
+      ],
+      "sources": ["creatures 13841, 13816 gossip and quests", "ref 36"]
+    },
+    {
+      "id": 36014,
+      "kind": "place",
+      "title": "Misty Shore",
+      "triggers": [{ "area": "Misty Shore" }, { "kill": 2408 }],
+      "body": [
+        "A damp strip of shore along Lordamere Lake, often wrapped in the vapors that give it its name. There are no houses here and no banners, only the lap of water against stones.",
+        "Snapjaw turtles have it to themselves. They are slow to start and hard to shake once they take hold, so a traveler following the water's edge should watch where the rocks seem to move."
+      ],
+      "sources": ["ref 36 (Snapjaw)"]
+    },
+    {
+      "id": 36015,
+      "kind": "place",
+      "title": "Dandred's Fold",
+      "triggers": [{ "area": "Dandred's Fold" }, { "talk": 2317 }, { "kill": 2423 }, { "accept": 507 }],
+      "body": [
+        "The manor of Lord Aliden Perenolde, on the shore of Lordamere Lake in the north, guarded by Syndicate enforcers and assassins. Perenolde styles himself master of this land, as if the kingdom had never fallen.",
+        "With him lives Elysa, who says that she is held against her will, and who wears a pendant that Thrall has sent agents to recover. Nagaz of the Argus Wake is found here too."
+      ],
+      "sources": ["quests 507, 508, 537"]
+    },
+    {
+      "id": 36016,
+      "kind": "place",
+      "title": "Growless Cave",
+      "triggers": [{ "area": "Growless Cave" }, { "talk": 13602 }, { "talk": 19907 }],
+      "body": [
+        "A cave in the snows where mountain yetis and giant yetis make their lairs. Stormpike battleguards stand nearby, and the battlemaster Grumbol Grimhammer signs up fighters for Alterac Valley.",
+        "In the season of the Winter Veil, the Abominable Greench is said to skulk here with loot that is not his own, while a strange snowman stands by as if it had something to say."
+      ],
+      "sources": ["ref 36", "creature 19907"]
+    },
+    {
+      "id": 36017,
+      "kind": "place",
+      "title": "Chillwind Point",
+      "triggers": [{ "area": "Chillwind Point" }, { "talk": 6176 }, { "kill": 2447 }, { "accept": 1712 }],
+      "body": [
+        "A wind-scoured point in the mountains where Bath'rah the Windwatcher keeps his long vigil. Deer and mountain lions cross the slopes below.",
+        "Bath'rah has waited ages for a champion able to defeat Cyclonian, a lord of the winds. To one who gathers what his summoning requires, and survives the fight, he offers to set the elemental's whirlwind heart into a weapon. Narillasanz, a dragonkin, lurks in the same high country."
+      ],
+      "sources": ["quests 1712, 1792", "creature 6176 text"]
+    },
+    {
+      "id": 36018,
+      "kind": "place",
+      "title": "Ravenholdt Manor",
+      "triggers": [{ "area": "Ravenholdt Manor" }, { "talk": 6768 }, { "talk": 6707 }, { "accept": 6681 }],
+      "body": [
+        "A handsome house hidden in the hills, seat of an Assassin's League. Lord Jorach Ravenholdt presides, Fahrad teaches the young, and guards and assassins keep the grounds, with a vendor of poisons close at hand.",
+        "The League watches promising thieves from afar and sends them a seal as an invitation, on the understanding that finding the house is their first test. It deals with all sides and confides in none."
+      ],
+      "sources": ["quests 6681, 8233, 8234", "creature 13085 gossip"]
+    },
+    {
+      "id": 36300,
+      "kind": "person",
+      "title": "Lord Aliden Perenolde",
+      "triggers": [{ "area": "Dandred's Fold" }, { "kill": 2423 }, { "accept": 507 }],
+      "body": [
+        "Son of the king who betrayed the Alliance, Aliden has never accepted the loss of his father's crown. He gathered the dispossessed nobles into the Syndicate and calls himself lord of the land.",
+        "He also means to revive an old evil. He boasts that orcs who resist him will be made slaves, as his father and the jailer Blackmoore intended. Thrall's agents at Tarren Mill have orders to see him dead."
+      ],
+      "sources": ["quests 506, 507", "warcraft.wiki.gg: Alterac (kingdom), Aliden Perenolde"]
+    },
+    {
+      "id": 36301,
+      "kind": "person",
+      "title": "Mug'thol",
+      "triggers": [{ "kill": 2257 }, { "accept": 520 }],
+      "body": [
+        "An ogre of the Forsaken's own army, sent to Alterac to fetch the Crown of Will for Lady Sylvanas. Instead of bringing it back, he put it on.",
+        "The crown broke the hold that bound him to the Dark Lady, and he has since made himself chief of the Crushridge in the ruined capital. Melisara of Tarren Mill wants an example made of him, and of the lieutenants who follow him."
+      ],
+      "sources": ["quests 495, 518, 520, 521"]
+    },
+    {
+      "id": 36302,
+      "kind": "person",
+      "title": "Baron Vardus",
+      "triggers": [{ "kill": 2306 }, { "accept": 523 }],
+      "body": [
+        "A noble of fallen Alterac, known for a cold heart and brutal ways. The baron is one of the hands that steer the Syndicate, moving between Strahnbrad and the valley to the north.",
+        "His signet seals a contract for the death of Southshore's magistrate, Henry Maleb. Maleb, whose predecessor was murdered, has put a price on the baron's head, and the Forsaken have posted a bounty of their own."
+      ],
+      "sources": ["quests 522, 523"]
+    },
+    {
+      "id": 36303,
+      "kind": "person",
+      "title": "Jorach Ravenholdt",
+      "triggers": [{ "talk": 6768 }, { "accept": 8234 }],
+      "body": [
+        "The lord of Ravenholdt Manor and master of the Assassin's League, genial to his guests and very exact about what he wants from them.",
+        "When thieves made off with a small blue bag of his, he did not trouble about the thieves, who were already dead. He cares only for the bag, and will send a trusted rogue as far as a Timbermaw shaman in Azshara and a green dragon in a sunken temple to see it opened and returned."
+      ],
+      "sources": ["quests 8233, 8234, 8236"]
+    },
+    {
+      "id": 36304,
+      "kind": "person",
+      "title": "Gol'dir",
+      "triggers": [{ "talk": 2316 }, { "complete": 503 }, { "accept": 506 }],
+      "body": [
+        "An orc warrior who led an expedition from Durotar under the Warchief's orders, to recover a keepsake and to learn what the Syndicate was. The humans overpowered his party and moved him from camp to camp.",
+        "He endured labor and chains in Strahnbrad and kept his eyes open. From Aliden Perenolde's own boasting he learned where the pendant Thrall seeks can be found, and what the Syndicate plans for his people."
+      ],
+      "sources": ["quests 498, 503, 506"]
+    },
+    {
+      "id": 36400,
+      "kind": "history",
+      "title": "The betrayal of Alterac",
+      "triggers": [{ "area": "Ruins of Alterac" }, { "accept": 543 }],
+      "body": [
+        "During the Second War, King Aiden Perenolde struck a secret bargain with the orc Warchief, Orgrim Doomhammer. Alterac's mountain passes were left weakly held, and the Horde came through them to the walls of Lordaeron's capital.",
+        "When the treachery was discovered, King Terenas marched into Alterac, removed Perenolde from his throne, and placed the kingdom under the rule of the Alliance. The realm never recovered. Its city is a ruin, its ruling family's tiara is lost among ogres, and its lords have become the captains of thieves."
+      ],
+      "sources": ["warcraft.wiki.gg: Alterac (kingdom)", "quest 543"]
+    },
+    {
+      "id": 36401,
+      "kind": "history",
+      "title": "The war of the Syndicate",
+      "triggers": [{ "area": "Strahnbrad" }, { "accept": 512 }, { "accept": 523 }],
+      "body": [
+        "The exiled nobles of Alterac want their country back, and Southshore is the nearest thing within reach. A magistrate has already died, his successor is marked, and captured papers speak of an urgent mission against the town.",
+        "Southshore answers by sending fighters north to cut down the Syndicate's thieves and, above all, the signet-wearing lords who give them direction. Strange allies complicate matters, for coded letters show that someone outside Alterac is guiding the plot."
+      ],
+      "sources": ["quests 505, 510, 512, 522, 523", "creature 2276 text"]
+    },
+    {
+      "id": 36402,
+      "kind": "history",
+      "title": "The city that flew north",
+      "triggers": [{ "area": "Dalaran Crater" }, { "accept": 9826 }],
+      "body": [
+        "Dalaran was a city of wizards on the shore of Lordamere Lake. The demon Archimonde brought its towers down during the Third War. The survivors rebuilt behind a great violet dome that shut out the world while they worked and studied.",
+        "When war with the Lich King came, the Kirin Tor raised the whole city into the air and took it to Northrend. A bare crater is left, with a few mages and guards on its rim and elementals loose among the scraps of the outskirts."
+      ],
+      "sources": ["warcraft.wiki.gg: Dalaran", "quests 545, 9826"]
+    }
+  ]
+}

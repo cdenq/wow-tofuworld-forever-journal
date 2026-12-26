@@ -147,6 +147,17 @@
       "sources": ["quest 761 description and offer text", "quests 748, 756, 771 (plains beasts, ambercorn beneath the trees)", "quest 861 (hunting is a tauren's greatest honour)"]
     },
     {
+      "id": 215200,
+      "kind": "place",
+      "title": "Kodo Rock",
+      "triggers": [{ "area": "Kodo Rock" }, { "talk": 5891 }, { "accept": 1520 }],
+      "body": [
+        "A shaman shrine among the grasslands of Mulgore, where battleboars rummage nearby. Young tauren who have been accepted by their teachers come here to drink the earth sapta, a draught brewed by methods that few know.",
+        "A manifestation of earth appears to them. It welcomes the drinker and explains that the mountains will be their strength and the plains their patience, though the other elements will not be so gentle."
+      ],
+      "sources": ["quest 1520 description and offer text", "creatures 5891, 5890, 2966 (who is found there)"]
+    },
+    {
       "id": 215030,
       "kind": "person",
       "title": "Baine Bloodhoof",

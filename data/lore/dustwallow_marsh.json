@@ -1,0 +1,425 @@
+{
+  "zone": 15,
+  "name": "Dustwallow Marsh",
+  "entries": [
+    {
+      "id": 15000,
+      "kind": "zone",
+      "title": "Dustwallow Marsh",
+      "triggers": [{ "areaId": 15 }],
+      "body": [
+        "A wide, hot swamp on the eastern coast of Kalimdor, south of Durotar and east of the Barrens. Mud roads wind between black pools and hanging trees, and crocolisks, raptors, spiders, and oozes make every shortcut a gamble. Offshore lie Dustwallow Bay and a scatter of islands.",
+        "Two peoples watch each other here. In the east, Lady Jaina Proudmoore rules the walled port of Theramore, the chief stronghold of the Alliance on this continent. To the north and west, the Horde keeps a foothold at Brackenwall Village beside the ogres of the Stonemaul clan.",
+        "Neither side has the swamp to itself. The black dragon Onyxia has her lair in the south, Grimtotem tauren are pushing in from their new camps, deserters and Defias lurk along the coast, and the goblins of Mudsprocket are trying to make a living in the middle of it all."
+      ],
+      "sources": ["quests 1201, 9437, 11137, 11170, 11215 descriptions", "quests 1170, 1172 descriptions", "quest 11201 description", "npc 4968 gossip", "pre-Cataclysm lore from memory: Dustwallow Marsh"]
+    },
+    {
+      "id": 15001,
+      "kind": "place",
+      "title": "Theramore Isle",
+      "triggers": [{ "area": "Theramore Isle" }, { "talk": 4968 }, { "talk": 4944 }],
+      "body": [
+        "A fortified island city joined to the marsh, with stone walls, busy docks, a great barracks called Foothold Citadel, and the mage tower of Lady Jaina Proudmoore at its heart. Its people mostly came across the sea with her, and they hold the city for the Alliance.",
+        "Captain Garran Vimes commands the guard from the citadel, gryphons fly from the roost, and smiths, merchants, and an inn serve soldiers and travelers alike. Lately the captains have had deserters to worry about, some of whom slip back inside the walls to win others over."
+      ],
+      "sources": ["quests 1282, 11126, 11141, 1285 texts", "npcs 4968, 4944, 4321 in reference"]
+    },
+    {
+      "id": 15002,
+      "kind": "place",
+      "title": "Brackenwall Village",
+      "triggers": [{ "area": "Brackenwall Village" }, { "talk": 4926 }, { "talk": 4501 }],
+      "body": [
+        "The Horde's village in the north of the marsh, shared with the ogres of the Stonemaul clan who fled here when black dragons seized their old home in the south. Overlord Mok'Morokk rules the ogres, while orcs such as Krog and the spymaster Nazeer Bloodpike look after the Warchief's interests.",
+        "Not every ogre is content. Draz'Zilb says openly that he will never call the place home, and Tharg longs to march back south and fight."
+      ],
+      "sources": ["npc 4501 gossip", "npc 4926 gossip", "quests 1168, 1169, 1201 descriptions"]
+    },
+    {
+      "id": 15003,
+      "kind": "place",
+      "title": "Shady Rest Inn",
+      "triggers": [{ "area": "Shady Rest Inn" }, { "talk": 23567 }, { "accept": 1284 }, { "accept": 1268 }],
+      "body": [
+        "The burned shell of a roadside inn near the western edge of the marsh, where little stands but blackened timbers and a crumbling chimney. James Hyal built it to give travelers a place to stop. His wife and child died when it was put to the torch.",
+        "Theramore has sent Inspector Tarem to sift the ashes, and the Horde is looking too. Hoofprints in the mud, a scorched iron shield, and a guard's badge are all that the attackers left behind."
+      ],
+      "sources": ["quests 1282, 1251, 1252, 1268, 11123, 11124 texts", "npc 23567 lines"]
+    },
+    {
+      "id": 15004,
+      "kind": "place",
+      "title": "Swamplight Manor",
+      "triggers": [{ "area": "Swamplight Manor" }, { "talk": 4792 }, { "accept": 11180 }],
+      "body": [
+        "A lonely cabin with a grand name, beside the road in the east of the marsh. Its latest owner is \"Swamp Eye\" Jarl, who moved in after the previous occupants vanished and now lives on frog legs, spider eyes, and whatever else he can cook.",
+        "Those who have settled here have a habit of losing their minds. Jarl's friend Mordant Grimsby came to visit, found him muttering about frogs, and stayed to learn what is wrong with the place."
+      ],
+      "sources": ["quests 11177, 11225, 11180, 1206, 1218 descriptions", "npc 23843 lines"]
+    },
+    {
+      "id": 15005,
+      "kind": "place",
+      "title": "Witch Hill",
+      "triggers": [{ "area": "Witch Hill" }, { "accept": 11183 }, { "complete": 11180 }],
+      "body": [
+        "A haunted stretch of shallow water and sodden ground around Swamplight Manor. Risen husks and restless spirits shamble through it, far too many to be only the last few tenants, and Mordant Grimsby concludes that something here has long been corrupting and killing those who settle.",
+        "A herb called witchbane grows by the water. Its smoke is said by hedge mages to draw hidden evil into the open, and a torch dressed with it can be planted at the end of the dock."
+      ],
+      "sources": ["quests 11180, 11181, 11183 texts"]
+    },
+    {
+      "id": 15006,
+      "kind": "place",
+      "title": "Sentry Point",
+      "triggers": [{ "area": "Sentry Point" }, { "talk": 5086 }, { "accept": 11137 }],
+      "body": [
+        "A watchtower of Theramore on the road north of the city, under the command of Captain Wymor. It keeps an eye on the marsh and on the Dreadmurk Shore beyond.",
+        "The captain's scouts have brought him an odd report: a ship has gone down just off the beach, and the survivors wear the red bandanas of the Defias, a brotherhood of craftsmen from across the ocean with no business here."
+      ],
+      "sources": ["quests 11136, 11137 descriptions", "npc 5086 gossip"]
+    },
+    {
+      "id": 15007,
+      "kind": "place",
+      "title": "North Point Tower",
+      "triggers": [{ "area": "North Point Tower" }, { "talk": 23568 }, { "talk": 23723 }],
+      "body": [
+        "Theramore's farthest outpost, now that deserters hold Lost Point. Captain Darill, who knows the Grimtotem better than most, holds the tower with Sergeant Lukas, and they are under repeated attack from the tauren of Blackhoof Village to the northwest.",
+        "The sergeant answers with whatever he has, even trained raptors. Ithania, first mate of the grounded ship Dawn Runner, has been held here along with its captured cargo."
+      ],
+      "sources": ["npcs 23568, 23723 gossip", "quests 11143, 11145, 11146, 11147, 9437 descriptions"]
+    },
+    {
+      "id": 15008,
+      "kind": "place",
+      "title": "Lost Point",
+      "triggers": [{ "area": "Lost Point" }, { "talk": 5089 }, { "complete": 1286 }],
+      "body": [
+        "An abandoned watchtower of Theramore, southeast of the Shady Rest Inn, where a band of deserters has made camp. Balos Jacken appears to be their officer.",
+        "These are soldiers who turned their backs on the city, and they want nothing more than to be forgotten. They once drove out one of their own, Lieutenant Paval Reethe, for raiding ogre supplies when they were too few to survive a reprisal."
+      ],
+      "sources": ["quests 1286, 1287 descriptions", "npc 5089 lines"]
+    },
+    {
+      "id": 15009,
+      "kind": "place",
+      "title": "Bluefen",
+      "triggers": [{ "area": "Bluefen" }, { "kill": 4834 }, { "kill": 14231 }],
+      "body": [
+        "A tangle of fen east of Brackenwall Village, where walking plants called the Withervine creep among the pools and raptors, crocolisks, and venomous spiders hunt. A roaming beast known as Drogoth also wanders here.",
+        "Theramore infiltrators have dug into positions in the area to watch the village and report every movement. The orcs of Brackenwall regard hunting them down as a matter of some urgency."
+      ],
+      "sources": ["quest 1201 description", "reference: Bluefen creatures"]
+    },
+    {
+      "id": 15010,
+      "kind": "place",
+      "title": "Stonemaul Ruins",
+      "triggers": [{ "area": "Stonemaul Ruins" }, { "accept": 11159 }, { "accept": 1166 }],
+      "body": [
+        "The wreck of the village where the Stonemaul ogres once lived, in the south-central marsh. When the black dragonkin came, they killed every ogre who did not run, and their whelps and soldiers now pick through the rubble.",
+        "Ogre bones still lie where they fell, and the spirits of the dead linger over them. Brogg, a survivor, wants them put to rest, while Overlord Mok'Morokk mostly wants the grog and snuff he left behind."
+      ],
+      "sources": ["quests 1166, 1168, 11159, 11161 descriptions"]
+    },
+    {
+      "id": 15011,
+      "kind": "place",
+      "title": "The Den of Flame",
+      "triggers": [{ "area": "The Den of Flame" }, { "accept": 11160 }, { "kill": 4331 }],
+      "body": [
+        "Once the great mound of the Stonemaul clan, this cave northwest of Mudsprocket has a new name and new masters. Dragonkin of the Firemane swarm inside it.",
+        "The clan left in such haste that even its banner stayed behind, deep within the mound. Brogg means to have it back, and the Overlord believes some of his own belongings are lying down there too."
+      ],
+      "sources": ["quests 11160, 11161, 1166 descriptions"]
+    },
+    {
+      "id": 15012,
+      "kind": "place",
+      "title": "The Dragonmurk",
+      "triggers": [{ "area": "The Dragonmurk" }, { "kill": 4339 }, { "accept": 1172 }],
+      "body": [
+        "A smoldering reach of the southern marsh where Onyxia's brood has spread out. Firemane dragonkin, searing whelps, and drakes move through it, and the great beast Brimgore prowls among them.",
+        "One useful thing grows here: wyrmtail, a coiled herb that seems to pulse when looked at. It closes wounds and dulls pain, and the goblins of Mudsprocket need it badly."
+      ],
+      "sources": ["quests 1172, 11217 descriptions", "reference: Dragonmurk creatures"]
+    },
+    {
+      "id": 15013,
+      "kind": "place",
+      "title": "Wyrmbog",
+      "triggers": [{ "area": "Wyrmbog" }, { "accept": 11162 }, { "kill": 4334 }, { "talk": 10321 }],
+      "body": [
+        "The black dragonflight's own ground in the far south of the marsh. Dragonkin and whelps fill the hollows, eggs lie waiting to hatch, and a cave shaped like a dragon's mouth leads down to the lair of Onyxia.",
+        "The ancient drake Emberstrife also keeps a den here, where he tests the dragonspawn who hope to rise into Onyxia's guard. An ogre who wants to insult the brood mother need only plant a banner at her door."
+      ],
+      "sources": ["quests 1172, 6570, 11162 texts", "reference: Wyrmbog creatures"]
+    },
+    {
+      "id": 15014,
+      "kind": "place",
+      "title": "Blackhoof Village",
+      "triggers": [{ "area": "Blackhoof Village" }, { "accept": 11145 }, { "accept": 11147 }, { "kill": 23714 }],
+      "body": [
+        "A large new settlement of the Grimtotem tauren near Bluefen, marked by their totems, with a windmill at its center. Its elders carry orders from their clan's leaders, and its fighters are well armed.",
+        "From here the Grimtotem raid North Point Tower and drag captured Theramore soldiers back to cages. Theramore wants its people freed, and Brackenwall wants to know what these supposed cousins of the Horde are planning."
+      ],
+      "sources": ["quests 11144, 11145, 11147, 11148, 11201 descriptions"]
+    },
+    {
+      "id": 15015,
+      "kind": "place",
+      "title": "Direhorn Post",
+      "triggers": [{ "area": "Direhorn Post" }, { "accept": 11150 }, { "accept": 11205 }, { "accept": 11156 }],
+      "body": [
+        "A Grimtotem camp just north of Tabetha's Farm, a cluster of tents and totems that the old mage can hardly overlook. At night the neighbors hear the warriors chanting about their fights with settlers.",
+        "It is from raiders such as these that the trail from the Shady Rest Inn seems to end. A Forsaken apothecary named Cylla has also come here, sent to help the Grimtotem against a common enemy."
+      ],
+      "sources": ["quests 11150, 11156, 11185, 11205 texts", "reference: Apothecary Cylla at Direhorn Post"]
+    },
+    {
+      "id": 15016,
+      "kind": "place",
+      "title": "The Quagmire",
+      "triggers": [{ "area": "The Quagmire" }, { "kill": 4841 }, { "kill": 14233 }],
+      "body": [
+        "The soft interior of the marsh, where the road south from North Point bends among deep pools and oozes. Tabetha's Farm sits near its middle, and Direhorn Post lies a little north of it.",
+        "Big things live in the muck. Deadmire, an ancient crocolisk, still drags his aching body through the water, and a tauren hunter in Thunder Bluff holds that killing him would be a mercy."
+      ],
+      "sources": ["quests 1205, 11212, 11213 descriptions", "reference: Quagmire creatures"]
+    },
+    {
+      "id": 15017,
+      "kind": "place",
+      "title": "Tabetha's Farm",
+      "triggers": [{ "area": "Tabetha's Farm" }, { "talk": 6546 }, { "talk": 23600 }],
+      "body": [
+        "A small farmstead in the Quagmire where Tabetha, a mage and scryer of real renown, lives with her apprentices. She is far older than she looks, has trained generations of students, and deals fairly with Theramore and the Horde alike.",
+        "The household has its troubles. Apprentice Garion is nursing wounds from a Grimtotem attack, and he and Apprentice Morlann squabble without end over who used the last of the reagents."
+      ],
+      "sources": ["quests 11149, 11156, 11173, 11203, 11212 texts", "npcs 23600, 23601 gossip"]
+    },
+    {
+      "id": 15018,
+      "kind": "place",
+      "title": "Mudsprocket",
+      "triggers": [{ "area": "Mudsprocket" }, { "talk": 23572 }, { "talk": 23995 }],
+      "body": [
+        "A new outpost of the Steamwheedle Cartel in the southern marsh, reached by the road past the Stonemaul Ruins. Drazzit Dripvalve runs it, Axle keeps the inn, and flights leave from its small landing.",
+        "Times are lean. The zeppelin carrying six months of supplies crashed, so the goblins barter, trade dice with an ogre for his hunting catch, and post bounties on the raptors to the west. Brogg of the Stonemaul has lodged himself in the only building big enough for him."
+      ],
+      "sources": ["quests 11207, 11208, 11214, 11215, 11184 texts", "npcs 23579, 23995 lines"]
+    },
+    {
+      "id": 15019,
+      "kind": "place",
+      "title": "Beezil's Wreck",
+      "triggers": [{ "area": "Beezil's Wreck" }, { "talk": 23797 }, { "kill": 14235 }],
+      "body": [
+        "The crash site of a goblin zeppelin in the east of the marsh, near the mountains. Its pilot was named Beezil, and its cargo was meant to keep Mudsprocket fed and supplied.",
+        "Moxie Steelgrille of the Steamwheedle Cartel is trying to salvage what she can. Crates are strewn over a wide area, and oozes are slowly eating both them and the twisted hull, though a device run off fragments of the ship's power core can make them burst."
+      ],
+      "sources": ["quests 11172, 11174, 11207 descriptions", "npc 23797 gossip"]
+    },
+    {
+      "id": 15020,
+      "kind": "place",
+      "title": "Bloodfen Burrow",
+      "triggers": [{ "area": "Bloodfen Burrow" }, { "kill": 23873 }, { "accept": 11158 }],
+      "body": [
+        "A raptor warren west of Mudsprocket, home of the Bloodfen pack. Its leader, Goreclaw the Ravenous, is cunning enough to have killed Steamwheedle engineers, and there is a price on the beast's head.",
+        "The raptors here wear feathers that hold strong magic. No one quite knows how they come by it, but Brogg wants some for the rite that will honor his fallen friends."
+      ],
+      "sources": ["quests 11158, 11184 descriptions"]
+    },
+    {
+      "id": 15021,
+      "kind": "place",
+      "title": "Darkmist Cavern",
+      "triggers": [{ "area": "Darkmist Cavern" }, { "accept": 1206 }, { "kill": 4378 }],
+      "body": [
+        "An old mine north of Brackenwall Village, long since taken over by the Darkmist spiders. Recluses, silkspinners, and their kin crowd the tunnels.",
+        "Some people want what the spiders have. The venom sacs yield an acid strong enough to clean a scorched shield, and \"Swamp Eye\" Jarl considers their many eyes a fine delicacy."
+      ],
+      "sources": ["quests 1206, 1322 descriptions"]
+    },
+    {
+      "id": 15022,
+      "kind": "place",
+      "title": "Dreadmurk Shore",
+      "triggers": [{ "area": "Dreadmurk Shore" }, { "talk": 23569 }, { "kill": 14230 }, { "accept": 11139 }],
+      "body": [
+        "The northeastern coast of the marsh and the small islands off it, where the wreck of a Defias ship litters the seabed. Defias divers and rummagers search the shallows under their leader, Garn Mathers, and murloc oracles haunt the water's edge.",
+        "Renn McGill, a salvage diver in the service of SI:7, is working the same waters. Whatever the Defias were carrying, he intends to reach it first."
+      ],
+      "sources": ["quests 11137, 11138, 11139, 11140 descriptions", "reference: Dreadmurk Shore"]
+    },
+    {
+      "id": 15023,
+      "kind": "place",
+      "title": "Dustwallow Bay",
+      "triggers": [{ "area": "Dustwallow Bay" }, { "kill": 4390 }, { "accept": 11192 }],
+      "body": [
+        "The broad water south of Theramore, fringed with beaches where giant turtles, muckshell crabs, and darkfang spiders make their homes. Murk threshers live right under the city's docks.",
+        "The threshers have their uses. The old lighthouse on an island east of Theramore once burned their oil, and Babs Fizzletorque needs more of it to get the lamp shining again."
+      ],
+      "sources": ["quests 1204, 11191, 11192 descriptions", "reference: Dustwallow Bay"]
+    },
+    {
+      "id": 15024,
+      "kind": "place",
+      "title": "Tidefury Cove",
+      "triggers": [{ "area": "Tidefury Cove" }, { "kill": 14236 }, { "accept": 11209 }],
+      "body": [
+        "A sheltered stretch of sea southwest across the bay from Theramore, where muckshells crowd the sand and schools of fish draw anglers. A great beast called Lord Angler lurks here, and so does the creature known as Hayoc.",
+        "The cove's best known resident is human. Nat Pagle has his fishing camp on a little island in these waters, with a wrecked ship lying not far off."
+      ],
+      "sources": ["quests 11194, 11209 descriptions", "reference: Tidefury Cove"]
+    },
+    {
+      "id": 15025,
+      "kind": "place",
+      "title": "Nat's Landing",
+      "triggers": [{ "area": "Nat's Landing" }, { "talk": 12919 }, { "accept": 11210 }],
+      "body": [
+        "A small fishing camp on an island in Tidefury Cove, where Nat Pagle passes his days with a line in the water and a drink close by. He holds that the best part of fishing is how slow it is, giving a man time to think.",
+        "Pagle has seen stranger things than most. He will talk about sea monsters for a price, usually paid in liquor and in some indignity, such as testing his newest bait."
+      ],
+      "sources": ["npc 12919 gossip", "quests 11194, 11209, 11210 texts"]
+    },
+    {
+      "id": 15026,
+      "kind": "place",
+      "title": "Alcaz Island",
+      "triggers": [{ "area": "Alcaz Island" }, { "kill": 16072 }, { "kill": 15552 }, { "accept": 11142 }],
+      "body": [
+        "A rocky island off the northeastern coast, held by the Strashaz naga and their Tidelord Rrurgaz, with hydras in the waters around it. Bloodkelp of rare power can be had from the naga.",
+        "A flight over the island reveals something that does not belong among sea folk: a rune circle and black dragonkin. Lady Jaina takes it as proof that the Defias shipwreck was part of a far larger plot. The gnome criminal Doctor Weavil has also turned up here."
+      ],
+      "sources": ["quests 8970, 11140, 11142 texts", "npc 15552 lines", "reference: Alcaz Island"]
+    },
+    {
+      "id": 15300,
+      "kind": "person",
+      "title": "Lady Jaina Proudmoore",
+      "triggers": [{ "talk": 4968 }, { "complete": 11142 }, { "complete": 11141 }],
+      "body": [
+        "A human sorceress who led her followers over the sea to Kalimdor during the Third War and built Theramore, which she still rules. She fought beside Thrall against the Burning Legion, and she remains the voice in the Alliance most willing to keep peace with the Horde.",
+        "That willingness has cost her. Her father, Admiral Daelin Proudmoore, came to make war on the orcs, and she did not stand with him. Some of her own soldiers still hold it against her."
+      ],
+      "sources": ["npc 4968 gossip and lines", "quest 1285 reward text", "quest 11206 description", "pre-Cataclysm lore from memory: Jaina Proudmoore, Daelin Proudmoore"]
+    },
+    {
+      "id": 15301,
+      "kind": "person",
+      "title": "Captain Garran Vimes",
+      "triggers": [{ "talk": 4944 }, { "accept": 11123 }, { "accept": 11143 }],
+      "body": [
+        "Commander of Theramore's guard, found on the upper floor of Foothold Citadel. He calls his soldiers the finest the Alliance has in Kalimdor and takes their duty to uphold its law seriously, so a missing guard or a turned one weighs on him.",
+        "Vimes leads the inquiry into the burning of the Shady Rest Inn, reads orcish better than most, and quietly delivers messages to James Hyal, whom grief has left unable to understand them."
+      ],
+      "sources": ["npc 4944 gossip", "quests 1220, 1252, 1282, 11123, 11152 texts"]
+    },
+    {
+      "id": 15302,
+      "kind": "person",
+      "title": "James Hyal",
+      "triggers": [{ "accept": 1282 }, { "talk": 4921 }, { "complete": 11152 }],
+      "body": [
+        "The man Theramore now calls Smiling Jim once ran the Shady Rest Inn at the edge of the Barrens. He wanted to make a pleasant stop for travelers, and for a while the place did well. Then the roads were lost, and James would not abandon what he had built for the safety of the city walls.",
+        "The inn burned, and his wife and son died. He has never recovered. Their monument is among the more prominent graves just north of the gates of Theramore."
+      ],
+      "sources": ["quests 1282, 11123, 11152 texts"]
+    },
+    {
+      "id": 15303,
+      "kind": "person",
+      "title": "Tabetha",
+      "triggers": [{ "talk": 6546 }, { "complete": 11149 }, { "complete": 11203 }],
+      "body": [
+        "An old human mage who has chosen the middle of a swamp over any city, and who is older than even her appearance suggests. She teaches apprentices, scries when asked, and has trained some of the Horde's mages as well as helping Theramore keep the peace.",
+        "Tabetha has little patience for bad neighbors. When the Grimtotem settle at Direhorn Post, she hands a torch to anyone willing to burn them out."
+      ],
+      "sources": ["quests 11149, 11150, 11203, 11212 texts"]
+    },
+    {
+      "id": 15304,
+      "kind": "person",
+      "title": "Brogg",
+      "triggers": [{ "talk": 23579 }, { "accept": 11162 }, { "complete": 11160 }],
+      "body": [
+        "A Stonemaul ogre who left Brackenwall Village when the Overlord would not take revenge on the black dragonkin. He has found shelter among the goblins of Mudsprocket, though he suspects they laugh at him.",
+        "Brogg is patient and single-minded. He gathers feathers and dragonkin essences to lay his dead friends to rest, recovers the clan banner, and plants it before Onyxia's lair as a challenge. She does not answer, and he does not give up."
+      ],
+      "sources": ["npc 23579 gossip", "quests 11158 to 11162 texts"]
+    },
+    {
+      "id": 15305,
+      "kind": "person",
+      "title": "Overlord Mok'Morokk",
+      "triggers": [{ "talk": 4500 }, { "kill": 4500 }, { "accept": 1173 }],
+      "body": [
+        "Chief of the Stonemaul ogres at Brackenwall Village, raised to the title by Rexxar, the wandering champion of the Horde. Draz'Zilb says he showed real strength while Rexxar was near and fell to the temptations of power once he left.",
+        "When black dragons came, Mok'Morokk told the clan to run. He is content where he is, wants to hear nothing about dragons, and offers a beating to anyone who questions his rule."
+      ],
+      "sources": ["quests 1166, 1168, 1171, 1173 texts", "npc 4500 lines"]
+    },
+    {
+      "id": 15306,
+      "kind": "person",
+      "title": "Calia Hastings",
+      "triggers": [{ "talk": 23566 }, { "accept": 11126 }, { "complete": 11134 }],
+      "body": [
+        "An agent of SI:7, the spy service of Stormwind, sent to Theramore to end the trouble with the deserters. She works near the docks and prefers ridicule to force, since harsh measures would only win the deserters sympathy.",
+        "Her campaign exposes their agitators, seizes their leaflets, rewrites them, and hands them back to the guards. It ends with the capture of the deserter leader, Gavis Greyshield, on a ship moored off a small island."
+      ],
+      "sources": ["quests 11126, 11128, 11133, 11134 texts"]
+    },
+    {
+      "id": 15400,
+      "kind": "history",
+      "title": "The Founding of Theramore",
+      "triggers": [{ "area": "Theramore Isle" }, { "talk": 5083 }, { "accept": 1285 }],
+      "body": [
+        "During the Third War, Jaina Proudmoore brought a fleet of refugees and soldiers across the ocean to Kalimdor. After the Burning Legion was defeated, she settled her people on an island off this marsh and raised Theramore, at peace with the new orc nation of Durotar.",
+        "The peace was soon tested. Admiral Daelin Proudmoore arrived with the marines of Kul Tiras and attacked the Horde. The champion Rexxar helped Thrall answer him, and Daelin fell at Theramore. Jaina's people have lived with that choice ever since."
+      ],
+      "sources": ["quest 1285 reward text", "pre-Cataclysm lore from memory: Theramore Isle, Daelin Proudmoore, The Founding of Durotar"]
+    },
+    {
+      "id": 15401,
+      "kind": "history",
+      "title": "The Fall of Stonemaul",
+      "triggers": [{ "area": "Stonemaul Ruins" }, { "accept": 1168 }, { "complete": 1170 }],
+      "body": [
+        "The Stonemaul ogres joined the Horde through Rexxar and made their home in the south of the marsh, with a great mound for their banner and their chief. Then the brood of Onyxia descended on them. Those who stayed to fight died, and the rest fled north to Brackenwall Village under Overlord Mok'Morokk.",
+        "The flight split the clan. Tharg, who lost his wife, wants vengeance. Draz'Zilb traces the attackers to Onyxia and plots to replace the Overlord, and Brogg has walked out altogether to honor the dead."
+      ],
+      "sources": ["quests 1168, 1170, 1172, 11159, 11160 descriptions", "pre-Cataclysm lore from memory: Stonemaul clan"]
+    },
+    {
+      "id": 15402,
+      "kind": "history",
+      "title": "The Burning of the Shady Rest",
+      "triggers": [{ "area": "Shady Rest Inn" }, { "complete": 11150 }, { "complete": 11205 }, { "accept": 11151 }],
+      "body": [
+        "The destruction of James Hyal's inn, with the death of his wife and child, threatened to set Theramore and the Horde against each other, and both sent investigators. A guard's badge pointed to the deserter Paval Reethe, a dead end. A scorched shield proved more useful: it was sized for a tauren and marked with the name of Mosarn, a smith of Thunder Bluff whose best customers include the Grimtotem.",
+        "The trail ends at Direhorn Post. With the camp burned, the families are avenged, though neither Jaina nor Thrall can easily ignore how close it came to war."
+      ],
+      "sources": ["quests 1251, 1273, 1276, 1319, 1320, 1323, 11150, 11151, 11204, 11206 texts"]
+    },
+    {
+      "id": 15403,
+      "kind": "history",
+      "title": "The Missing King",
+      "triggers": [{ "area": "Alcaz Island" }, { "accept": 11222 }, { "complete": 11222 }, { "talk": 4967 }],
+      "body": [
+        "King Varian Wrynn set out by sea for a secret summit with Thrall that Jaina had arranged at Theramore. His ship never arrived. The trail led to a soldier of the city who had dealings with the Defias, and then to a wrecked Defias vessel off the Dreadmurk Shore, where enchanted manacles showed that its cargo had been a prisoner.",
+        "The mastermind proved to be Onyxia, who had been posing as a noble of the Stormwind court. The king escaped his captors and returned home to deal with her."
+      ],
+      "sources": ["npc 4968 lines", "quests 1324, 11140, 11141, 11142, 11222 texts"]
+    }
+  ]
+}

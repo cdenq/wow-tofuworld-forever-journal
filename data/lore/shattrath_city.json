@@ -1,0 +1,249 @@
+{
+  "zone": 3703,
+  "name": "Shattrath City",
+  "entries": [
+    {
+      "id": 3703000,
+      "kind": "zone",
+      "title": "Shattrath City",
+      "triggers": [{ "areaId": 3703 }],
+      "body": [
+        "Shattrath stands in the northwest of Terokkar Forest, a great walled city of the draenei that was sacked when the orcs made war on them. Today it is the one place in Outland where a traveler can count on some measure of safety.",
+        "The naaru who call themselves the Sha'tar drove the demons away. Their leader A'dal sits in the Terrace of Light, and two factions serve the city: the Aldor priests and the Scryers, blood elves who broke with their prince.",
+        "Refugees pour through the gates. Alliance and Horde walk the same streets, watched over by the naaru."
+      ],
+      "sources": ["quest 10210", "creature 18538, 18531 gossip", "quest 10017", "from recall, not checked against a source: Shattrath City"]
+    },
+    {
+      "id": 3703001,
+      "kind": "place",
+      "title": "Aldor Rise",
+      "triggers": [{ "area": "Aldor Rise" }, { "talk": 18538 }, { "talk": 18537 }],
+      "body": [
+        "The high ground on the western side belongs to the Aldor, draenei priests of the Light who serve the Sha'tar. High Priestess Ishanah welcomes friends to stay for as long as they need.",
+        "Adyen the Lightwarden guards the priesthood and says his task is first to protect it and then to hunt down its foes, however well they hide. From these terraces the order sends its champions against the demons of Outland."
+      ],
+      "sources": ["creature 18538, 18537 gossip"]
+    },
+    {
+      "id": 3703002,
+      "kind": "place",
+      "title": "Scryer's Tier",
+      "triggers": [{ "area": "Scryer's Tier" }, { "talk": 18531 }, { "talk": 18594 }, { "talk": 19232 }],
+      "body": [
+        "The blood elves of the Scryers hold the other rise. Magistrix Fyalenn calls their break with Kael'thas the best thing they ever did, for those who stayed with him are too blind or too frightened to see where he leads.",
+        "Innkeeper Haelthol offers what shelter can be had in shattered lands. The Scryers gather the signets of fallen servants of their former prince as proof of the war they wage on him."
+      ],
+      "sources": ["creature 18531, 19232 gossip", "quests 10412, 10656"]
+    },
+    {
+      "id": 3703003,
+      "kind": "place",
+      "title": "Lower City",
+      "triggers": [{ "area": "Lower City" }, { "talk": 18893 }, { "talk": 22429 }, { "talk": 22292 }],
+      "body": [
+        "Below the two rises sprawls the crowded quarter where most of the city lives. Refugees, traders, ruffians, outcast arakkoa, and recruiters of every stripe crowd its lanes, and pickpockets work the crowd.",
+        "The people here have their own concerns. Spymistress Mehlisah Highcrown speaks for them, urging that Auchindoun be cleared of the Shadow Council before worse befalls a land that has suffered enough."
+      ],
+      "sources": ["creature 18893 gossip", "creature 18166 lines", "quests 10177, 10917"]
+    },
+    {
+      "id": 3703004,
+      "kind": "place",
+      "title": "The Terrace of Light",
+      "triggers": [{ "talk": 18481 }, { "talk": 18166 }],
+      "body": [
+        "At the center of the city rises the hall where A'dal hovers. Those who approach feel a soothing light and hear slow chimes, and though no word is spoken they are assured that they are safe.",
+        "Khadgar stands close by, guiding newcomers, and Grand Anchorite Almonen preaches that the Light lives in all who are born. It is the calm heart of a troubled city."
+      ],
+      "sources": ["creature 18481, 18166 gossip", "creature 19216 lines", "quest 10210", "creature positions"]
+    },
+    {
+      "id": 3703005,
+      "kind": "place",
+      "title": "World's End Tavern",
+      "triggers": [{ "talk": 19186 }, { "talk": 18584 }, { "talk": 18756 }],
+      "body": [
+        "The best known drinking house of the Lower City draws an odd crowd. Kylene serves at the bar, Sal'salabim growls over a frothy cup, Raliq the Drunk is eager to teach anyone a lesson, and the socialite Haris Pilton looks on, unimpressed.",
+        "Wind Trader Lathrai does business outside its door. More than one errand in Outland begins with a quiet word here."
+      ],
+      "sources": ["creature 19186, 18584, 18585 gossip and lines", "quest 9979", "creature positions"]
+    },
+    {
+      "id": 3703006,
+      "kind": "place",
+      "title": "The Refugee Quarter",
+      "triggers": [{ "talk": 18597 }, { "talk": 18653 }, { "talk": 19184 }],
+      "body": [
+        "Each day more of the displaced arrive, some so badly hurt that it is a wonder they reached the gates. Sha'nir, an Aldor healer, tends them and would gladly take help from anyone who knows how to tie a bandage.",
+        "Children watch the Aldor rebuild the walls and dream of home. One, Seth, thinks the workers would do a far better job than the foreman back in Lakeshire ever did."
+      ],
+      "sources": ["quest 10017", "creature 18597, 18653 gossip"]
+    },
+    {
+      "id": 3703007,
+      "kind": "place",
+      "title": "The Orphanage",
+      "triggers": [{ "talk": 22819 }, { "talk": 19033 }],
+      "body": [
+        "A house in the Lower City takes in young ones whom the fighting has orphaned and who have nobody else. Orphan Matron Mercy says the conflicts here are deadlier than any she has seen, and that the children suffer most.",
+        "Matron Bartlett asks visitors whether they have come to adopt. With the arakkoa of Skettis threatening the city, both women expect more orphans yet."
+      ],
+      "sources": ["creature 22819, 19033 gossip"]
+    },
+    {
+      "id": 3703008,
+      "kind": "place",
+      "title": "The Traders' Stalls",
+      "triggers": [{ "talk": 19227 }, { "talk": 19678 }, { "talk": 18484 }],
+      "body": [
+        "Merchants of every kind set up in the Lower City. Fantei boasts of the finest reagents in Shattrath, and ethereal wind traders move boxes of goods from place to place with few questions asked.",
+        "Griftah has a stall of amulets that he swears will do exactly what he says they do, from making their wearers stronger to warding off frightening creatures. Buyers are advised to judge for themselves."
+      ],
+      "sources": ["creature 19227, 19678 gossip and lines", "quest 9979"]
+    },
+    {
+      "id": 3703009,
+      "kind": "place",
+      "title": "The Seer's Library",
+      "triggers": [{ "talk": 18530 }, { "accept": 10419 }],
+      "body": [
+        "Voren'thal the Seer keeps a library on the Scryers' rise. He holds that liars twist the truth and seers bring it into the light, and that the purpose of this place is to make a seer of everyone who enters.",
+        "His followers gather arcane tomes for its shelves. The visions that led him away from Kael'thas are still vague, and his alchemists brew elixirs to sharpen them."
+      ],
+      "sources": ["creature 18530 gossip", "quests 10024, 10419"]
+    },
+    {
+      "id": 3703300,
+      "kind": "person",
+      "title": "A'dal",
+      "triggers": [{ "talk": 18481 }, { "complete": 10210 }],
+      "body": [
+        "A'dal is a naaru, a being of living Light, and leader of the Sha'tar who drove the demons from Shattrath. It speaks without words, reaching into the mind with feeling and chiming sound.",
+        "Its will is all that keeps the enemies of the city from crushing it, and Khadgar warns visitors not to trouble it with petty questions. It rallies champions against Kael'thas and the servants of the Legion."
+      ],
+      "sources": ["quests 10210, 10211", "creature 18481, 18166 gossip and lines"]
+    },
+    {
+      "id": 3703301,
+      "kind": "person",
+      "title": "Khadgar",
+      "triggers": [{ "talk": 18166 }, { "accept": 10211 }, { "accept": 9832 }],
+      "body": [
+        "Once the apprentice of Medivh, Khadgar led the Alliance expedition through the Dark Portal and remained in Outland when it was broken. He is among the greatest wizards of his age.",
+        "He says that he has learned more from A'dal in five months than in all his years in the libraries of Dalaran. He stays at the naaru's side planning strategy, and sends a summoned servant to show newcomers around."
+      ],
+      "sources": ["creature 18166 gossip", "quest 10211", "from recall, not checked against a source: Warcraft II, Khadgar"]
+    },
+    {
+      "id": 3703302,
+      "kind": "person",
+      "title": "High Priestess Ishanah",
+      "triggers": [{ "talk": 18538 }, { "accept": 10021 }],
+      "body": [
+        "Ishanah leads the Aldor. She offers hospitality in the name of the Sha'tar and works to restore the Light where the Legion has defiled it.",
+        "She does not shrink from personal danger. To win back Kaylaan, a paladin who fell to the darkness, she is willing to give herself up as a prisoner to Socrethar, the eredar who holds him."
+      ],
+      "sources": ["creature 18538 gossip and lines", "quest 10021"]
+    },
+    {
+      "id": 3703303,
+      "kind": "person",
+      "title": "Voren'thal the Seer",
+      "triggers": [{ "talk": 18530 }],
+      "body": [
+        "Voren'thal was once a close adviser to Kael'thas. His visions warned him that the prince's road would end in the destruction of the blood elf race.",
+        "Rather than follow, he led his followers to Shattrath, where they laid down their arms before A'dal and asked to serve. The Scryers have been his people ever since, and the Aldor still watch them with suspicion."
+      ],
+      "sources": ["quest 10024", "from recall, not checked against a source: the Scryers' defection"]
+    },
+    {
+      "id": 3703304,
+      "kind": "person",
+      "title": "Sha'nir",
+      "triggers": [{ "talk": 18597 }, { "accept": 10017 }],
+      "body": [
+        "Sha'nir cares for the poor souls who fill the Lower City. Trained by the Aldor as a healer, the draenei can manage most wounds but runs short of remedies for poison.",
+        "The politics of the city matter little to Sha'nir. Aldor or Scryer, whoever can help is welcome, and Sha'nir says even an ogre would not be turned away if it knew how to apply a tourniquet."
+      ],
+      "sources": ["creature 18597 gossip and lines", "quests 10017, 10020"]
+    },
+    {
+      "id": 3703305,
+      "kind": "person",
+      "title": "Exarch Nasuun",
+      "triggers": [{ "talk": 24932 }, { "accept": 11513 }],
+      "body": [
+        "Nasuun works to open and hold a portal to the Isle of Quel'Danas, where the Sunwell lies. Such a gate needs far more power than the roads that lead back to Azeroth.",
+        "He gathers helpers to seize mana cells from the enemy, and warns that without a steady supply the way to the island will be lost."
+      ],
+      "sources": ["creature 24932 gossip", "quests 11513, 11514"]
+    },
+    {
+      "id": 3703306,
+      "kind": "person",
+      "title": "\"Dirty\" Larry",
+      "triggers": [{ "talk": 19720 }, { "accept": 10251 }],
+      "body": [
+        "Larry runs with the ruffians of the Lower City and will admit to little until pressed. He and his companions once held a book that others badly wanted.",
+        "They sold it to a pair of draenei for a great deal of gold and asked no questions, though the younger buyer kept speaking of a master and a grand design. The trail leads to Nitrin the Learned in Nagrand, who admits too late that his own boy, Levixus, has been speaking with demons and has taken the book for them."
+      ],
+      "sources": ["quests 10231, 10251"]
+    },
+    {
+      "id": 3703307,
+      "kind": "person",
+      "title": "Griftah",
+      "triggers": [{ "talk": 19227 }],
+      "body": [
+        "Griftah is a troll vendor of amazing amulets who is proud to be back in his stall with his old wares. He has a charm for every trouble: love, danger, death, and beasts that nobody else has heard of.",
+        "He scorns the newfangled jewelcrafters and praises his own mystical methods, always at what he calls a bargain."
+      ],
+      "sources": ["creature 19227 gossip and lines"]
+    },
+    {
+      "id": 3703400,
+      "kind": "history",
+      "title": "The Sack of Shattrath",
+      "triggers": [{ "talk": 18481 }, { "area": "Aldor Rise" }],
+      "body": [
+        "Shattrath was one of the great cities of the draenei. When the orcs, drunk on demon blood and led astray by the warlock Gul'dan, turned on their neighbors, their armies fell upon it and put its people to the sword.",
+        "For years it lay broken. The Aldor held on in the ruins, and the naaru came at last to claim the city and light it again. The work of rebuilding the walls goes on still."
+      ],
+      "sources": ["creature 18653 gossip", "from recall, not checked against a source: fall of Shattrath"]
+    },
+    {
+      "id": 3703401,
+      "kind": "history",
+      "title": "The Coming of the Sha'tar",
+      "triggers": [{ "complete": 10210 }, { "talk": 18481 }],
+      "body": [
+        "The Sha'tar, a company of naaru, arrived in Outland to make war on the Burning Legion. They drove the demons from Shattrath and made it the base of their struggle, with A'dal at its head.",
+        "Their light drew people from everywhere: draenei priests, blood elf defectors, Khadgar and the remnant of the old expedition, and a tide of homeless from a shattered world."
+      ],
+      "sources": ["quests 10210, 10211", "from recall, not checked against a source: Sha'tar"]
+    },
+    {
+      "id": 3703402,
+      "kind": "history",
+      "title": "The Defection of the Scryers",
+      "triggers": [{ "talk": 18530 }, { "talk": 18531 }],
+      "body": [
+        "Kael'thas sent an army of blood elves to attack the city. It was one of his mightiest, led by Voren'thal and the magisters who shared the seer's doubts. When they reached Shattrath they did not fight.",
+        "They knelt before A'dal and offered their service. The naaru accepted them, to the dismay of the Aldor, who had suffered at blood elf hands, and ever since the two orders have guarded the same city and refused to trust each other."
+      ],
+      "sources": ["creature 18531 gossip", "from recall, not checked against a source: Scryers"]
+    },
+    {
+      "id": 3703403,
+      "kind": "history",
+      "title": "The Threat from Skettis",
+      "triggers": [{ "accept": 10879 }, { "talk": 22373 }],
+      "body": [
+        "The arakkoa of Skettis, high in the peaks of southern Terokkar, serve Terokk and have turned their eyes on the city. Their minions come down upon it in waves while Defender Grashna calls all to arms.",
+        "Outcasts of their own kind, such as Rilak the Redeemed, warn the defenders and help strike back. Each attack leaves more children without parents."
+      ],
+      "sources": ["creature 22373 lines", "creature 22819 gossip", "quests 10879, 10849, 11028"]
+    }
+  ]
+}

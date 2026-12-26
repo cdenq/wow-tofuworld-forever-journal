@@ -1,0 +1,282 @@
+{
+  "zone": 361,
+  "name": "Felwood",
+  "entries": [
+    {
+      "id": 361000,
+      "kind": "zone",
+      "title": "Felwood",
+      "triggers": [{ "areaId": 361 }],
+      "body": [
+        "A sickened forest north of Ashenvale, hemmed by mountains, where the trees weep green, the pools run foul, and the very air carries the taint that gives the land its name. It was once as fair as any night elf wood. Then the Burning Legion came, and the power of the skull of Gul'dan spread corruption that has never lifted.",
+        "Demons and their servants still hold much of it. The Shadow Council plots in the old barrows of Jaedenar, the Jadefire satyrs foul moonwells and ancients, and the Deadwood furbolgs have lost their minds.",
+        "Some refuse to give up. The druids of the Emerald Circle labor in the south to heal what can be healed, and the Timbermaw furbolgs, still sane, guard the tunnel to Winterspring and Moonglade."
+      ],
+      "sources": ["quests 4261, 5155, 4421, 6131 descriptions", "npcs 9116, 9528 gossip", "pre-Cataclysm lore from memory: Felwood, Skull of Gul'dan"]
+    },
+    {
+      "id": 361001,
+      "kind": "place",
+      "title": "Emerald Sanctuary",
+      "triggers": [{ "area": "Emerald Sanctuary" }, { "talk": 9116 }, { "talk": 10922 }],
+      "body": [
+        "The camp of the Emerald Circle near the southern entrance of the forest, where druids of several peoples work to heal Felwood. Eridan Bluewind studies the satyrs, Greta Mosshoof watches the Shadow Council, and Taronn Redfeather keeps an eye on the old craters.",
+        "Flights leave from here, and travelers of either side find something to do. The Timbermaw named Grazle also waits nearby for anyone willing to prove a friend."
+      ],
+      "sources": ["npcs 9116, 10922, 11554 gossip", "quests 5155, 5156 descriptions"]
+    },
+    {
+      "id": 361002,
+      "kind": "place",
+      "title": "Morlos'Aran",
+      "triggers": [{ "area": "Morlos'Aran" }, { "talk": 9528 }, { "accept": 4101 }],
+      "body": [
+        "A small night elf site at the southern end of the forest, close to the Ashenvale border. The druid Arathandris Silversky works here, mourning the curse on woods that were once beautiful.",
+        "Arathandris knows how to make a salve that restores poisoned plants, but shares the art only with those who have first shown they are serious, by bringing amber from the warped elementals of the north."
+      ],
+      "sources": ["npc 9528 gossip", "quest 4101 description"]
+    },
+    {
+      "id": 361003,
+      "kind": "place",
+      "title": "Deadwood Village",
+      "triggers": [{ "area": "Deadwood Village" }, { "accept": 6131 }, { "kill": 9464 }, { "kill": 7153 }],
+      "body": [
+        "A camp of the Deadwood furbolgs in the far south. Warriors, pathfinders, and gardeners of the tribe attack anyone who comes near, their minds poisoned by the fel, and their Overlord Ror is a great befouled brute.",
+        "Ror has a death to answer for. An orc who went to help a druid against him never came back, and the widow, Dreka'Sur, wants his claw."
+      ],
+      "sources": ["quests 6131, 6162, 8461 descriptions"]
+    },
+    {
+      "id": 361004,
+      "kind": "place",
+      "title": "Ruins of Constellas",
+      "triggers": [{ "area": "Ruins of Constellas" }, { "accept": 4421 }, { "accept": 4505 }, { "kill": 9454 }],
+      "body": [
+        "Night elf ruins in the southwest, held by the Jadefire satyrs under the cruel Xavathras. Their moonwell, once a sign of renewal, now runs with corruption and is used to bring forth more of their kind.",
+        "Eridan Bluewind wants the satyrs destroyed before they spread their sickness further. Winna Hazzard of the Forsaken would rather bottle the water and see what it does to a kitten."
+      ],
+      "sources": ["quests 4421, 4505, 4506 descriptions"]
+    },
+    {
+      "id": 361005,
+      "kind": "place",
+      "title": "Jaedenar",
+      "triggers": [{ "area": "Jaedenar" }, { "accept": 5155 }, { "talk": 11016 }, { "accept": 5242 }],
+      "body": [
+        "The darkest corner of Felwood, where the Shadow Council plots with the Burning Legion. Corrupted barrow dens open here into Shadow Hold, their main fortress, warded by braziers and guarded by hounds, cultists, adepts, and warlocks.",
+        "A moonwell stands befouled at its center. Deep below, Shadow Lord Fel'dan makes pacts with demons, and prisoners languish in cages, among them the night elf Arko'narin."
+      ],
+      "sources": ["quests 5155, 5157, 5165, 5242 descriptions", "npc 11016 gossip"]
+    },
+    {
+      "id": 361006,
+      "kind": "place",
+      "title": "Bloodvenom River",
+      "triggers": [{ "area": "Bloodvenom River" }, { "kill": 9517 }, { "kill": 7093 }],
+      "body": [
+        "A poisoned river that winds through the middle of Felwood, its banks crawling with vile oozes. Ironbeak owls hunt over the water, and the servants of Jaedenar patrol close by.",
+        "The hunters, enforcers, and legionnaires of the Shadow Council make crossing it risky, for their stronghold lies just to the south."
+      ],
+      "sources": ["reference: Bloodvenom River creatures", "quest 5155 description"]
+    },
+    {
+      "id": 361007,
+      "kind": "place",
+      "title": "Bloodvenom Post",
+      "triggers": [{ "areaId": 1997 }, { "talk": 9996 }, { "talk": 10306 }],
+      "body": [
+        "The Horde's outpost in the middle of the forest, beside the road, with a wind rider master, traders, and a few braves to guard it. It is a rough place in a poisoned land.",
+        "Winna Hazzard of the Forsaken tests corrupted water on her cats, Trull Failbane worries about what the wildkin of Winterspring may be hiding, and Dreka'Sur waits for justice for a fallen husband."
+      ],
+      "sources": ["quests 4505, 4521, 6162 descriptions"]
+    },
+    {
+      "id": 361008,
+      "kind": "place",
+      "title": "Bloodvenom Falls",
+      "triggers": [{ "area": "Bloodvenom Falls" }, { "talk": 14523 }, { "kill": 14345 }],
+      "body": [
+        "A cascade of fouled water in the middle of the forest, with tainted oozes and rats beneath it and darkweavers of Jaedenar nearby. A beast called the Ongar ranges here.",
+        "A sorcerer named Ulathek also keeps to this place, and drives visitors off by saying that he holds counsel with dreadlords. Lord Banehollow, elsewhere in the forest, counts him a traitor."
+      ],
+      "sources": ["npc 14523 gossip", "quest 7624", "reference: Bloodvenom Falls"]
+    },
+    {
+      "id": 361009,
+      "kind": "place",
+      "title": "Shatter Scar Vale",
+      "triggers": [{ "area": "Shatter Scar Vale" }, { "accept": 5156 }, { "talk": 14469 }, { "kill": 7137 }],
+      "body": [
+        "A vale scarred with craters where infernals were hurled down during the last great war. The infernals still walk it, along with entropic beasts and horrors, and foul water has pooled in the holes.",
+        "It also has a resident of a peculiar kind. Niby the Almighty, a warlock thrown out of Stormwind, practices grand summonings here with his imp Impsy, and the results are not always what he announces."
+      ],
+      "sources": ["quest 5156 description", "npc 14469 gossip and lines"]
+    },
+    {
+      "id": 361010,
+      "kind": "place",
+      "title": "Jadefire Glen",
+      "triggers": [{ "area": "Jadefire Glen" }, { "kill": 14340 }, { "kill": 7105 }],
+      "body": [
+        "A glade in the southern forest given over to the Jadefire satyrs and their felsworn. Alshirr Banebreath is the most feared among those here.",
+        "The satyrs are evil shadows of the night elves, and the Jadefire feed on the corruption of the creatures around them, passing the sickness on to whatever they touch."
+      ],
+      "sources": ["quests 4421, 4906 descriptions", "reference: Jadefire Glen"]
+    },
+    {
+      "id": 361011,
+      "kind": "place",
+      "title": "Irontree Woods",
+      "triggers": [{ "area": "Irontree Woods" }, { "talk": 14524 }, { "kill": 7104 }, { "accept": 4101 }],
+      "body": [
+        "A wild stretch of northern Felwood where warpwood elementals and withered protectors roam, and the Irontree caverns open into the hills. The warped creatures are past saving, though their blood amber may teach the druids how to save others.",
+        "Three ancients still stand here with their wits about them, Vartrus, Stoma, and Hastat, and they know much about the making of great bows."
+      ],
+      "sources": ["quests 4101, 7633 to 7636", "reference: Irontree Woods"]
+    },
+    {
+      "id": 361012,
+      "kind": "place",
+      "title": "Jadefire Run",
+      "triggers": [{ "area": "Jadefire Run" }, { "kill": 10648 }, { "accept": 4906 }],
+      "body": [
+        "A second satyr encampment in the north, led by Xavaric. Betrayers, tricksters, and hellcallers hold it.",
+        "It is the other half of a plan. The satyrs in the south were to cultivate a corrupted moonwell and pass its fruits north to Xavaric, whose carved wooden flute turns out to be made from an ancient protector, its spirit bound and tormented."
+      ],
+      "sources": ["quests 4906, 939, 4441 descriptions"]
+    },
+    {
+      "id": 361013,
+      "kind": "place",
+      "title": "Talonbranch Glade",
+      "triggers": [{ "areaId": 1998 }, { "talk": 12578 }, { "talk": 9465 }],
+      "body": [
+        "A green pocket in northern Felwood where the night elves keep a small refuge, with a hippogryph master, a druid trainer, hunters, and merchants. Owls and felpaw wolves test its edges.",
+        "For travelers of the Alliance it is the safest rest on the long road north to Timbermaw Hold and the lands beyond."
+      ],
+      "sources": ["reference: Talonbranch Glade"]
+    },
+    {
+      "id": 361014,
+      "kind": "place",
+      "title": "Felpaw Village",
+      "triggers": [{ "area": "Felpaw Village" }, { "accept": 8461 }, { "kill": 9462 }],
+      "body": [
+        "A furbolg village in the far north, southwest of the entrance to Timbermaw Hold, held by the Deadwood under Chieftain Bloodmaw. Shamans, avengers, and den watchers fill it, and runners of the Winterfall tribe have been seen there.",
+        "The Timbermaw cannot bear to watch. These are their own kin, yet the fel has so clouded their minds that nothing remains but to fight them."
+      ],
+      "sources": ["quest 8461 description", "reference: Felpaw Village"]
+    },
+    {
+      "id": 361015,
+      "kind": "place",
+      "title": "Timbermaw Hold",
+      "triggers": [{ "area": "Timbermaw Hold" }, { "talk": 15395 }, { "accept": 8465 }],
+      "body": [
+        "The tunnel stronghold of the Timbermaw furbolgs, running through the mountains at the north end of Felwood toward Winterspring and Moonglade. Nafien guards the southern entrance.",
+        "The Timbermaw escaped the corruption, and outsiders who hunt furbolgs blindly have taught them to trust no one. Those who fight the Deadwood and Winterfall in their name may in time pass without being attacked."
+      ],
+      "sources": ["quests 6131, 8461, 8465 descriptions", "npcs 11554, 15395 gossip"]
+    },
+    {
+      "id": 361300,
+      "kind": "person",
+      "title": "Greta Mosshoof",
+      "triggers": [{ "talk": 10922 }, { "accept": 5155 }, { "accept": 5242 }],
+      "body": [
+        "A druid of the Emerald Circle who has set herself against the Shadow Council. She welcomes help but warns newcomers that the power lying about in Felwood corrupts whoever takes it.",
+        "Greta trusts no one until they have proven themselves. She then has the braziers of Shadow Hold doused with purified water so that she can scry within, and calls for the head of its master."
+      ],
+      "sources": ["npc 10922 gossip", "quests 5155, 5157, 5165, 5242 descriptions"]
+    },
+    {
+      "id": 361301,
+      "kind": "person",
+      "title": "Eridan Bluewind",
+      "triggers": [{ "talk": 9116 }, { "accept": 4421 }, { "accept": 4441 }],
+      "body": [
+        "A druid of the Emerald Circle who hopes that one day the land will no longer deserve its name. He has made the Jadefire satyrs his particular concern.",
+        "When a flute taken from Xavaric reaches him, he can hardly bear to hold it, for he senses an ancient bound inside. To set it free, he sends to Darnassus for water blessed by the priestesses of Elune."
+      ],
+      "sources": ["npc 9116 gossip", "quests 939, 4421, 4441, 4906 texts"]
+    },
+    {
+      "id": 361302,
+      "kind": "person",
+      "title": "Arko'narin",
+      "triggers": [{ "talk": 11016 }, { "accept": 5203 }, { "talk": 11019 }],
+      "body": [
+        "A night elf who came to Jaedenar with her friend Trey Lightforge, a knight of the Silver Hand, to learn what the Shadow Council was doing. They were caught. She was caged, and Trey was taken deeper into Shadow Hold, where she heard him scream.",
+        "Freed with a bone key, she will not leave without Trey's sword. Her friend Jessir Moonbow waits at the border and asks that Trey's torturer be slain and his remains brought out."
+      ],
+      "sources": ["npc 11016 gossip", "quests 5202, 5203, 5204 texts"]
+    },
+    {
+      "id": 361303,
+      "kind": "person",
+      "title": "Shadow Lord Fel'dan",
+      "triggers": [{ "kill": 9517 }, { "accept": 5242 }, { "complete": 5242 }],
+      "body": [
+        "The mortal master of Shadow Hold and, in Greta Mosshoof's words, the head of the serpent. It is he who makes the Council's pacts with the Burning Legion, deep at the bottom of the barrows.",
+        "Two succubi, Moora and Salia, attend him. There is no hidden way into his chamber, only the straight path down, and his death is a blow from which the Council will struggle to recover."
+      ],
+      "sources": ["quest 5242 description and offer text"]
+    },
+    {
+      "id": 361304,
+      "kind": "person",
+      "title": "Gorn One Eye",
+      "triggers": [{ "talk": 11555 }, { "accept": 8481 }, { "accept": 8484 }],
+      "body": [
+        "A Timbermaw furbolg who is slow to trust and says as much. He is one of those who finally find a way to strike at what has maddened the Winterfall, a demon that rules them from the shadows.",
+        "After the demon Xandivious falls, Gorn entrusts his ally with an offering of peace for the leaders of their people, to Magni Bronzebeard in Ironforge or to Thrall in Orgrimmar."
+      ],
+      "sources": ["npc 11555 gossip", "quests 8481, 8484, 8485"]
+    },
+    {
+      "id": 361305,
+      "kind": "person",
+      "title": "Winna Hazzard",
+      "triggers": [{ "talk": 9996 }, { "accept": 4506 }, { "complete": 4505 }],
+      "body": [
+        "A Forsaken woman at Bloodvenom Post who admits some would call her cruel. She says she only wants the Horde to gain whatever edge it can over the Alliance.",
+        "Her interest has turned to the corrupted moonwell at Constellas. A few drops doubled her kitten in size, and she is eager to learn what a longer visit to the well will do."
+      ],
+      "sources": ["quests 4505, 4506 descriptions", "npc 9996 lines"]
+    },
+    {
+      "id": 361400,
+      "kind": "history",
+      "title": "The Blighting of the Forest",
+      "triggers": [{ "area": "Shatter Scar Vale" }, { "accept": 4261 }],
+      "body": [
+        "Felwood was once peaceful. During the Burning Legion's invasion, infernals fell from the sky, and the demons' hold on the forest was sealed by the skull of Gul'dan, an orc warlock's relic brimming with fel power.",
+        "Illidan Stormrage later claimed the skull and slew the dreadlord Tichondrius, who commanded it, but the damage did not end with him. The craters still steam, the water stays foul, and spirits trapped in the suffering of the land beg to be led away."
+      ],
+      "sources": ["quests 4261, 5156 descriptions", "pre-Cataclysm lore from memory: Felwood, Skull of Gul'dan, Tichondrius"]
+    },
+    {
+      "id": 361401,
+      "kind": "history",
+      "title": "The Corruption of the Furbolgs",
+      "triggers": [{ "area": "Timbermaw Hold" }, { "accept": 8462 }, { "complete": 8481 }],
+      "body": [
+        "The furbolg tribes of these forests were once peaceful neighbors. The fel that soaked the land crept into their minds, and the Deadwood here and the Winterfall in Winterspring became savage.",
+        "The Timbermaw alone stayed whole, and paid for it, for strangers kill furbolgs without asking which kind they face. Their search for the cause leads to the demon Xandivious, whose death gives the Winterfall their first real chance to heal."
+      ],
+      "sources": ["quests 6131, 8461, 8464, 8481 texts", "npc 11554 gossip"]
+    },
+    {
+      "id": 361402,
+      "kind": "history",
+      "title": "The Shadow Council in Jaedenar",
+      "triggers": [{ "area": "Jaedenar" }, { "accept": 5165 }, { "complete": 5203 }],
+      "body": [
+        "The Shadow Council was the secret hand that once bound the orcs to the Burning Legion. Broken but not gone, it has made a new home in the barrow dens of Felwood, where druids once slept, and seeks to regain its power.",
+        "The Emerald Circle strikes back step by step: thinning the guards, drawing water from the fouled moonwell, having it cleansed by Islen Waterseer in the Barrens, and dousing the wards so that the Council's master can be found."
+      ],
+      "sources": ["quests 5155, 5157, 5158, 5165, 5242 texts", "npc 11019 gossip", "pre-Cataclysm lore from memory: Shadow Council"]
+    }
+  ]
+}

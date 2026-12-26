@@ -202,6 +202,105 @@
       "sources": ["quests 9751, 9674, 9682, 9683 descriptions and offer texts", "creature 17712 gossip"]
     },
     {
+      "id": 3525200,
+      "kind": "place",
+      "title": "Beryl Coast",
+      "triggers": [{ "area": "Beryl Coast" }, { "kill": 17525 }],
+      "body": [
+        "A stretch of Bloodmyst's shore where young Bloodmyst hatchlings scurry about. The coast is quiet compared with the island's interior, though quiet is a relative thing on Bloodmyst.",
+        "The crash of the Exodar scattered crystals across this island, and their energy has been changing the wildlife. Travellers do well to treat even small creatures with caution."
+      ],
+      "sources": ["quest 10067 description (crystal energy)", "creatures 17525 (who is found there)"]
+    },
+    {
+      "id": 3525201,
+      "kind": "place",
+      "title": "The Crimson Reach",
+      "triggers": [{ "area": "The Crimson Reach" }, { "kill": 17336 }, { "kill": 17334 }],
+      "body": [
+        "A red-tinged shore held in part by the Wrathscale naga, whose sorceresses, marauders, screamers, and shorestalkers patrol it. Hatchlings wander here too.",
+        "Across the water lies Wyrmscar Island, where the spirit of a fallen dragon prince grieves. Owlkin have been stealing the bones of his dead brood, and he asks for them to be recovered."
+      ],
+      "sources": ["quest 9687 description", "creatures 17331, 17333, 17334, 17336, 17525 (who is found there)"]
+    },
+    {
+      "id": 3525202,
+      "kind": "place",
+      "title": "The Foul Pool",
+      "triggers": [{ "area": "The Foul Pool" }, { "kill": 17358 }, { "accept": 9503 }],
+      "body": [
+        "A poisoned pool in the north of the island, where fouled water spirits seem to be turning wholly to crystal and enraged ravagers prowl the banks.",
+        "The water elemental Aqueous, in the Hidden Reef, asks shaman to draw the foul essence out of these spirits so that the damage can be measured. The trail of the poison leads south-west, to the camp of a blood elf."
+      ],
+      "sources": ["quests 9503, 9508, 10067 descriptions", "creatures 17358, 17527, 10780 (who is found there)"]
+    },
+    {
+      "id": 3525203,
+      "kind": "place",
+      "title": "Tel'athion's Camp",
+      "triggers": [{ "area": "Tel'athion's Camp" }, { "kill": 17359 }, { "accept": 9508 }],
+      "body": [
+        "A small camp southwest of the Foul Pool, where the blood elf known as Tel'athion the Impure carries out what he calls research. The filth he produces in his barrels has been seeping into the island's water.",
+        "Aqueous sends a shaman with pure water to destroy the cache and draw him out. His death does not heal the water at once, but it lets the elements begin the work."
+      ],
+      "sources": ["quest 9508 description and offer text"]
+    },
+    {
+      "id": 3525204,
+      "kind": "place",
+      "title": "The Dragon Grounds",
+      "triggers": [{ "area": "Talon Stand" }, { "area": "Veridian Point" }, { "kill": 17589 }, { "kill": 17588 }],
+      "body": [
+        "Talon Stand and Veridian Point are haunts of young green dragons, the Veridian whelps and broodlings. Naga who bear a curse of blood have also been seen around Veridian Point.",
+        "The creatures are small only by the measure of dragons. An adventurer who wanders among them should be ready to be bitten and clawed from several sides at once."
+      ],
+      "sources": ["creatures 17588, 17589, 17713 (who is found there)"]
+    },
+    {
+      "id": 3525205,
+      "kind": "place",
+      "title": "The Bloodwash",
+      "triggers": [{ "area": "The Bloodwash" }, { "talk": 17421 }, { "accept": 9548 }],
+      "body": [
+        "A shore held by the Blacksilt murlocs, with their warriors, seers, and shorestrikers, and by mutated constrictors.",
+        "Clopper Wizbang hides here inside an oversized turtle shell, studying the murlocs for the Explorers' League, of which he claims to be the first gnomish member. While he was away foraging they made off with a crate of his equipment, and he dares not show himself to get it back."
+      ],
+      "sources": ["quest 9548 description", "creature 17421 gossip", "creatures 17328, 17329, 17330, 17344 (who is found there)"]
+    },
+    {
+      "id": 3525206,
+      "kind": "place",
+      "title": "Middenvale and Mystwood",
+      "triggers": [{ "area": "Middenvale" }, { "area": "Mystwood" }, { "kill": 17352 }, { "kill": 17347 }],
+      "body": [
+        "Middenvale and Mystwood are stands of Bloodmyst's forest where the sickness of the land is plain to see. Corrupted treants and thistle lashers stir among the trunks, grizzled brown bears roam, and even the squirrels are infected.",
+        "The cause lies in the wreck of the Exodar, whose scattered crystals have warped much of what grows and breathes on this island."
+      ],
+      "sources": ["quest 10067 description (crystal energy)", "creatures 17352, 17347, 17343, 10779 (who is found there)"]
+    },
+    {
+      "id": 3525207,
+      "kind": "place",
+      "title": "The Lost Fold",
+      "triggers": [{ "area": "The Lost Fold" }, { "kill": 17345 }, { "kill": 17349 }],
+      "body": [
+        "A tucked-away corner of Bloodmyst where brown bears amble, blue flutterers drift on the air, and hatchlings scuttle underfoot.",
+        "No draenei outpost stands here. It is wild ground, and of all the island's hollows it asks only the ordinary care a traveller gives to bears."
+      ],
+      "sources": ["creatures 17345, 17349, 17525 (who is found there)"]
+    },
+    {
+      "id": 3525208,
+      "kind": "place",
+      "title": "The Hidden Reef",
+      "triggers": [{ "area": "The Hidden Reef" }, { "talk": 17275 }, { "accept": 9501 }],
+      "body": [
+        "Beneath the sea north of Bloodmyst lies a sunken reef that shaman visit with the help of a potion. The water elemental Aqueous makes it a home and welcomes young shaman there.",
+        "Aqueous is troubled by a great imbalance in the island's water, and fears that the corruption could reach the ocean currents and travel across all of Azeroth. Blacksilt murlocs swim and hunt nearby."
+      ],
+      "sources": ["quests 9501, 9504, 9508 descriptions", "creature 17275 gossip", "creatures 17275, 17328, 17329, 17330 (who is found there)"]
+    },
+    {
       "id": 3525030,
       "kind": "person",
       "title": "Exarch Admetius",

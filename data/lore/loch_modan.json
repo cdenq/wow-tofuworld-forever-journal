@@ -158,6 +158,17 @@
       "sources": ["quest 271 description (Ol' Sooty's lair in the hills over Thelsamar)", "quest 418 (bear meat)", "creatures 1186, 1189 (black bears)"]
     },
     {
+      "id": 38200,
+      "kind": "place",
+      "title": "Valley of Kings",
+      "triggers": [{ "area": "Valley of Kings" }, { "talk": 1092 }, { "accept": 267 }, { "accept": 224 }],
+      "body": [
+        "The south-western corner of Loch Modan, where the road comes in from Dun Morogh beneath a dwarven guard tower. Captain Rugelfuss commands here with a handful of mountaineers, among them Cobbleflint, Wallbang, and Gravelgaw.",
+        "With the Ironforge reserve away at the front, the captain's men cannot leave their posts, though Stonesplinter troggs are tunneling up all around. They look to passing adventurers to take the fight into the hills and bring back proof."
+      ],
+      "sources": ["quests 267, 224 descriptions and offer texts", "creatures 1089, 1090, 1091, 1092 (who is found there)"]
+    },
+    {
       "id": 38030,
       "kind": "person",
       "title": "Chief Engineer Hinderweir VII",

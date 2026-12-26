@@ -1,0 +1,293 @@
+{
+  "zone": 406,
+  "name": "Stonetalon Mountains",
+  "entries": [
+    {
+      "id": 406000,
+      "kind": "zone",
+      "title": "Stonetalon Mountains",
+      "triggers": [{ "areaId": 406 }],
+      "body": [
+        "A rugged range in western Kalimdor, between Ashenvale to the north, the Barrens to the east, and Desolace to the southwest. Steep paths climb from wooded vales to the high lake of Mirkfallon and the druids' peak above it, where the forest is still whole.",
+        "Much of the rest is wounded. The goblins of the Venture Company have felled whole slopes, their fire has left the Charred Vale a waste of flame spirits and harpies, and the spirits of the land are said to cry out.",
+        "The Horde rests at Sun Rock Retreat and among the trolls of Malaka'jin, while the night elves and their friends hold the peak. Grimtotem tauren, spiders, and kobolds make every road between them a risk."
+      ],
+      "sources": ["quests 1057, 1061, 1062, 6301, 6381, 6548 descriptions", "pre-Cataclysm lore from memory: Stonetalon Mountains"]
+    },
+    {
+      "id": 406001,
+      "kind": "place",
+      "title": "Sun Rock Retreat",
+      "triggers": [{ "area": "Sun Rock Retreat" }, { "talk": 11860 }, { "talk": 11864 }, { "talk": 4198 }],
+      "body": [
+        "The Horde's chief haven in the mountains, a tauren village high on a sunny shelf, with wind riders, an inn, and craftspeople. Maggran Earthbinder, a veteran sent here by Cairne, says the gentle winds ease old pains.",
+        "There is work for the restless. Maggran wants the harpies and the great spider Besseleth dealt with, Tammra Windfield hopes to heal the land, and Braelyn Firehand nurses darker designs against the druids."
+      ],
+      "sources": ["npc 11860 gossip", "quests 6282, 6284, 6301, 1087 descriptions"]
+    },
+    {
+      "id": 406002,
+      "kind": "place",
+      "title": "Stonetalon Peak",
+      "triggers": [{ "area": "Stonetalon Peak" }, { "talk": 3994 }, { "talk": 4407 }],
+      "body": [
+        "The summit of the range, still green, where night elves and keepers of the grove guard the forest. Keeper Albagorm watches from here, and there is an inn, a hippogryph master, and a few merchants.",
+        "From this height the ruin to the south is plain to see. Albagorm blames greed and machines for it, and wants the harpies of the Charred Vale driven out so that growth can begin again."
+      ],
+      "sources": ["quest 1057 description", "reference: Stonetalon Peak"]
+    },
+    {
+      "id": 406003,
+      "kind": "place",
+      "title": "The Talon Den",
+      "triggers": [{ "area": "The Talon Den" }, { "talk": 4409 }, { "talk": 8518 }, { "accept": 1089 }],
+      "body": [
+        "A sanctuary the druids built on Stonetalon Peak to keep objects of power. Gatekeeper Kordurus and Rynthariel the Keymaster are found here among druids, caretakers, and dryads.",
+        "The druids devised a layered scheme to guard their hoard. A key is hidden in a small lantern at the entrance, caches around the den yield further keys, and those who wish the night elves ill have learned too much about it."
+      ],
+      "sources": ["quest 1089 description and offer text", "reference: The Talon Den"]
+    },
+    {
+      "id": 406004,
+      "kind": "place",
+      "title": "Mirkfallon Lake",
+      "triggers": [{ "area": "Mirkfallon Lake" }, { "accept": 6301 }, { "kill": 5928 }, { "kill": 4015 }],
+      "body": [
+        "A high lake north of Sun Rock Retreat, haunted by the pridewing wyverns, their patriarch, and the harpy Sorrow Wing. Basilisks and stray flame spirits roam its shores.",
+        "Life clings hard here. The rare Gaea seed grows near the water's edge and nowhere but these mountains. The wyverns' venom is also prized, and rumor holds that orc assassins gather it."
+      ],
+      "sources": ["quests 6301, 1134 descriptions"]
+    },
+    {
+      "id": 406005,
+      "kind": "place",
+      "title": "Windshear Crag",
+      "triggers": [{ "area": "Windshear Crag" }, { "accept": 1062 }, { "talk": 4201 }, { "talk": 4276 }],
+      "body": [
+        "The heart of the Venture Company's operation, a broad valley of stumps, sawmill, and mine where loggers and shredders strip the slopes. Overlords and geomancers keep the workers at it, and two great shredders marked XT:4 and XT:9 fell trees at frightening speed.",
+        "Not all here are loyal. Piznik digs in the mines while gathering news for a dismissed gnome, Ziz Fizziks, who wants revenge and the company's plans."
+      ],
+      "sources": ["quests 1062, 1068, 1090, 1093 descriptions"]
+    },
+    {
+      "id": 406006,
+      "kind": "place",
+      "title": "Cragpool Lake",
+      "triggers": [{ "area": "Cragpool Lake" }, { "accept": 1096 }, { "kill": 4202 }],
+      "body": [
+        "A lake at the middle of Windshear Crag, ringed by the Venture Company's builders, engineers, and machine smiths. High above it by the water wheel, Gerenzo Wrenchwhistle looks down over the whole works.",
+        "A lumber mill to the south holds the company's engineering plans, which a saboteur would dearly love to carry off."
+      ],
+      "sources": ["quests 1096, 1079 descriptions"]
+    },
+    {
+      "id": 406007,
+      "kind": "place",
+      "title": "Blackwolf River",
+      "triggers": [{ "area": "Blackwolf River" }, { "kill": 5931 }, { "kill": 5932 }],
+      "body": [
+        "The river that winds through the logging country, carrying what the Venture Company leaves behind. Loggers and deforesters work its banks under Foreman Rigger and Taskmaster Whipfang.",
+        "Deepmoss webspinners string their nets in whatever trees are left standing, and geomancers of the company lurk nearby. Gnome and Horde agents alike come here to cut down the loggers and slow the felling."
+      ],
+      "sources": ["reference: Blackwolf River creatures", "quests 1062, 1071 descriptions"]
+    },
+    {
+      "id": 406008,
+      "kind": "place",
+      "title": "The Charred Vale",
+      "triggers": [{ "area": "The Charred Vale" }, { "accept": 6282 }, { "accept": 1083 }, { "kill": 12579 }],
+      "body": [
+        "A burned land in the southwest, where the Venture Company set the forest alight and then fled from what it woke. Spirits of flame and stone rage among blackened ancients, and chimaeras hunt overhead.",
+        "The Bloodfury harpies have moved into the ruin, led by Bloodfury Ripper and Sister Riven. They will let no one through to replant it, though Tammra Windfield means to sow Gaea seeds at the very center."
+      ],
+      "sources": ["quests 1057, 1083, 6283, 6381 descriptions"]
+    },
+    {
+      "id": 406009,
+      "kind": "place",
+      "title": "Greatwood Vale",
+      "triggers": [{ "area": "Greatwood Vale" }, { "kill": 11910 }, { "kill": 11913 }],
+      "body": [
+        "A wooded valley in the southeast, the first of the mountains that a traveler from the Barrens comes to. The spirits' anger is felt here, with goblin work just to the northwest.",
+        "Grimtotem ruffians, mercenaries, sorcerers, and brutes hold much of the vale. They have already destroyed a tauren village, and few of its people escaped."
+      ],
+      "sources": ["quests 1061, 1062, 6548 descriptions"]
+    },
+    {
+      "id": 406010,
+      "kind": "place",
+      "title": "Camp Aparaje",
+      "triggers": [{ "area": "Camp Aparaje" }, { "complete": 6523 }, { "accept": 6523 }],
+      "body": [
+        "A spot in the southeast of the mountains that has gone over to Grimtotem blades, with ruffians and mercenaries prowling about it and cliff stormers circling overhead.",
+        "For Kaya Flathoof, freed from the Grimtotem, it is the landmark that means safety. Once a companion has seen the captive this far, the rest of the way to father and home is familiar ground."
+      ],
+      "sources": ["quest 6523 description", "reference: Camp Aparaje"]
+    },
+    {
+      "id": 406011,
+      "kind": "place",
+      "title": "Grimtotem Post",
+      "triggers": [{ "area": "Grimtotem Post" }, { "accept": 6629 }, { "talk": 11856 }, { "kill": 11858 }],
+      "body": [
+        "A Grimtotem stronghold up the path from the southeastern edge of the mountains. Grundig Darkcloud and his picked brutes make their home here, along with Gorehoof the Black.",
+        "Grundig led the attack on the Flathoofs' village. Kaya Flathoof, daughter of a survivor, is held captive at the post, and her father Makaba wants her captor dead."
+      ],
+      "sources": ["quests 6629, 6523, 6401 descriptions"]
+    },
+    {
+      "id": 406012,
+      "kind": "place",
+      "title": "Malaka'jin",
+      "triggers": [{ "area": "Malaka'jin" }, { "talk": 12816 }, { "talk": 3995 }, { "talk": 11821 }],
+      "body": [
+        "A troll camp at the southern foot of the mountains, near the road from the Barrens. Xen'Zilla says the hunting is good and the people have prospered, though spiders creep in at night after the catch.",
+        "Witch Doctor Jin'Zil brews in a cave here, with caged elves for an audience and a great appetite for strange ingredients. Darn Talongrip keeps the Horde's watch posts informed."
+      ],
+      "sources": ["quests 6461, 1058, 6542 descriptions", "npc 3995 lines"]
+    },
+    {
+      "id": 406013,
+      "kind": "place",
+      "title": "Boulderslide Ravine",
+      "triggers": [{ "area": "Boulderslide Ravine" }, { "accept": 6421 }, { "kill": 11918 }],
+      "body": [
+        "A rocky ravine with a deep cave, where the Gogger kobolds mine frantically for a rare crystal called Resonite. Mor'rogal of Sun Rock sensed that something was wrong long before anyone looked.",
+        "The crystals carry a trace of earthen magic. Deep in the cave a cask holds Goggeroc, one of the Earthen made by the titans, slumbering until someone breaks it open."
+      ],
+      "sources": ["quests 6421, 6481 descriptions and offer texts"]
+    },
+    {
+      "id": 406014,
+      "kind": "place",
+      "title": "Sishir Canyon",
+      "triggers": [{ "area": "Sishir Canyon" }, { "accept": 6284 }, { "kill": 11921 }],
+      "body": [
+        "A narrow canyon south of Sun Rock Retreat, hung thickly with webs. Deepmoss creepers, webspinners, and venomspitters make it their nursery.",
+        "Their queen in all but name is Besseleth, an old predator who has made travelers think twice about the road to Sun Rock. A posted warning offers a bounty for her fang."
+      ],
+      "sources": ["quest 6284 description and offer text"]
+    },
+    {
+      "id": 406015,
+      "kind": "place",
+      "title": "Webwinder Path",
+      "triggers": [{ "area": "Webwinder Path" }, { "talk": 4077 }, { "talk": 4080 }],
+      "body": [
+        "The climbing road through the eastern mountains, named for the spiders that line it. Creepers and venomspitters lurk at the edges, and cliff stormers sweep down from above.",
+        "The gnome inventor Gaxim Rustfizzle has made camp along it to plan sabotage against the Venture Company, and the night elf Kaela Shadowspear keeps watch over the way into Windshear Crag."
+      ],
+      "sources": ["quests 1070, 1071 descriptions", "npc 4077 gossip", "reference: Webwinder Path"]
+    },
+    {
+      "id": 406016,
+      "kind": "place",
+      "title": "The Talondeep Path",
+      "triggers": [{ "area": "The Talondeep Path" }, { "talk": 4489 }, { "accept": 25 }],
+      "body": [
+        "The tunnel that leads north through the mountains from Windshear Crag into Ashenvale. Carts and travelers depend on it, and trouble at the Ashenvale end has often brought them to a standstill.",
+        "Braug Dimspirit sits here and tests passersby with questions of old lore, not least about the great dragon Aspects. Young pridewings and webspinners trouble the approach."
+      ],
+      "sources": ["quests 25, 1056", "npc 4489 gossip and lines"]
+    },
+    {
+      "id": 406300,
+      "kind": "person",
+      "title": "Gaxim Rustfizzle",
+      "triggers": [{ "talk": 4077 }, { "accept": 1071 }, { "accept": 1079 }],
+      "body": [
+        "A gnome who belongs to an assembly of arcanists, alchemists, and engineers, and who has taken it upon himself to show the night elves that magic, mixtures, and machines can save their forests.",
+        "Gaxim fights the Venture Company with carefully placed explosives, herding its workers and covering raids on its plans and letters. He insists that his charges are not nearly as dangerous as people think."
+      ],
+      "sources": ["quests 1071, 1079, 1080 descriptions and offer texts", "npc 4077 gossip"]
+    },
+    {
+      "id": 406301,
+      "kind": "person",
+      "title": "Gerenzo Wrenchwhistle",
+      "triggers": [{ "kill": 4202 }, { "accept": 1096 }],
+      "body": [
+        "The gnome who runs the Venture Company's works at Cragpool. He was once a leading engineer of Gnomeregan on a secret project that blew up in the faces of its makers. His flesh looks to be rotting, and he has grafted metal limbs and gears onto himself.",
+        "He took the post of his predecessor, Ziz Fizziks, and even some goblin trade princes dislike the arrangement and want him removed."
+      ],
+      "sources": ["quests 1090, 1095, 1096 texts"]
+    },
+    {
+      "id": 406302,
+      "kind": "person",
+      "title": "Seereth Stonebreak",
+      "triggers": [{ "talk": 4049 }, { "accept": 1062 }, { "accept": 1068 }],
+      "body": [
+        "A young shaman of the Horde, camped where the Barrens road enters the mountains. She was sent to hear the angry spirits of Stonetalon and reports that the goblins are stripping the forests.",
+        "Seereth answers with force against loggers and shredders, but she knows that will not be enough. She asks for the counsel of the tauren elders, and in particular of Magatha."
+      ],
+      "sources": ["quests 1061, 1062, 1063, 1068 descriptions"]
+    },
+    {
+      "id": 406303,
+      "kind": "person",
+      "title": "Tammra Windfield",
+      "triggers": [{ "talk": 11864 }, { "accept": 6381 }, { "complete": 6401 }],
+      "body": [
+        "A tauren of Sun Rock Retreat who holds that only the Earthmother's blessing can mend what greed and war have done. She imbues Gaea seeds with shamanic power and sends them to be planted in the burned earth.",
+        "Tammra is also aunt to Kaya Flathoof, whom she had thought lost in the Grimtotem attack. News that the girl lives is a rare joy."
+      ],
+      "sources": ["quests 6301, 6381, 6401 texts"]
+    },
+    {
+      "id": 406304,
+      "kind": "person",
+      "title": "Braelyn Firehand",
+      "triggers": [{ "talk": 4198 }, { "accept": 1087 }, { "accept": 1088 }],
+      "body": [
+        "A bitter lover of magic at Sun Rock Retreat who hates this land and longs to return to Jaedenar, but may not until a task for an unnamed master is finished. The druids' powers, so Braelyn claims, stifle the flow of magic even this far south.",
+        "The plan is to kill the children of Cenarius, rob the Talon Den, and take the head of Keeper Ordanus in Ashenvale."
+      ],
+      "sources": ["quests 1087, 1088, 1089 descriptions and offer texts"]
+    },
+    {
+      "id": 406305,
+      "kind": "person",
+      "title": "Keeper Albagorm",
+      "triggers": [{ "talk": 3994 }, { "accept": 1057 }, { "complete": 1056 }],
+      "body": [
+        "A keeper of the grove who stands watch on Stonetalon Peak. The sight of the burned hills below moves him to sorrow and anger alike, and he lays the blame on the greed of industrialists.",
+        "Albagorm sees the Bloodfury harpies as the barrier to healing, since they refuse all passage into the vale. Once their strength is broken, he hopes that true restoration may begin."
+      ],
+      "sources": ["quests 1057, 1056 texts"]
+    },
+    {
+      "id": 406400,
+      "kind": "history",
+      "title": "The Coming of the Venture Company",
+      "triggers": [{ "area": "Windshear Crag" }, { "accept": 1061 }, { "accept": 1068 }],
+      "body": [
+        "The goblin Venture Company moved into the mountains to take their timber and ore. It felled forests, set mills and mines to work around Cragpool, and built enormous woodcutting machines.",
+        "The cry of the land reached the shamans of the Horde and the druids and Sentinels of the night elves alike. Both sides, along with a gnome inventor and a gnome cast off by the company itself, now strike at its works, though they do not strike together."
+      ],
+      "sources": ["quests 1061, 1062, 1068, 1071, 1093 descriptions"]
+    },
+    {
+      "id": 406401,
+      "kind": "history",
+      "title": "The Burning of the Vale",
+      "triggers": [{ "area": "The Charred Vale" }, { "accept": 1084 }, { "accept": 6393 }],
+      "body": [
+        "The Venture Company set the southern forest ablaze and tore at it with its engines. In doing so it loosed spirits of flame and stone that overpowered the goblins and drove them out, leaving the protecting treants corrupted behind them.",
+        "The vale has not recovered. Fire elementals still burn there, harpies have claimed it, and even the water lords take an interest, for Neptulon wishes his fiery rivals extinguished."
+      ],
+      "sources": ["quests 1083, 1084, 6393, 6381 descriptions"]
+    },
+    {
+      "id": 406402,
+      "kind": "history",
+      "title": "The Grimtotem Raid",
+      "triggers": [{ "area": "Grimtotem Post" }, { "accept": 6548 }, { "accept": 6401 }],
+      "body": [
+        "The Grimtotem clan of tauren fell upon a tauren village in the southeast of the mountains and killed nearly everyone in it. Makaba Flathoof fought until no more could be done and barely escaped, believing his family lost.",
+        "His daughter Kaya was not dead but captive at Grimtotem Post. Her escape and the death of Grundig Darkcloud give the survivors some justice, though Makaba says he will never forget what was done."
+      ],
+      "sources": ["quests 6401, 6523, 6548, 6629 texts"]
+    }
+  ]
+}

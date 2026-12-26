@@ -214,6 +214,83 @@
       "sources": ["quest 9258 description", "quest 8473 description and reward text", "creature 15398 gossip"]
     },
     {
+      "id": 3430200,
+      "kind": "place",
+      "title": "Thuron's Livery",
+      "triggers": [{ "area": "Thuron's Livery" }, { "talk": 16280 }, { "talk": 16264 }, { "accept": 14081 }],
+      "body": [
+        "The stables of the blood elves, southeast of the Shepherd's Gate outside Silvermoon. Hawkstriders of many colors stand ready here, the tall birds that the Sin'dorei ride in place of horses.",
+        "Perascamin teaches riding to those who can pay, and Winaestra breeds the mounts. She warns every new owner to treat a hawkstrider kindly, since few creatures are more dangerous than an angry one."
+      ],
+      "sources": ["quest 14081 description", "creatures 16264, 16280 gossip"]
+    },
+    {
+      "id": 3430201,
+      "kind": "place",
+      "title": "The Living Wood",
+      "triggers": [{ "area": "The Living Wood" }, { "kill": 15636 }, { "accept": 9404 }],
+      "body": [
+        "A part of the forest where the trees walk. The green keepers, once the gentle tenders of these woods, have grown gnarled and twisted, and dragonhawks here have lost their reason.",
+        "To the mages of Silvermoon the walking trees are a resource: a living branch from one, steeped in pure water, can be worked into a staff. It is a hard use for old friends of the elves, and a sign of how much has changed."
+      ],
+      "sources": ["quest 9404 description", "quest 8473 description (treants were friends of the elves)", "creatures 15636, 15650 (who is found there)"]
+    },
+    {
+      "id": 3430202,
+      "kind": "place",
+      "title": "Azurebreeze Coast",
+      "triggers": [{ "area": "Azurebreeze Coast" }, { "kill": 15652 }, { "kill": 15650 }],
+      "body": [
+        "A breezy stretch of Eversong's coast. Elder springpaw lynxes prowl the grass above the shore, and crazed dragonhawks dart overhead.",
+        "Both are native to these woods, but the dragonhawks' frenzy and the bold hunting of the big cats make the coast less restful than it looks. There is little here but the view, the sea, and the need to watch one's back."
+      ],
+      "sources": ["creatures 15650, 15652 (who is found there)"]
+    },
+    {
+      "id": 3430203,
+      "kind": "place",
+      "title": "Lake Elrendar",
+      "triggers": [{ "areaId": 3473 }, { "accept": 8479 }, { "kill": 15642 }],
+      "body": [
+        "A long lake in the southern reaches of Eversong, full of fish and frogs, and contested all the same. Amani trolls hold ground on its shores, and their shadowpriests are seen about the water.",
+        "The troll Ven'jashi, a Darkspear caged and poisoned at Tor'Watha, asks for the head of Chieftain Zul'Marosh, who waits across the lake at Zeb'Watha. Ven'jashi means to live just long enough to see it done."
+      ],
+      "sources": ["quest 8479 description and offer text", "creatures 15642, 6145, 13321 (who is found there)"]
+    },
+    {
+      "id": 3430204,
+      "kind": "place",
+      "title": "Elrendar Falls",
+      "triggers": [{ "area": "Elrendar Falls" }, { "accept": 9403 }],
+      "body": [
+        "Where the waters tumble down on their way through Eversong, the elves find the purest water in the woods. Instructor Antheol sends young mages here to fill an azure phial.",
+        "That water has a use: joined with a living branch from one of the walking trees that stalk nearby, it helps a mage shape a staff. Antheol likes his pupils to be able to defend themselves, though only as a last resort."
+      ],
+      "sources": ["quests 9403, 9404 descriptions"]
+    },
+    {
+      "id": 3430205,
+      "kind": "place",
+      "title": "The Western Streets",
+      "triggers": [{ "area": "Skulking Row" }, { "area": "Feth's Way" }, { "kill": 15638 }, { "kill": 15644 }],
+      "body": [
+        "Skulking Row and Feth's Way are streets of old Silvermoon that were never won back after the Scourge came through. Broken stone lines them where traders and nobles once walked.",
+        "Arcane patrollers still march their rounds, built to protect the city and now unable to tell friend from intruder. Among the rubble lurk Wretched urchins, elves lost to their hunger for magic. Neither is pleased to have visitors."
+      ],
+      "sources": ["creatures 15638, 15644 (who is found there)", "quest 8346 description (the Wretched)", "areas within the ruins of Silvermoon"]
+    },
+    {
+      "id": 3430206,
+      "kind": "place",
+      "title": "Goldenbough Pass",
+      "triggers": [{ "area": "Goldenbough Pass" }, { "talk": 15398 }, { "accept": 8473 }],
+      "body": [
+        "A pass in southern Eversong where Larianna Riverwind keeps watch from a tower, northwest of the Scorched Grove. She remarks that few people come this way, and with good reason.",
+        "The elves burned woodland here to halt the spread of the Scourge, and the treants, friends for many years, now labor to regrow it. Larianna has failed to persuade them to stop, and with a heavy heart asks for them to be cut down."
+      ],
+      "sources": ["quests 8473, 10166 descriptions", "creature 15398 gossip"]
+    },
+    {
       "id": 3430030,
       "kind": "person",
       "title": "Aeldon Sunbrand",

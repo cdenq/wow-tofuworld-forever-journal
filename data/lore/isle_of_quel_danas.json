@@ -1,0 +1,226 @@
+{
+  "zone": 4080,
+  "name": "Isle of Quel'Danas",
+  "entries": [
+    {
+      "id": 4080000,
+      "kind": "zone",
+      "title": "Isle of Quel'Danas",
+      "triggers": [{ "areaId": 4080 }],
+      "body": [
+        "North of Quel'Thalas lies the small island that holds the Sunwell, the fount of arcane power on which the high elves built their kingdom. Prince Arthas defiled it, and the elves destroyed it rather than let its corrupted energies consume them. Prince Kael'thas, who gave his people the name of blood elves, later turned to the Burning Legion and set out to use the rekindled Sunwell as a door for Kil'jaeden himself.",
+        "Against him rose the Shattered Sun Offensive, in which the draenei Aldor and the Scryer elves of Shattrath fight as one, with help from Alliance and Horde alike. They win back the isle piece by piece: sanctum, armory, and harbor. The Sunwell, once reclaimed, returns to the keeping of the blood elves, who guard it jealously."
+      ],
+      "sources": ["quests 11481, 11482, 11550, 24522, 24563", "page text 2094, 2824", "warcraft.wiki.gg: Isle of Quel'Danas"]
+    },
+    {
+      "id": 4080001,
+      "kind": "place",
+      "title": "Shattered Sun Staging Area",
+      "triggers": [{ "area": "Shattered Sun Staging Area" }, { "talk": 24967 }, { "talk": 24813 }],
+      "body": [
+        "The first foothold of the Shattered Sun Offensive on the isle. Exarch Larethor receives the soldiers who arrive from Shattrath, Captain Theris Dawnhearth and Vindicator Xayann plan the advance, and a drill sergeant puts recruits through their paces.",
+        "Forces are spread thin. Those who report here are told to put old quarrels between Aldor and Scryer aside and pitch in wherever there is work."
+      ],
+      "sources": ["quests 11481, 11482, 11496, 11524", "npcs 24813, 24967, 24965"]
+    },
+    {
+      "id": 4080002,
+      "kind": "place",
+      "title": "Sun's Reach Sanctum",
+      "triggers": [{ "area": "Sun's Reach Sanctum" }, { "talk": 25061 }, { "talk": 25133 }],
+      "body": [
+        "A blood elf sanctum and the first prize of the campaign, since its power can open a portal from Shattrath. The Wretched, elves who have wasted into mindless husks, stole the energy from its wards and overran it.",
+        "With the wards rekindled and the island's broken sentries turned into allies, the Offensive holds it. Harbinger Inuuro, Battlemage Arynna, and the much put-upon Astromancer Darnarian work from here."
+      ],
+      "sources": ["quests 11496, 11523, 11524, 11547", "npcs 25061, 25057, 25133"]
+    },
+    {
+      "id": 4080003,
+      "kind": "place",
+      "title": "Sun's Reach Harbor",
+      "triggers": [{ "area": "Sun's Reach Harbor" }, { "talk": 25169 }, { "talk": 25059 }],
+      "body": [
+        "The port of Sun's Reach, held for Kael'thas by his elite Dawnblade army until the Offensive drives them out and burns the sails of the fleet sent to reinforce them. The ship Silvermoon's Pride is taken as a bonus.",
+        "The harbor then becomes the heart of the camp, with an inn, an alchemist, and Archmage Ne'thul, who works against the coming of Kil'jaeden. Ayren Cloudbreaker lends dragonhawks to those flying against the enemy."
+      ],
+      "sources": ["quests 11532, 11539, 11542, 11546", "npcs 25059, 25088, 25169"]
+    },
+    {
+      "id": 4080004,
+      "kind": "place",
+      "title": "Sun's Reach Armory",
+      "triggers": [{ "area": "Sun's Reach Armory" }, { "talk": 25046 }, { "talk": 25069 }],
+      "body": [
+        "A fortified armory of great tactical worth, seized by the Burning Legion and won back while attacks from the air keep its forces busy elsewhere.",
+        "Smith Hauthaa, unwilling to wait for supplies, sets about making an anvil from ore taken off the naga so that the troops can be armed properly. Magister Ilastar and Vindicator Kaalan direct the fight for the harbor from here, and Anchorite Ayuri gathers gold for the fallen and those they leave behind."
+      ],
+      "sources": ["quests 11532, 11533, 11535, 11538, 11545", "npcs 25046, 25069, 25108, 25112"]
+    },
+    {
+      "id": 4080005,
+      "kind": "place",
+      "title": "Dawnstar Village",
+      "triggers": [{ "area": "Dawnstar Village" }, { "accept": 11540 }],
+      "body": [
+        "A village west of Sun's Reach Harbor where the Dawnblade army is quartered alongside its post at the docks. Practice dummies and archery targets show how Kael's soldiers passed their time, and the Wretched haunt the place as well.",
+        "When the harbor falls, Magister Ilastar sends fighters here to hunt down the Dawnblade survivors, who sealed their fate when they followed their prince."
+      ],
+      "sources": ["quests 11539, 11540", "creatures 25225, 5202, 24960, 24966"]
+    },
+    {
+      "id": 4080006,
+      "kind": "place",
+      "title": "The Dawning Square",
+      "triggers": [{ "area": "The Dawning Square" }, { "accept": 11526 }, { "accept": 11537 }, { "kill": 25003 }],
+      "body": [
+        "A broad square south of the sanctum where the Legion has opened a fel portal. Its shocktroopers, the emissaries of hate, rally the demons around them.",
+        "The Offensive's answer is to strike them down and drive its banner through the bodies. An agent, Magistrix Seyla, went through the portal to learn where it leads and did not return, so another must follow with a captured scroll that grants passage."
+      ],
+      "sources": ["quests 11526, 11537, 11547"]
+    },
+    {
+      "id": 4080007,
+      "kind": "place",
+      "title": "Greengill Coast",
+      "triggers": [{ "area": "Greengill Coast" }, { "accept": 11541 }, { "kill": 25060 }],
+      "body": [
+        "The southeastern shore, taken by naga of the Darkspine. Their sirens enslave the native Greengill murlocs with magic, and their myrmidons hoard iron ore in chests for shipment to the Legion. A naga shrine stands on the coast.",
+        "Breaking the sirens' control orbs beside the captives frees them to turn upon their masters, though the Offensive takes care not to draw the naga's full attention."
+      ],
+      "sources": ["quests 11535, 11541, 11547"]
+    },
+    {
+      "id": 4080008,
+      "kind": "place",
+      "title": "The Dead Scar",
+      "triggers": [{ "area": "The Dead Scar" }, { "accept": 11532 }],
+      "body": [
+        "The blighted trail that the Scourge left across Quel'Thalas reaches even this isle. Ghouls and skeletons still hold it, and their presence keeps the Legion's forces there occupied: pit overlords, eredar sorcerers, and wrath enforcers.",
+        "Riders on dragonhawks drop arcane charges on the demons from above. Here too lie the remains of Thalorien Dawnseeker, who fell defending the way to the Sunwell."
+      ],
+      "sources": ["quests 11532, 24535", "creatures 25027, 25028, 25031, 25033, 25030, 37552"]
+    },
+    {
+      "id": 4080009,
+      "kind": "place",
+      "title": "Sunwell Plateau",
+      "triggers": [{ "area": "Sunwell Plateau" }, { "talk": 37527 }, { "talk": 37523 }],
+      "body": [
+        "The high ground that shelters the Sunwell itself, which the sin'dorei hold holier than any other ground. In the war against Kael'thas and the Legion it is sealed behind mighty barriers, within which the summoning of Kil'jaeden is prepared.",
+        "After its reclaiming, a warden keeps the door and Halduron Brightwing inspects the guards. No stranger walks in merely for the asking."
+      ],
+      "sources": ["quests 11550, 24522, 24535", "npcs 37523, 37527"]
+    },
+    {
+      "id": 4080010,
+      "kind": "place",
+      "title": "Magisters' Terrace",
+      "triggers": [{ "area": "Magisters' Terrace" }],
+      "body": [
+        "An enclave of the blood elf magisters in the northeast of the isle, with open courts and walkways and halls built in the style of Silvermoon.",
+        "Kael'thas Sunstrider, defeated at Tempest Keep, comes here with his remaining followers to make the last preparations for summoning Kil'jaeden. Only a small and capable company ventures inside to face the prince and end his betrayal of the people he once led."
+      ],
+      "sources": ["warcraft.wiki.gg: Magisters' Terrace (Burning Crusade)"]
+    },
+    {
+      "id": 4080300,
+      "kind": "person",
+      "title": "Exarch Larethor",
+      "triggers": [{ "talk": 24813 }, { "accept": 11481 }],
+      "body": [
+        "A draenei officer of the Shattered Sun Offensive and the first voice that many hear on the isle. Both the Aldor and the Scryers of Shattrath send their people to report to him.",
+        "He welcomes every soldier and wishes there were more. With forces too few on either side, he insists that the old rivals will work together, and leaves no room for argument."
+      ],
+      "sources": ["quests 11481, 11482", "npc 24813"]
+    },
+    {
+      "id": 4080301,
+      "kind": "person",
+      "title": "Archmage Ne'thul",
+      "triggers": [{ "talk": 25169 }, { "accept": 11550 }],
+      "body": [
+        "A mage posted at Sun's Reach Harbor, Ne'thul watches the Sunwell's defenses and the barriers that bar the way to its inner chambers. Reinforcements sent from Shattrath report to Ne'thul.",
+        "The warning is stark: should Kil'jaeden rise through the Sunwell, the world will be thrown into a war unlike any in ten thousand years."
+      ],
+      "sources": ["quest 11550", "npc 25169 gossip"]
+    },
+    {
+      "id": 4080302,
+      "kind": "person",
+      "title": "Halduron Brightwing",
+      "triggers": [{ "talk": 37527 }, { "accept": 24535 }, { "accept": 24563 }],
+      "body": [
+        "Ranger General of the blood elves, Halduron guards the entrance to the Sunwell with a proper suspicion of anyone who claims a right to enter it.",
+        "A tale of the lost sword Quel'Delar does not move him without proof. He sends its bearer to the remains of the blade's last wielder, and yields only when the dead man's spirit gives its blessing."
+      ],
+      "sources": ["quests 24522, 24535, 24563", "npc 37527"]
+    },
+    {
+      "id": 4080303,
+      "kind": "person",
+      "title": "Thalorien Dawnseeker",
+      "triggers": [{ "talk": 37552 }],
+      "body": [
+        "The high elf who carried Quel'Delar in defense of the Sunwell when the Scourge came. Ordering his soldiers back to prepare the last defenses, he made his stand alone in what is now the Dead Scar and bought them time.",
+        "His spirit still remembers the battle. To one whom the sword has chosen, he offers it with his blessing to be wielded against the Scourge as he once did."
+      ],
+      "sources": ["quests 24535, 24563", "creature 37205 lines", "npc 37552"]
+    },
+    {
+      "id": 4080304,
+      "kind": "person",
+      "title": "Brutallus and Madrigosa",
+      "triggers": [{ "kill": 24882 }, { "kill": 25038 }],
+      "body": [
+        "Brutallus is a huge pit lord of the Burning Legion who stands in the Dead Scar, guarding the Legion's hold near the Sunwell. Madrigosa, a dragon of the blue flight, taunts him from the air and comes down to do battle.",
+        "Madrigosa falls, and the demon's fel blood does not let the dragon rest. It seeps into the body and raises it as the monster Felmyst."
+      ],
+      "sources": ["creatures 25158, 25160", "warcraft.wiki.gg: Brutallus"]
+    },
+    {
+      "id": 4080305,
+      "kind": "person",
+      "title": "Anchorite Ayuri",
+      "triggers": [{ "talk": 25112 }, { "accept": 11545 }],
+      "body": [
+        "A draenei priest at Sun's Reach Armory who has not let victory make her forget its price. She collects gold for a memorial to those who died in the campaign, with whatever is left over going to their widows and orphans.",
+        "When the monument stands she asks still for the bereaved. Her warm persuasion is well known, even if the donations never quite reach her hopes."
+      ],
+      "sources": ["quests 11545, 11548, 11549", "npc 25112 gossip"]
+    },
+    {
+      "id": 4080400,
+      "kind": "history",
+      "title": "The Fouling of the Sunwell",
+      "triggers": [{ "area": "Sunwell Plateau" }, { "accept": 24535 }],
+      "body": [
+        "The Highborne who founded Quel'Thalas made the Sunwell at the heart of their new land, and over thousands of years their people came to depend on it. In the Third War, Arthas led the Scourge through the kingdom, breaking its defenses and slaying most of its people, to reach these waters. He used them to raise Kel'Thuzad as a lich, and fouled them forever.",
+        "Cut off from their source and sickening, the survivors followed Prince Kael'thas, who destroyed the tainted well and named his people blood elves in honor of the dead."
+      ],
+      "sources": ["page text 2068 to 2070, 2094, 2823, 2824"]
+    },
+    {
+      "id": 4080401,
+      "kind": "history",
+      "title": "The Shattered Sun Offensive",
+      "triggers": [{ "area": "Shattered Sun Staging Area" }, { "accept": 11550 }, { "accept": 11481 }, { "accept": 11482 }],
+      "body": [
+        "In Outland, Kael'thas abandoned his people's hopes for the favor of the Legion. Driven from Tempest Keep, he returned home, rekindled the Sunwell, and prepared it as a gate for the lord of demons, Kil'jaeden the Deceiver.",
+        "The naaru A'dal answered by uniting old rivals. The Aldor and the Scryers, joined as the Shattered Sun Offensive, crossed to Quel'Danas with volunteers from both great factions, took Sun's Reach from the Dawnblade and the demons, and fought to bring down the barriers around the Sunwell before the summoning could be completed."
+      ],
+      "sources": ["quests 11481, 11482, 11539, 11550", "warcraft.wiki.gg: Isle of Quel'Danas"]
+    },
+    {
+      "id": 4080402,
+      "kind": "history",
+      "title": "The Sunwell Reborn",
+      "triggers": [{ "area": "Sunwell Plateau" }, { "complete": 24563 }, { "complete": 24535 }],
+      "body": [
+        "The war ends within the Sunwell Plateau. Kael'thas is already slain, and Kil'jaeden is halted as he forces his way into the world. Anveena, a young woman who was herself the living remnant of the Sunwell's power, gives herself up to help cast him back.",
+        "Then the prophet Velen takes the heart of the fallen naaru M'uru and uses its Light to restore the Sunwell, now a font of both holy and arcane power. The blood elves have it in their keeping once more, a hope that Silvermoon had long dreamed of."
+      ],
+      "sources": ["quests 24522, 24563", "warcraft.wiki.gg: Isle of Quel'Danas"]
+    }
+  ]
+}

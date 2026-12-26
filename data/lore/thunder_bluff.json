@@ -1,0 +1,238 @@
+{
+  "zone": 1638,
+  "name": "Thunder Bluff",
+  "entries": [
+    {
+      "id": 1638000,
+      "kind": "zone",
+      "title": "Thunder Bluff",
+      "triggers": [{ "areaId": 1638 }],
+      "body": [
+        "Thunder Bluff is the city of the tauren, spread across a cluster of high mesas above the green plains of Mulgore. Rope bridges join the rises, lifts and wind riders carry travelers up from the ground, and totems and hide lodges stand open to the sky.",
+        "For generations the tauren wandered as nomads, harried by centaur. With the help of the orcs they won this land and built a lasting home under High Chieftain Cairne Bloodhoof.",
+        "The city is a sacred place where all of the Horde are welcomed. Spirits of past and present are honored here, and the Earth Mother is never far from anyone's lips."
+      ],
+      "sources": ["creature 3057 gossip", "points of interest", "from recall, not checked against a source: centaur wars, Thunder Bluff"]
+    },
+    {
+      "id": 1638001,
+      "kind": "place",
+      "title": "Elder Rise",
+      "triggers": [{ "area": "Elder Rise" }, { "talk": 5769 }, { "talk": 4046 }, { "accept": 3761 }],
+      "body": [
+        "The druids and the elders share this rise. Arch Druid Hamuul Runetotem studies the secrets of the earth here with his fellow druids, while Ghede barks orders over piles of soil brought back from Un'Goro.",
+        "Magatha Grimtotem, the Elder Crone, holds her own court close by with her kin and her servant Rahauro. Few places in Mulgore gather so much wisdom and so much suspicion on so small a space."
+      ],
+      "sources": ["creature 5769, 9076, 11833 gossip", "quests 3761, 3782", "reference place list"]
+    },
+    {
+      "id": 1638002,
+      "kind": "place",
+      "title": "Spirit Rise",
+      "triggers": [{ "area": "Spirit Rise" }, { "talk": 3032 }, { "talk": 3045 }, { "talk": 5543 }],
+      "body": [
+        "The rise of the spirits belongs to those who seek guidance beyond the living. Shamans of the Skychaser family teach here, and Beram Skychaser greets pupils as ones whom the spirits have led to him.",
+        "Below the rise the Forsaken have been given a place, and mages and priests of that people teach alongside the tauren, a sign of the new ties within the Horde."
+      ],
+      "sources": ["creature 3032 gossip", "creature 3045", "quest 1064", "creature positions"]
+    },
+    {
+      "id": 1638003,
+      "kind": "place",
+      "title": "Hunter Rise",
+      "triggers": [{ "area": "Hunter Rise" }, { "talk": 3039 }, { "talk": 3441 }, { "talk": 3042 }],
+      "body": [
+        "Hunters and warriors gather on this rise around the Hunter's Hall. Holt Thunderhorn and his kin teach the bow, and Sark Ragetotem leads the training of warriors.",
+        "Melor Stonehoof sends the young after beasts and reminds them that a tauren hunts for food, for honor, or to learn the lessons of the Earthmother, and sometimes to remove a creature that has put itself outside her blessing."
+      ],
+      "sources": ["quest 1131", "creature 3039, 3042 titles", "point of interest: Hunter's Hall"]
+    },
+    {
+      "id": 1638004,
+      "kind": "place",
+      "title": "The High Rise",
+      "triggers": [{ "talk": 3057 }, { "complete": 776 }],
+      "body": [
+        "At the top of the city stands the great tent of the High Chieftain. Cairne Bloodhoof receives his people and his allies here and offers all who serve the Horde shelter and rest from the troubles outside.",
+        "Young tauren come before him to complete their rites of passage, and a brother's headdress or a sister's gift may be weeks in the making for such a day."
+      ],
+      "sources": ["creature 3057 gossip", "quests 776, 744", "creature positions"]
+    },
+    {
+      "id": 1638005,
+      "kind": "place",
+      "title": "The Pools of Vision",
+      "triggers": [{ "talk": 3419 }, { "accept": 1065 }],
+      "body": [
+        "Beneath the Spirit Rise lies a cave of still pools, a place of visions. Apothecary Zamah of the Royal Apothecary Society makes her home here as a scholar and emissary of the Forsaken.",
+        "The tauren welcomed the undead in the hope that their knowledge of disease might help heal the wounded land. The work brewed here is not always gentle, and Zamah has no qualms about poison."
+      ],
+      "sources": ["quests 1064, 1086", "creature 3419 title"]
+    },
+    {
+      "id": 1638006,
+      "kind": "place",
+      "title": "The Inn and Market",
+      "triggers": [{ "talk": 6746 }, { "talk": 3025 }, { "talk": 8362 }],
+      "body": [
+        "On the broad central mesa the city does its daily business. Innkeeper Pala greets guests as welcome as the wind on the plains, and merchants sell meat, bread, bags, and general goods from their lodges.",
+        "The Mistrunner family runs a good share of the food trade, from fruit and bread to meat and fishing gear, so that no visitor goes away hungry."
+      ],
+      "sources": ["creature 6746 gossip", "creature 3017, 3003, 3025, 3029 titles"]
+    },
+    {
+      "id": 1638007,
+      "kind": "place",
+      "title": "The Crafters' Lodges",
+      "triggers": [{ "talk": 2998 }, { "talk": 3009 }, { "talk": 11084 }, { "talk": 3011 }],
+      "body": [
+        "Around the middle of the city the tauren keep their crafts. Karn Stonehoof works his smithy, Bena Winterhoof brews at her alchemy lodge, Tarn works leather, and Teg Dawnstrider teaches enchanting.",
+        "Miners, herbalists, tailors, and skinners have their places near at hand, much of their trade drawn from the plains below."
+      ],
+      "sources": ["points of interest: Karn's Smithy, Bena's Alchemy, Dawnstrider Enchanters", "creature titles"]
+    },
+    {
+      "id": 1638008,
+      "kind": "place",
+      "title": "The Wind Rider Roost",
+      "triggers": [{ "talk": 2995 }, { "talk": 10054 }, { "talk": 10881 }],
+      "body": [
+        "High on a tower Tal tends the wind riders that link Thunder Bluff with the other holds of the Horde. Bulrug minds the stables nearby for those who travel with beasts.",
+        "Bluff Runner Windstrider brings news from far away, including calls for hunters to join the Ashenvale Hunt and for champions to face the Scourge in the Plaguelands."
+      ],
+      "sources": ["creature 2995, 10054 titles", "quests 742, 1000, 5095"]
+    },
+    {
+      "id": 1638300,
+      "kind": "person",
+      "title": "High Chieftain Cairne Bloodhoof",
+      "triggers": [{ "talk": 3057 }],
+      "body": [
+        "Cairne is the chief of the Bloodhoof and leader of all the tauren. He united the tribes, fought for a home in Mulgore, and stood beside Thrall when the orcs first came to Kalimdor.",
+        "Old, patient, and mighty, he is one of the Warchief's truest friends. He teaches that the spirits of past and present live in this place, and that to honor them is to honor oneself."
+      ],
+      "sources": ["creature 3057 gossip and title", "page text 2076", "from recall, not checked against a source: Warcraft III"]
+    },
+    {
+      "id": 1638301,
+      "kind": "person",
+      "title": "Arch Druid Hamuul Runetotem",
+      "triggers": [{ "talk": 5769 }, { "accept": 3761 }, { "accept": 1123 }],
+      "body": [
+        "Hamuul leads the tauren druids and is a voice of the Cenarion Circle in the city. He holds that some secrets of the earth must be kept for the good of all.",
+        "He sends trusted hands to study the soil of Un'Goro and to help the Circle in Moonglade, and warns them to look beyond race and draw on the wisdom of their ancestors when night elf tempers run high."
+      ],
+      "sources": ["creature 5769 gossip", "quests 1123, 3761"]
+    },
+    {
+      "id": 1638302,
+      "kind": "person",
+      "title": "Magatha Grimtotem",
+      "triggers": [{ "talk": 4046 }, { "accept": 1064 }],
+      "body": [
+        "The Elder Crone leads the Grimtotem, a tauren tribe that has never been easy within the Horde. She speaks of healing the poisoned land of Stonetalon, and argues that the disease upon it must first be removed.",
+        "For that she turns to the Forsaken and their knowledge of plagues. Many distrust her ambitions, for Grimtotem bands elsewhere raid and kill without any orders from the High Chieftain."
+      ],
+      "sources": ["quest 1064", "creature 4046 title and lines", "from recall, not checked against a source: Grimtotem tribe"]
+    },
+    {
+      "id": 1638303,
+      "kind": "person",
+      "title": "Apothecary Zamah",
+      "triggers": [{ "talk": 3419 }, { "accept": 1086 }],
+      "body": [
+        "Zamah serves the Royal Apothecary Society among the tauren. Though her heart no longer beats, she says she feels sorrow for the spirits of Stonetalon.",
+        "Her remedy is a toxin meant for the Venture Company, delivered by stealth to their sky port. She urges her allies to feel no guilt, and offers them a Forsaken lesson: do not shy from dark roads that lead to victory."
+      ],
+      "sources": ["quests 1064, 1086", "creature 3419 title"]
+    },
+    {
+      "id": 1638304,
+      "kind": "person",
+      "title": "Sage Truthseeker",
+      "triggers": [{ "talk": 3978 }, { "accept": 2965 }],
+      "body": [
+        "Truthseeker is the sage who keeps the old lore. When discs recovered in Uldaman spoke of a place called Uldum, many thought it a mere tale.",
+        "The sage thought it worth pursuing and turned to the druid Nara Wildmane, whose travels had taken her to the Valley of the Watchers in Tanaris, and so set the next step of the search in motion."
+      ],
+      "sources": ["quests 2440, 2965"]
+    },
+    {
+      "id": 1638305,
+      "kind": "person",
+      "title": "Nara Wildmane",
+      "triggers": [{ "talk": 5770 }, { "accept": 2966 }],
+      "body": [
+        "A druid of the Elder Rise, Nara has traveled further than most of her kin. She knows that Uldum is no myth, for she has stood outside it herself.",
+        "She believes the discs from Uldaman are tied to that sealed place in the sands of Tanaris, and asks brave seekers to carry the miniature discs to its gates and look for any sign of the connection."
+      ],
+      "sources": ["quests 2965, 2966"]
+    },
+    {
+      "id": 1638306,
+      "kind": "person",
+      "title": "Zangen Stonehoof",
+      "triggers": [{ "talk": 4721 }, { "accept": 1195 }],
+      "body": [
+        "Zangen tends a sacred flame and calls on the Earth Mother to watch over her children by night as by day, so that its fire may warm both body and spirit and remind them of the ancestors.",
+        "When the Galak centaur guard a relic from the dawn of their race, Zangen asks for water from a night elf moonwell, the first step in the tauren plan to win it."
+      ],
+      "sources": ["creature 4721 lines", "quests 1195, 1196"]
+    },
+    {
+      "id": 1638307,
+      "kind": "person",
+      "title": "Aponi Brightmane",
+      "triggers": [{ "talk": 34526 }, { "complete": 13986 }],
+      "body": [
+        "Aponi is a tauren warrior sent home from the war in Northrend with a festering wound in her arm. She rests on the Elder Rise while her companion Tahu tends it.",
+        "Idleness galls her. She insists that those who are not at the front can still help in other ways, and frets that she is useless while her band holds out in the cold without her and misses her smile."
+      ],
+      "sources": ["creature 34526 gossip and lines", "quest 13986"]
+    },
+    {
+      "id": 1638400,
+      "kind": "history",
+      "title": "From Wanderers to a City",
+      "triggers": [{ "talk": 3057 }, { "area": "Spirit Rise" }],
+      "body": [
+        "The tauren long roamed the plains of Kalimdor, following the herds and fighting the centaur who hunted them. When the orcs crossed the sea, Cairne Bloodhoof and his warriors befriended Thrall.",
+        "With the orcs at their side the tauren drove back their enemies and claimed Mulgore. On the mesas above it they raised Thunder Bluff, the first great home their people had known in living memory, and joined the Horde in gratitude."
+      ],
+      "sources": ["page text 2076", "from recall, not checked against a source: Warcraft III"]
+    },
+    {
+      "id": 1638401,
+      "kind": "history",
+      "title": "The Return of the Druids",
+      "triggers": [{ "talk": 5769 }, { "talk": 4217 }],
+      "body": [
+        "The way of the druid had long been lost to the tauren, though they never stopped revering the Earth Mother and the balance of nature. Hamuul Runetotem sought out Malfurion Stormrage and was taken as a pupil.",
+        "Through him the tauren took up the teachings of Cenarius once more. They proved so apt that Moonglade now welcomes the Horde for their sake, even while quarrels divide the Circle's own leaders."
+      ],
+      "sources": ["quest 1123 and Rabine Saturna's turn-in", "from recall, not checked against a source: Hamuul Runetotem"]
+    },
+    {
+      "id": 1638402,
+      "kind": "history",
+      "title": "The Wounding of Stonetalon",
+      "triggers": [{ "accept": 1064 }, { "complete": 1067 }, { "accept": 1086 }],
+      "body": [
+        "The Venture Company, run by goblins, set about mining and felling timber in the Stonetalon Mountains, close to the tauren homeland. The hurt done to the land grieved many on the Bluff.",
+        "Magatha Grimtotem sent to the Forsaken for help. Apothecaries in Kalimdor and far Tarren Mill worked out a toxin, and a champion slipped it into the company's sky port, a blow struck in a way that not every tauren would have chosen."
+      ],
+      "sources": ["quests 1064 to 1067, 1086", "page texts 353, 448"]
+    },
+    {
+      "id": 1638403,
+      "kind": "history",
+      "title": "The Search for Uldum",
+      "triggers": [{ "accept": 2965 }, { "accept": 2966 }, { "complete": 2440 }],
+      "body": [
+        "The discovery of discs in the halls of Uldaman reached the sages of the city. Their glyphs named Uldum, a place most people took for legend.",
+        "Sage Truthseeker and Nara Wildmane pursued it together, sending a champion with the miniature discs to the gates hidden in the Tanaris desert. The Explorers' League in Ironforge chased the same trail, so both great factions now wonder what the makers left behind those doors."
+      ],
+      "sources": ["quests 2440, 2963 to 2968"]
+    }
+  ]
+}

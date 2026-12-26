@@ -1,0 +1,749 @@
+{
+  "zone": 3522,
+  "name": "Blade's Edge Mountains",
+  "entries": [
+    {
+      "id": 3522000,
+      "kind": "zone",
+      "title": "Blade's Edge Mountains",
+      "triggers": [{ "areaId": 3522 }],
+      "body": [
+        "North of Zangarmarsh, Outland rears up into a country of knife-like spires, deep ravines, and flat-topped ridges joined by bridges and tunnels. The great canyons belong to the ogres, chiefly the Bladespire and Bloodmaul clans, and above the ogres stand their masters, the giant gronn: Gruul the Dragonkiller and his sons.",
+        "Others cling to the high ground. The Horde holds Thunderlord Stronghold, the night elves of the Alliance have raised Sylvanaar, the Mok'Nathal keep their own village, and the Cenarion Expedition watches over the woods from Evergrove. Gnome tinkerers, arakkoa, and a cult that reveres dragons all have their corners.",
+        "On the highest shelves, reached only on wings, demons, ethereals, and black dragons contend around the ogre haven of Ogri'la."
+      ],
+      "sources": ["quests 10486, 10504, 10455, 10682, 11009", "warcraft.wiki.gg: Blade's Edge Mountains"]
+    },
+    {
+      "id": 3522001,
+      "kind": "place",
+      "title": "Blades' Run",
+      "triggers": [{ "area": "Blades' Run" }, { "talk": 22489 }, { "accept": 10928 }],
+      "body": [
+        "A passage through the rock at the southern foot of the mountains, leading toward Zangarmarsh. The Horde relies on it to keep trade moving with the marsh, and Grunt Grahk stands watch there.",
+        "Cavern crawlers infest the tunnel. Grahk cannot leave his post to deal with them, so he asks passing travellers to clear the way and report to Tor'chunk Twoclaws at Thunderlord Stronghold."
+      ],
+      "sources": ["quest 10928", "npc 22489 Grunt Grahk, npc 22044 Cavern Crawler"]
+    },
+    {
+      "id": 3522002,
+      "kind": "place",
+      "title": "Blade Tooth Canyon",
+      "triggers": [{ "area": "Blade Tooth Canyon" }, { "accept": 10927 }],
+      "body": [
+        "A narrow way in the south-west of the range, one of the routes that joins the mountains to Zangarmarsh below. Sentinel Moonwhisper guards a tunnel nearby that the Alliance counts on for trade with the marsh, and defenders from Orebor Harborage are posted in the canyon.",
+        "Cavern crawlers make the passage dangerous, and the sentinel wants it cleared for Commander Skyshadow of Sylvanaar."
+      ],
+      "sources": ["quest 10927", "npc 18943 Orebor Harborage Defender", "game coordinates of npcs 22488 and 18943"]
+    },
+    {
+      "id": 3522003,
+      "kind": "place",
+      "title": "Jagged Ridge",
+      "triggers": [{ "area": "Jagged Ridge" }, { "kill": 21956 }, { "accept": 10690 }, { "talk": 21690 }],
+      "body": [
+        "A high ridge south of Thunderlord Stronghold, across the Bloodmaul Ravine from Sylvanaar. The Thunderlord orcs' dire wolves prowl it, along with flocks of bladewing bloodletters that the stronghold treats as a plague. Both sides hunt here: night elves thin the wolf packs, and the Horde tries to strengthen them.",
+        "Rema, the den mother, keeps to a tunnel at the ridge's southern edge. A talkative gnomish sentry, R-3D0, also stands watch nearby, warning strangers away from a trail they might not otherwise have noticed."
+      ],
+      "sources": ["quests 10456, 10486, 10488, 10690, 10580, 10581", "npc 21690"]
+    },
+    {
+      "id": 3522004,
+      "kind": "place",
+      "title": "Thunderlord Stronghold",
+      "triggers": [{ "area": "Thunderlord Stronghold" }, { "talk": 21984 }, { "talk": 21147 }, { "talk": 21950 }],
+      "body": [
+        "This fortress once belonged to the Thunderlord clan, orcs who were later twisted into fel orcs by the blood of Mannoroth. Bladespire ogres moved into the empty halls until the Horde drove them back down into the ravine.",
+        "Rexxar now makes his home here, and Tor'chunk Twoclaws directs the war on the ogres while Gor'drek sees to the defenses. The ghost of Garm Wolfbrother, last chieftain of the Thunderlord, still lingers, anxious to pass on news that only the dead have gathered."
+      ],
+      "sources": ["quests 10486, 10503, 10718", "npcs 21984, 21147, 21117, 21950, 21311 gossip"]
+    },
+    {
+      "id": 3522005,
+      "kind": "place",
+      "title": "Sylvanaar",
+      "triggers": [{ "area": "Sylvanaar" }, { "talk": 21158 }, { "talk": 21066 }, { "talk": 18098 }],
+      "body": [
+        "The Alliance town of the western mountains, raised by night elves in remarkably little time and guarded by ancient protectors. Commander Skyshadow leads its defense, and Rina Moonspring tends the grove that the settlers depend on.",
+        "Sylvanaar did not set out to conquer anyone, finding the ground empty when it arrived, but it has enemies on every side: the Horde across the ravine, ogres below, and arakkoa in the trees. The Explorers' League has sent Borgrim and Bronwyn Stouthammer, who had hoped this posting would be something of a vacation."
+      ],
+      "sources": ["quests 10455, 10487, 10502, 10504, 10510", "npcs 21158, 21151, 21066 gossip"]
+    },
+    {
+      "id": 3522006,
+      "kind": "place",
+      "title": "The Living Grove",
+      "triggers": [{ "area": "The Living Grove" }, { "accept": 10457 }, { "kill": 21023 }],
+      "body": [
+        "A young wood south of Sylvanaar, grown at a hurried pace by the night elves. Fey drakes drift through it and pollinate its plants, and Rina Moonspring raises treants from seedlings there to serve as its defenders.",
+        "The grove is troubled. Its lynxes have slipped out of control and begun to stray toward the town, wolves from Thunderlord stalk the drakes, and the Horde has posted a bounty on Stronglimb Deeproot, the ancient of war who leads the grove's defense."
+      ],
+      "sources": ["quests 10455, 10456, 10457, 10487, 10489"]
+    },
+    {
+      "id": 3522007,
+      "kind": "place",
+      "title": "Veil Lashh",
+      "triggers": [{ "area": "Veil Lashh" }, { "accept": 10555 }, { "accept": 10556 }],
+      "body": [
+        "An arakkoa village among the trees near Sylvanaar. The Lashh'an work a strange magic, tearing out their own feathers to fuel it, and keep their spellbooks high above the ground. Circles of power are marked out in the village.",
+        "Daranelle of Sylvanaar studies their craft and has found that one of their rites is less a conjuring than a kind of communion, with the spirit of a kaliri bird. Rina Moonspring suspects the village is behind the unrest among the grove's lynxes."
+      ],
+      "sources": ["quests 10455, 10555, 10556"]
+    },
+    {
+      "id": 3522008,
+      "kind": "place",
+      "title": "Bloodmaul Outpost",
+      "triggers": [{ "area": "Bloodmaul Outpost" }, { "accept": 10502 }, { "accept": 10505 }],
+      "body": [
+        "A clan settlement of the Bloodmaul ogres down in the ravine, studded with rough buildings and towers. Its brewmasters haul around a potent ale, the Brutebane brew, and the clan keeps dire wolves as sentries.",
+        "The Bloodmaul are the weaker of the two great clans, lacking the favor of Gruul, but they are the nearer threat to Sylvanaar. Both the town and Thunderlord Stronghold send fighters against them, and others come simply to steal their beer."
+      ],
+      "sources": ["quests 10502, 10505, 10506, 10511, 10545"]
+    },
+    {
+      "id": 3522009,
+      "kind": "place",
+      "title": "Northmaul Tower and Southmaul Tower",
+      "triggers": [{ "area": "Northmaul Tower" }, { "area": "Southmaul Tower" }, { "accept": 10518 }, { "kill": 20095 }],
+      "body": [
+        "Two ogre towers that rise over Bloodmaul Outpost. Grimnok Battleborn holds the top of the Southmaul Tower, and T'chali the witch doctor has sworn to see him dead for leading the ogres who buried him.",
+        "The Northmaul Tower figures in a sly plan of Vindicator Vuuleen's: plant a stolen Bladespire banner on its summit, so that the furious Bloodmaul turn their anger on their rivals and leave Sylvanaar in peace. Their chieftain Gurn Grubnosh is sure to answer the insult."
+      ],
+      "sources": ["quests 10518, 10543", "npc 20095"]
+    },
+    {
+      "id": 3522010,
+      "kind": "place",
+      "title": "Bloodmaul Ravine",
+      "triggers": [{ "area": "Bloodmaul Ravine" }, { "talk": 21349 }, { "accept": 10542 }],
+      "body": [
+        "The long gorge that divides Sylvanaar from the Jagged Ridge, patrolled by Bloodmaul ogres and their wolves. Bridges carry travellers over it, high above the fighting.",
+        "Here lies T'chali, a troll witch doctor who came to teach the Bloodmaul how to brew. Once they had learned, they buried him, left him to die, and took his hookah. Death has not quieted him. From his grave he recruits the living to recover his belongings, curse the ogres' towers, and settle old scores."
+      ],
+      "sources": ["quests 10456, 10506, 10542, 10543, 10544", "npc 21349"]
+    },
+    {
+      "id": 3522011,
+      "kind": "place",
+      "title": "Draenethyst Mine",
+      "triggers": [{ "area": "Draenethyst Mine" }, { "accept": 10510 }, { "accept": 10526 }],
+      "body": [
+        "A mine at the southern end of Bloodmaul Outpost, where crystals grow naturally from the rock. Night elves told the Explorers' League of it, and Bronwyn Stouthammer is eager to examine specimens.",
+        "The crystals are not the only prize. At the very back rests the Thunderspike, a relic of the Thunderlord clan that the Bloodmaul seem to have taken from the Bladespire. Rokgah Bloodgrip learned of its resting place through a vision."
+      ],
+      "sources": ["quests 10510, 10525, 10526"]
+    },
+    {
+      "id": 3522012,
+      "kind": "place",
+      "title": "Bladespire Hold",
+      "triggers": [{ "area": "Bladespire Hold" }, { "talk": 21277 }, { "kill": 20732 }, { "accept": 10503 }],
+      "body": [
+        "The seat of the Bladespire, the strongest ogre clan in the mountains and the favorites of the gronn. Gorr'Dim rules it with defenders who have sworn off Bloodmaul beer, a wise precaution, since the other ogres find it irresistible.",
+        "Vindicator Vuuleen sits in a cage inside the hold by choice, gathering what can be learned about the clan, though the loss of sword and shield rankles. Lost Thunderlord relics are also said to be scattered among the buildings."
+      ],
+      "sources": ["quests 10504, 10516, 10517, 10524", "npc 20732"]
+    },
+    {
+      "id": 3522013,
+      "kind": "place",
+      "title": "Bladespire Grounds",
+      "triggers": [{ "area": "Bladespire Grounds" }, { "accept": 10504 }, { "accept": 10724 }],
+      "body": [
+        "The open ground around Bladespire Hold, where the clan's brutes, shamans, and champions roam with their raptors. War parties from both Sylvanaar and Thunderlord come to thin their numbers, hoping to keep the ogres from looking beyond their own ravine.",
+        "Somewhere in the Bladespire camps a wyvern named Leokk, Rexxar's companion, is held in a cage. One of the ogres carries the key."
+      ],
+      "sources": ["quests 10503, 10504, 10724", "npcs 21296, 19998, 19995, 20728"]
+    },
+    {
+      "id": 3522014,
+      "kind": "place",
+      "title": "Daggermaw Canyon",
+      "triggers": [{ "area": "Daggermaw Canyon" }, { "accept": 10714 }, { "accept": 10720 }],
+      "body": [
+        "The great canyon that runs through the heart of the range from south to north, ending near Gruul's Lair. Bloodmaul taskmasters and soothsayers can be found here alongside Bladespire ravagers, and daggermaw raptors prowl among them.",
+        "It was here that Rexxar's hawk, Spirit, was sent to overhear the Bloodmaul leaders, and learned that the sons of Gruul had ordered them to destroy the Mok'Nathal."
+      ],
+      "sources": ["quests 10714, 10720, 10724", "warcraft.wiki.gg: Blade's Edge Mountains"]
+    },
+    {
+      "id": 3522015,
+      "kind": "place",
+      "title": "Dragons' End",
+      "triggers": [{ "area": "Dragons' End" }, { "accept": 10721 }, { "kill": 19995 }],
+      "body": [
+        "A rocky stretch east of the canyon floor below Thunderlord Stronghold, watched by Bladespire brutes and their raptors. The name recalls what happened to the black dragons who once tried to make these mountains their own, and met the gronn instead.",
+        "The road through Dragons' End leads on to the Cursed Hollow, where one of Gruul's sons makes his lair."
+      ],
+      "sources": ["quests 10721, 10724, 10995", "warcraft.wiki.gg: Blade's Edge Mountains"]
+    },
+    {
+      "id": 3522016,
+      "kind": "place",
+      "title": "Cursed Hollow",
+      "triggers": [{ "area": "Cursed Hollow" }, { "kill": 20216 }, { "accept": 10995 }],
+      "body": [
+        "The hollow at the eastern end of Dragons' End where Grulloc, son of Gruul, broods over his possessions. Among them are a sack he guards closely and a dragon's skull, his keepsake from the days when his father slaughtered the black dragonflight.",
+        "Rexxar once lent a boar named Huffer to the task of robbing him, trusting that the gronn could not resist a chase."
+      ],
+      "sources": ["quests 10721, 10995", "npc 20216 spoken lines"]
+    },
+    {
+      "id": 3522017,
+      "kind": "place",
+      "title": "Churning Gulch",
+      "triggers": [{ "area": "Churning Gulch" }, { "accept": 10715 }, { "accept": 10799 }],
+      "body": [
+        "A gulch south-west of the Circle of Blood where the ground heaves with crust bursters, burrowing creatures counted among the most poisonous in Outland. Their venom glands are exactly what Baron Sablemane requires for a poison of his own devising, and he sends those who seek his help down into the gulch to collect them."
+      ],
+      "sources": ["quests 10715, 10799", "npcs 21380, 21381"]
+    },
+    {
+      "id": 3522018,
+      "kind": "place",
+      "title": "Circle of Blood",
+      "triggers": [{ "area": "Circle of Blood" }, { "talk": 22103 }, { "talk": 22941 }],
+      "body": [
+        "An arena down in the canyon, run by the goblins of the Steamwheedle cartel for those who want to fight for a paying crowd.",
+        "It draws more than gladiators. Baron Sablemane, an alchemist with a bitter hatred of Gruul, can be found here. On a tower just outside stands Mog'dorg the Wizened, a Bloodmaul ogre who quietly organizes a resistance against the gronn, with the loyal Chort keeping watch for likely recruits."
+      ],
+      "sources": ["quests 10783, 10983, 10989", "npcs 19858, 22103, 22995 gossip"]
+    },
+    {
+      "id": 3522019,
+      "kind": "place",
+      "title": "Bloodmaul Camp",
+      "triggers": [{ "area": "Bloodmaul Camp" }, { "kill": 20753 }, { "accept": 10795 }],
+      "body": [
+        "A staging ground of the Bloodmaul in the north of the canyon, at the foot of the ramp leading down from Evergrove's side. Dorgok commands the maulers and warlocks gathered here for an assault on Sylvanaar and the Ruuan Weald.",
+        "A small statuette found on such a leader points to who is truly giving the orders: the gronn Gorgrom. The camp's beer kegs have also drawn Rexxar's notice, and a marmot from a nearby den makes a very discreet poisoner."
+      ],
+      "sources": ["quests 10720, 10784, 10795, 10797, 10798"]
+    },
+    {
+      "id": 3522020,
+      "kind": "place",
+      "title": "Gruul's Lair",
+      "triggers": [{ "area": "Gruul's Lair" }, { "kill": 20757 }, { "accept": 10805 }, { "accept": 10742 }],
+      "body": [
+        "At the northern end of Daggermaw Canyon lies the den of Gruul the Dragonkiller, lord of the gronn and overlord of the ogres. The ground outside is held by the toughest of the Bladespire, among them enforcers, battlemages, and ravagers under Fingrom.",
+        "An altar to Goc, one of Gruul's sons, stands nearby. Challenging him there, with Rexxar or Sablemane at one's side, is among the boldest strikes anyone has made against the family."
+      ],
+      "sources": ["quests 10742, 10805, 10806"]
+    },
+    {
+      "id": 3522021,
+      "kind": "place",
+      "title": "Soulgrinder's Barrow",
+      "triggers": [{ "area": "Soulgrinder's Barrow" }, { "accept": 11000 }],
+      "body": [
+        "A barrow on the eastern side of the canyon, short of Gruul's Lair. It is bound up with Skulloc Soulgrinder, a son of Gruul who keeps himself hidden. Mog'dorg holds that reading aloud from a warlock's grimoire at this spot will raise an object called the Soulgrinder, along with the ghosts of Skulloc's victims, who will try to destroy it. Holding them off long enough drags the gronn into the open."
+      ],
+      "sources": ["quests 10998, 11000", "npc 23037"]
+    },
+    {
+      "id": 3522022,
+      "kind": "place",
+      "title": "Vim'gol's Circle",
+      "triggers": [{ "area": "Vim'gol's Circle" }, { "kill": 22911 }, { "accept": 10998 }],
+      "body": [
+        "A ring of fire set in the eastern mountains near the Broken Wilds. Vim'gol the Vile, the ogre warlock who taught Skulloc Soulgrinder, answers when someone stands within the flames to call him.",
+        "His grimoire holds the secret to drawing out his old pupil. Vim'gol can swell to a monstrous size in a fight, and only companions standing in all five rings of fire can break the spell that does it."
+      ],
+      "sources": ["quests 10998", "npc 22911 spoken lines"]
+    },
+    {
+      "id": 3522023,
+      "kind": "place",
+      "title": "Broken Wilds",
+      "triggers": [{ "area": "Broken Wilds" }, { "talk": 19569 }],
+      "body": [
+        "Rugged country at the north-eastern edge of the range, where Blade's Edge gives way to the torn lands of the Netherstorm. A goblin technician of B.O.O.M. is at work out here, near the crossing that leads to the bridge camp of Netherologist Coppernickels. Vim'gol's ring of fire lies in the mountains close by."
+      ],
+      "sources": ["npc 20203 Nether Technician", "quests 10260, 10998"]
+    },
+    {
+      "id": 3522024,
+      "kind": "place",
+      "title": "Razor Ridge",
+      "triggers": [{ "area": "Razor Ridge" }, { "accept": 10620 }, { "talk": 21494 }],
+      "body": [
+        "A long upland in the south-east, where a ramp leads up from the Jagged Ridge toward Toshley's Station. Ridgespine stalkers lurk among the rocks and leap on the unwary, while raptors, ravagers, and Bladespire mystics add to the hazards.",
+        "The gnomes' gunners hold positions along the ridge. Maggoc, a son of Gruul charged with watching the eastern mountains, patrols up here with a treasure chest he never sets down."
+      ],
+      "sources": ["quests 10581, 10620, 10860, 10996", "npcs 21413, 21494, 20714"]
+    },
+    {
+      "id": 3522025,
+      "kind": "place",
+      "title": "Bladespire Outpost",
+      "triggers": [{ "area": "Bladespire Outpost" }, { "kill": 20768 }, { "accept": 10851 }, { "accept": 10843 }],
+      "body": [
+        "A foothold of the Bladespire on the south-western edge of the Razor Ridge, led by Gnosh Brognat. The ogres here have been raiding the gnomes' power converters, and their mystics and crushers carry totems that they use to bend the spirits rather than honor them.",
+        "The Mok'Nathal have fought the clan for longer than anyone can remember, and they mean to drive it from this last grip on the eastern heights."
+      ],
+      "sources": ["quests 10584, 10843, 10851"]
+    },
+    {
+      "id": 3522026,
+      "kind": "place",
+      "title": "Toshley's Station",
+      "triggers": [{ "area": "Toshley's Station" }, { "talk": 21691 }, { "talk": 21460 }, { "talk": 21118 }],
+      "body": [
+        "A gnomish outpost on the Razor Ridge, built after the elves of Sylvanaar asked Toshley and his friends to take their noisy experiments elsewhere. Razak Ironsides and his Roughriders guard it behind turrets and guns, while the scientists pursue whatever takes their fancy.",
+        "Tally Zapnabber, with twin Rally at the controls, is forever seeking brave volunteers to be flung across the mountains by the Zephyrium Capacitorium."
+      ],
+      "sources": ["quests 10557, 10580, 10632", "npcs 21691, 21118, 21824, 21460 gossip"]
+    },
+    {
+      "id": 3522027,
+      "kind": "place",
+      "title": "Scalewing Shelf",
+      "triggers": [{ "area": "Scalewing Shelf" }, { "accept": 10657 }, { "talk": 21824 }],
+      "body": [
+        "A raised shelf east of Toshley's Station, named for the serpents that wheel above it. Their breath crackles with lightning, which the gnomes have decided to bottle as cheap fuel for their machines, with a willing volunteer standing in for the bottle.",
+        "Daggermaw lashtails and ridgespine stalkers hunt the ground below, and arakkoa of the Vekh'nir move across the shelf."
+      ],
+      "sources": ["quests 10620, 10657, 10860", "npcs 20751, 19984, 19983"]
+    },
+    {
+      "id": 3522028,
+      "kind": "place",
+      "title": "Singing Ridge",
+      "triggers": [{ "area": "Singing Ridge" }, { "kill": 21032 }, { "accept": 10594 }, { "accept": 10853 }],
+      "body": [
+        "A ridge in the south bristling with great crystals that hum, so strangely that a gnome suspects they are alive. Crystal flayers dig at them, and nether drakes nest among them, hatched from black dragon eggs that were warped when Draenor broke apart.",
+        "The drake numbers have grown until the Mok'Nathal fear they will spill over, and their brood mother, Dreadwing, is marked for death. Spiritcaller Dohgar asks a gentler thing: that the drakes' tormented spirits be set free."
+      ],
+      "sources": ["quests 10594, 10608, 10609, 10845, 10853"]
+    },
+    {
+      "id": 3522029,
+      "kind": "place",
+      "title": "Razaan's Landing",
+      "triggers": [{ "area": "Razaan's Landing" }, { "accept": 10674 }, { "accept": 10859 }],
+      "body": [
+        "A camp of the Razaani ethereals north of the Razor Ridge. Little pink orbs of light drift about their strange devices, and flesh beasts lumber nearby.",
+        "Gnomes and Mok'Nathal both came to wonder about the orbs, and both learned the same terrible thing: they are made of souls and nether energy, and some of the souls belonged to their own people. The answer, for either, is to draw out Nexus-Prince Razaan and take the collection back."
+      ],
+      "sources": ["quests 10671, 10674, 10675, 10859, 10865, 10867"]
+    },
+    {
+      "id": 3522030,
+      "kind": "place",
+      "title": "Mok'Nathal Village",
+      "triggers": [{ "area": "Mok'Nathal Village" }, { "talk": 22004 }, { "talk": 22312 }, { "talk": 21088 }],
+      "body": [
+        "Home of the Mok'Nathal, a people of mixed orc and ogre blood, tucked away in the far south-east beyond the Razor Ridge. Leoroxx leads them, Spiritcaller Dohgar keeps the memory of the ancestors, and Matron Varah will trade a hot meal for fresh raptor ribs and serpent flesh.",
+        "The villagers are hard pressed by ogres, arakkoa, and ethereals, and they give strangers little trust until it is earned. Silkwings from the lands nearby supply their silk."
+      ],
+      "sources": ["quests 10614, 10617, 10618, 10860", "npcs 22004, 22312 gossip", "warcraft.wiki.gg: Mok'Nathal"]
+    },
+    {
+      "id": 3522031,
+      "kind": "place",
+      "title": "Vekhaar Stand and Veil Vekh",
+      "triggers": [{ "area": "Vekhaar Stand" }, { "area": "Veil Vekh" }, { "accept": 10617 }, { "accept": 10565 }],
+      "body": [
+        "The Vekh'nir arakkoa hold this wooded ground near Mok'Nathal Village, with Veil Vekh as their nest and spell circles where they charge their crystals. Their new religious fervor has long made them a thorn in the Mok'Nathal's side.",
+        "In Vekhaar Stand silkwing larvae crawl and grown silkwings flutter. The villagers harvest cocoons and iridescent wings here, though the war has left few warriors free for the work."
+      ],
+      "sources": ["quests 10565, 10617, 10618", "npcs 20747, 21839, 20161"]
+    },
+    {
+      "id": 3522032,
+      "kind": "place",
+      "title": "Trogma's Claim",
+      "triggers": [{ "area": "Trogma's Claim" }, { "kill": 22305 }, { "accept": 10846 }, { "accept": 10566 }],
+      "body": [
+        "Caverns south of the Scalewing Shelf where the Vekh'nir arakkoa hold ogres in slavery. Their leader, Vekh, dwells within, and Leoroxx sets the killing of Vekh as a first test for anyone who claims to understand the Mok'Nathal's struggle.",
+        "Dertrok, a curious villager, has other business here: trying wands of his own making on the enslaved ogres to learn what the arakkoa crystals can do."
+      ],
+      "sources": ["quests 10566, 10846", "npcs 22305, 21640"]
+    },
+    {
+      "id": 3522033,
+      "kind": "place",
+      "title": "Death's Door",
+      "triggers": [{ "area": "Death's Door" }, { "kill": 19747 }, { "accept": 10911 }, { "accept": 10912 }],
+      "body": [
+        "A canyon in the south where the Burning Legion keeps open a portal to the world on which it breeds its hounds. Two warp-gates feed it and strengthen its void terrors, fel cannons guard the approaches, and Baelmon the Hound-Master tends the ritual that holds it open.",
+        "The druids of Evergrove turn the Legion's own cannons against the gates, using ammunition filled with the wrath of nature, before going after Baelmon himself."
+      ],
+      "sources": ["quests 10904, 10910, 10911, 10912"]
+    },
+    {
+      "id": 3522034,
+      "kind": "place",
+      "title": "Bladed Gulch",
+      "triggers": [{ "area": "Bladed Gulch" }, { "accept": 10753 }, { "kill": 21300 }],
+      "body": [
+        "A gulch west of the Razor Ridge and over the hill from Evergrove, where the taint of the Burning Legion is spreading. Fel corrupters turn the native beasts into felsworn creatures, scalewings and daggermaws alike.",
+        "Faradrella of the Cenarion Expedition regrets having to destroy what Elune made, but sees no other way to stop the corruption. A roving brute called Morcrush also wanders these parts."
+      ],
+      "sources": ["quests 10753, 10615", "npcs 21123, 21124, 21300, 18690"]
+    },
+    {
+      "id": 3522035,
+      "kind": "place",
+      "title": "Skald",
+      "triggers": [{ "area": "Skald" }, { "accept": 10771 }, { "accept": 10770 }],
+      "body": [
+        "A scorched plateau above the eastern woods, covered in ash and crawling with scorch imps, searing elementals, and basilisks. It was once a great forest, until the Burning Legion set its imps and creatures of flame upon it.",
+        "Mosswood the Ancient, the last who remembers it, has lost even the forest's name. He saves ironroot seeds for planting in the volcanic soil, still hoping something might grow again."
+      ],
+      "sources": ["quests 10770, 10771", "npcs 21021, 20514"]
+    },
+    {
+      "id": 3522036,
+      "kind": "place",
+      "title": "Forge Camp: Anger",
+      "triggers": [{ "area": "Forge Camp: Anger" }, { "accept": 10819 }, { "accept": 10821 }],
+      "body": [
+        "A Burning Legion forge camp east of Evergrove, worked by doomforge engineers and attendants and guarded by anger guards and fel cannons.",
+        "Wildlord Antelarion saw a chance to turn the demons on one another. With a captured gas mask and the camp's own communicator, an infiltrator can persuade their distant master that the camp has rebelled, then be ordered to carry out the punishment, down to summoning the overseer Doomcryer to answer for it."
+      ],
+      "sources": ["quests 10819, 10820, 10821"]
+    },
+    {
+      "id": 3522037,
+      "kind": "place",
+      "title": "Evergrove",
+      "triggers": [{ "area": "Evergrove" }, { "talk": 22127 }, { "talk": 22007 }, { "talk": 21782 }],
+      "body": [
+        "The Cenarion Expedition's lodge in the Ruuan Weald, led by Wildlord Antelarion. Druids came here to see whether nature's balance could be restored, and found wyrmcultists felling trees, arakkoa calling on a raven god, and demons close at hand.",
+        "Tree Warden Chawn and Timeon direct much of the work. Commander Stonewall and Lieutenant Fairweather represent Sylvanaar, though the druids let the Horde pass through as well, which the commander does not much like."
+      ],
+      "sources": ["quests 10567, 10682, 10910", "npcs 22149, 22007 gossip"]
+    },
+    {
+      "id": 3522038,
+      "kind": "place",
+      "title": "Ruuan Weald",
+      "triggers": [{ "area": "Ruuan Weald" }, { "accept": 10682 }, { "kill": 21810 }],
+      "body": [
+        "The forest of the middle heights, home to deer, wisps of the old wood, and the lodge of Evergrove. The Wyrmcult once kept to the far side of the western tunnel, but its hewers and poachers now push in, stripping timber and netting wildlife.",
+        "The druids first offered to negotiate with the cult's overseer, Nuaar. He turned them away without a hearing, and Tree Warden Chawn answered by sending fighters against the hewers."
+      ],
+      "sources": ["quests 10682, 10713, 10717"]
+    },
+    {
+      "id": 3522039,
+      "kind": "place",
+      "title": "Veil Ruuan",
+      "triggers": [{ "area": "Veil Ruuan" }, { "accept": 10567 }],
+      "body": [
+        "An arakkoa village in the Ruuan Weald. The Ruuan'ok raise some of their flock to be Harbingers of the Raven, heralds who watch from the sky and descend with their god's teachings. Each wears a pendant of power.",
+        "Timeon wants one of those pendants. Taking claws from the villagers and laying them on the oracle circle will call a harbinger down, and with its pendant the druids hope to understand arakkoa speech."
+      ],
+      "sources": ["quests 10567, 10607", "npcs 19985, 19986, 19987"]
+    },
+    {
+      "id": 3522040,
+      "kind": "place",
+      "title": "Wyrmskull Bridge",
+      "triggers": [{ "area": "Wyrmskull Bridge" }, { "talk": 22386 }, { "accept": 10893 }, { "kill": 22396 }],
+      "body": [
+        "The bridge that leads west from the Ruuan Weald to the Wyrmskull Tunnel, the way to the Blackwing Coven. Watcher Moonshade holds the line for the Expedition at its far end, badly outnumbered should the cultists mass in the tunnel and attack in earnest.",
+        "The answer is to strike at their leader in the passage, Draaca Longtail, and leave the cult quarrelling over who should take command."
+      ],
+      "sources": ["quests 10893, 10894", "npc 22386"]
+    },
+    {
+      "id": 3522041,
+      "kind": "place",
+      "title": "Dragonspine Ridge",
+      "triggers": [{ "area": "Dragonspine Ridge" }, { "accept": 10717 }, { "kill": 22396 }],
+      "body": [
+        "A ridge on the western side of the Ruuan Weald, near the way into the Wyrmskull Tunnel. Druids and wardens of the Cenarion Expedition keep watch here, while wyrmcult hunters, hewers, and poachers work the slopes and Draaca Longtail leads the cultists nearby. The poachers carry nets in abundance, which Samia Inkling would like to borrow for catching whelps of her own."
+      ],
+      "sources": ["quests 10717, 10893", "npcs 22206, 17855, 22396, 22308"]
+    },
+    {
+      "id": 3522042,
+      "kind": "place",
+      "title": "Raven's Wood",
+      "triggers": [{ "area": "Raven's Wood" }, { "talk": 22215 }, { "accept": 10830 }],
+      "body": [
+        "A wood in the north-west, beyond the Wyrmskull Tunnel, where something has gone badly wrong with the trees. The Grishna arakkoa have caused evil koi-koi spirits to possess the ancients, leafbeards and stonebarks alike.",
+        "Treebole, an ancient of lore, remains himself. He stands where the path forks past Grishnath, and teaches that orbs from the arakkoa and feathers from the dire ravens can be joined into a charm that drives the spirits out."
+      ],
+      "sources": ["quests 10829, 10830", "npc 22215"]
+    },
+    {
+      "id": 3522043,
+      "kind": "place",
+      "title": "Grishnath",
+      "triggers": [{ "area": "Grishnath" }, { "accept": 10607 }, { "accept": 10825 }],
+      "body": [
+        "The arakkoa settlement that stands at the center of the raven cult in these mountains. Its oracles have left totems through which the faithful hear the Word of the Raven, and prophecies wait at four shrines.",
+        "Outsiders cannot follow the arakkoa tongue without help from a harbinger's pendant. Timeon recalls that the cult began as a handful of misfits and madmen, and is disturbed by how strong it has grown."
+      ],
+      "sources": ["quests 10607, 10825, 10830"]
+    },
+    {
+      "id": 3522044,
+      "kind": "place",
+      "title": "Blackwing Coven",
+      "triggers": [{ "area": "Blackwing Coven" }, { "kill": 21389 }, { "accept": 10747 }, { "accept": 10722 }],
+      "body": [
+        "A cavern at the far north-western end of the path through the Raven's Wood, and the stronghold of the Wyrmcult. The cultists revere black dragons and are raising whelps inside, with more waiting in their eggs.",
+        "Maxnar the Ashmaw, half man and half dragon, rules as their patriarch. Visitors in a disguise stitched from cultists' scraps may learn what Kolphis Darkscale intends: a blow against the Cenarion Expedition."
+      ],
+      "sources": ["quests 10722, 10747, 10748", "npcs 21389, 22019 gossip"]
+    },
+    {
+      "id": 3522045,
+      "kind": "place",
+      "title": "Boulder'mok",
+      "triggers": [{ "area": "Boulder'mok" }, { "accept": 10723 }, { "accept": 10802 }],
+      "body": [
+        "An ogre encampment far to the north-west, reached through the tunnel past the Raven's Wood. Its brutes and shamans bring sacrifices to the altar of the gronn Gorgrom the Dragon-Eater.",
+        "That devotion is the gronn's weakness. Hunters slay the worshippers, take grisly totems from them, and set Sablemane's trap at the altar, so that when Gorgrom comes to the call he falls, and every ogre who finds him knows why."
+      ],
+      "sources": ["quests 10723, 10786, 10802"]
+    },
+    {
+      "id": 3522046,
+      "kind": "place",
+      "title": "Ogri'la",
+      "triggers": [{ "area": "Ogri'la" }, { "talk": 23233 }, { "talk": 23253 }, { "talk": 23316 }],
+      "body": [
+        "An ogre town on a high western shelf that can be reached only by flight. The crystals growing around it have given its people sharp minds, and they have no wish to be violent any longer. All they want is to be left alone.",
+        "Demons, ethereals, and black dragons will not oblige. Chu'a'lor speaks for the town, Kronk works on ways to banish demons for good, and Torkus worries over sons who all want to join the Skyguard."
+      ],
+      "sources": ["quests 11009, 11025, 11030", "npcs 23233, 23253, 23316 gossip"]
+    },
+    {
+      "id": 3522047,
+      "kind": "place",
+      "title": "Skyguard Outpost",
+      "triggers": [{ "area": "Skyguard Outpost" }, { "talk": 23334 }, { "talk": 23120 }, { "accept": 11010 }],
+      "body": [
+        "The mountain base of the Sha'tari Skyguard, just north of Ogri'la, built by Sky Commander Keller with his own hands, or so he says. From here riders on nether rays fly bombing runs against the Legion's fel cannon ammunition, with Sky Sergeant Vanderlip sharpening up the recruits.",
+        "The Skyguard also needs remounts, which Khatie wrangles from the wild aether rays, and aether-techs who raid Bash'ir Landing to use its crystalforge."
+      ],
+      "sources": ["quests 11010, 11062, 11065, 11119", "npcs 23334, 23120 gossip"]
+    },
+    {
+      "id": 3522048,
+      "kind": "place",
+      "title": "Forge Camp: Terror",
+      "triggers": [{ "area": "Forge Camp: Terror" }, { "kill": 22385 }, { "accept": 11026 }],
+      "body": [
+        "A Burning Legion camp on the high ground south of Ogri'la, where fear fiends, nightmare imps, and Terrordar the Tormentor hold sway. Its fel cannons make the skies deadly for the Skyguard, so their ammunition stacks are a favorite target.",
+        "A slain demon simply returns in a new body. The ogres' banishing crystal opens a portal that draws in the essence of the fallen and sends it back where it came from."
+      ],
+      "sources": ["quests 11010, 11026", "npc 22385"]
+    },
+    {
+      "id": 3522049,
+      "kind": "place",
+      "title": "Forge Camp: Wrath",
+      "triggers": [{ "area": "Forge Camp: Wrath" }, { "kill": 23076 }, { "accept": 11051 }],
+      "body": [
+        "The Legion camp north of Ogri'la, bristling with flak cannons and manned by wrath reavers and fiends. With its twin to the south it presses in on the ogres and the Skyguard alike.",
+        "On its southern border stands an experimental transporter built to enlarge the camp, known as Shartuul's. An ogre named Gahk has been learning to make the crystalforged darkrune needed to turn that gate against its masters."
+      ],
+      "sources": ["quests 11010, 11026, 11027, 11060"]
+    },
+    {
+      "id": 3522050,
+      "kind": "place",
+      "title": "Shartuul's Transporter",
+      "triggers": [{ "area": "Shartuul's Transporter" }, { "talk": 23300 }, { "accept": 11027 }],
+      "body": [
+        "An experimental gate the demons built on the southern edge of Forge Camp: Wrath to spread their hold. Gahk's darkrune lets a bold soul seize control of a fel degrader, break the shield over the transporter, and release the demons within.",
+        "Each demon beaten can be taken over in turn and used against the next, until at last an eredar overseer steps through to answer for the disturbance."
+      ],
+      "sources": ["quests 11026, 11027, 11060"]
+    },
+    {
+      "id": 3522051,
+      "kind": "place",
+      "title": "Vortex Pinnacle",
+      "triggers": [{ "area": "Vortex Pinnacle" }, { "talk": 22932 }, { "kill": 18692 }, { "accept": 11065 }],
+      "body": [
+        "A lofty plateau in the north-west, reached by air, where aether rays glide and bladespine basilisks sun themselves. Gan'arg engineers and wrath corruptors from the Legion have crept onto it too.",
+        "The ghost of an arakkoa, Sai'kkal the Elder, lingers on the heights, unable to see the living clearly and mistaking strangers for someone called Rokkaram."
+      ],
+      "sources": ["quests 11065", "npcs 22932 gossip, 22181, 22187, 18692"]
+    },
+    {
+      "id": 3522052,
+      "kind": "place",
+      "title": "Rivendark's Perch",
+      "triggers": [{ "area": "Rivendark's Perch" }, { "accept": 11078 }],
+      "body": [
+        "The roost of Rivendark, a black dragon who shares mastery of the western terrace with Obsidia. Few things on the ground can challenge a dragon that stays aloft, but breaking open an egg at the perch will bring Rivendark down in a fury. Sky Commander Keller wants teeth as proof, reckoning that only one side can rule these skies."
+      ],
+      "sources": ["quests 11078"]
+    },
+    {
+      "id": 3522053,
+      "kind": "place",
+      "title": "Insidion's Perch and Furywing's Perch",
+      "triggers": [{ "area": "Insidion's Perch" }, { "area": "Furywing's Perch" }, { "accept": 11078 }],
+      "body": [
+        "On the north-eastern terrace two more black dragons, Insidion and Furywing, rule the air, each from a perch of their own. Disturb an egg and the owner descends to defend it.",
+        "The Skyguard counts them among the gravest dangers to anyone flying in the mountains. Their scales are prized for making strong cloaks, which gives hunters a second reason to climb."
+      ],
+      "sources": ["quests 11078"]
+    },
+    {
+      "id": 3522054,
+      "kind": "place",
+      "title": "Crystal Spine",
+      "triggers": [{ "area": "Crystal Spine" }, { "accept": 11065 }, { "kill": 22174 }],
+      "body": [
+        "A northern plateau accessible only from the air, studded with crystal. Apexis flayers, shard-hide boars, and aether rays live here, and the Legion's felstorm demons, eredar stormbringers, and infernals share the ground with them. A fearsome creature named Trigul is among the things a visitor might meet. Skyguard wranglers come here looking for new mounts."
+      ],
+      "sources": ["quests 11065", "npcs 22175, 22180, 22283, 22174"]
+    },
+    {
+      "id": 3522055,
+      "kind": "place",
+      "title": "Bash'ir Landing",
+      "triggers": [{ "area": "Bash'ir Landing" }, { "talk": 22919 }, { "accept": 10974 }, { "accept": 11061 }],
+      "body": [
+        "An ethereal settlement on the northernmost shelf, held by the Ethereum. They keep enormous prisons here that they call stasis chambers, filled with savage creatures from many worlds which they hope one day to command.",
+        "Commander Ameer of the Protectorate appears by projection to direct their destruction. The landing also has a crystalforge that the Skyguard's aether-techs would dearly like to use, and risk their necks to reach."
+      ],
+      "sources": ["quests 10974, 10975, 11061, 11119"]
+    },
+    {
+      "id": 3522300,
+      "kind": "person",
+      "title": "Rexxar",
+      "triggers": [{ "talk": 21984 }, { "accept": 10614 }, { "complete": 10709 }],
+      "body": [
+        "Half orc and half ogre, Rexxar left the Mok'Nathal thirty years ago to follow the Horde to Azeroth, against his father's wishes, and became its champion. He has searched Outland for his people ever since returning, with the bear Misha, the boar Huffer, and the hawk Spirit for company.",
+        "His father Leoroxx will not take him back. Rexxar answers by waging war on the gronn who threaten the village, hoping to show himself a true son."
+      ],
+      "sources": ["quests 10614, 10709, 10742", "npc 21984 gossip"]
+    },
+    {
+      "id": 3522301,
+      "kind": "person",
+      "title": "Leoroxx",
+      "triggers": [{ "talk": 22004 }, { "accept": 10843 }, { "complete": 10845 }],
+      "body": [
+        "Chief of the Mok'Nathal and father of Rexxar. Leoroxx opposed his son's departure long ago and still holds that being born of mixed blood does not by itself make anyone Mok'Nathal.",
+        "He judges outsiders by deeds. Those who would earn his regard are sent against the chiefs of his people's worst enemies: Gnosh Brognat of the Bladespire, Vekh of the arakkoa, and the drake brood mother Dreadwing. Even then he grants praise sparingly."
+      ],
+      "sources": ["quests 10709, 10843, 10845, 10846"]
+    },
+    {
+      "id": 3522302,
+      "kind": "person",
+      "title": "Baron Sablemane",
+      "triggers": [{ "talk": 22103 }, { "accept": 10805 }, { "complete": 10806 }],
+      "body": [
+        "A sharp-tongued master of alchemy found at the Circle of Blood. He despises Gruul and his seven sons for slaughtering his people, and his own children among them, and he helps any enemy of theirs, always at a price.",
+        "He is no man. Sablemane is a black dragon wearing a mortal shape, the dragon Sabellian, and when he joins the fight against Goc he shows what he is, then asks that the matter stay quiet."
+      ],
+      "sources": ["quests 10715, 10785, 10801, 10806", "warcraft.wiki.gg: Blade's Edge Mountains"]
+    },
+    {
+      "id": 3522303,
+      "kind": "person",
+      "title": "Mog'dorg the Wizened",
+      "triggers": [{ "talk": 22941 }, { "accept": 10998 }, { "complete": 11000 }],
+      "body": [
+        "A Bloodmaul ogre who speaks with unusual clarity, thanks to a staff set with a crystal that the ogres of Ogri'la gave him. From a tower by the Circle of Blood he runs a secret resistance against the sons of Gruul, who back the Bladespire and would see his clan wiped out.",
+        "His dream is a home where ogres decide their own fate. He hails the champion who slays the last of the sons as a new ruler of the ogres."
+      ],
+      "sources": ["quests 10983, 10996, 11000", "npc 22941 gossip"]
+    },
+    {
+      "id": 3522304,
+      "kind": "person",
+      "title": "Toshley",
+      "triggers": [{ "talk": 21691 }, { "accept": 10657 }, { "accept": 10675 }],
+      "body": [
+        "A gnome inventor who moved his whole crew to the Razor Ridge after Sylvanaar tired of the mess they made of the grove. He professes himself glad to be rid of the stuffy elves and runs his station as a paradise for dangerous experiments.",
+        "His enthusiasm falters when the orbs he collects from the Razaani turn out to hold gnome souls. For once Toshley drops the tinkering and asks plainly for justice."
+      ],
+      "sources": ["quests 10580, 10675", "npc 21691 gossip"]
+    },
+    {
+      "id": 3522305,
+      "kind": "person",
+      "title": "Timeon",
+      "triggers": [{ "talk": 21782 }, { "accept": 10567 }, { "complete": 10607 }],
+      "body": [
+        "A druid of the Cenarion Expedition at Evergrove who has taken the arakkoa as his study. He worries about what they intend in these mountains, and works to overhear their god.",
+        "With a pendant taken from a harbinger of the Raven, he attunes an ally to the speech of Grishnath and sends them to the shrines. What comes back shakes him: the Raven may be far more than the delusion of a few fanatics."
+      ],
+      "sources": ["quests 10567, 10607, 10615", "npc 22924 gossip"]
+    },
+    {
+      "id": 3522306,
+      "kind": "person",
+      "title": "Maxnar the Ashmaw",
+      "triggers": [{ "kill": 21389 }, { "accept": 10748 }, { "complete": 10748 }],
+      "body": [
+        "Patriarch of the Wyrmcult, a dragonkin who is half man and half dragon. From the Blackwing Coven he directs hewers, poachers, hunters, and acolytes who revere black dragons and breed their whelps in his cavern.",
+        "When the cult's pressure on the Ruuan Weald leaves no room for talk, Tree Warden Chawn asks for his death, the one stroke likely to secure Evergrove and the woods around it."
+      ],
+      "sources": ["quests 10747, 10748", "npc 21389"]
+    },
+    {
+      "id": 3522307,
+      "kind": "person",
+      "title": "Chu'a'lor",
+      "triggers": [{ "talk": 23233 }, { "accept": 11025 }, { "accept": 11057 }],
+      "body": [
+        "A two-headed ogre who welcomes newcomers to Ogri'la and speaks, one head finishing for the other, on the town's behalf. The crystals that gave the ogres their wits fascinate him, and he studies the relics of the vanished Apexis.",
+        "He has not forgotten those left below. Before accepting a helper's aid for Ogri'la, he asks that they stand with Mog'dorg's resistance against the gronn."
+      ],
+      "sources": ["quests 11025, 11057, 11058", "npc 23233 gossip"]
+    },
+    {
+      "id": 3522400,
+      "kind": "history",
+      "title": "Gruul and the Black Dragons",
+      "triggers": [{ "accept": 10995 }, { "area": "Dragons' End" }, { "area": "Gruul's Lair" }],
+      "body": [
+        "When Draenor still held together, the black dragonflight tried to claim these highlands. They had not reckoned with the gronn. Gruul, greatest of them, slew dragon after dragon, with the Bladespire ogres helping to bring the beasts down, and impaled the bodies on the stone spires. So he came by the name Dragonkiller.",
+        "The deed still shapes the mountains. Gruul's sons rule through the ogre clans and keep trophies of the slaughter. Eggs that survived were changed by the nether into nether drakes. And at least one dragon who lost children here, the one who calls himself Baron Sablemane, has not forgiven it."
+      ],
+      "sources": ["quests 10995, 10853, 10785", "warcraft.wiki.gg: Blade's Edge Mountains"]
+    },
+    {
+      "id": 3522401,
+      "kind": "history",
+      "title": "The Fall of the Thunderlord",
+      "triggers": [{ "accept": 10524 }, { "accept": 10718 }, { "talk": 21311 }],
+      "body": [
+        "The Thunderlord were a proud orc clan who made these mountains their home. Like many of their kind they were lured by power and became fel orcs through the blood of Mannoroth, and their stronghold was left empty. Bladespire ogres claimed it.",
+        "The Horde has since taken the fortress back and gone looking for what was lost: a drum, an arrow, a tablet, and the spear called the Thunderspike. Rokgah Bloodgrip, a student of the clan, means to use them to appease its ghosts. One of those ghosts, the chieftain Garm Wolfbrother, has his own message to deliver, that the Mok'Nathal live and are in danger."
+      ],
+      "sources": ["quests 10486, 10524, 10526, 10718", "npc 21311 gossip"]
+    },
+    {
+      "id": 3522402,
+      "kind": "history",
+      "title": "The Ogre Resistance",
+      "triggers": [{ "accept": 10983 }, { "accept": 11000 }, { "area": "Circle of Blood" }],
+      "body": [
+        "For generations the gronn have ruled the ogres, favoring one clan and setting it against the rest. Under Gruul and his sons the Bladespire prospered while the Bloodmaul faced extinction.",
+        "Mog'dorg of the Bloodmaul began to organize in secret, and sent the hulking Grok all the way to the city to find help. Outsiders answered. One by one the sons fell: Grulloc, Maggoc, and finally Skulloc Soulgrinder, dragged from hiding with his own teacher's grimoire. The ogres of Ogri'la, already free in mind, now speak of reuniting the clans, though they admit that old grudges will not die quickly."
+      ],
+      "sources": ["quests 10983, 10995, 10996, 11000, 11009", "npc 22940 spoken lines"]
+    },
+    {
+      "id": 3522403,
+      "kind": "history",
+      "title": "The Apexis Legacy",
+      "triggers": [{ "accept": 11058 }, { "accept": 11059 }, { "area": "Ogri'la" }],
+      "body": [
+        "Long ago a sect of arakkoa called the Apexis lived in these mountains. The sect is gone, but its works remain: crystal relics that answer to a sequence of colored lights, and great monuments that need many shards and several hands to wake.",
+        "The guardians those monuments summon are crystal constructs that turned on their arakkoa masters long ago. The crystals that the Apexis knew so well are now coveted by every creature on the heights. They gave the ogres of Ogri'la their wisdom, serve as a kind of currency, and draw demons and dragons alike."
+      ],
+      "sources": ["quests 11025, 11058, 11059"]
+    }
+  ]
+}

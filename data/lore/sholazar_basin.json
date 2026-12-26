@@ -1,0 +1,568 @@
+{
+  "zone": 3711,
+  "name": "Sholazar Basin",
+  "entries": [
+    {
+      "id": 3711000,
+      "kind": "zone",
+      "title": "Sholazar Basin",
+      "triggers": [{ "areaId": 3711 }],
+      "body": [
+        "A steaming jungle lies in the west of frozen Northrend, walled in by mountains and ringed by tall crystal pillars. The titans made Sholazar a nursery for life, and Freya, who shaped it, left a Lifewarden behind to guard it. The pillars pour out living energy that keeps the weather warm and the dead outside.",
+        "Visitors have found it all the same. Hemet Nesingwary's hunting party has pitched camp by the western river, the Venture Company is digging for crystals, and two native peoples, the wolvar of the Frenzyheart and the gorloc Oracles, are at each other's throats.",
+        "The greatest danger comes from the Lich King. His living servants have toppled the Lifeblood Pillar, and through the gap snow and undeath now spill into the northern reaches."
+      ],
+      "sources": ["quests 12521, 12524, 12573, 12578, 12612, 12617 text", "warcraft.wiki.gg: Sholazar Basin"]
+    },
+    {
+      "id": 3711001,
+      "kind": "place",
+      "title": "Nesingwary Base Camp",
+      "triggers": [{ "area": "Nesingwary Base Camp" }, { "talk": 27986 }, { "accept": 12524 }],
+      "body": [
+        "Hemet Nesingwary's camp stands beside the river in the western basin. It is a camp of castaways as much as hunters: their ship ran aground on the way here, and the flying machine that was meant to carry out their reports was wrecked.",
+        "Around the fires are Buck Cantwell, Debaar, the gnome Weslex Quickwrench, Grimbooze Thunderbrew, and Korg the ship's cook, who is tired of serving tough meat."
+      ],
+      "sources": ["quests 12522, 12634, 12804 descriptions", "quest 12551 description", "npc 28032 gossip"]
+    },
+    {
+      "id": 3711002,
+      "kind": "place",
+      "title": "Wildgrowth Mangal",
+      "triggers": [{ "area": "Wildgrowth Mangal" }, { "talk": 27987 }, { "accept": 12489 }],
+      "body": [
+        "Dense, wet jungle east of the hunters' camp, threaded with streams and heavy with fruit. Emperor cobras and mangal crocolisks lie in wait, and the great snake Venomtip hunts near the waterfall.",
+        "Monte Muzzleshot, who parachuted in with supplies, still hangs among the branches waiting for someone to cut him down. The wolvar shaman Vekjik keeps watch where the river goes over the falls, and he has no patience for friends of the gorlocs."
+      ],
+      "sources": ["quests 12489, 12521, 12571, 12573, 12634 text", "npc 28315 gossip"]
+    },
+    {
+      "id": 3711003,
+      "kind": "place",
+      "title": "The Bones of Nozronn",
+      "triggers": [{ "area": "The Bones of Nozronn" }, { "talk": 28191 }, { "complete": 12544 }],
+      "body": [
+        "South across the river from the hunters' camp lie the remains of Nozronn, a huge beast long dead. A gorloc sage, Oracle Soo-rahm, lives in a small lean-to close by.",
+        "The gorlocs hold that Nozronn still speaks. Those who bring Soo-rahm a worthy offering of cobra fangs are given incense to burn beside the skull, and the old bones answer the question in their heart, even one never spoken aloud. Dreadsabers prowl the ground around."
+      ],
+      "sources": ["quests 12526, 12543, 12544 text", "reference list (Dreadsaber at the Bones)"]
+    },
+    {
+      "id": 3711004,
+      "kind": "place",
+      "title": "The Seabreach Flow",
+      "triggers": [{ "area": "The Seabreach Flow" }, { "accept": 12560 }],
+      "body": [
+        "The river that runs past the hunters' camp. Mangal crocolisks glide along it, biletoads croak in the shallows, and emperor cobras coil on the banks.",
+        "Sandfern grows in the sandy ground along its shores, and the hunters gather it to disguise themselves when they mean to beat a crocolisk at its own game of ambush. Longneck grazers browse the country to the south."
+      ],
+      "sources": ["quests 12551, 12560, 12804, 13957 text", "reference list"]
+    },
+    {
+      "id": 3711005,
+      "kind": "place",
+      "title": "Kartak's Hold",
+      "triggers": [{ "area": "Kartak's Hold" }, { "talk": 28106 }, { "accept": 12759 }],
+      "body": [
+        "A Frenzyheart foothold in the southwest, on the front of their war with the Sparktouched gorlocs. Shaman Jakjek holds it, and the hunter Zepik stores his nastiest traps here.",
+        "At its altar the wolvar call on Kartak. Given pure Oracle blood, the summoned champion takes over the body of a willing fighter and lends a terrible strength for the slaughter that follows."
+      ],
+      "sources": ["quests 12703, 12759, 12760 text", "npc 28106 gossip"]
+    },
+    {
+      "id": 3711006,
+      "kind": "place",
+      "title": "Sparktouched Haven",
+      "triggers": [{ "area": "Sparktouched Haven" }, { "talk": 28107 }, { "accept": 12761 }],
+      "body": [
+        "The village of the Sparktouched, one of the Oracle tribes, in the far southwest. Here stands the Great Lightning Stone, a shrine the gorlocs tend with care.",
+        "The Frenzyheart have been attacking for days. Lightningcaller Soo-met leads the defense with crystals taken from the temples of the makers, and in the worst need the gorlocs rouse Soo-holu, an ancient protector of the shrines, who fights by entering the body of a friend."
+      ],
+      "sources": ["quests 12705, 12761, 12762 text", "npc 28107 gossip"]
+    },
+    {
+      "id": 3711007,
+      "kind": "place",
+      "title": "The Path of the Lifewarden",
+      "triggers": [{ "area": "The Path of the Lifewarden" }, { "area": "The Lost Passage" }],
+      "body": [
+        "The Path of the Lifewarden is the trail that loops through the basin, past grazing longnecks and ground that the Frenzyheart and the gorlocs both claim.",
+        "The Lost Passage is a hidden road that climbs in from the Borean Tundra to the south and joins the southern stretch of the Path, a way into the jungle for anyone who can find it and would rather not fly."
+      ],
+      "sources": ["warcraft.wiki.gg: Lost Passage", "reference list"]
+    },
+    {
+      "id": 3711008,
+      "kind": "place",
+      "title": "River's Heart",
+      "triggers": [{ "area": "River's Heart" }, { "accept": 12569 }, { "accept": 12699 }],
+      "body": [
+        "A broad lake near the middle of the basin, where its rivers meet. The crocolisk the hunters call Bushwhacker, the largest in Sholazar, likes to sun himself in its shallows.",
+        "The lake hides more than he does. A pilot's lost keys lie on its bottom, sandfern grows along its edges, and anglers tell of a ghostfish that swims among the little suckerfish and fades from sight when pulled from the water."
+      ],
+      "sources": ["quests 12560, 12569, 12699, 13830 text"]
+    },
+    {
+      "id": 3711009,
+      "kind": "place",
+      "title": "Lakeside Landing",
+      "triggers": [{ "area": "Lakeside Landing" }, { "talk": 28568 }, { "accept": 12671 }],
+      "body": [
+        "A small airfield on the northeast shore of River's Heart, set up by Tamara Wobblesprocket and her husband Marvin to fly in supplies and survey the basin for Nesingwary.",
+        "Pilot Vic waits here too, keen to look into a strange weather pattern to the northeast but unwilling to fly there without a second pair of hands. Tamara, between repairs, has her eye on a lion called Pitch."
+      ],
+      "sources": ["quests 12651, 12654, 12671 text"]
+    },
+    {
+      "id": 3711010,
+      "kind": "place",
+      "title": "Rainspeaker Canopy",
+      "triggers": [{ "area": "Rainspeaker Canopy" }, { "talk": 28027 }, { "complete": 12570 }],
+      "body": [
+        "The treetop village of the Rainspeakers, gorlocs of the Oracle tribes, and home of High-Oracle Soo-say. Its people say they lived in this land long before the wolvar arrived.",
+        "The heart of the village is the Great Rain Stone. The Oracles guard it and feed it shiny things dug from the soil, and in return it looks after them. Soo-nee teaches songs here that call on storm, water, and growth."
+      ],
+      "sources": ["quests 12570, 12571, 12572, 12735 text", "npc 28027 and 29006 gossip"]
+    },
+    {
+      "id": 3711011,
+      "kind": "place",
+      "title": "Frenzyheart Hill",
+      "triggers": [{ "area": "Frenzyheart Hill" }, { "talk": 28082 }, { "talk": 28138 }],
+      "body": [
+        "The hill camp of the Frenzyheart wolvar, fierce hunters who mean to take this land for themselves. High-Shaman Rakjak gives the orders, and Elder Harkek is a gentler voice who says his people are good to anyone clever and strong.",
+        "Life here is noisy. Chickens escape, a chained crocolisk serves as a mount, hunters boast over their kills, and young Rejek dreams of becoming a great warrior."
+      ],
+      "sources": ["quests 12532, 12536, 12734 text", "npc 28082, 28138, 29043 gossip"]
+    },
+    {
+      "id": 3711012,
+      "kind": "place",
+      "title": "The Sundered Shard",
+      "triggers": [{ "area": "The Sundered Shard" }, { "kill": 28659 }, { "complete": 12805 }],
+      "body": [
+        "The great fallen length of the Lifeblood Pillar, lying southeast of where the Lifewarden keeps watch. Lifeblood elementals wander around it, still charged with the energy that once fed the pillar.",
+        "There is a cave inside, and the dead have been dragging corpses into it. It is the lair of Artruis the Heartless, the lich behind the slaughter of the Mosswalkers."
+      ],
+      "sources": ["quests 12579, 12581, 12805, 12695 text", "npc 28659 lines"]
+    },
+    {
+      "id": 3711013,
+      "kind": "place",
+      "title": "The Lifeblood Pillar",
+      "triggers": [{ "area": "The Lifeblood Pillar" }, { "talk": 28464 }, { "accept": 12608 }],
+      "body": [
+        "One of the crystal pillars that shield Sholazar, now broken. When it fell there was a great roar, and snow began to drift over land that had never known it.",
+        "A badly burned corpse lies at its foot among the remains of powder kegs. The dead could never have come near a living pillar, so the deed was done by the living: agents of the Cult of the Damned. Its exposed heart still holds enough power to charge a crystal."
+      ],
+      "sources": ["quests 12579, 12608, 12612, 12762 text"]
+    },
+    {
+      "id": 3711014,
+      "kind": "place",
+      "title": "Mosswalker Village",
+      "triggers": [{ "area": "Mosswalker Village" }, { "talk": 28113 }, { "complete": 12580 }],
+      "body": [
+        "A gorloc village up on a ridge in the east, northeast of the broken pillar. The Mosswalkers kept the Great Moss Stone, and when the snows came they offered it lifeblood crystals to drive them off.",
+        "It was not enough. The undead have overrun the village, and most of its people are dead. A few still lie wounded among the bodies, puzzled that anyone should harm them."
+      ],
+      "sources": ["quests 12578, 12579, 12580 text", "npc 28113 lines"]
+    },
+    {
+      "id": 3711015,
+      "kind": "place",
+      "title": "Waygate",
+      "triggers": [{ "area": "Waygate" }, { "accept": 12548 }],
+      "body": [
+        "A titan gate in the southern part of the basin. It sleeps until two switches are thrown, one in the Makers' Perch to the west and one in the Makers' Overlook to the east.",
+        "When the Avatar of Freya has it opened, for the first time in seven centuries, it carries the traveller far away to where the titans left a colossus called the Etymidian. The Oracles have heard of the gate, but their high-oracle cannot say where it leads."
+      ],
+      "sources": ["quests 12548, 12559, 12613, 13956 text"]
+    },
+    {
+      "id": 3711016,
+      "kind": "place",
+      "title": "The Skyreach Pillar",
+      "triggers": [{ "area": "The Skyreach Pillar" }, { "complete": 12654 }],
+      "body": [
+        "One of the life-giving crystal pillars around the basin. A lion named Pitch is said to make his home near its northern face, where the slopes meet the Wildgrowth Mangal.",
+        "The Oracles count it among the crystals that clear the mind. Soo-nee sends pupils to the top to play the Didgeridoo of Contemplation there, in the hope that they come down a little wiser."
+      ],
+      "sources": ["quests 12654, 12736 text"]
+    },
+    {
+      "id": 3711017,
+      "kind": "place",
+      "title": "Hardknuckle Clearing",
+      "triggers": [{ "area": "Hardknuckle Clearing" }, { "kill": 28213 }, { "accept": 12530 }],
+      "body": [
+        "Gorilla country east of Frenzyheart Hill. Hardknuckle chargers and foragers hold the ground, and the young softknuckles stay close to them.",
+        "The wolvar ape hunter Goregek knows a cruel trick: poke a softknuckle until it squeals, and the great matriarch of the hardknuckles comes roaring out of hiding to defend it."
+      ],
+      "sources": ["quests 12529, 12530 text"]
+    },
+    {
+      "id": 3711018,
+      "kind": "place",
+      "title": "Sapphire Hive",
+      "triggers": [{ "area": "Sapphire Hive" }, { "accept": 12533 }, { "accept": 12534 }],
+      "body": [
+        "A nest of huge blue wasps southeast of Frenzyheart Hill. Workers and drones swarm around it, and unlike most beasts they have no fear of wolvar. They have killed some of the tribe's hunters.",
+        "A queen rules deep inside, where no Frenzyheart is willing to go. High-Shaman Rakjak wants her dead all the same and will take her stinger as proof."
+      ],
+      "sources": ["quests 12533, 12534 text"]
+    },
+    {
+      "id": 3711019,
+      "kind": "place",
+      "title": "Mistwhisper Refuge",
+      "triggers": [{ "area": "Mistwhisper Refuge" }, { "talk": 28114 }, { "accept": 12575 }],
+      "body": [
+        "A gorloc village up the western river, kept by Mistcaller Soo-gan. Its shrine is the Great Mist Stone, a tall pillar that the Mistwhisper power with crystals to govern the clouds and rain.",
+        "The Frenzyheart know that the wrong crystals drive it mad. Blue shards smashed before it bring down lightning and downpour, and in the confusion a wolvar warlord made off with a treasure the village meant for the stone."
+      ],
+      "sources": ["quests 12536, 12537, 12575 text", "npc 28114 gossip"]
+    },
+    {
+      "id": 3711020,
+      "kind": "place",
+      "title": "The Glimmering Pillar",
+      "triggers": [{ "area": "The Glimmering Pillar" }, { "accept": 12620 }],
+      "body": [
+        "A crystal pillar that the Cult of the Damned has marked as its next to fall. Saboteurs have climbed to it and are making ready to bring it down as they did the Lifeblood Pillar.",
+        "The Avatar of Freya answers with a horn. Blown at the top of the pillar, it sends her power through the crystal against the intruders. Farunn, a mighty rhino, is said to wander near its foot."
+      ],
+      "sources": ["quests 12556, 12620 text", "reference list (Cultist Saboteur)"]
+    },
+    {
+      "id": 3711021,
+      "kind": "place",
+      "title": "Spearborn Encampment",
+      "triggers": [{ "area": "Spearborn Encampment" }, { "accept": 12576 }],
+      "body": [
+        "A Frenzyheart war camp in the northwest, above Mistwhisper Refuge, manned by spearbearers and scavengers.",
+        "The Mistwhisper gorlocs blame the wolvar here for meddling with sacred shrines, which they can forgive far less than their rudeness. Mistcaller Soo-gan wants the camp beaten so badly that its fighters never come back."
+      ],
+      "sources": ["quest 12576 text", "reference list"]
+    },
+    {
+      "id": 3711022,
+      "kind": "place",
+      "title": "The Blight Line",
+      "triggers": [{ "area": "The Blight Line" }, { "accept": 12803 }],
+      "body": [
+        "The frontier between the living jungle and the Lost Lands, running just beyond Rainspeaker Rapids. On one side are the servants of Freya, on the other the dead and the ravagers that come with them.",
+        "The Avatar of Freya holds this border herself. From the air she looks like a giant woman laying into the Scourge, and if the line breaks, everything in the basin south of it is lost."
+      ],
+      "sources": ["quests 12803, 12617 text"]
+    },
+    {
+      "id": 3711023,
+      "kind": "place",
+      "title": "The Bonefields",
+      "triggers": [{ "area": "The Bonefields" }, { "kill": 29044 }, { "accept": 12658 }],
+      "body": [
+        "Open ground in the north scattered with the bones of old mammoths. Living shattertusks still graze here, and goretalon rocs nest among the remains and feed on the dead.",
+        "The roc eggs and twisted claws are prized at Dorian's Outpost, one as future pets and the other for the mages of Dalaran. A great matriarch of the rocs keeps a ledge to the north."
+      ],
+      "sources": ["quests 12658, 12681, 12732 text", "reference list"]
+    },
+    {
+      "id": 3711024,
+      "kind": "place",
+      "title": "Dorian's Outpost",
+      "triggers": [{ "area": "Dorian's Outpost" }, { "talk": 28376 }, { "accept": 12603 }],
+      "body": [
+        "A forward camp in the north, across Bittertide Lake, where Dorian Drakestalker has gone in search of bigger game. His quarry is the primordial drakes, and he can feel the heat of their breath from his fire.",
+        "He shares it with Zootfizzle, a gnome who will not tolerate cogs, and Colvin Norrington, who gathers reagents for Archmage Pentarus in Dalaran to make good on Nesingwary's side of a bargain."
+      ],
+      "sources": ["quests 12595, 12603, 12681 text", "npc 28374, 28771 gossip"]
+    },
+    {
+      "id": 3711025,
+      "kind": "place",
+      "title": "The Savage Thicket",
+      "triggers": [{ "area": "The Savage Thicket" }, { "kill": 28467 }, { "complete": 12605 }],
+      "body": [
+        "The wild northern ground east of Dorian's Outpost, where primordial drakes rule. Their eggs lie about, and a burst shell spills out a hatchling.",
+        "Broodmother Slivina perches at the northern edge of the thicket. Hunters who steal her young can be sure that she will come looking for them, which is exactly what Dorian is counting on."
+      ],
+      "sources": ["quests 12603, 12605, 12614 text"]
+    },
+    {
+      "id": 3711026,
+      "kind": "place",
+      "title": "Bittertide Lake",
+      "triggers": [{ "area": "Bittertide Lake" }, { "kill": 28003 }, { "accept": 12683 }],
+      "body": [
+        "A large lake in the north of the basin, fed by falls. Bittertide hydras surface to spray a caustic slime that Dalaran's collectors are eager to bottle.",
+        "Its shores are good hunting and dangerous ground. The dreadsaber the natives call Shango leaves tracks along the water and waits near the falls, and the rhino Farunn roams the northeastern bank."
+      ],
+      "sources": ["quests 12550, 12556, 12558, 12683 text"]
+    },
+    {
+      "id": 3711027,
+      "kind": "place",
+      "title": "Rainspeaker Rapids",
+      "triggers": [{ "area": "Rainspeaker Rapids" }, { "talk": 27801 }, { "accept": 12561 }],
+      "body": [
+        "A stretch of fast water just short of the blighted north, where the Avatar of Freya keeps her post. She stands between the armies of the dead and the rest of the basin.",
+        "She greets strangers coldly, having taken the hunters for mere poachers. Those who prove themselves against the Scourge are given her trust, her errands, and at last a part in her final plan."
+      ],
+      "sources": ["quests 12561, 12611, 12617, 12621 text"]
+    },
+    {
+      "id": 3711028,
+      "kind": "place",
+      "title": "Frenzyheart River",
+      "triggers": [{ "area": "Frenzyheart River" }, { "talk": 28217 }, { "complete": 12540 }],
+      "body": [
+        "The river below Frenzyheart Hill. Hardknuckle foragers come down to it, stranded threshers lie along it, and blighted corpses show how far the sickness has crept.",
+        "An injured Rainspeaker who had only gone looking for fish lies here, spotted by a wolvar tracker. Whoever finds the poor gorloc must choose whether to treat a captive as a prize or a friend."
+      ],
+      "sources": ["quests 12540, 12570 text", "reference list"]
+    },
+    {
+      "id": 3711029,
+      "kind": "place",
+      "title": "Wintergrasp River",
+      "triggers": [{ "area": "Wintergrasp River" }, { "kill": 28083 }, { "accept": 12531 }],
+      "body": [
+        "The river that runs through the south of the basin. Crocolisks and cobras haunt its banks, and the wasps of the Sapphire Hive range over it.",
+        "Under its sands lurks Serfex the Reaver, a beast that preys on wasps, apes, and wolvar alike. The Oracles say water from outside Sholazar can carry bad spirits, and they play a cleansing chime here to flush them out."
+      ],
+      "sources": ["quests 12531, 12735 text", "reference list"]
+    },
+    {
+      "id": 3711030,
+      "kind": "place",
+      "title": "The Suntouched Pillar",
+      "triggers": [{ "area": "The Suntouched Pillar" }, { "complete": 12732 }],
+      "body": [
+        "A yellow crystal pillar northeast of the hunters' camp, with the Venture Company's diggings on its far side.",
+        "The waters at its very top are held to be potent. Young Rejek wants them mixed with the heartblood of a goretalon matriarch, a drink he believes will make him strong. The Oracles climb it for calmer reasons and play songs of reflection there."
+      ],
+      "sources": ["quests 12523, 12525, 12732, 12736 text"]
+    },
+    {
+      "id": 3711031,
+      "kind": "place",
+      "title": "Swindlegrin's Dig",
+      "triggers": [{ "area": "Swindlegrin's Dig" }, { "kill": 28186 }, { "talk": 28787 }],
+      "body": [
+        "A Venture Company mine past the Suntouched Pillar, where goblins and their hirelings tear crystals from the ground. They have been shooting down the expedition's supply flights.",
+        "Foreman Swindlegrin watches over the works with his ogre bodyguard Meatpie. Engineer Helice, who came only to take crystal samples, is held captive here, close to far too many explosives."
+      ],
+      "sources": ["quests 12524, 12525, 12688 text", "npc 28787 lines"]
+    },
+    {
+      "id": 3711032,
+      "kind": "place",
+      "title": "The Stormwright's Shelf",
+      "triggers": [{ "area": "The Stormwright's Shelf" }, { "accept": 12726 }, { "accept": 12741 }],
+      "body": [
+        "A high, flat shelf beyond the northwestern rim of the basin, above the Makers' Perch, that can only be reached from the air. Storm revenants and water spirits churn over it, and giant metal watchers stand guard.",
+        "The gorlocs say an ancient song of wind and water echoes here, in which the great tempest Haiphoon devours lesser storms. Their Shrine of the Tempest sits at its western side."
+      ],
+      "sources": ["quests 12726, 12737, 12741, 12758 text"]
+    },
+    {
+      "id": 3711033,
+      "kind": "place",
+      "title": "Death's Hand Encampment",
+      "triggers": [{ "area": "Death's Hand Encampment" }, { "accept": 12617 }, { "accept": 12660 }],
+      "body": [
+        "A camp of the Cult of the Damned in the northwest. These are living people who serve the Lich King, and so they could walk into Sholazar while the pillars still barred his dead.",
+        "They have brought unstable explosives with them. The Avatar of Freya, who had been watching for the undead and never thought of traitors among the living, wants the cultists slain and their powder destroyed."
+      ],
+      "sources": ["quests 12608, 12617, 12660 text"]
+    },
+    {
+      "id": 3711034,
+      "kind": "place",
+      "title": "The Mosslight Pillar",
+      "triggers": [{ "area": "The Mosslight Pillar" }, { "accept": 12736 }],
+      "body": [
+        "One of the tall pillars whose living energy shields the basin. With the Lifeblood Pillar broken, it is among the four still standing.",
+        "Soo-nee of the Rainspeakers teaches that its crystals sharpen the mind. Pupils are sent to the summit with a didgeridoo to play a song of contemplation and let the light do the rest."
+      ],
+      "sources": ["quests 12736, 12805 text"]
+    },
+    {
+      "id": 3711035,
+      "kind": "place",
+      "title": "The Makers' Overlook",
+      "triggers": [{ "area": "The Makers' Overlook" }, { "accept": 12613 }, { "complete": 12691 }],
+      "body": [
+        "A titan hall that seems to grow out of the eastern mountains, high enough that only fliers reach it. From here the makers looked down on what they had wrought.",
+        "Inside are halls cut deep into the rock, great rune-marked gears that turn for reasons no one knows, and a locked stone coffer whose key one of the guardians carries. The second switch for the Waygate is here."
+      ],
+      "sources": ["quests 12613, 12691 text", "warcraft.wiki.gg: Makers' Overlook"]
+    },
+    {
+      "id": 3711036,
+      "kind": "place",
+      "title": "The Makers' Perch",
+      "triggers": [{ "area": "The Makers' Perch" }, { "accept": 12559 }],
+      "body": [
+        "The western counterpart of the Overlook, a titan vantage point on the edge of the basin from which the makers watched their creations. Their servants of stone have not left it.",
+        "The first of the two switches that wake the Waygate lies inside, and the guardians do not step aside for those who come to pull it."
+      ],
+      "sources": ["quest 12559 text"]
+    },
+    {
+      "id": 3711037,
+      "kind": "place",
+      "title": "The Avalanche",
+      "triggers": [{ "area": "The Avalanche" }, { "kill": 28212 }, { "accept": 12546 }],
+      "body": [
+        "Where the Lifeblood Pillar no longer holds back the cold, snow has slid down from Icecrown and buried the jungle, opening a road for the Scourge.",
+        "Its commanders are Hailscorn, Urgreth of the Thousand Tombs, and the sculptor of flesh called Bythius, with ghouls and reavers beneath them. Against this host the Avatar of Freya unleashes the Etymidian."
+      ],
+      "sources": ["quest 12546 text", "npc 28103 lines", "warcraft.wiki.gg: Sholazar Basin"]
+    },
+    {
+      "id": 3711038,
+      "kind": "place",
+      "title": "The Lost Lands",
+      "triggers": [{ "area": "The Lost Lands" }, { "kill": 28443 }, { "accept": 12611 }],
+      "body": [
+        "The northern stretch of Sholazar that the Scourge has taken. Blighted corpses and bonescythe ravagers crawl over ground that was lately green, and lifeblood elementals stray through it.",
+        "Thalgran Blightbringer is the one spreading the corruption. Freya's ward can turn his own bolts of death back upon him, seven times as strong."
+      ],
+      "sources": ["quests 12561, 12611 text"]
+    },
+    {
+      "id": 3711300,
+      "kind": "person",
+      "title": "Hemet Nesingwary",
+      "triggers": [{ "talk": 27986 }, { "accept": 12520 }],
+      "body": [
+        "The most famous hunter alive, a dwarf whose safaris and writings on Stranglethorn are known across Azeroth. His critics call him a butcher, and druids have followed him north to stop him.",
+        "He has come to Sholazar for beasts nobody has bagged before, rhinos, great cats, and drakes, and welcomes any stranger who can keep up. No dead rhino's bones will tell him what he may hunt."
+      ],
+      "sources": ["quests 12489, 12544, 12595 text", "page text 124 (The Green Hills of Stranglethorn)", "page text 3057"]
+    },
+    {
+      "id": 3711301,
+      "kind": "person",
+      "title": "Avatar of Freya",
+      "triggers": [{ "talk": 27801 }, { "complete": 12621 }],
+      "body": [
+        "A towering figure who is one aspect of the titans' daughter Freya, left here as Lifewarden to protect the basin from the Scourge. She could crush the cultists with ease but dares not leave her post.",
+        "Stern and suspicious at first, she warms to those who fight beside her, and asks for their full trust before she reveals her last resort."
+      ],
+      "sources": ["quests 12561, 12617, 12621 text", "npc 27801 gossip"]
+    },
+    {
+      "id": 3711302,
+      "kind": "person",
+      "title": "High-Oracle Soo-say",
+      "triggers": [{ "talk": 28027 }, { "accept": 12573 }],
+      "body": [
+        "Leader of the Rainspeakers and keeper of the Great Rain Stone. Soo-say has a habit of staring long and hard at a visitor's forehead before speaking.",
+        "The high-oracle would sooner make peace than war, and sends an offering to the wolvar in the hope of it. When that is met with threats, and when the Mosswalkers go silent, Soo-say still looks after the village and worries that the stone has not been given enough."
+      ],
+      "sources": ["quests 12571, 12573, 12574, 12578, 12704 text"]
+    },
+    {
+      "id": 3711303,
+      "kind": "person",
+      "title": "High-Shaman Rakjak",
+      "triggers": [{ "talk": 28082 }, { "accept": 12529 }],
+      "body": [
+        "Chief voice of Frenzyheart Hill, quick to laugh and quicker to give orders. Rakjak wants the gorlocs gone from the land or dead.",
+        "Newcomers sent up the hill are treated as slaves and put to work under the tribe's hunters, hunting apes, wasps, and crystals. Those who do well earn grudging praise, and perhaps one day the name of honorary Frenzyheart."
+      ],
+      "sources": ["quests 12528, 12529, 12535, 12539 text", "npc 28082 gossip"]
+    },
+    {
+      "id": 3711304,
+      "kind": "person",
+      "title": "Zepik the Gorloc Hunter",
+      "triggers": [{ "accept": 12537 }, { "complete": 12538 }],
+      "body": [
+        "Called the best hunter of the Frenzyheart, and a great builder of traps. Zepik has travelled much of the world alone and loves tales of dragons and gods.",
+        "A raid on a gorloc rain shrine is Zepik's idea of fun, especially when the lightning lands on an oracle. Yet Zepik also has a sense of fair play, and holds that even big-tongues deserve a fair fight."
+      ],
+      "sources": ["quests 12536, 12537, 12582, 12759 text", "npc 28216 lines"]
+    },
+    {
+      "id": 3711305,
+      "kind": "person",
+      "title": "Artruis the Heartless",
+      "triggers": [{ "kill": 28659 }, { "accept": 12581 }],
+      "body": [
+        "A lich who has seen a hundred years of war and suffering, and who reckons himself a being that cannot die. He leads the dead against the gorlocs from a cave within the fallen pillar, though the shattered crystals around him sap his strength.",
+        "He is fond of forcing cruel choices, setting a wolvar and a gorloc before his enemy and demanding that one side be picked."
+      ],
+      "sources": ["quest 12581 text", "npc 28659 lines"]
+    },
+    {
+      "id": 3711306,
+      "kind": "person",
+      "title": "Dorian Drakestalker",
+      "triggers": [{ "talk": 28376 }, { "accept": 12614 }],
+      "body": [
+        "A hunter of Nesingwary's expedition who pushed north on rumors of gigantic drakes. He is patient and practical, testing himself on lesser drakes before going after their queen.",
+        "His plan for Broodmother Slivina is simple and ruthless: take her hatchlings and let her come to him, then meet her from the back of a mammoth with Hemet at his side."
+      ],
+      "sources": ["quests 12595, 12603, 12605, 12607, 12614 text"]
+    },
+    {
+      "id": 3711307,
+      "kind": "person",
+      "title": "The Etymidian",
+      "triggers": [{ "complete": 12797 }, { "accept": 12546 }],
+      "body": [
+        "A stone colossus made by the titans, and by the Avatar of Freya's account one of the most destructive things they ever built. It lies dormant beyond the Waygate until the Omega Rune is set back into its chest.",
+        "It cannot enter Sholazar by its own right. It binds itself into the rune so that the Lifewarden may let it in, and then turns its fury on the dead."
+      ],
+      "sources": ["quests 12546, 12547, 12548, 12797 text"]
+    },
+    {
+      "id": 3711400,
+      "kind": "history",
+      "title": "The Cradle of the Titans",
+      "triggers": [{ "talk": 27801 }, { "complete": 12559 }, { "complete": 12613 }],
+      "body": [
+        "Long ago the titans used Sholazar as a proving ground for life, where Freya shaped living things and let them flourish without restraint. Her kind built the Overlook and the Perch to watch the results, raised crystal pillars around the rim to feed the land with living energy, and left servants of stone to guard their works.",
+        "The gorlocs still remember the makers as the Great Ones and tend the shrines they left. The pillars did more than warm the basin. For ages they also kept the dead from crossing into it."
+      ],
+      "sources": ["quests 12559, 12576, 12612, 12613 text", "warcraft.wiki.gg: Sholazar Basin"]
+    },
+    {
+      "id": 3711401,
+      "kind": "history",
+      "title": "The Wolvar and the Oracles",
+      "triggers": [{ "accept": 12573 }, { "accept": 12576 }, { "talk": 28315 }],
+      "body": [
+        "The gorlocs say they were in Sholazar long before the wolvar. The Frenzyheart came from other lands, bringing hunting customs and a taste for trouble, and they now intend to have the basin for themselves.",
+        "The quarrel has turned into open war. Wolvar smash crystals at gorloc shrines and raid the Sparktouched, and the Oracles answer with the protectors and crystals their makers left them. Offers of peace are met with threats. An outsider can stand with one side or the other, but can scarcely please both."
+      ],
+      "sources": ["quests 12537, 12571, 12573, 12576, 12705, 12760 text"]
+    },
+    {
+      "id": 3711402,
+      "kind": "history",
+      "title": "The Fall of the Lifeblood Pillar",
+      "triggers": [{ "complete": 12612 }, { "accept": 12608 }, { "area": "The Lifeblood Pillar" }],
+      "body": [
+        "The Lich King's dead could not pass the pillars, so he sent the living. Agents of the Cult of the Damned slipped into the basin with kegs of powder and blew down the Lifeblood Pillar with a roar heard far off.",
+        "Its protection failed at once. Snow began to fall on Mosswalker Village, an avalanche poured in from Icecrown, and the Scourge marched after it. The lands to the north were lost, the Mosswalkers were butchered, and the cultists turned their eyes to the Glimmering Pillar."
+      ],
+      "sources": ["quests 12579, 12608, 12612, 12620 text", "warcraft.wiki.gg: Sholazar Basin"]
+    },
+    {
+      "id": 3711403,
+      "kind": "history",
+      "title": "The Waking of the Etymidian",
+      "triggers": [{ "accept": 12548 }, { "complete": 12546 }, { "complete": 12797 }],
+      "body": [
+        "Seeing that neither her own strength nor her champions could hold back the Scourge for long, the Avatar of Freya turned to a weapon she was loath to use. Two switches, in the Perch and the Overlook, opened the Waygate that had been shut for seven centuries.",
+        "Beyond it waited the Etymidian. Restored with the Omega Rune and admitted to Sholazar, it was loosed upon the Avalanche, where it destroyed the Scourge host and its commanders. The Lifewarden could say at last that life in the basin would go on."
+      ],
+      "sources": ["quests 12546, 12548, 12559, 12613, 12797 text"]
+    }
+  ]
+}

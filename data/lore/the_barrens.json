@@ -214,6 +214,127 @@
       "sources": ["quests 6541, 3513, 3514 descriptions and offer texts", "quest 3921 (Mor'shan Rampart between the Barrens and Ashenvale)"]
     },
     {
+      "id": 17200,
+      "kind": "place",
+      "title": "The Tidus Stair",
+      "triggers": [{ "area": "The Tidus Stair" }, { "talk": 5901 }, { "talk": 3388 }, { "accept": 873 }],
+      "body": [
+        "A spot on the Barrens coast south of Ratchet, marked by a fishing hut and a great shark. Islen Waterseer lives here and teaches shaman the ways of water, a lesson she grants only after earth and fire.",
+        "Mahren Skyseer keeps watch over the same waters and speaks of Isha Awak, a vast creature of the deep that the humans along the coast fear. To the tauren it is honorable prey."
+      ],
+      "sources": ["quests 1528, 1529, 873 descriptions", "creature 5901 gossip"]
+    },
+    {
+      "id": 17201,
+      "kind": "place",
+      "title": "The Gold Road",
+      "triggers": [{ "area": "Gold Road" }, { "area": "Southern Gold Road" }, { "talk": 3341 }, { "accept": 4921 }],
+      "body": [
+        "The dusty highway that runs the length of the Barrens, linking the Crossroads with the lands north and south. Horde guards travel it, though hyenas, adders, and plainstriders make sure nobody grows careless.",
+        "It has seen sorrow. Mankrik lay wounded here after losing sight of his wife in a fight with the Bristleback. On the Southern Gold Road, the lone tauren Gann Stonespire walks in search of ways to strike at those who tear up his people's land."
+      ],
+      "sources": ["quests 4921, 843 descriptions", "creature 3341 gossip", "creatures 3501, 3415, 4127, 3244 (who is found there)"]
+    },
+    {
+      "id": 17202,
+      "kind": "place",
+      "title": "Southfury River",
+      "triggers": [{ "areaId": 815 }, { "kill": 3110 }, { "accept": 816 }],
+      "body": [
+        "The river that divides the Barrens from Durotar. Orgrimmar grunts stand watch along its crossings, and giraffes, zhevras, and savannah prowlers come down to drink.",
+        "Its crocolisks are large, vicious, and patient. Kron, a young orc from a farm in Durotar, went to hunt them out of stubborn pride and never returned. Somewhere along the banks, too, begins the hidden trail to a shrine of fire."
+      ],
+      "sources": ["quests 816, 1524 descriptions", "creatures 3296, 3110, 3231, 3248, 3425 (who is found there)"]
+    },
+    {
+      "id": 17203,
+      "kind": "place",
+      "title": "Southern Barrens",
+      "triggers": [{ "area": "Southern Barrens" }, { "talk": 6244 }, { "accept": 1530 }],
+      "body": [
+        "The lower Barrens is rougher and lonelier country than the north. Thunder lizards shake the ground as they cross the plains, silithid mounds rise from the fields, and dwarves blast at the earth at Bael Modan.",
+        "Tauren remember that their people once lived here and were driven out. Alliance outrunners, a few solitary seers, and the fallen of skirmishes with the quilboar are all to be found along the way."
+      ],
+      "sources": ["quests 907, 1102, 843 descriptions", "creatures 5797, 5798, 6244, 6247, 10668 (who is found there)"]
+    },
+    {
+      "id": 17204,
+      "kind": "place",
+      "title": "Bramblescar",
+      "triggers": [{ "area": "Bramblescar" }, { "kill": 3474 }, { "kill": 3261 }],
+      "body": [
+        "A tangle of thorns held by the Bristleback quilboar, whose thornweavers, water seekers, and geomancers work their crude magic among the briars.",
+        "Outside the thickets the plains carry on as usual, with prairie dogs, hyenas, zhevras, and young thunderhawks. One great beast is known by name, Lakota'mani, and hunters give it room."
+      ],
+      "sources": ["creatures 3260, 3261, 3263, 3474, 3247, 2620 (who is found there)"]
+    },
+    {
+      "id": 17205,
+      "kind": "place",
+      "title": "Thorn Hill",
+      "triggers": [{ "area": "Thorn Hill" }, { "kill": 3438 }, { "kill": 3270 }],
+      "body": [
+        "A quilboar stronghold of the Razormane, ringed with thorns. Their defenders, hunters, and casters of several kinds hold the high ground, and sunscale raptors stalk the edges.",
+        "Kreenig Snarlsnout and the elder mystic Razorsnout are the names to know. The Razormane fight everyone who comes near, and the Horde's road through this country is never entirely safe while they sit beside it."
+      ],
+      "sources": ["creatures 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3438, 3254 (who is found there)"]
+    },
+    {
+      "id": 17206,
+      "kind": "place",
+      "title": "Agama'gor",
+      "triggers": [{ "area": "Agama'gor" }, { "talk": 5908 }, { "kill": 5863 }],
+      "body": [
+        "Quilboar ground in the Barrens, named in their own harsh tongue. Geopriest Gukk'rok and Swinegart Spearhide are among its defenders.",
+        "The quilboar are not the only intruders on the landscape: a supervisor of the Venture Company and his crew are busy nearby, as that company is wherever there is something to strip. The orc Grunt Dogran keeps a lonely post here as well."
+      ],
+      "sources": ["creatures 5908, 5863, 5864, 3051, 2979 (who is found there)"]
+    },
+    {
+      "id": 17207,
+      "kind": "place",
+      "title": "Blackthorn Ridge",
+      "triggers": [{ "area": "Blackthorn Ridge" }, { "talk": 5899 }, { "kill": 5859 }],
+      "body": [
+        "A thorny ridge in the far south of the Barrens, deep in quilboar country, where kodo graze close by. Hagg Taurenbane, a champion of the Razormane, holds sway here.",
+        "Against all sense, someone lives in this place. Brine makes her home among the thorns, though the quilboar pester it without end, and shaman seeking to understand water must travel out to ask her help."
+      ],
+      "sources": ["quest 1530 description and offer text", "creatures 5899, 5859, 3235, 3237 (who is found there)"]
+    },
+    {
+      "id": 17208,
+      "kind": "place",
+      "title": "Honor's Stand",
+      "triggers": [{ "area": "Honor's Stand" }, { "kill": 3256 }],
+      "body": [
+        "A post in the north-western Barrens, on the way toward the Stonetalon Mountains, where Barrens guards stand watch. The land around is busy with animals: lost kodo, zhevras, giraffes, ill-tempered plainstriders, and sunscale raptors.",
+        "Guards here hold the Horde's side of the frontier. Anyone taking the mountain road should look to their gear before going on."
+      ],
+      "sources": ["creatures 8016, 3234, 3255, 3256, 3245 (who is found there)", "pre-Cataclysm geography: Honor's Stand near the Stonetalon road"]
+    },
+    {
+      "id": 17209,
+      "kind": "place",
+      "title": "Grol'dom Farm",
+      "triggers": [{ "area": "Grol'dom Farm" }, { "talk": 5907 }, { "accept": 1524 }],
+      "body": [
+        "A small orc farm where swine are raised and bees buzz about. Okla, Trok, and Karu live here, and a parent's voice can be heard warning young Okla not to wander far.",
+        "Kranal Fiss is also found at the farm. He sends shaman who are ready for the next trial to carry a torch to the hidden shrine of fire across the Southfury River in Durotar."
+      ],
+      "sources": ["quest 1524 description", "creature 5907 spoken lines", "creatures 14872, 14873, 14874, 14894, 10685 (who is found there)"]
+    },
+    {
+      "id": 17210,
+      "kind": "place",
+      "title": "Shrine of the Fallen Warrior",
+      "triggers": [{ "area": "Shrine of the Fallen Warrior" }],
+      "body": [
+        "A solitary shrine out on the grasslands, raised to honor a warrior who fell. Koiter stands here, and plainstriders and zhevras pass by without any notion of what the place means.",
+        "Little is said of whom it remembers or how the warrior died. Travellers who come upon it may stop a moment before moving on across the plains."
+      ],
+      "sources": ["creatures 12034, 3244, 3246, 3242 (who is found there)", "area name"]
+    },
+    {
       "id": 17030,
       "kind": "person",
       "title": "Thork",

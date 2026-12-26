@@ -1,0 +1,347 @@
+{
+  "zone": 11,
+  "name": "Wetlands",
+  "entries": [
+    {
+      "id": 11000,
+      "kind": "zone",
+      "title": "Wetlands",
+      "triggers": [{ "areaId": 11 }],
+      "body": [
+        "North of Loch Modan the road drops through Dun Algaz into a broad, sodden lowland of fens, reeds, and slow channels that runs down to the sea. Crocolisks, raptors, oozes, and murlocs thrive in it, and gnolls cut wood along its southern side.",
+        "The dwarves and their allies hold Menethil Harbor in the west, the great port through which travellers sail to and from distant shores. It has trouble enough around it. The Dragonmaw orcs gather in the hills, and the Dark Iron dwarves have struck at Dun Modr and the Thandol Span in the north, the road to the Arathi Highlands. East, beyond the marsh, stands the brooding mountain of Grim Batol, watched by red dragons."
+      ],
+      "sources": ["quests 279, 303, 455, 464 texts", "book page 1929", "warcraft.wiki.gg: Wetlands"]
+    },
+    {
+      "id": 11001,
+      "kind": "place",
+      "title": "Menethil Harbor",
+      "triggers": [{ "area": "Menethil Harbor" }, { "talk": 2104 }, { "talk": 1239 }],
+      "body": [
+        "The port town of the Wetlands, named for King Terenas Menethil the Second of Lordaeron and rebuilt by the Alliance after the Second War. Ships sail from its docks across the sea, and gryphons fly inland from its roost.",
+        "It has an inn, traders, a tanner, and more worries than soldiers. Captain Stoutfist lies wounded and unable to fight, murlocs harry the merchants, and with Dun Algaz contested, help from the south is slow to come."
+      ],
+      "sources": ["quests 279, 465 texts", "creature 2104 gossip", "creature 26546 gossip", "warcraft.wiki.gg: Wetlands (Menethil Harbor)"]
+    },
+    {
+      "id": 11002,
+      "kind": "place",
+      "title": "Baradin Bay",
+      "triggers": [{ "area": "Baradin Bay" }, { "talk": 26546 }, { "talk": 12658 }],
+      "body": [
+        "The grey water off the western shore. Menethil's docks look out on it, and a dockmaster there, Ludin Farrow, directs travellers to the icebreaker Northspear, which sails to Valgarde in the Howling Fjord.",
+        "The bay keeps its dead as well. Out in its waters lie the wrecks of the Kul Tiran Third Fleet, and great crocolisks hunt along the coast."
+      ],
+      "sources": ["creature 26546 gossip", "quest 288 text", "creatures 2089, 2099"]
+    },
+    {
+      "id": 11003,
+      "kind": "place",
+      "title": "Menethil Bay",
+      "triggers": [{ "area": "Menethil Bay" }, { "kill": 14433 }],
+      "body": [
+        "The shallow water and mudflats around the port. Crocolisks young and old lie in them, hunters come for their skins, and James Halloran the tanner in town is always glad to have more.",
+        "Bluegill raiders prowl the shore, mottled raptors stray down from the higher ground, and a great ooze called Sludginn creeps about, swallowing whatever it can."
+      ],
+      "sources": ["quests 469, 484 texts", "creatures 1417, 1400, 1418, 1020, 14433"]
+    },
+    {
+      "id": 11004,
+      "kind": "place",
+      "title": "Bluegill Marsh",
+      "triggers": [{ "area": "Bluegill Marsh" }, { "accept": 279 }, { "kill": 1259 }],
+      "body": [
+        "The stretch of marsh north of Menethil where the bluegill murlocs have built their hovels, with warriors, oracles, foragers, and muckdwellers among them.",
+        "They rob the fishers and merchants and drag cargo off to their huts, including a silver statuette of Terenas Menethil taken from the ship Blind Princess. Gobbler, a murloc with a taste for waylaying traders, lurks among them."
+      ],
+      "sources": ["quests 279, 281, 286 texts", "creatures 1024 to 1029, 1259"]
+    },
+    {
+      "id": 11005,
+      "kind": "place",
+      "title": "The Lost Fleet",
+      "triggers": [{ "area": "The Lost Fleet" }, { "kill": 1160 }, { "accept": 289 }],
+      "body": [
+        "Wrecks of the Third Fleet of Kul Tiras lie off the northern coast, where red dragons under orcish control burned and sank them. The crews still walk the rotting hulls as cursed sailors and marines.",
+        "Captain Halyndor still commands aboard the Intrepid, with First Mate Snellig among the damned. In a locked strongbox lies what holds them there: a cursed Eye of Paleth."
+      ],
+      "sources": ["quests 270, 288, 289, 290, 292 texts", "creatures 1157 to 1160"]
+    },
+    {
+      "id": 11006,
+      "kind": "place",
+      "title": "The Green Belt",
+      "triggers": [{ "area": "The Green Belt" }, { "talk": 1244 }, { "accept": 275 }],
+      "body": [
+        "A ribbon of living green in the eastern marsh, east of the fork in the road to Dun Modr. Here lives Rethiel the Greenwarden, a being that townsfolk fear as a monster and that the roots and ferns speak of kindly.",
+        "Fen creepers, oozes, raptors, and whelps crowd the area. Rethiel sees their spread as a fever in the land and asks help in healing it."
+      ],
+      "sources": ["quests 463, 275 texts", "creatures 1040, 1033, 1042, 1043, 1244"]
+    },
+    {
+      "id": 11007,
+      "kind": "place",
+      "title": "Mosshide Fen",
+      "triggers": [{ "area": "Mosshide Fen" }, { "accept": 276 }, { "kill": 1007 }],
+      "body": [
+        "The southern fen near the dwarven gate of Algaz, home of the Mosshide gnolls, their mongrels, fenrunners, and mistweavers.",
+        "The Mosshides lived quietly for years. Now their numbers have swelled, they trample the growth underfoot, and they fell too many trees to feed their fires. Toads, black slimes, and young crocolisks share the wet ground with them."
+      ],
+      "sources": ["quests 276, 277 texts", "creatures 1007 to 1010, 1030, 1420, 1417"]
+    },
+    {
+      "id": 11008,
+      "kind": "place",
+      "title": "Sundown Marsh",
+      "triggers": [{ "area": "Sundown Marsh" }, { "talk": 2153 }, { "kill": 14424 }],
+      "body": [
+        "A western marsh where Mosshide alphas and mystics make their home among the fen lords. Mirelow and Gnawbone, two notorious creatures, are known to roam here.",
+        "A man named Terl Arakor stands by a wagon that he defends loudly as his own, and a pair of traders, Wenna Silkbeard and Fradd Swiftgear, offer goods to anyone bold enough to reach them."
+      ],
+      "sources": ["creatures 1013, 1014, 1041, 14424, 14425, 2679, 2682", "creature 2153 gossip"]
+    },
+    {
+      "id": 11009,
+      "kind": "place",
+      "title": "Black Channel Marsh",
+      "triggers": [{ "area": "Black Channel Marsh" }, { "accept": 294 }, { "kill": 1021 }],
+      "body": [
+        "A dark, channelled marsh below the excavation bluff, running with mottled raptors and screechers, black oozes, fen dwellers, and young crocolisks.",
+        "The raptors here are the ones that stormed Whelgar's dig and left dwarves dead. Ormer Ironbraid, trapped up on the bluff, wants them thinned out in payment."
+      ],
+      "sources": ["quests 294, 295 texts", "creatures 1020, 1021, 1032, 1039, 1417, 1420"]
+    },
+    {
+      "id": 11010,
+      "kind": "place",
+      "title": "Whelgar's Excavation Site",
+      "triggers": [{ "area": "Whelgar's Excavation Site" }, { "talk": 1077 }, { "accept": 299 }],
+      "body": [
+        "An Explorers' League dig in the middle of the marsh, where the uncovering of great bones drew a horde of raptors. Many dwarves died. Prospector Whelgar, Merrin Rockweaver, and Ormer Ironbraid cling to the high ground.",
+        "Before the attack Whelgar found the Goaz Stone, a titan tablet with four pieces missing. Restored, it speaks of Old Gods chained beneath the land. The raptor Sarltooth leads the pack below."
+      ],
+      "sources": ["quests 294, 296, 299, 305 texts"]
+    },
+    {
+      "id": 11011,
+      "kind": "place",
+      "title": "Raptor Ridge",
+      "triggers": [{ "area": "Raptor Ridge" }, { "kill": 1019 }],
+      "body": [
+        "High, broken ground that belongs to the razormaw raptors. Highland razormaws and elder razormaws hunt along it, quick, cunning, and unwilling to share.",
+        "A spirit healer keeps a lonely station here, which says something about how often travellers underestimate the climb and what waits at the top of it."
+      ],
+      "sources": ["creatures 1018, 1019, 6491"]
+    },
+    {
+      "id": 11012,
+      "kind": "place",
+      "title": "Saltspray Glen",
+      "triggers": [{ "area": "Saltspray Glen" }, { "kill": 1041 }],
+      "body": [
+        "A glen in the northern marsh where the air tastes of the sea. Fen lords, fen creepers, and fen dwellers wade through its pools, and crocolisks, some of great size, bask along the edges.",
+        "Razormaw and highland raptors hunt on the drier slopes, so that neither water nor land offers a safe place to rest."
+      ],
+      "sources": ["creatures 1039, 1040, 1041, 1400, 2089, 1016 to 1019"]
+    },
+    {
+      "id": 11013,
+      "kind": "place",
+      "title": "Ironbeard's Tomb",
+      "triggers": [{ "area": "Ironbeard's Tomb" }, { "accept": 470 }, { "kill": 1031 }],
+      "body": [
+        "An old dwarven tomb in the northern marsh, not far from Dun Modr. Oozes of crimson and black have taken it over, with fen creepers and crocolisks about the grounds.",
+        "Sida of Menethil used to visit every week, until the slimes set upon her. She flung her bag at one and fled, and it swallowed the bag whole. She would very much like the contents back."
+      ],
+      "sources": ["quest 470 text", "creatures 1031, 1032, 1033, 1040"]
+    },
+    {
+      "id": 11014,
+      "kind": "place",
+      "title": "Thelgen Rock",
+      "triggers": [{ "area": "Thelgen Rock" }, { "kill": 1111 }],
+      "body": [
+        "A rocky outcrop with a dank hollow that the creatures of the marsh have claimed. Black slimes ooze across its floor, and leech stalkers creep about in the dark.",
+        "There is nothing here to trade and no one to speak with. Those who go in should carry a light and watch where they put their feet."
+      ],
+      "sources": ["creatures 1030, 1111"]
+    },
+    {
+      "id": 11015,
+      "kind": "place",
+      "title": "Direforge Hill",
+      "triggers": [{ "area": "Direforge Hill" }, { "accept": 304 }, { "kill": 1364 }],
+      "body": [
+        "A hill south-east of Dun Modr where the Dark Irons have set up camp, with saboteurs and demolitionists about it. Their leader in the Wetlands, the warlock Balgaras the Foul, stays here and sends others to fight.",
+        "Whelps, lashtail raptors, and oozes roam the slopes around the camp. Longbraid the Grim wants Balgaras's ear as proof that the warlock is dead."
+      ],
+      "sources": ["quest 304 text", "creatures 1051, 1052, 1054, 1364, 1043, 1044"]
+    },
+    {
+      "id": 11016,
+      "kind": "place",
+      "title": "Dun Modr",
+      "triggers": [{ "area": "Dun Modr" }, { "talk": 1071 }, { "accept": 303 }],
+      "body": [
+        "A dwarven town in the north of the Wetlands, now in the hands of the Dark Irons. Their riflemen and demolitionists hold it, and one of their traders has even opened shop.",
+        "Longbraid the Grim and the remains of the regiment hold on just outside, among them Motley and Rhag Garmason. They are badly outnumbered and still waiting for a reserve from Ironforge that does not come."
+      ],
+      "sources": ["quests 303, 304, 472 texts", "creatures 1071, 1074, 1075, 3180, 6523, 1054"]
+    },
+    {
+      "id": 11017,
+      "kind": "place",
+      "title": "Thandol Span",
+      "triggers": [{ "area": "Thandol Span" }, { "accept": 631 }, { "kill": 1052 }],
+      "body": [
+        "The great double bridge that the dwarves of Ironforge raised to join Khaz Modan with Lordaeron, a marvel of the age when the kingdoms traded across it freely.",
+        "The Dark Irons have blown up the western bridge, and soldiers died with it. The eastern one still stands, and it is now the only supply line north. A cache of explosives hidden on the Arathi side is meant to finish the work."
+      ],
+      "sources": ["book page 1929", "quests 304, 631, 633 texts"]
+    },
+    {
+      "id": 11018,
+      "kind": "place",
+      "title": "Dun Algaz",
+      "triggers": [{ "area": "Dun Algaz" }, { "kill": 2090 }, { "accept": 455 }],
+      "body": [
+        "The mountain road and tunnels that link Loch Modan with the Wetlands. Mountaineers guard it, and wild rams graze above.",
+        "The Dragonmaw orcs, who usually stay hidden in the hills, have surged into the pass under their warlord Ma'ruk Wyrmscale. If they hold it, Loch Modan is cut off from Menethil Harbor, and Menethil from any reinforcements."
+      ],
+      "sources": ["quests 455, 465 texts", "creatures 2090, 2105, 2098, 2102, 2103"]
+    },
+    {
+      "id": 11019,
+      "kind": "place",
+      "title": "Angerfang Encampment",
+      "triggers": [{ "area": "Angerfang Encampment" }, { "accept": 464 }, { "kill": 2091 }],
+      "body": [
+        "The main camp of the Dragonmaw, north-east of Menethil, filled with raiders, swamprunners, centurions, shadow warders, and bone warders.",
+        "Chieftain Nek'rosh rules here, and he has been building catapults to lay siege to Menethil Harbor. The town's defenders want the war banners taken, the engines burned, and the chieftain's head."
+      ],
+      "sources": ["quests 464, 465, 474 texts", "creatures 1034 to 1038, 1057, 2091, 2108"]
+    },
+    {
+      "id": 11020,
+      "kind": "place",
+      "title": "Dragonmaw Gates",
+      "triggers": [{ "area": "Dragonmaw Gates" }, { "kill": 12899 }, { "kill": 1046 }],
+      "body": [
+        "The approach to Grim Batol in the far east. Red dragonspawn, wyrmkin, scalebanes, and a royal guard stand watch here, and the great red dragon Axtroz is among them.",
+        "They are the red flight's sentries, set to seal the mountain after the Battle of Grim Batol. Nobody passes without fighting through them."
+      ],
+      "sources": ["creatures 1045 to 1050, 12899", "warcraft.wiki.gg: Wetlands (Grim Batol)"]
+    },
+    {
+      "id": 11021,
+      "kind": "place",
+      "title": "Grim Batol",
+      "triggers": [{ "area": "Grim Batol" }],
+      "body": [
+        "A black mountain fortress on the eastern edge of the Wetlands. The Wildhammer dwarves once made it their capital, and left it when the death of the Dark Iron sorceress Modgud stained it with evil.",
+        "In the Second War the Dragonmaw held Alexstrasza, the Dragonqueen, captive here. Since her release the red dragonflight has sealed the mountain, and it stands silent, with no one living known to dwell at its doors."
+      ],
+      "sources": ["book pages 1920 to 1927, 2019, 2021", "warcraft.wiki.gg: Wetlands (Grim Batol)"]
+    },
+    {
+      "id": 11300,
+      "kind": "person",
+      "title": "Rethiel the Greenwarden",
+      "triggers": [{ "talk": 1244 }, { "accept": 276 }, { "accept": 277 }],
+      "body": [
+        "The warden of the marsh, feared in Menethil as a beast that bites travellers in half, and in truth a patient guardian of growing things. It tells visitors to call it Rethiel.",
+        "Its concern is balance. Gnolls that burn living wood, and creepers that fester like sores on the land, must both be checked. Rethiel's faith in the younger races has been sorely tried, but it can be restored."
+      ],
+      "sources": ["quests 275, 276, 277, 463 texts and turn-ins"]
+    },
+    {
+      "id": 11301,
+      "kind": "person",
+      "title": "First Mate Fitzsimmons",
+      "triggers": [{ "talk": 1239 }, { "accept": 288 }, { "complete": 290 }],
+      "body": [
+        "Formerly first mate aboard the Wave Mistress, a warship of Kul Tiras that sailed with the Third Fleet, and now a drinker on the Menethil waterfront. Fitzsimmons alone came out of the wreck alive.",
+        "He blames Captain Halyndor for leading them to their doom, and his old shipmates trouble his dreams. A flagon of mead loosens the tale, and with help he means to lift the curse on them."
+      ],
+      "sources": ["quests 288, 289, 290 texts", "creature 1239 spoken lines"]
+    },
+    {
+      "id": 11302,
+      "kind": "person",
+      "title": "Chieftain Nek'rosh",
+      "triggers": [{ "kill": 2091 }, { "accept": 474 }],
+      "body": [
+        "The leader of the Dragonmaw and son of Nekros, the warlock who once led it and bent the red dragons to the clan's will. When that magic failed, the dragons took their revenge and Nekros died.",
+        "Nek'rosh has sworn vengeance on the dragons for his father. In the meantime he turns the rebuilt strength of his clan against Menethil Harbor, with catapults to break its walls."
+      ],
+      "sources": ["quests 464, 465, 474 texts"]
+    },
+    {
+      "id": 11303,
+      "kind": "person",
+      "title": "Balgaras the Foul",
+      "triggers": [{ "kill": 1364 }, { "complete": 304 }],
+      "body": [
+        "A Dark Iron warlock and leader of the thugs who overran the north of the Wetlands. He serves Ragnaros and claims these lands for the Dark Irons by right.",
+        "The dwarves of Dun Modr call him a coward who lets his soldiers do the dying while he keeps to his camp on Direforge Hill. His death would not bring back the fallen, but it would break the hold of his band."
+      ],
+      "sources": ["quest 304 text and turn-in", "creature 1364 spoken lines"]
+    },
+    {
+      "id": 11304,
+      "kind": "person",
+      "title": "Longbraid the Grim",
+      "triggers": [{ "talk": 1071 }, { "complete": 472 }, { "accept": 304 }],
+      "body": [
+        "Commander of the dwarven regiment at Dun Modr. An ambush at the Thandol Span and a sudden assault on the town cut his force to a shadow of itself, and he lost his own brother when the western bridge fell.",
+        "He sounded the retreat, sent young Harlo Barnaby to Menethil on the only horse left, and stays close to Dun Modr, determined to win it back."
+      ],
+      "sources": ["quests 304, 472 texts"]
+    },
+    {
+      "id": 11305,
+      "kind": "person",
+      "title": "Prospector Whelgar",
+      "triggers": [{ "talk": 1077 }, { "complete": 299 }],
+      "body": [
+        "An old scholar of the Explorers' League who reads the script of the titans. Whelgar stays on his bluff among the raptors, unable to fight his way out and unwilling to leave his work unfinished.",
+        "The Goaz Stone he found speaks darkly of a heavenly design and a prophecy bound for ruin, and he fears that time is running short."
+      ],
+      "sources": ["quest 299 text and turn-in", "quest 294 text"]
+    },
+    {
+      "id": 11400,
+      "kind": "history",
+      "title": "Three Hammers and Grim Batol",
+      "triggers": [{ "area": "Grim Batol" }, { "areaId": 11 }],
+      "body": [
+        "When the dwarven clans parted, the Wildhammers marched north through Dun Algaz and founded their own realm at Grim Batol. The Dark Irons later attacked both Ironforge and Grim Batol at once. Their sorceress Modgud died in the assault, but her death left the mountain so tainted that the Wildhammers could no longer live there.",
+        "They moved across the water to Aerie Peak. Ironforge raised the Thandol Span to keep the kindred clans joined, and the great mountain was left empty for darker tenants."
+      ],
+      "sources": ["book pages 1918 to 1931"]
+    },
+    {
+      "id": 11401,
+      "kind": "history",
+      "title": "The Dragonmaw and the Dragonqueen",
+      "triggers": [{ "accept": 464 }, { "area": "Dragonmaw Gates" }],
+      "body": [
+        "In the Second War the orcs of the Dragonmaw clan, led by the warlock Nekros, used the artifact called the Demon Soul to enslave Alexstrasza and her flight inside Grim Batol. The captive dragons had to serve the Horde in war, and it was their fire that sank the Third Fleet of Kul Tiras.",
+        "When the Dragonqueen was freed, her children tore the fortress apart and burned most of the clan. The survivors fled into the hills, where their strength has slowly returned, while the red flight keeps watch over the mountain."
+      ],
+      "sources": ["book pages 2019, 2021", "quests 288, 464 texts", "warcraft.wiki.gg: Wetlands"]
+    },
+    {
+      "id": 11402,
+      "kind": "history",
+      "title": "The Fall of Dun Modr",
+      "triggers": [{ "accept": 472 }, { "accept": 634 }],
+      "body": [
+        "The Dark Iron dwarves, led in their plans by Kam Deepfury, struck at the Thandol Span and destroyed its western bridge. Before the defenders could regroup, the attackers fell upon Dun Modr and took it.",
+        "With Ironforge's soldiers away in distant wars, the survivors asked for help from the Alliance camp at Refuge Pointe in the Arathi Highlands. Captain Nials, fighting to retake Stromgarde, could spare no one. Longbraid and his few must manage alone."
+      ],
+      "sources": ["quests 303, 472, 633, 634 texts and turn-ins"]
+    }
+  ]
+}

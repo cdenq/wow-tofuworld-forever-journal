@@ -1,0 +1,810 @@
+{
+  "zone": 3537,
+  "name": "Borean Tundra",
+  "entries": [
+    {
+      "id": 3537000,
+      "kind": "zone",
+      "title": "Borean Tundra",
+      "triggers": [{ "areaId": 3537 }],
+      "body": [
+        "The westernmost shore of Northrend is a broad, treeless plain of red-brown earth, steaming pools, and sea cliffs. It is where many travellers first set foot on the frozen continent: the Alliance holds Valiance Keep on the southern coast, and the Horde has raised the great fortress of Warsong Hold to the west of it.",
+        "Neither has an easy time. The Scourge presses in from the Temple City of En'kilah and from below ground, cultists work in secret, and giant sea raiders come out of the mist to ravage the villages of the tuskarr.",
+        "Offshore on the island of Coldarra stands the Nexus, where the blue Aspect Malygos has begun a war on the use of magic. The taunka, the gnomes, the druids, and the mages of the Kirin Tor each have troubles of their own."
+      ],
+      "sources": ["quests 11585, 11613, 11628, 11918 text", "npc 25256 lines", "warcraft.wiki.gg: Borean Tundra"]
+    },
+    {
+      "id": 3537001,
+      "kind": "place",
+      "title": "Warsong Hold",
+      "triggers": [{ "area": "Warsong Hold" }, { "talk": 25237 }, { "talk": 25256 }],
+      "body": [
+        "A fortress of steel and stone, the foothold from which the Horde means to march on Icecrown. Garrosh Hellscream commands the Warsong Offensive from within, with High Overlord Saurfang at his side to counsel caution.",
+        "It is under siege. Nerubians tunnel up all around it, and with no safe port, its supplies must come by zeppelin or make the long haul across Northrend. Smiths, cooks, and teachers of every craft have set up shop inside."
+      ],
+      "sources": ["quests 11585, 11595, 11598 text", "npc 25256 lines"]
+    },
+    {
+      "id": 3537002,
+      "kind": "place",
+      "title": "Mightstone Quarry",
+      "triggers": [{ "area": "Mightstone Quarry" }, { "accept": 11598 }, { "kill": 25453 }],
+      "body": [
+        "The quarry at Warsong Hold's side is soft ground, and the nerubians have made it their way in. Their egg sacs hang on the scaffolding, peons dangle in webs, and four sinkholes open into their tunnels.",
+        "Much of the Horde's blasting powder lies buried somewhere under the mess. Shadowstalker Luther watches from here, and the harvester Ith'rix leads the attackers."
+      ],
+      "sources": ["quests 11598, 11602, 11606, 11608, 11611, 11614, 11632 text"]
+    },
+    {
+      "id": 3537003,
+      "kind": "place",
+      "title": "Plains of Nasam",
+      "triggers": [{ "area": "Plains of Nasam" }, { "accept": 11652 }],
+      "body": [
+        "An open plain thick with the Scourge, strewn with wrecked siege tanks and wounded soldiers. Stitched abominations and nerubian web lords roam it, and only a driver in a working tank can expect to cross.",
+        "Near its middle stands a Scourge structure, and there the Horde learns who directs the assault: Kel'Thuzad, the lich who is the Lich King's trusted servant."
+      ],
+      "sources": ["quests 11651, 11652 text", "npc 25465 lines", "reference list"]
+    },
+    {
+      "id": 3537004,
+      "kind": "place",
+      "title": "Sands of Nasam",
+      "triggers": [{ "area": "Sands of Nasam" }, { "accept": 11797 }, { "accept": 11889 }],
+      "body": [
+        "The stretch of beach and dune outside Valiance Keep, where footmen and riflemen hold the line against the same Scourge host that fills the plains beyond.",
+        "Crypt crawlers come on foot, and flamespitters fly over the front to strike at the inner defenses, so the defenders drag them out of the air with fishing nets borrowed from the ships. Medic Hawthorn tends the poisoned where they fall."
+      ],
+      "sources": ["quests 11789, 11797, 11889 text"]
+    },
+    {
+      "id": 3537005,
+      "kind": "place",
+      "title": "Valiance Keep",
+      "triggers": [{ "area": "Valiance Keep" }, { "talk": 25250 }, { "talk": 25307 }],
+      "body": [
+        "The Alliance harbor and stronghold on the southern coast, where recruits step off the boats and report for service. General Arlos holds command from the Inner Hold, and the warship Stormbreaker lies in port.",
+        "The walls keep out the undead better than they keep out traitors. The Cult of the Damned has slipped agents inside, and those who look hard find disguised cultists on the docks, in the jail, and in the inn's kitchen."
+      ],
+      "sources": ["quests 11672, 11789, 11791, 11794 text", "npc 25301 lines"]
+    },
+    {
+      "id": 3537006,
+      "kind": "place",
+      "title": "Farshire and its Lighthouse",
+      "triggers": [{ "area": "Farshire" }, { "area": "Farshire Lighthouse" }, { "talk": 26083 }],
+      "body": [
+        "North of Valiance Keep lie the farms and mine of Farshire, where miners and farmers under Gerald Green have formed a militia. The grain has been poisoned with plague, and the soldiers sent to guard the mine are lost.",
+        "Scourge scavengers crawl over the fields, and the harvest golems stand idle or broken. Farshire Lighthouse marks the coast a little to the southeast, watched over by a few of the militia."
+      ],
+      "sources": ["quests 11901, 11903, 11908, 11913 text", "reference list"]
+    },
+    {
+      "id": 3537007,
+      "kind": "place",
+      "title": "The Abandoned Reach",
+      "triggers": [{ "area": "The Abandoned Reach" }, { "talk": 25838 }, { "accept": 11871 }],
+      "body": [
+        "A beach on the southern coast south of the druids' camp, littered with crates and sacks of animal parts. Northsea pirates and hired thugs carry the hunters' goods from here to their ship.",
+        "Hierophant Liandra of D.E.H.T.A. keeps watch and means to stop every shipment. A pirate who calls himself the Clam Master skulks about the wreck offshore."
+      ],
+      "sources": ["quests 11870, 11871, 11872 text"]
+    },
+    {
+      "id": 3537008,
+      "kind": "place",
+      "title": "Riplash Strand",
+      "triggers": [{ "area": "Riplash Strand" }, { "talk": 25636 }, { "accept": 11613 }],
+      "body": [
+        "The southwestern shore, once snowbound, now the main beach head of the Kvaldir. Their longboatsmen and mistweavers come and go, tuskarr captives are held here, and the cruel raider Gamel has made a cave his home.",
+        "Karuk, a young tuskarr fisherman who saw his village burn, hides on the bluffs above. Custom binds him to avenge his father, and he cannot do it alone."
+      ],
+      "sources": ["quests 11613, 11619, 11662, 12471 text"]
+    },
+    {
+      "id": 3537009,
+      "kind": "place",
+      "title": "Riplash Ruins",
+      "triggers": [{ "area": "Riplash Ruins" }, { "accept": 11626 }, { "kill": 26452 }],
+      "body": [
+        "The drowned temple city of the naga, seized by the Kvaldir. The raiders have been sacrificing its people, and tuskarr after them, to wake something that sleeps below.",
+        "That something is Leviroth, whom Queen Azshara imprisoned five hundred years ago. The captive priestess Veehja will help even a stranger if it means revenge, and the trident of the old emperor Naz'jan can end the beast beneath the ice."
+      ],
+      "sources": ["quests 11620, 11625, 11626 text"]
+    },
+    {
+      "id": 3537010,
+      "kind": "place",
+      "title": "Echo Cove",
+      "triggers": [{ "area": "Echo Cove" }],
+      "body": [
+        "A small inlet on the far southwestern coast, below the Coast of Echoes and away from the camps and roads of both armies.",
+        "Little stirs here but the tundra wolves that hunt along the shore, with the cold sea on one side and the empty plain on the other."
+      ],
+      "sources": ["reference list (Tundra Wolf)", "area position from the game's map data"]
+    },
+    {
+      "id": 3537011,
+      "kind": "place",
+      "title": "Coast of Echoes",
+      "triggers": [{ "area": "Coast of Echoes" }, { "talk": 25476 }, { "talk": 25329 }],
+      "body": [
+        "A misty western shore where a handful of holdouts remain. Tank Commander Gorge and the gnome mechanic Mobu try to get battered siege tanks running again, the last of the first expedition's war machines.",
+        "Waltor of Pal'ea mourns here for his people, slain by the Kvaldir. Nobody who walks into the mist that rolls over this coast is seen to come back."
+      ],
+      "sources": ["quests 11642, 11655 text", "npc 25476 gossip"]
+    },
+    {
+      "id": 3537012,
+      "kind": "place",
+      "title": "Garrosh's Landing and the Warsong Jetty",
+      "triggers": [{ "area": "Garrosh's Landing" }, { "area": "Warsong Jetty" }, { "accept": 11656 }, { "accept": 11661 }],
+      "body": [
+        "The Horde's landing place on the west coast, now abandoned to the mist. Kvaldir ships ride at anchor behind the fog, their mistweavers walk the shore, and metal plates from the wreckage litter the beach and bay.",
+        "The Warsong Jetty reaches out into the water just to the south. From its end a horn once given by the raiders' lieutenant can call Orabus the Helmsman up to be slain."
+      ],
+      "sources": ["quests 11643, 11644, 11656, 11661 text"]
+    },
+    {
+      "id": 3537013,
+      "kind": "place",
+      "title": "Pal'ea",
+      "triggers": [{ "area": "Pal'ea" }, { "accept": 11655 }],
+      "body": [
+        "A tuskarr village on the western coast, until the Kvaldir came. They slew its people without mercy, burned their homes, and carried off their belongings as relics.",
+        "Waltor, one of the few who got away, asks that the relics be recovered and that fire be put to the raiders' ship that lies offshore."
+      ],
+      "sources": ["quests 11655, 11656 text", "npc 25435 gossip"]
+    },
+    {
+      "id": 3537014,
+      "kind": "place",
+      "title": "Warsong Farms Outpost",
+      "triggers": [{ "area": "Warsong Farms Outpost" }, { "talk": 25437 }, { "talk": 25607 }],
+      "body": [
+        "A lookout west of Warsong Hold, on the edge of the farmland that was meant to feed the fortress. Shadowstalkers Ickoris and Canarius gather word here on what the Scourge is doing in the fields.",
+        "Farmer Torp has not given up on his herd. His kodos are sick and beset by undead swine, and he believes he can still cure them."
+      ],
+      "sources": ["quests 11618, 11676, 11688, 11690 text"]
+    },
+    {
+      "id": 3537015,
+      "kind": "place",
+      "title": "Torp's Farm",
+      "triggers": [{ "area": "Torp's Farm" }, { "accept": 11686 }, { "kill": 25600 }],
+      "body": [
+        "Farmer Torp's land, overrun. Unliving swine root in the fields where the sick kodos stagger, and the Cult of the Damned's necrolords direct the work.",
+        "Captured soldiers sit in cages about the farmland, waiting to be turned into the hulking aberrations that lumber between them."
+      ],
+      "sources": ["quests 11676, 11686, 11688 text", "reference list"]
+    },
+    {
+      "id": 3537016,
+      "kind": "place",
+      "title": "Warsong Granary",
+      "triggers": [{ "area": "Warsong Granary" }, { "accept": 11686 }],
+      "body": [
+        "The store for the Warsong farms, now in Scourge hands. Aberrations stalk around it, unliving swine nose through the spoiled ground, and kodos infected with the sickness wander nearby.",
+        "The shadowstalkers need to know what the enemy is doing here before they can plan how to take it back."
+      ],
+      "sources": ["quest 11686 text", "reference list"]
+    },
+    {
+      "id": 3537017,
+      "kind": "place",
+      "title": "Warsong Slaughterhouse",
+      "triggers": [{ "area": "Warsong Slaughterhouse" }, { "accept": 11703 }, { "kill": 25618 }],
+      "body": [
+        "The farm's slaughterhouse serves a grimmer purpose under the Scourge. Prisoners are held close by, and necrolords and aberrations crowd the yard.",
+        "The shadowstalkers have learned that one agent, Varidus the Flenser, oversees the taking of Horde soldiers and their remaking into monsters. Shadowstalker Getry has watched him for a week and means to bring him down."
+      ],
+      "sources": ["quests 11686, 11703, 11705 text", "reference list"]
+    },
+    {
+      "id": 3537018,
+      "kind": "place",
+      "title": "Amber Ledge",
+      "triggers": [{ "area": "Amber Ledge" }, { "talk": 25262 }, { "accept": 11587 }],
+      "body": [
+        "A camp of the Kirin Tor on a rise north of Warsong Hold. Mages across Azeroth are being snatched away into arcane prisons, and Librarian Donathan and the others here are trying to find out why.",
+        "Librarian Garren tracks strange anomalies opening in the earth. A lord of the red dragonflight, Surristrasz, lends his drakes when the need is great, though with little patience."
+      ],
+      "sources": ["quests 11576, 11587, 11679, 11680 text"]
+    },
+    {
+      "id": 3537019,
+      "kind": "place",
+      "title": "Beryl Point",
+      "triggers": [{ "area": "Beryl Point" }, { "accept": 11671 }, { "kill": 25584 }],
+      "body": [
+        "The camp of the blue dragonflight's mage hunters, just south of Amber Ledge. Captured spellcasters are held here in floating arcane prisons.",
+        "Inquisitor Salrand carries the key to the prison of Lady Evanor, an archmage taken on the road from Dalaran. Salrand cannot be harmed while her shield holds, so the mages have built a charge to break it."
+      ],
+      "sources": ["quests 11587, 11590, 11671, 11681 text"]
+    },
+    {
+      "id": 3537020,
+      "kind": "place",
+      "title": "Coldrock Quarry",
+      "triggers": [{ "area": "Coldrock Quarry" }, { "accept": 11612 }, { "accept": 11617 }],
+      "body": [
+        "For centuries the tuskarr of Kaskala have carved statues of their ancestors here. Mage hunters have descended on flying platforms, killed the craftsmen and shamans, and begun hauling away stone and artifacts.",
+        "The spirits of the dead wander in confusion. Etaruk wants the invaders and their leader, Curator Insivius, driven out, while the ancient Elder Atkanok asks for help in leading the ancestors home."
+      ],
+      "sources": ["quests 11605, 11607, 11612, 11617, 11623 text"]
+    },
+    {
+      "id": 3537021,
+      "kind": "place",
+      "title": "Steeljaw's Caravan",
+      "triggers": [{ "area": "Steeljaw's Caravan" }, { "talk": 25336 }, { "talk": 25335 }],
+      "body": [
+        "Force-Commander Steeljaw tried to save time by driving a caravan through a taunka burial ground. The ancestors rose, and nobody who followed him fared well.",
+        "Grunt Ragefist burns the fallen, since they cannot be buried on sacred soil, and Longrunner Proudhoof works to put both the spirits of his people and the cursed spirit of Steeljaw to rest before the new friendship of orc and taunka is spoiled."
+      ],
+      "sources": ["quests 11592, 11593, 11594 text"]
+    },
+    {
+      "id": 3537022,
+      "kind": "place",
+      "title": "The Westrift",
+      "triggers": [{ "area": "The Westrift" }, { "talk": 25208 }, { "accept": 11582 }],
+      "body": [
+        "A deep flooded trench along the west of the tundra, opened wider by recent quakes. Strange energies show in its walls and on its floor, which the Kirin Tor are eager to measure.",
+        "Murlocs, orcas, and red drakes all move here, and the water elemental Scalder lurks at the bottom. In the caverns beyond, a few of the Winterfin still long to escape whatever has taken hold of their kin."
+      ],
+      "sources": ["quests 11569, 11571, 11576, 11582 text", "reference list"]
+    },
+    {
+      "id": 3537023,
+      "kind": "place",
+      "title": "Winterfin Retreat",
+      "triggers": [{ "area": "Winterfin Retreat" }, { "talk": 25197 }, { "accept": 11560 }],
+      "body": [
+        "A refuge for the Winterfin murlocs who fled their village. Their new king, Mrgl-Mrgl, is in truth a night elf druid in a murloc costume who came to study them and found himself leading them.",
+        "The clam merchant, the cook, and the cleaner carry on as best they can. The cleaner knows the king's secret and is not above using it."
+      ],
+      "sources": ["quests 11559, 11562, 11564 text", "npc 25197 gossip"]
+    },
+    {
+      "id": 3537024,
+      "kind": "place",
+      "title": "Winterfin Village",
+      "triggers": [{ "area": "Winterfin Village" }, { "accept": 11561 }],
+      "body": [
+        "The home of the Winterfin until a quake in Coldarra brought down the cliffside and opened the caverns behind it. A monstrous lobstrok, Claximus, came out and carried off the tadpoles.",
+        "The murlocs who went in after their young came out glowing and under its sway. They now hold the village and caverns against their own kin."
+      ],
+      "sources": ["quests 11560, 11561, 11566 text", "npc 25197 gossip"]
+    },
+    {
+      "id": 3537025,
+      "kind": "place",
+      "title": "Glimmer Bay",
+      "triggers": [{ "area": "Glimmer Bay" }, { "accept": 11563 }, { "accept": 11564 }],
+      "body": [
+        "The northwestern waters beyond the Winterfin lands, where pods of orcas hunt. They have been killing the murlocs, and their king, Glrggl, is the worst of them.",
+        "The Winterfin want the king's head, and their cook wants blubber for a stew that he swears makes life worth living."
+      ],
+      "sources": ["quests 11563, 11564 text"]
+    },
+    {
+      "id": 3537026,
+      "kind": "place",
+      "title": "Ruins of Eldra'nath",
+      "triggers": [{ "area": "Ruins of Eldra'nath" }, { "talk": 25376 }, { "accept": 11627 }],
+      "body": [
+        "Old ruins in the northwest where the elements are restless. The air spirit Imperean holds court here among tempests driven wild by a quarrel between fire and water to the south.",
+        "The taunka of Bor'gorok Outpost come seeking answers about their lost farseer. Imperean knows something of it, but expects a few services first."
+      ],
+      "sources": ["quests 11624, 11627, 11649 text", "npc 25376 gossip"]
+    },
+    {
+      "id": 3537027,
+      "kind": "place",
+      "title": "Charred Rise and the Blistering Pool",
+      "triggers": [{ "area": "Charred Rise" }, { "area": "Blistering Pool" }, { "kill": 25416 }, { "kill": 25418 }],
+      "body": [
+        "Two neighbouring grounds south of Eldra'nath, each held by an elemental. The fiery Simmer rules the Charred Rise, and Churn the water spirit keeps the Blistering Pool.",
+        "Simmer boils the pool, Churn floods the rise, and neither will be first to stop. Imperean asks a mortal to beat some sense into them both."
+      ],
+      "sources": ["quests 11627 text", "npc 25416 lines"]
+    },
+    {
+      "id": 3537028,
+      "kind": "place",
+      "title": "Bor'gorok Outpost",
+      "triggers": [{ "area": "Bor'gorok Outpost" }, { "talk": 25326 }, { "talk": 25339 }],
+      "body": [
+        "The Horde's northwestern outpost under Overlord Bor'gorok, built as a staging ground for a push into Sholazar Basin.",
+        "Spirit Talker Snarlfang tends a totem of air and worries over her master, Farseer Grimwalker, who was dragged off while watching the magnataur of Magmoth. A wounded orc nearby wants revenge for the others who fell."
+      ],
+      "sources": ["quests 11624, 11631, 11639, 12486 text", "npc 25326 gossip"]
+    },
+    {
+      "id": 3537029,
+      "kind": "place",
+      "title": "Magmoth",
+      "triggers": [{ "area": "Magmoth" }, { "talk": 25425 }, { "kill": 25427 }],
+      "body": [
+        "A magnataur den in the north, served by snobolds, small creatures much like kobolds. Magmothregar is its chieftain, and the snobold shaman Kaganishu works dark rites in its depths.",
+        "The spirit of Farseer Grimwalker is bound here by a fetish made from his body. The gnome Bonker Togglevolt, who came to talk peace, was chained up as a meal."
+      ],
+      "sources": ["quests 11635, 11637, 11645, 11670, 11673 text"]
+    },
+    {
+      "id": 3537030,
+      "kind": "place",
+      "title": "Fizzcrank Airstrip",
+      "triggers": [{ "area": "Fizzcrank Airstrip" }, { "talk": 25590 }, { "talk": 25477 }],
+      "body": [
+        "A gnomish airfield in the north, run by Fizzcrank Fullthrottle. It was built on the doorstep of a magnataur den, and snobolds have already made off with supplies from its northern side.",
+        "Worse than that, many of the gnomes have been turned into machines, and Scourge nerubians stir to the south. Jinky Wingnut, Crafty Wobblesprocket, and Abner Fizzletorque each have a plan."
+      ],
+      "sources": ["quests 11645, 11650, 11708, 11712, 11715 text"]
+    },
+    {
+      "id": 3537031,
+      "kind": "place",
+      "title": "Fizzcrank Pumping Station",
+      "triggers": [{ "area": "Fizzcrank Pumping Station" }, { "accept": 11890 }, { "complete": 11798 }, { "complete": 11909 }],
+      "body": [
+        "A great gnomish rig standing amid the pools of the north. The gnomes who worked it have vanished, and in their place are mechagnomes and rogue robots.",
+        "Gearmaster Mechazod sits in the command hut on top. He has turned the workers into machines and calls it a cure, promising an end to the Curse of the Flesh and life without death."
+      ],
+      "sources": ["quests 11712, 11798, 11899, 11909 text"]
+    },
+    {
+      "id": 3537032,
+      "kind": "place",
+      "title": "The Fizzcrank Valve Stations",
+      "triggers": [{ "area": "West Point Station" }, { "area": "North Point Station" }, { "area": "Mid Point Station" }, { "area": "South Point Station" }, { "accept": 11788 }, { "accept": 11907 }],
+      "body": [
+        "Four small stations stand in the pools around the pumping station, each marked by spinning lights and named for where it sits, from West Point to South Point, with North Point and Mid Point between.",
+        "Turning a station's valves draws out the lieutenant of Mechazod who tends it. Their names are Max Blasto, Twonky, The Grinder, and ED-210, and both the gnomes and the taunka want them scrapped."
+      ],
+      "sources": ["quests 11788, 11907 text"]
+    },
+    {
+      "id": 3537033,
+      "kind": "place",
+      "title": "The Geyser Fields",
+      "triggers": [{ "area": "The Geyser Fields" }, { "accept": 11713 }, { "accept": 11684 }],
+      "body": [
+        "Steaming ground scattered with geysers and bubbling oil. Gnomish pipes and robots crowd the pools, and nerubians have broken through from below, leaving sinkholes to the south, northwest, and northeast.",
+        "Gnomes and taunka alike send scouts to map the holes, meaning to bring the tunnels down before the Scourge can use them to strike from the flank."
+      ],
+      "sources": ["quests 11684, 11706, 11713, 11715, 11723 text"]
+    },
+    {
+      "id": 3537034,
+      "kind": "place",
+      "title": "Scalding Pools",
+      "triggers": [{ "area": "Scalding Pools" }, { "talk": 25807 }, { "accept": 11796 }],
+      "body": [
+        "Hot pools where a gnomish reconnaissance squadron came down. Wreckage and dead pilots lie scattered about, and hungry wolves paw through the remains.",
+        "Squadron leader Iggy Cogtoggle, injured but alive, means to bring home the insignia of every fallen pilot, recover the lost microfilm, and scuttle the wrecks."
+      ],
+      "sources": ["quests 11725, 11726, 11795, 11796, 11881 text"]
+    },
+    {
+      "id": 3537035,
+      "kind": "place",
+      "title": "Steam Springs",
+      "triggers": [{ "area": "Steam Springs" }, { "accept": 11893 }, { "accept": 11894 }],
+      "body": [
+        "Vents and warm springs northwest of Taunka'le Village, where marsh caribou and frogs live among steam ragers, elementals of the boiling water.",
+        "The taunka cure caribou hides over the vents to make leather that holds water. Their apprentice wind tamer also traps the ragers' energy in a totem to show a goblin that the elements are more reliable than his machines."
+      ],
+      "sources": ["quests 11893, 11894 text", "reference list"]
+    },
+    {
+      "id": 3537036,
+      "kind": "place",
+      "title": "The Flood Plains",
+      "triggers": [{ "area": "The Flood Plains" }, { "accept": 11695 }, { "accept": 11726 }],
+      "body": [
+        "Wet lowland south of the taunka village, home to gorlocs under their chieftains Burblegobble and Gurgleboggle, who hold the two halves of an ancient taunka horn.",
+        "Marsh caribou graze here, and hired Northsea fighters and Friar Tuskus are found about the water. The gorlocs season their food with spices strong enough to make useful bait."
+      ],
+      "sources": ["quests 11695, 11726, 11894 text", "reference list"]
+    },
+    {
+      "id": 3537037,
+      "kind": "place",
+      "title": "D.E.H.T.A. Encampment",
+      "triggers": [{ "area": "D.E.H.T.A. Encampment" }, { "talk": 25809 }, { "accept": 11876 }],
+      "body": [
+        "A camp of druids who call themselves D.E.H.T.A., sworn to the humane treatment of animals. Arch Druid Lathorius leads them, with Hierophant Cenius, Zaza, and Killinger the Den Watcher.",
+        "Their sworn enemy is Hemet Nesingwary and everyone on his payroll. Calves are to be freed, trappers trapped, and poachers made an example of, with a zeal that can be alarming."
+      ],
+      "sources": ["quests 11865, 11866, 11876, 11884 text", "npc 25809 gossip"]
+    },
+    {
+      "id": 3537038,
+      "kind": "place",
+      "title": "Lake Kum'uya",
+      "triggers": [{ "area": "Lake Kum'uya" }, { "accept": 11869 }, { "kill": 25804 }],
+      "body": [
+        "A freshwater lake west of the druids' camp, known as the only one of its kind where giant clams live. Nesingwary's divers are working it as a pearl farm.",
+        "Harold Lane, a fur baron blamed for great slaughter in Nagrand, runs the hunters' business from its shore. The druids want him dead."
+      ],
+      "sources": ["quests 11869, 11892 text", "npc 25804"]
+    },
+    {
+      "id": 3537039,
+      "kind": "place",
+      "title": "Kaw's Roost",
+      "triggers": [{ "area": "Kaw's Roost" }, { "accept": 11879 }, { "kill": 25802 }],
+      "body": [
+        "The perch of Kaw the Mammoth Destroyer, who kills mammoths with a great war halberd and has followers to help.",
+        "The mammoths have had enough. The wise old Khu'nok says their torment will not end without blood, and a mammoth bull will carry a friend of the herds into battle against Kaw."
+      ],
+      "sources": ["quests 11878, 11879 text", "npc 25802 lines"]
+    },
+    {
+      "id": 3537040,
+      "kind": "place",
+      "title": "Bloodspore Plains",
+      "triggers": [{ "area": "Bloodspore Plains" }, { "talk": 25381 }, { "talk": 25380 }],
+      "body": [
+        "Grassy plains southwest of the druids' camp, overgrown with the strange bloodspore plant. Snobolds infest the fields and take great care to protect the moths that pollinate it.",
+        "Bloodmage Laurith studies the pollen with alarming enthusiasm. Primal Mighthorn, the other survivor of a Horde platoon sent against the magnataur, hopes her work will give him a weapon."
+      ],
+      "sources": ["quests 11714, 11716, 11717, 11719, 11720 text"]
+    },
+    {
+      "id": 3537041,
+      "kind": "place",
+      "title": "Gammoth",
+      "triggers": [{ "area": "Gammoth" }, { "kill": 25789 }, { "accept": 11721 }],
+      "body": [
+        "A magnataur den beside the Bloodspore Plains. A pride of huntresses lives here with their young, attended by snobolds, and nerubians intrude from below.",
+        "Gammothra the Tormentor rules the pride. The last survivors of the Horde force sent to clear the dens believe that only Gammothra's death will keep the magnataur from rising against Warsong Hold."
+      ],
+      "sources": ["quests 11720, 11721 text", "reference list"]
+    },
+    {
+      "id": 3537042,
+      "kind": "place",
+      "title": "Njord's Breath Bay",
+      "triggers": [{ "area": "Njord's Breath Bay" }, { "talk": 26218 }, { "kill": 26266 }],
+      "body": [
+        "A southern bay where the war between tuskarr and Kvaldir is fought on the water. Vrykul landing ships ride offshore, commanded by Heigarr the Horrible.",
+        "The old shaman Muahit refuses to leave the altar of the spirit Tayutka. Muahit's nephew Iruk fell to Kvaldir spears while bringing the totem of Issliruk, which now lies with him in the water."
+      ],
+      "sources": ["quests 11950, 11961, 11968 text"]
+    },
+    {
+      "id": 3537043,
+      "kind": "place",
+      "title": "Kaskala",
+      "triggers": [{ "area": "Kaskala" }, { "talk": 26169 }, { "accept": 11949 }],
+      "body": [
+        "The sacred village of the tuskarr, whose ancestors were led here by the spirit Tayutka. Now the Kvaldir come out of the mist to raid it.",
+        "The families have been sent away to Unu'pe. Warriors such as Ataika and Utaik stay to fight, gathering supplies for those who fled and holding the ground for as long as they can."
+      ],
+      "sources": ["quests 11945, 11949, 11950 text"]
+    },
+    {
+      "id": 3537044,
+      "kind": "place",
+      "title": "Unu'pe",
+      "triggers": [{ "area": "Unu'pe" }, { "talk": 26556 }, { "talk": 27187 }],
+      "body": [
+        "A peaceful tuskarr harbor in the southeast, with an innkeeper, a fishmonger, a spearcrafter, and traders. Families from troubled Kaskala have found shelter here.",
+        "From its dock Agloolik sends travellers on the back of the great sea turtle called Walker of Waves to Moa'ki Harbor in the Dragonblight."
+      ],
+      "sources": ["quests 11945 text", "npc 26556 gossip", "reference list"]
+    },
+    {
+      "id": 3537045,
+      "kind": "place",
+      "title": "Death's Stand",
+      "triggers": [{ "area": "Death's Stand" }, { "talk": 26187 }, { "accept": 11944 }],
+      "body": [
+        "A small camp east of Unu'pe where the remains of an Alliance strike force are dug in. A handful of soldiers were ordered to take the Wailing Ziggurat, and Corporal Venn and Private Casey are outnumbered, hurt, and cut off.",
+        "Their commander was a death knight, Thassarian, whose horse Dusk still waits here."
+      ],
+      "sources": ["quests 11944, 11956, 12086, 12088 text"]
+    },
+    {
+      "id": 3537046,
+      "kind": "place",
+      "title": "The Wailing Ziggurat",
+      "triggers": [{ "area": "The Wailing Ziggurat" }, { "talk": 26170 }, { "kill": 26173 }],
+      "body": [
+        "A Scourge ziggurat north of Death's Stand, ringed by undead defenders and patrolled by cultists. Thassarian has taken it almost single handed.",
+        "Inside, the death knight seeks to force answers from the lich Tanathal, whose soul is hidden away in a phylactery. What Thassarian wants to learn is how to enter the necropolis that floats over En'kilah."
+      ],
+      "sources": ["quests 11938, 11942, 11944, 11956 text", "npc 26170 gossip"]
+    },
+    {
+      "id": 3537047,
+      "kind": "place",
+      "title": "Frozen Reach",
+      "triggers": [{ "area": "Frozen Reach" }, { "kill": 25514 }, { "kill": 32361 }],
+      "body": [
+        "A cold stretch of the eastern tundra toward the coast, southeast of Taunka'le Village. Scourged mammoths and arctic hares wander it, along with gorloc dredgers and mud splashers.",
+        "Rocknar, an elemental who counts any visitor of flesh as an offense against the land, roams here, as does the great rhino Icehorn. Tuskarr spearmen keep an eye on the approaches."
+      ],
+      "sources": ["quest 11685 text", "npc 25514 lines", "reference list"]
+    },
+    {
+      "id": 3537048,
+      "kind": "place",
+      "title": "Transborea",
+      "triggers": [{ "area": "Transborea" }, { "accept": 11930 }],
+      "body": [
+        "The wide eastern plain that leads to the river and the Dragonblight beyond. It is the only road east for the taunka leaving their homes, with their pack kodos and what they can carry.",
+        "The dangers are many: ghouls from En'kilah, deathblades of the San'layn, frozen elementals, and, by rumor, dead taunka rising to fall on their own people."
+      ],
+      "sources": ["quests 11929, 11930 text", "reference list"]
+    },
+    {
+      "id": 3537049,
+      "kind": "place",
+      "title": "Taunka'le Village",
+      "triggers": [{ "area": "Taunka'le Village" }, { "talk": 24703 }, { "talk": 25602 }],
+      "body": [
+        "A village of the taunka, northern kin of the tauren, which Chieftain Wintergale holds with the Scourge closing in around it. The Horde has found willing allies here.",
+        "The chieftain's council is split. Durm Icehide wants to charge the enemy, Sage Aeire favors stealth, and Greatmother Taiga fears what the gnomes have loosed in the pools to the west."
+      ],
+      "sources": ["quests 11628, 11641, 11899 text", "npc 24703 lines"]
+    },
+    {
+      "id": 3537050,
+      "kind": "place",
+      "title": "Temple City of En'kilah",
+      "triggers": [{ "area": "Temple City of En'kilah" }, { "accept": 11633 }, { "kill": 25601 }],
+      "body": [
+        "An ancient nerubian city in the northeast, now the chief seat of the Scourge in the tundra. Ghouls, skeletons, and necromancers fill its grounds, plague cauldrons bubble, and three spires rise from it.",
+        "Over it all floats the necropolis Naxxanar, where Prince Valanar of the San'layn holds court with his lieutenants Vanthryn and Luthion."
+      ],
+      "sources": ["quests 11628, 11647, 11898 text"]
+    },
+    {
+      "id": 3537051,
+      "kind": "place",
+      "title": "Spire of Blood",
+      "triggers": [{ "area": "Spire of Blood" }, { "talk": 25392 }, { "accept": 11659 }],
+      "body": [
+        "One of the three great spires of En'kilah, under High Priest Andorath. The Scourge has taken to keeping prisoners alive here in order to bleed them.",
+        "The blood is gathered in globes and sent up to the necropolis to feed a blood prince. A taunka snow tracker, Grumm, was caught and drained, and begs that the globes be smashed."
+      ],
+      "sources": ["quests 11654, 11659 text", "npc 25516 name"]
+    },
+    {
+      "id": 3537052,
+      "kind": "place",
+      "title": "Spire of Decay",
+      "triggers": [{ "area": "Spire of Decay" }, { "talk": 26076 }, { "accept": 11640 }],
+      "body": [
+        "The spire of High Priest Naferset in the Temple City, where the cult's necromancers gather around a focus crystal.",
+        "Like the other two high priests, Naferset carries a scroll. Together the three scrolls hold the ancient words that open the way up to Naxxanar."
+      ],
+      "sources": ["quests 11640, 11942 text", "reference list"]
+    },
+    {
+      "id": 3537053,
+      "kind": "place",
+      "title": "Spire of Pain",
+      "triggers": [{ "area": "Spire of Pain" }, { "kill": 26073 }, { "accept": 11640 }],
+      "body": [
+        "The third spire of En'kilah, hung with strange webbing and guarded by crypt fiends. High Priest Talet-Kha presides.",
+        "Those who would reach the master of the city must take Talet-Kha's scroll, one of three keys in words of the old nerubian tongue about a servant bowing to the master."
+      ],
+      "sources": ["quests 11640, 11942 text", "reference list"]
+    },
+    {
+      "id": 3537054,
+      "kind": "place",
+      "title": "The Dens of Dying",
+      "triggers": [{ "area": "The Dens of Dying" }, { "talk": 25604 }, { "accept": 11677 }],
+      "body": [
+        "Caves in the northeast where old magnataur go when their time has come. The taunka hold it a sacred place.",
+        "The dying beasts have caught a plague. Sage Highmesa of the taunka and the gnome Bixie Wrenchshanker, watching from just to the south, trace it to cultists brewing it in cauldrons inside the caves."
+      ],
+      "sources": ["quests 11674, 11675, 11677, 11693, 11694 text"]
+    },
+    {
+      "id": 3537055,
+      "kind": "place",
+      "title": "The Borean Wall",
+      "triggers": [{ "area": "The Borean Wall" }, { "kill": 24957 }],
+      "body": [
+        "The high ground along the northeastern edge of the tundra, beside the Dens of Dying. Plaguebringers of the Cult of the Damned are at work along it.",
+        "The sickness they carry is the same trouble that the taunka and the gnomes are trying to stamp out in the caves close by."
+      ],
+      "sources": ["reference list", "quests 11677, 11694 text"]
+    },
+    {
+      "id": 3537056,
+      "kind": "place",
+      "title": "Talramas",
+      "triggers": [{ "area": "Talramas" }, { "talk": 25658 }, { "talk": 25714 }],
+      "body": [
+        "A necropolis that fell from the sky and still lies broken in the north. Ghouls, bone warriors, and abominations swarm in and around it.",
+        "Longrunner Bristlehorn and the gnome engineer Tinky Wickwhistle both went to look and were caught, Tinky inside an arcane cage. Doctor Razorgrin and Lich-Lord Chillwinter rule the wreck."
+      ],
+      "sources": ["quests 11678, 11687, 11697, 11699 text"]
+    },
+    {
+      "id": 3537057,
+      "kind": "place",
+      "title": "Festering Pools",
+      "triggers": [{ "area": "Festering Pools" }, { "accept": 11683 }, { "accept": 11698 }],
+      "body": [
+        "The fouled water around the fallen necropolis of Talramas. Where Talramas came down, the pools now teem with festering ghouls, bone warriors, and cultists spreading plague.",
+        "Gnomish robots and mechagnomes from the pumping works stray into the muck as well. Taunka and gnomes both ask for the undead here to be cut down."
+      ],
+      "sources": ["quests 11683, 11698 text", "reference list"]
+    },
+    {
+      "id": 3537058,
+      "kind": "place",
+      "title": "Coldarra",
+      "triggers": [{ "area": "Coldarra" }, { "accept": 11910 }, { "accept": 11931 }],
+      "body": [
+        "An icy island off the northwestern coast, seat of the blue dragonflight. Their wyrmkin, spellweavers, and drakes guard it, and dragon eggs lie near the Nexus.",
+        "The ancient treefolk of the ice are being changed by the flood of magic. General Cerulean and Warbringer Goredrak serve Malygos here, and so does Inquisitor Caleras, a traitor to the Kirin Tor."
+      ],
+      "sources": ["quests 11910, 11931, 11936, 11943 text"]
+    },
+    {
+      "id": 3537059,
+      "kind": "place",
+      "title": "The Transitus Shield",
+      "triggers": [{ "area": "Transitus Shield" }, { "talk": 26117 }, { "talk": 25314 }],
+      "body": [
+        "A magical shield in Coldarra that hides a small band from Malygos. Inside it the red dragon Raelorasz and Archmage Berinand of the Kirin Tor study the enemy.",
+        "Their supply lines are cut and their food nearly gone. Librarian Serrah gathers frostberries to keep them alive and feeds the war mages' strength so that the shield does not fail."
+      ],
+      "sources": ["quests 11900, 11912, 11914, 11918 text"]
+    },
+    {
+      "id": 3537060,
+      "kind": "place",
+      "title": "The Nexus",
+      "triggers": [{ "area": "The Nexus" }, { "talk": 32548 }, { "accept": 11900 }],
+      "body": [
+        "A vast tower of ice and magic at the heart of Coldarra, the lair of Malygos. He is drawing the world's ley lines into it, and the strain shakes the land as far off as the mainland.",
+        "The great blue dragon Saragosa circled above it as his guardian and consort. Corastrasza, a drake trainer of the red flight, teaches riders to meet his best."
+      ],
+      "sources": ["quests 11900, 11951, 13413 text", "npc 32548 gossip"]
+    },
+    {
+      "id": 3537300,
+      "kind": "person",
+      "title": "Garrosh Hellscream",
+      "triggers": [{ "talk": 25237 }, { "complete": 11652 }],
+      "body": [
+        "Son of Grom Hellscream, born on Draenor, and now Overlord of the Warsong Offensive. To him the attack on Orgrimmar was an insult to the whole Horde, and Warsong Hold is the answer.",
+        "He is proud, hot tempered, and scornful of talk about supplies and shipping lanes. Those who prove themselves can earn his respect."
+      ],
+      "sources": ["quests 11585, 11586, 11652 text", "npc 25237 gossip and lines"]
+    },
+    {
+      "id": 3537301,
+      "kind": "person",
+      "title": "High Overlord Saurfang",
+      "triggers": [{ "talk": 25256 }, { "accept": 11595 }],
+      "body": [
+        "An old orc who drank the demon's blood as Grom did and remembers what it made him do. He serves in Warsong Hold as the voice that asks what a war will cost.",
+        "He warns young Hellscream that the Horde has no safe way to bring siege engines and armor to the front, and that rushing in blind will waste lives."
+      ],
+      "sources": ["npc 25256 gossip and lines", "quest 11595 text"]
+    },
+    {
+      "id": 3537302,
+      "kind": "person",
+      "title": "Thassarian",
+      "triggers": [{ "talk": 26170 }, { "complete": 12019 }],
+      "body": [
+        "A soldier who marched to Northrend with Prince Arthas, died, and served him in death as a death knight. Now free of that will, he fights for the Alliance, though many of its soldiers do not trust him.",
+        "His sister Leryssa has sold all she owned to find him. He storms the Wailing Ziggurat and then Naxxanar to root out the cult that has wormed into his people."
+      ],
+      "sources": ["quests 11599, 11956, 12019, 12088 text", "npc 26170 gossip and lines", "npc 25251 gossip"]
+    },
+    {
+      "id": 3537303,
+      "kind": "person",
+      "title": "Prince Valanar",
+      "triggers": [{ "kill": 25601 }, { "complete": 11898 }],
+      "body": [
+        "A prince of the San'layn, the blood drinking elves who serve the Lich King, and master of the Scourge in the Borean Tundra. He rules from the top of Naxxanar above En'kilah.",
+        "From there he sends nerubians to encircle Taunka'le Village, while below his priests bleed captives. His death breaks the Scourge's hold on the tundra, at least for a time."
+      ],
+      "sources": ["quests 11628, 11659, 11898 text", "npc 25601 title"]
+    },
+    {
+      "id": 3537304,
+      "kind": "person",
+      "title": "Arch Druid Lathorius",
+      "triggers": [{ "talk": 25809 }, { "complete": 11879 }, { "accept": 11892 }],
+      "body": [
+        "Leader of D.E.H.T.A. in the tundra, a druid who weeps over orphaned mammoth calves and wears his enemies' ears around his neck.",
+        "He regards Hemet Nesingwary as a demon with many names who must be hunted down after years of slaughter. His gentleness toward beasts is matched by no mercy at all toward those who hunt them for sport and profit."
+      ],
+      "sources": ["quests 11864, 11866, 11876, 11892 text"]
+    },
+    {
+      "id": 3537305,
+      "kind": "person",
+      "title": "King Mrgl-Mrgl",
+      "triggers": [{ "talk": 25197 }, { "accept": 11566 }],
+      "body": [
+        "A night elf druid of D.E.H.T.A. who dressed as a murloc to take notes on the Winterfin and ended up as their king after disaster struck.",
+        "He takes the duty seriously, rescuing tadpoles and teaching helpers to speak with murlocs. He keeps a spare costume, which is fortunate, since anyone walking into the caverns under a white flag will need it."
+      ],
+      "sources": ["quests 11560, 11562, 11565, 11566, 11571 text", "npc 25197 gossip"]
+    },
+    {
+      "id": 3537306,
+      "kind": "person",
+      "title": "Keristrasza",
+      "triggers": [{ "accept": 11946 }, { "complete": 11957 }],
+      "body": [
+        "A red dragon whom Malygos imprisoned in an empty abyss when she would not bend to him, breaking her prison into scattered pieces.",
+        "Freed by her rescuers, she turns her knowledge of her captor against him. Her plan strikes first at Saragosa, his guardian and consort, to draw Malygos himself out of the safety of the Nexus."
+      ],
+      "sources": ["quests 11943, 11946, 11951, 11957, 11967 text"]
+    },
+    {
+      "id": 3537307,
+      "kind": "person",
+      "title": "Gearmaster Mechazod",
+      "triggers": [{ "complete": 11798 }, { "complete": 11909 }],
+      "body": [
+        "The mechanical lord of the Fizzcrank pumping station. He offers immortality by lifting what he names the Curse of the Flesh, and delivers mindless servitude in metal bodies.",
+        "The taunka call him a mad creation of the titans, and fear how far his mistake might spread. The gnomes want their friends back, and both send heroes up to his command hut."
+      ],
+      "sources": ["quests 11712, 11798, 11899, 11909 text"]
+    },
+    {
+      "id": 3537400,
+      "kind": "history",
+      "title": "The Nexus War",
+      "triggers": [{ "accept": 11587 }, { "accept": 11918 }, { "area": "Coldarra" }],
+      "body": [
+        "Malygos, the blue Aspect entrusted with magic, has judged that mortals are abusing it. He is pulling the ley lines of Azeroth into the Nexus, tearing at the fabric of the world, and sending mage hunters to seize spellcasters.",
+        "The red dragonflight and the Kirin Tor of Dalaran have joined against him. From Amber Ledge they win back captured mages, and from the Transitus Shield a few brave souls study his brood. If they fail, they say, Azeroth could be broken as Outland was."
+      ],
+      "sources": ["quests 11587, 11900, 11905, 11918 text", "page text 1800"]
+    },
+    {
+      "id": 3537401,
+      "kind": "history",
+      "title": "The Siege of the Landing Forces",
+      "triggers": [{ "area": "Warsong Hold" }, { "area": "Valiance Keep" }, { "complete": 11652 }],
+      "body": [
+        "Both great expeditions had barely dug in when the Scourge came at them. Undead filled the plains of Nasam between the two strongholds, and nerubians bored up through the quarry and the coastal ridges.",
+        "The Horde drove tanks into the thick of it and found the lich Kel'Thuzad directing the host, a sign that the necropolis Naxxramas had returned. The Alliance held its beaches while cultists worked to rot its command from within."
+      ],
+      "sources": ["quests 11598, 11652, 11797, 11897 text", "npc 25301, 25465 lines"]
+    },
+    {
+      "id": 3537402,
+      "kind": "history",
+      "title": "The Kvaldir in the Mist",
+      "triggers": [{ "accept": 11613 }, { "accept": 11655 }, { "talk": 25476 }],
+      "body": [
+        "The tuskarr had old tales of giant walkers of the fog. Now the tales have come ashore. The Kvaldir, raiders who sail within a living mist, burned Pal'ea and overran the Horde's landing on the west coast.",
+        "Southward they seized the naga city of Riplash and set about waking the imprisoned Leviroth, and in the southeast they assault holy Kaskala. Survivors such as Karuk and Ataika fight back with whatever help they can find."
+      ],
+      "sources": ["quests 11613, 11625, 11655, 11949 text", "npc 25476 gossip"]
+    },
+    {
+      "id": 3537403,
+      "kind": "history",
+      "title": "The Leaving of Taunka'le",
+      "triggers": [{ "complete": 11898 }, { "accept": 11929 }, { "accept": 11930 }],
+      "body": [
+        "The taunka lived at Taunka'le for many generations, speaking with the spirits of a harsh land. The coming of the Scourge and the poisoning of the pools left them hemmed in, and they made common cause with the Horde.",
+        "Even after the prince in Naxxanar falls, Chieftain Wintergale does not expect the dead to stay away. He orders his people east to their capital, Icemist, and stays to defend the village. At the end of that road waits bitter news: Icemist is gone."
+      ],
+      "sources": ["quests 11890, 11898, 11929, 11930 text"]
+    }
+  ]
+}

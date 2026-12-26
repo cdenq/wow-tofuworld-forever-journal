@@ -191,6 +191,50 @@
       "sources": ["quest 413 description and texts", "quest 414 description (tunnel to Loch Modan)"]
     },
     {
+      "id": 1200,
+      "kind": "place",
+      "title": "Chill Breeze Valley",
+      "triggers": [{ "area": "Chill Breeze Valley" }, { "talk": 1266 }, { "kill": 1271 }, { "accept": 312 }],
+      "body": [
+        "A cold valley where crag boars and wendigo roam, along with a hunter who has fallen on hard times. Tundra MacGrann had salted away a month of meat for the winter, only for the great bear Old Icebeard to drag the whole locker off to a cave.",
+        "With a bad leg, Tundra cannot slip in and out quickly enough to take it back, and he asks passing strangers to do it for him before the cold season leaves him starving."
+      ],
+      "sources": ["quest 312 description", "creatures 1266, 1271, 1135 (who is found there)"]
+    },
+    {
+      "id": 1201,
+      "kind": "place",
+      "title": "The Tundrid Hills",
+      "triggers": [{ "area": "The Tundrid Hills" }, { "kill": 1130 }],
+      "body": [
+        "Snowy hill country given over to wild beasts. Crag boars root about here, ice claw bears and snow leopards hunt among the slopes, and rabbits make themselves scarce. One animal stands out from the rest, known to the locals by the name of Bjarn.",
+        "There is no village or guard post among these hills, so a traveller who strays from the road should keep a weapon close."
+      ],
+      "sources": ["creatures 1130, 1126, 1196, 1201, 721 (who is found there)"]
+    },
+    {
+      "id": 1202,
+      "kind": "place",
+      "title": "The Gate Passes",
+      "triggers": [{ "areaId": 805 }, { "areaId": 807 }],
+      "body": [
+        "South Gate Pass and North Gate Pass cut through the mountains on the eastern side of Dun Morogh, leading toward Loch Modan. Each is watched by an outpost of its own, for these are the ways by which trouble and trade alike move between the two lands.",
+        "Scarred crag boars forage along both. The northern pass also draws ice claw bears and larger old boars, so it asks for a little more care."
+      ],
+      "sources": ["creatures 1689, 1196, 1127 (who is found there)", "areas South and North Gate Outpost; pre-Cataclysm geography"]
+    },
+    {
+      "id": 1203,
+      "kind": "place",
+      "title": "Gates of Ironforge",
+      "triggers": [{ "area": "Gates of Ironforge" }, { "talk": 6181 }, { "accept": 1654 }],
+      "body": [
+        "The great doors of Ironforge open into the side of the mountain, and the ground before them is where much of Dun Morogh's business meets the dwarven capital. Festival vendors and visitors gather here when the calendar gives them reason.",
+        "Jordan Stilwell, a smith, keeps his place outside the gates. He offers to forge a fine weapon for a proven paladin, using plans he has long held and could never gather the materials to follow."
+      ],
+      "sources": ["quest 1654 description and offer text", "creature 6181", "reference list of vendors at the gates"]
+    },
+    {
       "id": 1030,
       "kind": "person",
       "title": "Grelin and Senir Whitebeard",

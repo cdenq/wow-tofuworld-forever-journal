@@ -1,0 +1,534 @@
+{
+  "zone": 66,
+  "name": "Zul'Drak",
+  "entries": [
+    {
+      "id": 66000,
+      "kind": "zone",
+      "title": "Zul'Drak",
+      "triggers": [{ "areaId": 66 }],
+      "body": [
+        "Zul'Drak is the seat of the Drakkari, the ice trolls of Northrend. It is less a countryside than one vast city of stone, rising tier upon tier from the west toward the capital, Gundrak, with altars to the animal gods set along the way.",
+        "The city is dying. The Scourge have overrun its lower levels, and in desperation the Drakkari have turned on their own gods, killing them to drink their power. Against both stand the Argent Crusade, the death knights of the Ebon Blade, and a party of Zandalari trolls who have come to witness the end of an empire and, where they can, to save what the gods have left."
+      ],
+      "sources": ["creature 29687 gossip (sacrifice of the gods, ruin)", "creature 28527 gossip (Zandalari chronicle)", "quests 12503, 12506, 12690 texts", "warcraft.wiki.gg: Zul'Drak"]
+    },
+    {
+      "id": 66001,
+      "kind": "place",
+      "title": "The Argent Stand",
+      "triggers": [{ "area": "The Argent Stand" }, { "talk": 28039 }, { "accept": 12596 }],
+      "body": [
+        "The main camp of the Argent Crusade, on the southern side of Zul'Drak. Crusade Commander Korfax leads it, with Eitrigg, and with envoys of the Earthen Ring and the Cenarion Circle. Commander Kunz sends patrols from here to four outposts.",
+        "The Crusade meant to be in Icecrown by now. Instead it is caught between the Scourge and the Drakkari, and fights in the courtyard below without rest. Hexxer Ubungo of the Zandalari also waits here for willing help."
+      ],
+      "sources": ["creatures 28175, 28039, 28062 gossip", "quests 12503, 12596, 12506 texts", "creature list at The Argent Stand"]
+    },
+    {
+      "id": 66002,
+      "kind": "place",
+      "title": "Altar of Sseratus",
+      "triggers": [{ "area": "Altar of Sseratus" }, { "talk": 28056 }, { "kill": 28068 }],
+      "body": [
+        "The altar of the snake god, at the end of the long avenue north of the Argent Stand. Here the Drakkari have slain Sseratus and drunk deeply of its mojo, none more deeply than the god's own prophet.",
+        "Sergeant Stackhammer's soldiers fight in the plaza below. The prophet boasts that with the power of the god in his veins he will crush both the Crusade and the Lich King."
+      ],
+      "sources": ["quests 12505, 12506, 12516 texts", "creature 28068 speech"]
+    },
+    {
+      "id": 66003,
+      "kind": "place",
+      "title": "Drak'Sotra Fields",
+      "triggers": [{ "area": "Drak'Sotra Fields" }, { "kill": 28303 }, { "accept": 12510 }],
+      "body": [
+        "The farmed ground south of the Argent Stand, where the trolls grew a potent poppy. The strain on the land from the Scourge and from the deaths of gods has thinned the wall between worlds, and water elementals are pouring through.",
+        "Drakkari water binders have come down from the upper tiers to take control of them. The Crusade means to stop them before the trolls gain such an army."
+      ],
+      "sources": ["quests 12510, 12562, 12564 texts"]
+    },
+    {
+      "id": 66004,
+      "kind": "place",
+      "title": "Drak'Sotra",
+      "triggers": [{ "area": "Drak'Sotra" }, { "talk": 28042 }, { "talk": 28284 }],
+      "body": [
+        "A ruined quarter of the lower city where the Argent Crusade holds posts under Captain Brandon and, along the wall, Captain Rupert. The ground has changed hands: the Scourge have swept through it, and the wounded had to be sought among the ruins.",
+        "Dead crusaders are burned here so that they cannot rise again. To the southeast lies a fallen necropolis whose plague sprayers drift ever closer."
+      ],
+      "sources": ["quests 12502, 12512, 12553, 12568, 12583 texts", "creature list at Drak'Sotra"]
+    },
+    {
+      "id": 66005,
+      "kind": "place",
+      "title": "Drak'Agal",
+      "triggers": [{ "area": "Drak'Agal" }, { "talk": 28043 }, { "kill": 28145 }],
+      "body": [
+        "A wet district east of the Argent Stand, where Captain Grondel drills recruits who were not ready for what they have faced. Basilisks lurk in the standing water, and a fungus called muddlecap grows here.",
+        "The fighting is bitter. Nerubians have tunneled beneath the shrine the Crusade held, and soldiers taken alive hang wrapped in cocoons."
+      ],
+      "sources": ["quests 12509, 12514, 12527, 12591, 12606 texts", "creature list at Drak'Agal"]
+    },
+    {
+      "id": 66006,
+      "kind": "place",
+      "title": "Heb'Valok",
+      "triggers": [{ "area": "Heb'Valok" }, { "talk": 28205 }, { "accept": 12541 }],
+      "body": [
+        "A shrine on the west side of the road north toward the altar of Sseratus, now a Crusade post under Captain Arnath. The alchemist Finklestein has set up his cauldron here, to the evident regret of the soldiers who must gather his ingredients.",
+        "His work includes a truth serum for a captured Drakkari, brewed against the clock from whatever strange things his shelves hold."
+      ],
+      "sources": ["quests 12527, 12541, 12557, 12799 texts", "creatures 28045, 28205 at Heb'Valok"]
+    },
+    {
+      "id": 66007,
+      "kind": "place",
+      "title": "Kolramas",
+      "triggers": [{ "area": "Kolramas" }, { "kill": 28255 }, { "accept": 12552 }],
+      "body": [
+        "A Scourge necropolis that the Drakkari brought crashing to earth, carrying a great load of saronite. Not everything aboard was destroyed. Nerubian necromagi raise fallen crusaders as servants, plague sprayers hover above the wreck, and skimmers spin their webs nearby.",
+        "Malas the Corrupter rules the remains, gloating from the top of the broken citadel."
+      ],
+      "sources": ["quests 12552, 12553, 12554, 12584 texts"]
+    },
+    {
+      "id": 66008,
+      "kind": "place",
+      "title": "Drak'Tharon Keep",
+      "triggers": [{ "area": "Drak'Tharon Keep" }],
+      "body": [
+        "A great Drakkari fortress on the southern edge of Zul'Drak, where the city meets the Grizzly Hills. It once guarded the lower approaches. The Scourge have broken it, and it now lies in ruin.",
+        "It was here that the troll Drakuru won the Lich King's favor, and the blighted ground around the keep belongs to the undead."
+      ],
+      "sources": ["quest 12542 turn-in (Drak'Tharon Keep lies in ruin)", "quest 12883 turn-in (Drakuru from Drak'Tharon Keep)", "warcraft.wiki.gg: Zul'Drak (blighted area near Drak'Tharon Keep)"]
+    },
+    {
+      "id": 66009,
+      "kind": "place",
+      "title": "Reliquary of Agony",
+      "triggers": [{ "area": "Reliquary of Agony" }, { "talk": 28589 }, { "accept": 12629 }],
+      "body": [
+        "A Scourge-held reliquary east of Ebon Watch, crawling with abominations, decaying ghouls, plague roaches, and trolls lately raised from the dead. Blightguards keep watch, able to see through disguises that fool lesser servants.",
+        "The ghoul Gristlegut keeps a cheerful sort of order. The knights of the Ebon Blade come here for the foul ingredients of their own magic."
+      ],
+      "sources": ["quests 12629, 12648, 12652 texts", "creature list at Reliquary of Agony", "creature 28589 gossip"]
+    },
+    {
+      "id": 66010,
+      "kind": "place",
+      "title": "Ebon Watch",
+      "triggers": [{ "area": "Ebon Watch" }, { "talk": 28518 }, { "accept": 12629 }],
+      "body": [
+        "The camp of the Knights of the Ebon Blade in western Zul'Drak, commanded by Stefan Vadu. The death knights have followed Drakuru's trail from the Grizzly Hills and mean to end him.",
+        "Their methods are not gentle. They fight the Scourge with its own arts, and from here they send an agent in disguise into the service of the enemy."
+      ],
+      "sources": ["quests 12629, 12661, 12884 texts", "creature 28518 gossip"]
+    },
+    {
+      "id": 66011,
+      "kind": "place",
+      "title": "Thrym's End",
+      "triggers": [{ "area": "Thrym's End" }, { "talk": 29647 }, { "accept": 12912 }],
+      "body": [
+        "A base the Scourge have made in the far west of Zul'Drak, littered with the wreckage of their arrival and prowled by vargul, the dead whom the Lich King judged unworthy.",
+        "In a towering cage sits Gymer, king of the storm giants, lured into a trap by his own brother. His captors torment him, and he promises vengeance on any who free him."
+      ],
+      "sources": ["quests 12901, 12903, 12912, 12904 texts", "creature 29647 speech"]
+    },
+    {
+      "id": 66012,
+      "kind": "place",
+      "title": "Reliquary of Pain",
+      "triggers": [{ "area": "Reliquary of Pain" }, { "talk": 28503 }, { "kill": 28998 }],
+      "body": [
+        "The way into Voltarus, the necropolis from which Drakuru governs the Scourge in Zul'Drak. A platform here carries his servants up to him.",
+        "Within, he breaks in new followers, sends them out to gather blight crystals, and works on his masterpiece: an army of scourged trolls, the Blightbloods, made from captured Drakkari chieftains."
+      ],
+      "sources": ["quests 12661, 12663, 12673, 12690, 12710, 12713 texts", "creature 28998 speech"]
+    },
+    {
+      "id": 66013,
+      "kind": "place",
+      "title": "Rageclaw Den",
+      "triggers": [{ "area": "Rageclaw Den" }, { "accept": 12861 }, { "talk": 29690 }],
+      "body": [
+        "A village southeast of Light's Breach where the Rageclaw wolvar lived for generations beside Drakkari allies. The trolls have suddenly turned on them, set the village on fire, and put those who did not flee in shackles.",
+        "The wolvar knew nothing of the war around them. Their attackers call themselves followers of Drakuru."
+      ],
+      "sources": ["quests 12859, 12861, 12902 texts", "creature list at Rageclaw Den"]
+    },
+    {
+      "id": 66014,
+      "kind": "place",
+      "title": "Light's Breach",
+      "triggers": [{ "area": "Light's Breach" }, { "talk": 29687 }, { "accept": 12859 }],
+      "body": [
+        "An Argent Crusade foothold in western Zul'Drak, led by Crusader Lord Lantinga. For a time the Scourge cut it off from the rest of the army. Flight masters now link it to the other camps.",
+        "Chief Rageclaw and his wolvar have taken shelter here. Lantinga's intelligence about Drakuru leads him to seek help from the death knights, though he does not like it."
+      ],
+      "sources": ["quests 12789, 12792, 12859, 12883, 12884 texts", "creature list at Light's Breach", "creature 29690 gossip"]
+    },
+    {
+      "id": 66015,
+      "kind": "place",
+      "title": "Pools of Zha'Jin",
+      "triggers": [{ "area": "Pools of Zha'Jin" }, { "accept": 12799 }],
+      "body": [
+        "A group of pools in the lower city, just south of the post where the alchemist Finklestein works. The spirits of long dead trolls haunt the water.",
+        "The ectoplasm they leave behind is one of the many things an alchemist can use, and crusaders are sent to collect it. The water lies among the ruins of the flooded lower tiers."
+      ],
+      "sources": ["quest 12799 text", "creature list at Pools of Zha'Jin"]
+    },
+    {
+      "id": 66016,
+      "kind": "place",
+      "title": "Zim'Abwa",
+      "triggers": [{ "area": "Zim'Abwa" }, { "accept": 12565 }, { "complete": 12565 }],
+      "body": [
+        "A great statue of one of the gods of Zul'Drak. The Drakkari used to bring it regular offerings, but now they neglect their gods, or worse.",
+        "Those who lay Drakkari relics before Zim'Abwa as proof that they defend the land receive its blessing. The statue is plainly fond of tribute and always ready for more."
+      ],
+      "sources": ["quests 12565, 12567 texts"]
+    },
+    {
+      "id": 66017,
+      "kind": "place",
+      "title": "Amphitheater of Anguish",
+      "triggers": [{ "area": "Amphitheater of Anguish" }, { "talk": 30007 }, { "accept": 12932 }],
+      "body": [
+        "A huge arena at the middle of Zul'Drak. The goblin Gurgthock and his troll bodyguard Wodin, who once ran fights at the Ring of Blood in Nagrand, have taken it over.",
+        "Challengers face a jormungar, a magnataur, an elemental being, a fallen tuskarr, the old troll champion Korrak the Bloodrager, and at last a vrykul from Icecrown. There is gold in it for those who survive."
+      ],
+      "sources": ["quests 12932 to 12936, 12948, 12954, 12974 texts", "creature 30007 gossip and speech"]
+    },
+    {
+      "id": 66018,
+      "kind": "place",
+      "title": "Altar of Rhunok",
+      "triggers": [{ "area": "Altar of Rhunok" }, { "talk": 28561 }, { "accept": 12642 }],
+      "body": [
+        "The altar of the arctic bear god, in the northwest beyond Drak'Mabwa. Rhunok is weakened almost to death, and his spirit has already slipped free of his body, which his tormentors keep for the new prophet.",
+        "His own priests have plundered the holy site. The kindest thing left is to wake the body and let the god die cleanly."
+      ],
+      "sources": ["quests 12642, 12646, 12647, 12650 texts"]
+    },
+    {
+      "id": 66019,
+      "kind": "place",
+      "title": "Altar of Har'koa",
+      "triggers": [{ "area": "Altar of Har'koa" }, { "talk": 28401 }, { "accept": 12632 }],
+      "body": [
+        "The altar of the snow leopard goddess, southeast of Zim'Torga. Of all the gods, Har'koa has fallen under their control most recently. Drakkari subduers bind her with magic and have twisted her cubs into monsters.",
+        "She begs for her offspring to be released first. Friends who serve her well find in her the best hope of saving Zul'Drak's other gods."
+      ],
+      "sources": ["quests 12628, 12632, 12635 texts", "creature list at Altar of Har'koa"]
+    },
+    {
+      "id": 66020,
+      "kind": "place",
+      "title": "Zim'Torga",
+      "triggers": [{ "area": "Zim'Torga" }, { "talk": 28479 }, { "accept": 12627 }],
+      "body": [
+        "A statue of the Mother of Prosperity on a higher tier, which serves as the refuge of the Zandalari expedition. Witch Doctor Khufu communes with the gods here, Element-Tamer Dagoda raises elemental defenders, and Scalper Ahunae stands guard with an axe.",
+        "The goddess's presence shields them, though the Scourge and the Drakkari have weakened her and attacks come from every side."
+      ],
+      "sources": ["quests 12615, 12623, 12627 texts", "creatures 28480, 28484, 28527 gossip"]
+    },
+    {
+      "id": 66021,
+      "kind": "place",
+      "title": "Pools of Jin'Alai",
+      "triggers": [{ "area": "Pools of Jin'Alai" }, { "kill": 28496 }, { "accept": 12622 }],
+      "body": [
+        "Sacred pools southwest of Zim'Torga, where Drakkari medicine men tend ritual cauldrons that block all attempts to speak with the gods.",
+        "When enough of their warriors fall, the leaders Kutube'sa, Gawanil, and Chulo the Mad come forward beside their totems. Frost leopards also roam the area. The Zandalari want those cauldrons upset."
+      ],
+      "sources": ["quests 12622, 12627 texts", "creature list at Pools of Jin'Alai"]
+    },
+    {
+      "id": 66022,
+      "kind": "place",
+      "title": "Altar of Quetz'lun",
+      "triggers": [{ "area": "Altar of Quetz'lun" }, { "talk": 28030 }, { "kill": 28671 }],
+      "body": [
+        "The altar of the wind serpent goddess, in the east. Quetz'lun is already dead. Dying, she cursed her worshippers and dragged them with her into an underworld of her own making, where she torments them without end.",
+        "In the world of the living her prophet holds her stolen power. Her spirit wants revenge on him above all, and her price for mercy is service."
+      ],
+      "sources": ["quests 12665 to 12668, 12674, 12685 texts", "creature 28030 gossip"]
+    },
+    {
+      "id": 66023,
+      "kind": "place",
+      "title": "Heb'Drakkar",
+      "triggers": [{ "area": "Heb'Drakkar" }, { "kill": 28465 }, { "accept": 12662 }],
+      "body": [
+        "A bat rookery and troll stronghold northeast of Zim'Torga. Its riders harry the Zandalari from the air, and their leader, Heb'Jin, shouts them on from above.",
+        "The beating of his drum will bring him down to answer a challenge. Ahunae, for his part, wants scalps. Both rider and bat are dangerous at once, so a net helps."
+      ],
+      "sources": ["quests 12659, 12662 texts"]
+    },
+    {
+      "id": 66024,
+      "kind": "place",
+      "title": "Drak'Mabwa",
+      "triggers": [{ "area": "Drak'Mabwa" }, { "accept": 12640 }, { "kill": 28411 }],
+      "body": [
+        "A broken stretch of frozen ground northwest of Zim'Torga, where rifts have opened and elementals of frozen earth come through. Dagoda wants their essence for her defenders, and Ahunae wants the rifts closed.",
+        "In a water-filled crater to the south lies the prophet of Rhunok, who took in too much of his god's power and died of it. His priests are bringing him back."
+      ],
+      "sources": ["quests 12639, 12640, 12646 texts"]
+    },
+    {
+      "id": 66025,
+      "kind": "place",
+      "title": "Zim'Rhuk",
+      "triggers": [{ "area": "Zim'Rhuk" }, { "accept": 12655 }, { "kill": 28597 }],
+      "body": [
+        "The statue of Zim'Rhuk, called the Wise One, north of Zim'Torga. It is fiercely protective of its ground, and its huge guardians deal harshly with anyone who lacks the wit to slip past them.",
+        "The god accepts offerings with reluctance. One of the guardians holds in its breast the pure heart that the gods later ask for."
+      ],
+      "sources": ["quests 12655, 12656, 12729 texts"]
+    },
+    {
+      "id": 66026,
+      "kind": "place",
+      "title": "Altar of Mam'toth",
+      "triggers": [{ "area": "Altar of Mam'toth" }, { "accept": 12707 }, { "kill": 28861 }],
+      "body": [
+        "What remains of the altar of the mammoth god, up the steps on a higher tier. The mammoths, children of Mam'toth, are wild with grief and rage against the disciples who destroyed their sire's temple.",
+        "Calmed for a moment with a medallion of their god, one of them will carry a rider and trample the guilty."
+      ],
+      "sources": ["quests 12684, 12707 texts", "creature list at Altar of Mam'toth"]
+    },
+    {
+      "id": 66027,
+      "kind": "place",
+      "title": "Mam'toth Crater",
+      "triggers": [{ "area": "Mam'toth Crater" }, { "accept": 12684 }, { "kill": 28779 }],
+      "body": [
+        "A vast crater just north of the altar of Quetz'lun. Rather than let his trolls take his power, Mam'toth destroyed himself and much of his temple with him.",
+        "His blood still lives at the bottom. Har'koa needs it to strengthen herself before she can lend any of her own spirit to another cause."
+      ],
+      "sources": ["quest 12684 text"]
+    },
+    {
+      "id": 66028,
+      "kind": "place",
+      "title": "Zol'Maz Stronghold",
+      "triggers": [{ "area": "Zol'Maz Stronghold" }, { "kill": 28902 }, { "accept": 12712 }],
+      "body": [
+        "The fortress of Warlord Zol'Maz, up the steps to the northeast. Wary of intruders, the warlord has shut himself in with his wife, daughter, and son, set hexes on his treasure caches, and posted enchanted tiki warriors.",
+        "He holds the key to the chains of Akali, the rhino god, who is being readied for slaughter."
+      ],
+      "sources": ["quests 12708, 12709, 12712 texts", "creatures 28916, 28917, 28918"]
+    },
+    {
+      "id": 66029,
+      "kind": "place",
+      "title": "Zol'Heb",
+      "triggers": [{ "area": "Zol'Heb" }, { "accept": 12730 }, { "complete": 12730 }],
+      "body": [
+        "A place just south of Gundrak with an old circle of power, amid savage Gundrak warriors, fire eaters, raptors, and great spiders.",
+        "The circle can be used to force the prophet of Akali to show himself. The Zandalari send their champions here for what may be the last fight on behalf of the gods."
+      ],
+      "sources": ["quest 12730 text", "creature list at Zol'Heb"]
+    },
+    {
+      "id": 66030,
+      "kind": "place",
+      "title": "Rageclaw Lake",
+      "triggers": [{ "area": "Rageclaw Lake" }, { "kill": 29664 }, { "accept": 12857 }],
+      "body": [
+        "A lake southeast of Light's Breach, named for the wolvar who lived nearby. Here swims Ragemane, the lion seal that Chief Rageclaw raised from a pup.",
+        "Something done by Drakuru's trolls has turned the animal savage, and it has bitten the hand that fed it. With a heavy heart the chief asks that it be put down."
+      ],
+      "sources": ["quest 12857 text"]
+    },
+    {
+      "id": 66031,
+      "kind": "place",
+      "title": "Gundrak",
+      "triggers": [{ "area": "Gundrak" }, { "accept": 12721 }],
+      "body": [
+        "The capital of Zul'Drak and the heart of the Drakkari empire, at the top of the city. In the courtyard before it the trolls hold Akali in chains fixed to four anchors, ready to take his power.",
+        "Bat riders and fierce warriors guard it. Within, the prophets who have drunk the blood of their gods claim to be gods themselves."
+      ],
+      "sources": ["quests 12710, 12721, 13097, 13099 texts", "creature 29306 speech"]
+    },
+    {
+      "id": 66032,
+      "kind": "place",
+      "title": "Frigid Breach",
+      "triggers": [{ "area": "Frigid Breach" }, { "accept": 12690 }, { "kill": 28844 }],
+      "body": [
+        "A gap in the city's defenses, where the Drakkari have broken through the wall with a whole army. Drakkari skullcrushers meet Drakuru's servants and bloated abominations among the stones.",
+        "Drakuru welcomes the attack. The fallen are fuel for him, and their chieftains are exactly what he wants for his next creations."
+      ],
+      "sources": ["quest 12690 text", "creature list at Frigid Breach"]
+    },
+    {
+      "id": 66033,
+      "kind": "place",
+      "title": "The Dead Fields",
+      "triggers": [{ "area": "The Dead Fields" }, { "kill": 29821 }, { "accept": 12894 }],
+      "body": [
+        "A wide field in western Zul'Drak that the Scourge use as a factory. Corpses are gathered here to be remade by Prince Navarius and his acolytes, under storm clouds, while banshees and vargul roam between the tables.",
+        "The Argent Crusade's attempt to open a front here ended almost at once."
+      ],
+      "sources": ["quests 12894, 12901, 12914 texts", "page text 3279 (Drakuru's orders)", "creature list at The Dead Fields"]
+    },
+    {
+      "id": 66034,
+      "kind": "place",
+      "title": "Dargath's Demise",
+      "triggers": [{ "area": "Dargath's Demise" }, { "talk": 29689 }, { "accept": 12904 }],
+      "body": [
+        "Ruins northeast of the Crusader Forward Camp where the paladin Dargath made his last stand. When Navarius ambushed the Crusade's steam tank, Dargath charged out so that someone might survive.",
+        "Algar, leader of the vargul, was too strong for him. Banshees and vargul still haunt the spot. The survivors at the camp still speak of his courage."
+      ],
+      "sources": ["quests 12903, 12904 texts", "creature list at Dargath's Demise"]
+    },
+    {
+      "id": 66035,
+      "kind": "place",
+      "title": "Jintha'kalar Passage",
+      "triggers": [{ "area": "Jintha'kalar Passage" }],
+      "body": [
+        "The way up from the sacked troll city of Jintha'kalar, on the border of Dragonblight, into Zul'Drak. It is quiet now.",
+        "Beyond it stand the foreboding stairs and ruined lower tier that first showed the Argent Crusade how badly the Drakkari had already been struck. Travelers from the west pass through on their way up."
+      ],
+      "sources": ["quest 12542 turn-in (Jintha'kalar borders Zul'Drak, ruined first tier)"]
+    },
+    {
+      "id": 66036,
+      "kind": "place",
+      "title": "Crusader Forward Camp",
+      "triggers": [{ "area": "Crusader Forward Camp" }, { "talk": 29689 }, { "accept": 12901 }],
+      "body": [
+        "A small Argent Crusade camp on the edge of the Dead Fields, meant to open a battle front. Prince Navarius attacked it and carried off several of its people.",
+        "Engineer Reed and Crusader MacKellar hold on beside a broken steam tank, surrounded by the undead and in need of spare parts and rescuers."
+      ],
+      "sources": ["quests 12894, 12901, 12903 texts", "creature list at Crusader Forward Camp"]
+    },
+    {
+      "id": 66037,
+      "kind": "place",
+      "title": "Dubra'Jin",
+      "triggers": [{ "area": "Dubra'Jin" }, { "talk": 30671 }, { "accept": 13556 }],
+      "body": [
+        "A Zandalari outpost north of Gundrak. Tol'mar and Chronicler Bah'Kini watch the capital from here and record its end, asking the aid of Dubra'Jin to keep the Drakkari from overrunning them.",
+        "Those who still mean to hunt down the one empowered by Akali's blood begin here. The chronicler counts it a duty owed to those who come after."
+      ],
+      "sources": ["quests 13097, 13099, 13556 texts", "creatures 30671, 30676 gossip"]
+    },
+    {
+      "id": 66300,
+      "kind": "person",
+      "title": "Overlord Drakuru",
+      "triggers": [{ "talk": 28503 }, { "kill": 28998 }, { "accept": 12664 }],
+      "body": [
+        "A Drakkari troll who sold himself to the Lich King and now commands the Scourge in Zul'Drak from the necropolis Voltarus. He greets the adventurer who once traveled with him in the Grizzly Hills as an old friend and summons them to his side.",
+        "His plan is to sweep over Gundrak with an army of scourged troll chieftains. His trusted servant turns out to be an agent of the Ebon Blade."
+      ],
+      "sources": ["quests 12663, 12690, 12710, 12713, 12883 texts", "creature 28998 speech"]
+    },
+    {
+      "id": 66301,
+      "kind": "person",
+      "title": "Stefan Vadu",
+      "triggers": [{ "talk": 28518 }, { "accept": 12631 }, { "complete": 12713 }],
+      "body": [
+        "The death knight who commands Ebon Watch. He knows the Scourge from within and believes that nothing works against them so well as their own methods.",
+        "When a choker of bone marks an adventurer as Drakuru's chosen, he sees the chance he needs. He builds a disguise, plants his agent in Voltarus, sabotages the enemy's work step by step, and finally gives the order to strike."
+      ],
+      "sources": ["quests 12631, 12637, 12648, 12661, 12669, 12676, 12713 texts", "creature 28518 gossip"]
+    },
+    {
+      "id": 66302,
+      "kind": "person",
+      "title": "Har'koa",
+      "triggers": [{ "talk": 28401 }, { "accept": 12675 }, { "complete": 12721 }],
+      "body": [
+        "The snow leopard goddess of the Drakkari, betrayed by the trolls who once worshipped her. Freed from her subduers, she joins the Zandalari at Zim'Torga and guides the effort to save her fellow gods.",
+        "She pays dearly for it, giving up part of her spirit to help the dead Quetz'lun take revenge, and grieving as Rhunok and Akali are lost."
+      ],
+      "sources": ["quests 12632, 12653, 12675, 12684, 12721, 12729 texts", "creature 28401 speech"]
+    },
+    {
+      "id": 66303,
+      "kind": "person",
+      "title": "Gymer",
+      "triggers": [{ "talk": 29647 }, { "accept": 12919 }, { "complete": 12914 }],
+      "body": [
+        "King of the storm giants. His brother Thiassi, already a servant of the Lich King, called to him for help, and Gymer walked into the snare. Many of his people have since been turned into flesh giants and worse.",
+        "Freed from his cage with an explosive charge, he carries a single ally upon his head and tramples through the Scourge to settle accounts with Navarius, Algar, and the stitched horror Thrym."
+      ],
+      "sources": ["quests 12912, 12916, 12919 texts", "creature 29647 speech"]
+    },
+    {
+      "id": 66304,
+      "kind": "person",
+      "title": "Prince Navarius",
+      "triggers": [{ "kill": 29821 }, { "accept": 12919 }],
+      "body": [
+        "The master of the Scourge works in the Dead Fields, who turns the slain of Zul'Drak into new soldiers. Drakuru's orders send the dead to him.",
+        "It is he who attacks the Crusade's forward camp and drags its defenders to Thrym's End. He is unimpressed by the escape of the storm king, promising only that the giant's death and rebuilding are a little delayed."
+      ],
+      "sources": ["quests 12903, 12919 texts", "page text 3279", "creature 29821 speech"]
+    },
+    {
+      "id": 66305,
+      "kind": "person",
+      "title": "Hexxer Ubungo",
+      "triggers": [{ "talk": 28062 }, { "accept": 12506 }, { "complete": 12516 }],
+      "body": [
+        "A troll of the Zandalar tribe who works beside the Argent Crusade at the Argent Stand. He warns that the Drakkari are bringing about their own doom and fears for the wild gods.",
+        "When Sseratus is slain, he doctors a bottle of the god's own mojo with elemental fluids and muddling fungus, so that the arrogant prophet can be tricked into weakening himself."
+      ],
+      "sources": ["creature 28062 gossip", "quests 12506, 12507, 12510, 12514, 12516 texts"]
+    },
+    {
+      "id": 66306,
+      "kind": "person",
+      "title": "Quetz'lun",
+      "triggers": [{ "talk": 28030 }, { "kill": 28671 }, { "accept": 12668 }],
+      "body": [
+        "The wind serpent goddess, killed by her own prophet. Unlike the other gods she does not ask to be saved. From her private underworld she punishes the faithful who failed her and sends her visitor to hex her three high priests.",
+        "With Har'koa's help her spirit is drawn back into the material world to take her power from the prophet, leaving him open to death."
+      ],
+      "sources": ["quests 12667, 12672, 12674, 12675, 12685 texts", "creature 28030 gossip"]
+    },
+    {
+      "id": 66400,
+      "kind": "history",
+      "title": "The Slaughter of the Gods",
+      "triggers": [{ "accept": 12506 }, { "accept": 12729 }, { "area": "Altar of Sseratus" }],
+      "body": [
+        "The Scourge's coming weakened the land, and with it the animal gods who were bound to it. The Drakkari warlord pushed the prophets to seize the moment: kill the gods, drink their blood, and use that strength against the Lich King.",
+        "For a while it worked. The dead were held back. The price was the empire itself. Sseratus was slain, Mam'toth destroyed himself rather than submit, Quetz'lun died cursing her people, and others were chained to wait their turn. The land grew weaker with each loss, and the trolls who were saved by their new power were ruined by it."
+      ],
+      "sources": ["creature 29687 gossip", "quests 12506, 12684, 12709, 12665 texts"]
+    },
+    {
+      "id": 66401,
+      "kind": "history",
+      "title": "The Scourge Take the Lower City",
+      "triggers": [{ "accept": 12883 }, { "accept": 12664 }, { "area": "Drak'Tharon Keep" }],
+      "body": [
+        "Zul'Drak had long kept to itself behind its ziggurats and walls. Then the Scourge fell upon it from below, broke Drak'Tharon Keep, and wrecked the first tier. Drakuru, a troll who had gained the Lich King's blessing, was given command of the undead armies and ordered to leave nothing alive.",
+        "The Argent Crusade followed the destruction north and found itself trapped between two enemies. The Ebon Blade, tracking Drakuru from the Grizzly Hills, arrived for reasons of its own. The two orders, old comrades and uneasy ones, agreed to divide the work."
+      ],
+      "sources": ["quests 12542 turn-in, 12883, 12884 texts", "creature 28175 gossip", "page text 3279"]
+    },
+    {
+      "id": 66402,
+      "kind": "history",
+      "title": "The Fall of Kolramas",
+      "triggers": [{ "accept": 12584 }, { "accept": 12554 }, { "area": "Kolramas" }],
+      "body": [
+        "The Drakkari did not yield their city without a fight. When the necropolis Kolramas came over Zul'Drak with a great store of saronite, the trolls brought it down, and it crashed into the lower city.",
+        "The wreck remains dangerous. Survivors among its crew raise the dead, and the dark ore lies scattered through its broken halls. At the Argent Stand, Eitrigg, Korfax, and their allies study a sample of it, find that even a mighty axe leaves no mark, and resolve to send it to Highlord Fordring."
+      ],
+      "sources": ["quests 12552, 12554, 12584 texts", "creatures 28175, 28244 speech"]
+    }
+  ]
+}

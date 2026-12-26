@@ -191,6 +191,105 @@
       "sources": ["quests 10428, 9527, 9528 descriptions and offer texts", "creature 17311 gossip"]
     },
     {
+      "id": 3524200,
+      "kind": "place",
+      "title": "Ammen Fields",
+      "triggers": [{ "area": "Ammen Fields" }, { "kill": 16517 }, { "accept": 9293 }],
+      "body": [
+        "Open ground west of the crash site in Ammen Vale, the main breeding ground of the valley's lashers. A power crystal from the ship has poisoned the nearby lake, and plants and animals have mutated because of it.",
+        "Botanist Taerix wants samples from the warped lashers to work out how to heal the water, and an apprentice gathers corrupted flowers, fearing that the lashers will not recover even once the lake is clean."
+      ],
+      "sources": ["quests 9293, 9799 descriptions", "creatures 16517, 16516, 16520 (who is found there)"]
+    },
+    {
+      "id": 3524201,
+      "kind": "place",
+      "title": "The Sacred Grove",
+      "triggers": [{ "area": "The Sacred Grove" }, { "talk": 17087 }, { "accept": 9449 }, { "complete": 9451 }],
+      "body": [
+        "A grove in the hills to the north-west of Ammen Vale, where the elemental spirits can be approached. The draenei's violent arrival has angered the spirits of earth, which have turned on the others.",
+        "The Spirit of the Vale receives new draenei shaman coldly at first, remarking on what their people have done to these islands. Those who restore the balance earn a crystal of its own substance for their first totem."
+      ],
+      "sources": ["quests 9449, 9450, 9451 descriptions and offer texts", "creatures 17087, 17179 (who is found there)"]
+    },
+    {
+      "id": 3524202,
+      "kind": "place",
+      "title": "Emberglade",
+      "triggers": [{ "area": "Emberglade" }, { "talk": 17205 }, { "accept": 9465 }],
+      "body": [
+        "A sacred place of fire on the north-eastern coast, a glade of burned trees. The elemental Temper waits among them to teach shaman what fire is: not only destruction but renewal.",
+        "Temper has a trouble of his own. His fellow Hauteur lost his reason after the crash of the Exodar and set himself up as a god to the owlbeasts, and Temper asks a pupil to end it so that Hauteur may rise again from his ashes."
+      ],
+      "sources": ["quests 9464, 9465, 9467 descriptions and offer texts"]
+    },
+    {
+      "id": 3524203,
+      "kind": "place",
+      "title": "Moonwing Den",
+      "triggers": [{ "area": "Moonwing Den" }, { "kill": 17188 }, { "accept": 9467 }],
+      "body": [
+        "A den of owlbeasts, deranged and raving, in the far south-west of the isles. They have been fooled into worshipping Hauteur, a fallen elemental of fire who demands that they burn effigies in his honor.",
+        "That habit is his weakness. A shaman who carries off the ritual torch and lights it can call Hauteur down and put an end to the false god."
+      ],
+      "sources": ["quest 9467 description", "creatures 17186, 17187, 17188 (who is found there)"]
+    },
+    {
+      "id": 3524204,
+      "kind": "place",
+      "title": "The Escape Pod Debris",
+      "triggers": [{ "area": "Pod Cluster" }, { "area": "Pod Wreckage" }, { "kill": 17591 }],
+      "body": [
+        "The Pod Cluster and the Pod Wreckage are places where escape pods of the Exodar came to earth, scattering metal across the woods of Azuremyst.",
+        "Blood elf bandits pick through both. Root trappers creep among the debris, moongraze deer browse around it, and infected nightstalker runts show what crystal fragments from the ship can do to the island's creatures."
+      ],
+      "sources": ["quests 9455, 9456 (crystal corruption)", "creatures 17591, 17196, 17200, 17201, 17202 (who is found there)"]
+    },
+    {
+      "id": 3524205,
+      "kind": "place",
+      "title": "Valaar's Berth",
+      "triggers": [{ "area": "Valaar's Berth" }, { "kill": 17216 }, { "accept": 9757 }],
+      "body": [
+        "The docks west of the Exodar, where skittering crawlers scuttle about the shore.",
+        "Draenei hunters are sent here to find Huntress Kella Nightbow, who teaches the taming of wild beasts. She holds that it is a lesson to be learned before any other at this stage of a hunter's training."
+      ],
+      "sources": ["quest 9757 description and offer text", "creatures 17216 (who is found there)"]
+    },
+    {
+      "id": 3524206,
+      "kind": "place",
+      "title": "Wildwind Peak",
+      "triggers": [{ "area": "Wildwind Peak" }, { "area": "Wildwind Path" }, { "talk": 17435 }, { "accept": 9552 }, { "accept": 9553 }],
+      "body": [
+        "The mountain into which the Exodar crashed rises to Wildwind Peak, reached by the Wildwind Path up its northern face. Farseer Nobundo, the draenei who first learned to speak with the elements, sends shaman up it.",
+        "In a cave at the top waits his pupil Velaada, and at the edge of the precipice Susurrus, a spirit of air, who teaches that the unseen element runs through stone, sea, and flame alike."
+      ],
+      "sources": ["quests 9552, 9553 descriptions", "creatures 17204, 17435", "pre-Cataclysm lore: Nobundo"]
+    },
+    {
+      "id": 3524207,
+      "kind": "place",
+      "title": "Ammen Ford",
+      "triggers": [{ "area": "Ammen Ford" }, { "talk": 17101 }, { "accept": 9452 }],
+      "body": [
+        "A river crossing on the way between Ammen Vale and the rest of Azuremyst. Diktynna fishes here for the sake of the many draenei still arriving hungry.",
+        "A murloc attacked her while she was netting and left her unable to work, so she lends her net to willing strangers and asks them to catch red snapper in the river. Those who do may be offered lessons in fishing."
+      ],
+      "sources": ["quest 9452 description and offer text", "creatures 17101 (who is found there)"]
+    },
+    {
+      "id": 3524208,
+      "kind": "place",
+      "title": "Fairbridge Strand",
+      "triggers": [{ "area": "Fairbridge Strand" }, { "kill": 17217 }, { "kill": 17203 }],
+      "body": [
+        "A strand on the coast of Azuremyst where barbed crawlers work the sand. Further up, deer graze while nightstalkers and root threshers hunt and lurk.",
+        "There is no settlement here, and the draenei, busy with their wounded and their broken ship, have had little time to tame it."
+      ],
+      "sources": ["creatures 17217, 17203, 17197, 883 (who is found there)"]
+    },
+    {
       "id": 3524030,
       "kind": "person",
       "title": "Exarch Menelaous",

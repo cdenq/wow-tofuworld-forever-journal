@@ -1,0 +1,337 @@
+{
+  "zone": 45,
+  "name": "Arathi Highlands",
+  "entries": [
+    {
+      "id": 45000,
+      "kind": "zone",
+      "title": "Arathi Highlands",
+      "triggers": [{ "areaId": 45 }],
+      "body": [
+        "Rolling yellow grassland between the Thandol Span and the hills of Hillsbrad, where raptors and striders hunt among old stones. This is the cradle of human civilization. From the city of Strom, King Thoradin ruled the first empire of mankind.",
+        "Little of that glory remains. Stromgarde, heir to Strom, lies broken and fought over by its own militia, the Syndicate, and Boulderfist ogres. The militia's allies hold Refuge Pointe, and the Horde has raised its flag at Hammerfall, once a camp where orcs were penned. Witherbark trolls keep the south-east, kobolds dig in the gorges, and naga stir off the coast.",
+        "Stranger still are the ancient Stones of Binding, which hold something beneath the ground."
+      ],
+      "sources": ["book pages 1869 to 1877, 1905", "quests 677, 681, 651 texts", "warcraft.wiki.gg: Arathi Highlands"]
+    },
+    {
+      "id": 45001,
+      "kind": "place",
+      "title": "Refuge Pointe",
+      "triggers": [{ "area": "Refuge Pointe" }, { "talk": 2700 }, { "accept": 681 }],
+      "body": [
+        "A small fortified camp where the defenders of Stromgarde and their friends gather outside their own city. Captain Nials directs the war from here, short of soldiers and of supplies.",
+        "Around him are a few traders, a gryphon master, and two agents of Archmage Malin of Stormwind: the gruff dwarf Skuerto and Apprentice Kryten. Sir Maximus Adams and officers of the League of Arathor also see to the struggle for Arathi Basin."
+      ],
+      "sources": ["quests 681, 691 texts", "creatures 2700, 2788, 2789, 2808, 15127, 19855"]
+    },
+    {
+      "id": 45002,
+      "kind": "place",
+      "title": "Hammerfall",
+      "triggers": [{ "area": "Hammerfall" }, { "talk": 2706 }, { "talk": 2771 }],
+      "body": [
+        "The stronghold of the Horde in the Highlands. After the Second War it was an internment camp where captured orcs lived behind wood and steel, until Thrall and Orgrim Doomhammer broke it open. The Horde has since returned and made the place its own.",
+        "Drum Fel calls warriors to fight the trolls and ogres, the troll shaman Tor'gan reads the spirits, and Zengu pursues an ancient sword. A wind rider master and an innkeeper serve the travellers."
+      ],
+      "sources": ["quests 655, 677, 639, 701 texts", "creatures 2771, 2706, 2703, 2851", "warcraft.wiki.gg: Arathi Highlands"]
+    },
+    {
+      "id": 45003,
+      "kind": "place",
+      "title": "Stromgarde Keep",
+      "triggers": [{ "area": "Stromgarde Keep" }, { "accept": 682 }, { "kill": 2607 }],
+      "body": [
+        "The walled city of the Trollbanes, once Strom, first capital of the human race. It kept the Plague out, only to be torn apart inside its own walls.",
+        "Three forces now share the ruins in bloody stalemate. The militia under Prince Galen Trollbane holds its quarter, the Syndicate under Lord Falconcrest holds another, and Boulderfist ogres lair in the rest. In the Sanctum behind the chapel lies the tomb of Thoras Trollbane."
+      ],
+      "sources": ["quests 645, 681, 682, 679, 685 texts", "warcraft.wiki.gg: Arathi Highlands"]
+    },
+    {
+      "id": 45004,
+      "kind": "place",
+      "title": "Northfold Manor",
+      "triggers": [{ "area": "Northfold Manor" }, { "accept": 681 }, { "kill": 2600 }],
+      "body": [
+        "A manor in the north-west, now a base of the Syndicate. Its highwaymen, mercenaries, and pathstalkers choke the road by which supplies from Southshore should reach Stromgarde's defenders.",
+        "Worse things happen here than robbery. The traces of demonic summoning cling to the place, and depleted amulets of bloodstone lie about on the ground. A man known as Singer is also found here."
+      ],
+      "sources": ["quests 671, 681 texts", "creatures 2586, 2587, 2589, 2600"]
+    },
+    {
+      "id": 45005,
+      "kind": "place",
+      "title": "Go'Shek Farm",
+      "triggers": [{ "area": "Go'Shek Farm" }, { "talk": 2712 }, { "accept": 660 }],
+      "body": [
+        "A farm worked by orc peons under the eye of grunts from Hammerfall. In a small house nearby, the Forsaken apothecary Jorell has been carrying out deadly experiments, with a courier running papers to Tarren Mill.",
+        "Two travellers, Quae and Kinelory, have been watching the place in secret. They suspect that whatever is brewing here is tied to strange sicknesses in Hillsbrad, and they mean to steal the research before it leaves."
+      ],
+      "sources": ["quests 657, 658, 659, 660 texts", "creatures 2618, 2619, 2714, 2733"]
+    },
+    {
+      "id": 45006,
+      "kind": "place",
+      "title": "Dabyrie's Farmstead",
+      "triggers": [{ "area": "Dabyrie's Farmstead" }, { "kill": 4480 }, { "accept": 1164 }],
+      "body": [
+        "A working farm in the middle of the Highlands, still in the hands of the Dabyrie family. Fardel, Kenata, and Marcel Dabyrie live here, with laborers in the fields and a small militia of their own to guard them.",
+        "In a land where nearly every ruin has a new master, a family that tills its own soil and keeps its own watch is a rare sight."
+      ],
+      "sources": ["creatures 4479, 4480, 4481, 2581, 2582"]
+    },
+    {
+      "id": 45007,
+      "kind": "place",
+      "title": "Boulderfist Hall",
+      "triggers": [{ "area": "Boulderfist Hall" }, { "accept": 693 }, { "kill": 2793 }],
+      "body": [
+        "A cavern lair of the Boulderfist ogres in the south, on the way to the dwarven bridge. Brutes and magi fill it, and Molok the Crusher stands among their strongest.",
+        "The ogre Kor'gresh Coldrage has laid hands on a wand that once belonged to Trelane, and keeps his own kin in order by flinging ice at them. The agents of Stormwind want it back before he masters the rest of its powers."
+      ],
+      "sources": ["quests 678, 693 texts", "creatures 2566, 2567, 2604, 2793"]
+    },
+    {
+      "id": 45008,
+      "kind": "place",
+      "title": "Boulder'gor",
+      "triggers": [{ "area": "Boulder'gor" }, { "kill": 2603 }],
+      "body": [
+        "An outpost in the west where Boulderfist ogres and enforcers live side by side with Witherbark trolls, shadowcasters, and witch doctors. Kovork is among those to be found here.",
+        "The sight explains much. Trolls and ogres have made common cause to drive the Horde out of the Highlands, and Hammerfall answers with war."
+      ],
+      "sources": ["quest 677 text", "creatures 2552, 2553, 2555, 2562, 2564, 2603"]
+    },
+    {
+      "id": 45009,
+      "kind": "place",
+      "title": "Witherbark Village",
+      "triggers": [{ "area": "Witherbark Village" }, { "accept": 677 }, { "kill": 2605 }],
+      "body": [
+        "The village of the Witherbark forest trolls in the south-east, with its axe throwers, headhunters, shadow hunters, and witch doctors. Zalas Witherbark and Nimar the Slayer lead their warbands from here.",
+        "The Trollbanes fought these trolls for generations. Now the Horde too reckons them enemies, saying that they turned their backs on it and sided with the ogres."
+      ],
+      "sources": ["quests 677, 691 texts", "creatures 2554 to 2557, 2605, 2606", "warcraft.wiki.gg: Arathi Highlands"]
+    },
+    {
+      "id": 45010,
+      "kind": "place",
+      "title": "Drywhisker Gorge",
+      "triggers": [{ "area": "Drywhisker Gorge" }, { "kill": 2609 }, { "accept": 642 }],
+      "body": [
+        "A dry gorge in the north-east, riddled with the workings of the Drywhisker kobolds. Their diggers and surveyors poke into every seam, under Geomancer Flintdagger.",
+        "Deep within stand the Iridescent Shards, strange crystals linked to the imprisoned being called Myzrael, to which motes of her essence can be brought."
+      ],
+      "sources": ["quest 642 text", "creatures 2572, 2573, 2574, 2609"]
+    },
+    {
+      "id": 45011,
+      "kind": "place",
+      "title": "Circle of Inner Binding",
+      "triggers": [{ "area": "Circle of Inner Binding" }, { "accept": 651 }, { "kill": 2592 }],
+      "body": [
+        "The strongest of the four rings of standing stones that keep Myzrael pinned beneath the earth. A rumbling exile haunts it.",
+        "The Stone of Inner Binding can be opened only with keys taken from the other three circles, known as the Burning, the Cresting, and the Thundering. When all are brought here, her shackles loosen."
+      ],
+      "sources": ["quest 651 text and turn-in", "creature 2592"]
+    },
+    {
+      "id": 45012,
+      "kind": "place",
+      "title": "Circle of West Binding",
+      "triggers": [{ "area": "Circle of West Binding" }, { "accept": 651 }, { "kill": 2760 }],
+      "body": [
+        "One of the four ancient rings of the Stones of Binding. A burning exile, an elemental of fire, guards it against meddlers.",
+        "The stone here holds the Burning Key, one of three needed to unlock the Stone of Inner Binding and free what lies imprisoned below."
+      ],
+      "sources": ["quest 651 text", "creature 2760"]
+    },
+    {
+      "id": 45013,
+      "kind": "place",
+      "title": "Circle of East Binding",
+      "triggers": [{ "area": "Circle of East Binding" }, { "accept": 652 }, { "kill": 2761 }],
+      "body": [
+        "A ring of binding stones guarded by a cresting exile, whose stone holds the Cresting Key. The giant Fozruk, one of the watchers set over Myzrael, is also found nearby.",
+        "Fozruk carries the Rod of Order, the last key to the Keystone. A small party of Sleeby, Znort, and Feeboz can also be met at this spot."
+      ],
+      "sources": ["quests 651, 652 texts", "creatures 2611, 2761, 2764, 2765, 4063"]
+    },
+    {
+      "id": 45014,
+      "kind": "place",
+      "title": "Circle of Outer Binding",
+      "triggers": [{ "area": "Circle of Outer Binding" }, { "accept": 651 }, { "kill": 2762 }],
+      "body": [
+        "The outermost of the rings that imprison Myzrael, watched by a thundering exile. Highland striders pace through the grass around it.",
+        "Its stone keeps the Thundering Key. The guardians of the circles are fierce, though Myzrael hints that the clever or the lucky may find ways to banish them."
+      ],
+      "sources": ["quest 651 text", "creatures 2762, 2559"]
+    },
+    {
+      "id": 45015,
+      "kind": "place",
+      "title": "Faldir's Cove",
+      "triggers": [{ "area": "Faldir's Cove" }, { "talk": 2610 }, { "accept": 663 }],
+      "body": [
+        "A hidden cove on the western coast where the Blackwater Raiders of Booty Bay are stranded. Captain Shakes O'Breen came seeking sunken elven treasure with three ships. The sea drew back, and the Spirit of Silverpine and the Maiden's Folly were wrecked on the reef.",
+        "The survivors sit by their fire: Lolo the Lookout, Captain Steelgut, and a gnome professor and doctor whose goggles can find gems on the sea floor."
+      ],
+      "sources": ["quests 663 to 667 texts"]
+    },
+    {
+      "id": 45016,
+      "kind": "place",
+      "title": "The Drowned Reef",
+      "triggers": [{ "area": "The Drowned Reef" }, { "accept": 664 }, { "kill": 2779 }],
+      "body": [
+        "The reef off Faldir's Cove where two of the Blackwater ships met their end. Their charts and logs still lie in the wrecks, and elven gems, crusted into stone by ages under water, are scattered about.",
+        "The Daggerspine naga claim these waters. Their raiders and sorceresses slaughtered the shipwrecked crews, and Prince Nazjak rules among them."
+      ],
+      "sources": ["quests 662 to 666 texts", "creatures 2595, 2596, 2779"]
+    },
+    {
+      "id": 45017,
+      "kind": "place",
+      "title": "Thandol Span",
+      "triggers": [{ "area": "Thandol Span" }, { "talk": 2696 }, { "accept": 647 }],
+      "body": [
+        "The great dwarven bridge that joins Khaz Modan to the Highlands. Dark Iron saboteurs have brought down one side of it, and the way that remains is precious.",
+        "Foggy MacKreel stands watch here, or is meant to. A night with the moonshine left him sleeping at his post, with a batch still owed to a brewmaster in Southshore."
+      ],
+      "sources": ["book page 1929", "quests 633, 647 texts"]
+    },
+    {
+      "id": 45018,
+      "kind": "place",
+      "title": "Thoradin's Wall",
+      "triggers": [{ "area": "Thoradin's Wall" }, { "areaId": 1857 }],
+      "body": [
+        "A long rampart of ancient stone across the western edge of the Highlands, raised in the age of Strom and named for King Thoradin, who first united the human tribes.",
+        "It once marked the reach of his realm toward the west. Now it is broken and quiet, with plains creepers and striders wandering along it, and travellers passing through it on the road to Hillsbrad."
+      ],
+      "sources": ["warcraft.wiki.gg: Arathi Highlands", "book pages 1869, 1877", "creatures 2563, 2559"]
+    },
+    {
+      "id": 45300,
+      "kind": "person",
+      "title": "Captain Nials",
+      "triggers": [{ "talk": 2700 }, { "accept": 682 }, { "accept": 681 }],
+      "body": [
+        "Commander of the Stromgarde militia's camp at Refuge Pointe. Nials is fighting a war he believes he is losing, with his city split three ways and his supply line cut.",
+        "He sends for the badges of his dead so that the cutthroats cannot keep them as trophies, reads out the names, and writes to the families."
+      ],
+      "sources": ["quests 681, 682 texts", "creature 2700 spoken lines"]
+    },
+    {
+      "id": 45301,
+      "kind": "person",
+      "title": "Gor'mul",
+      "triggers": [{ "talk": 2792 }, { "accept": 655 }, { "complete": 702 }],
+      "body": [
+        "An old warrior of Hammerfall who was once a prisoner in the camp. When the orcs were freed, he was left behind, and wandered alone for years.",
+        "He has never recovered from the fall of Orgrim Doomhammer. Tor'gan hopes to rekindle his spirit with the strength of raptors, so that the Horde may have a great fighter once again."
+      ],
+      "sources": ["quests 655, 674, 701, 702 texts"]
+    },
+    {
+      "id": 45302,
+      "kind": "person",
+      "title": "Zengu",
+      "triggers": [{ "talk": 2703 }, { "accept": 639 }, { "accept": 645 }],
+      "body": [
+        "A troll of Hammerfall with his mind on an old enemy's weapon. Trol'kalar, the troll slayer, lies in the tomb of Thoras Trollbane behind a ward of sigils, divided among the survivors of Stromgarde.",
+        "Zengu wants every one of them. With the sword in Darkspear hands, he says, its old terror will be turned against the trolls of Zul'Gurub."
+      ],
+      "sources": ["quests 639 to 646 texts"]
+    },
+    {
+      "id": 45303,
+      "kind": "person",
+      "title": "Prince Galen Trollbane",
+      "triggers": [{ "kill": 2607 }, { "accept": 644 }],
+      "body": [
+        "Son of Thoras Trollbane and leader of what remains of the Stromgarde militia. Galen holds court in a chapel in his quarter of the ruined city, well guarded and a capable fighter.",
+        "His riders still patrol the countryside under Lieutenant Valorcall. To guard his father's tomb, he has broken the sigil of Thoradin into pieces among his defenders and kept the last sigil himself."
+      ],
+      "sources": ["quests 640, 643, 644 texts"]
+    },
+    {
+      "id": 45304,
+      "kind": "person",
+      "title": "Lord Falconcrest",
+      "triggers": [{ "kill": 2597 }, { "accept": 685 }],
+      "body": [
+        "Head of the Syndicate's efforts in the Arathi Highlands, ruling its share of Stromgarde with his fierce bodyguard Otto at his side. Otto has killed dozens of defenders.",
+        "The Syndicate offers gold for every militia badge taken from the dead, and keeps company with warlocks. The militia has put a price on both men's heads."
+      ],
+      "sources": ["quests 682, 684, 685 texts"]
+    },
+    {
+      "id": 45305,
+      "kind": "person",
+      "title": "Myzrael",
+      "triggers": [{ "accept": 635 }, { "accept": 651 }, { "accept": 656 }],
+      "body": [
+        "A being of the earth who calls for help through shards and visions. She says that she is kept chained beneath the Highlands by stone watchers, giants who act as her jailers.",
+        "Those who open the Stones of Binding and the Keystone free her. Theldurin the Lost warns that the giants had reason to bind her, and that she must be summoned and shackled again before her strength returns."
+      ],
+      "sources": ["quests 635, 651, 652, 653, 656 texts"]
+    },
+    {
+      "id": 45306,
+      "kind": "person",
+      "title": "Shakes O'Breen",
+      "triggers": [{ "talk": 2610 }, { "complete": 663 }, { "accept": 667 }],
+      "body": [
+        "A captain of the Blackwater Raiders who came ashore with one ship intact and two lost. Fleet Master Seahorn sent him for elven treasure, and he means to return with it.",
+        "The naga he disturbed are massing against him. He knows the seas well enough that without him the crew could not get back to Booty Bay."
+      ],
+      "sources": ["quests 663, 667, 669 texts"]
+    },
+    {
+      "id": 45400,
+      "kind": "history",
+      "title": "The Cradle of Arathor",
+      "triggers": [{ "area": "Thoradin's Wall" }, { "areaId": 45 }],
+      "body": [
+        "King Thoradin bound the scattered human tribes into the nation of Arathor, with Strom at its heart. When the elves of Quel'Thalas came begging for aid against the trolls, he agreed, on condition that humans be taught magic. His armies and the new mages broke the troll host so completely that the trolls never again rose as one nation.",
+        "In time the great families drifted north to greener lands, leaving a few warriors to guard the old walls. The empire came apart into separate kingdoms, and Strom became Stromgarde."
+      ],
+      "sources": ["book pages 1869 to 1877, 1902, 1905"]
+    },
+    {
+      "id": 45401,
+      "kind": "history",
+      "title": "The Camp at Hammerfall",
+      "triggers": [{ "accept": 655 }, { "area": "Hammerfall" }],
+      "body": [
+        "When the Second War ended, the defeated orcs were herded into internment camps, and Hammerfall was one of them. Many sank into listless despair there.",
+        "Thrall and Orgrim Doomhammer fought to free the camp, and the prisoners escaped as the earth shook. Doomhammer fell in that struggle, struck from behind by a lance. Some, like Gor'mul, were left behind. The Horde came back to make a home on the very ground of its captivity."
+      ],
+      "sources": ["quests 655 texts", "warcraft.wiki.gg: Arathi Highlands"]
+    },
+    {
+      "id": 45402,
+      "kind": "history",
+      "title": "The Ruin of Stromgarde",
+      "triggers": [{ "accept": 681 }, { "area": "Stromgarde Keep" }],
+      "body": [
+        "Stromgarde stood firm through terrible years. Danath Trollbane marched with the Alliance into the orc homeworld and was given up for lost. The kingdom held off the Plague that destroyed its northern neighbor, yet could not hold itself.",
+        "The Syndicate, born of fallen Alterac, set its sights on the city, and Boulderfist ogres moved in. The militia was driven to share its own capital with both, and its survivors now fight from Refuge Pointe while the dead pile up."
+      ],
+      "sources": ["book pages 258, 291", "quests 681, 682 texts", "warcraft.wiki.gg: Arathi Highlands"]
+    },
+    {
+      "id": 45403,
+      "kind": "history",
+      "title": "Trol'kalar",
+      "triggers": [{ "accept": 639 }, { "complete": 646 }],
+      "body": [
+        "In the ancient wars between Arathor and the trolls, the lord Ignaeus of Strom, called Trollbane, rode to battle with the sword Trol'kalar. The name passed to his line, and the blade came to rest in the tomb of Thoras Trollbane under protective sigils.",
+        "The troll Zengu means to gather those sigils one after another, at the cost of Stromgarde's cavalry leader and its prince, and open the tomb. If he succeeds, the weapon that once ravaged his kind will leave for the jungles of Stranglethorn in troll hands."
+      ],
+      "sources": ["quests 639, 640, 641, 643, 644, 645, 646 texts"]
+    }
+  ]
+}

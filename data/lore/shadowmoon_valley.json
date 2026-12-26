@@ -1,0 +1,524 @@
+{
+  "zone": 3520,
+  "name": "Shadowmoon Valley",
+  "entries": [
+    {
+      "id": 3520000,
+      "kind": "zone",
+      "title": "Shadowmoon Valley",
+      "triggers": [{ "areaId": 3520 }],
+      "body": [
+        "A blasted country in the southeast of Outland, once home to the Shadowmoon orcs and to draenei towns and temples. Gul'dan's sorcery broke it. A volcano, the Hand of Gul'dan, rises from its middle, green fel lava runs in the cracks of the ground, and the elemental spirits are maddened.",
+        "Here stands the Black Temple, seat of Illidan Stormrage, and his servants are everywhere: naga at Coilskar, blood elves at Eclipse Point, fel orcs on the terraces, and demon hunters in training. The Burning Legion and the Shadow Council make war from the west.",
+        "Against them stand the Horde at Shadowmoon Village, the Alliance at Wildhammer Stronghold, the Aldor, the Scryers, the Earthen Ring, and the drakes of the Netherwing."
+      ],
+      "sources": ["quests 10458, 10568, 10680, 10683, 10766, 10816, 10949", "npc_text 10250"]
+    },
+    {
+      "id": 3520001,
+      "kind": "place",
+      "title": "Legion Hold",
+      "triggers": [{ "area": "Legion Hold" }, { "accept": 10563 }, { "complete": 10564 }, { "kill": 21500 }],
+      "body": [
+        "A fortress of the Burning Legion in the west of the valley, ruled by demons such as Morgroron and Makazradon. Here the Legion stores its infernals and hurls them at the lands around.",
+        "A teleporter in the hold leads up to the Legion's staging ground in the mountains. Both Horde and Alliance send agents in disguise to overhear the commanders and to wreck what they can."
+      ],
+      "sources": ["quests 10562, 10563, 10564, 10604, 10626"]
+    },
+    {
+      "id": 3520002,
+      "kind": "place",
+      "title": "Shadowmoon Village",
+      "triggers": [{ "area": "Shadowmoon Village" }, { "talk": 21769 }, { "talk": 21772 }],
+      "body": [
+        "The Horde's foothold in the northwest of the valley. Overlord Or'barokh commands with more enemies than soldiers, and Blood Guard Gulmok leads the fight against the Legion and the Shadow Council.",
+        "The village is haunted. Chief Apothecary Hildagard has found a way to see its ghosts, Researcher Tiorus studies the beasts of the lava, and wind riders, a smith, and an inn serve those who come through."
+      ],
+      "sources": ["quests 10604, 10624, 10625, 10660, 10702", "npc 21769, 19317, 19319"]
+    },
+    {
+      "id": 3520003,
+      "kind": "place",
+      "title": "Wildhammer Stronghold",
+      "triggers": [{ "area": "Wildhammer Stronghold" }, { "talk": 21773 }, { "talk": 21357 }, { "talk": 21330 }],
+      "body": [
+        "The Alliance's hold in the southwest, kept by the Wildhammer dwarves and their gryphons under Kurdran Wildhammer. Wing Commander Nuainn mans the defenses against a ceaseless rain of infernals, and Thane Yoregar minds the business of the hold.",
+        "The dwarves built upon old burial grounds of the Shadowmoon orcs. Spirits that slept beneath the walls for nearly twenty years have lately stirred, to the worry of Zorus the Judicator."
+      ],
+      "sources": ["quests 10562, 10642, 10703", "npc 21330", "npc_text 10349"]
+    },
+    {
+      "id": 3520004,
+      "kind": "place",
+      "title": "The Hand of Gul'dan",
+      "triggers": [{ "area": "The Hand of Gul'dan" }, { "accept": 10680 }, { "accept": 10681 }],
+      "body": [
+        "The great volcano at the center of the valley. Gul'dan raised it with his sorcery, burying the draenei town of Baa'ri under its lava with its people and sacred relics inside.",
+        "Its fires still pour across the land. The spirits of earth and flame around it are tormented, and the Earthen Ring has come to see whether anything can be done to heal them."
+      ],
+      "sources": ["quests 10568, 10683, 10458, 10680"]
+    },
+    {
+      "id": 3520005,
+      "kind": "place",
+      "title": "The Fel Pits",
+      "triggers": [{ "area": "The Fel Pits" }, { "accept": 10458 }, { "kill": 21709 }, { "kill": 21710 }],
+      "body": [
+        "Pools of fel energy at the foot of the Hand of Gul'dan, where the spirits of earth and fire rage without rest. Shamans who listen to them hear only pain.",
+        "Two of the Ashtongue corruptors have been seen here, Eykenen and Uylaru. They were once mighty shamans of the Broken and now defile the very elements they revered. Each is thought to hold a fragment of an ancient medallion."
+      ],
+      "sources": ["quests 10458, 10574"]
+    },
+    {
+      "id": 3520006,
+      "kind": "place",
+      "title": "The Deathforge",
+      "triggers": [{ "area": "The Deathforge" }, { "talk": 21471 }, { "talk": 21475 }, { "accept": 10585 }],
+      "body": [
+        "A foundry of the Shadow Council in the north of the valley, sealed tight and heavily guarded. Summoners bind corrupted elementals to serve as the souls of infernals, and smiths and tinkerers build their bodies to feed the Legion's war.",
+        "Scouts of both sides watch from towers above it, Stormer Ewan Wildwing for the Alliance and Scout Zagran for the Horde. The overseer within is Warbringer Razuun."
+      ],
+      "sources": ["quests 10573, 10582, 10585, 10586, 10603"]
+    },
+    {
+      "id": 3520007,
+      "kind": "place",
+      "title": "Coilskar Cistern",
+      "triggers": [{ "area": "Coilskar Cistern" }, { "accept": 10451 }],
+      "body": [
+        "A great reservoir held by the naga of the Coilskar, servants of Lady Vashj. They foul the waters here that supply the whole valley, and the water spirits are enraged by it.",
+        "Earthmender Wilda came to find the cause of the spirits' distress and was taken prisoner. A cell of water holds many captives in this place, and escape means fighting past sorceresses and myrmidons."
+      ],
+      "sources": ["quests 10451, 10480", "npc 21027 lines"]
+    },
+    {
+      "id": 3520008,
+      "kind": "place",
+      "title": "Coilskar Point",
+      "triggers": [{ "area": "Coilskar Point" }, { "talk": 21291 }, { "accept": 10522 }],
+      "body": [
+        "A naga village north of the Hand of Gul'dan, watched over by myrmidons, screamers, and water keepers. Lakaan, the Ashtongue corruptor of water, is rumored to lurk nearby.",
+        "Grom'tor, eldest son of Oronok, has been here questioning captive naga with more temper than patience. A piece of the Cipher of Damnation is locked in one of their chests, at the village or at the cistern."
+      ],
+      "sources": ["quests 10521, 10522, 10574"]
+    },
+    {
+      "id": 3520009,
+      "kind": "place",
+      "title": "Illidari Point",
+      "triggers": [{ "area": "Illidari Point" }, { "talk": 21318 }, { "accept": 10528 }],
+      "body": [
+        "The proving ground for Illidan's demons, between Legion Hold and Wildhammer Stronghold. The demons gathered here have deserted the Burning Legion to serve the Betrayer, and succubi and painmistresses hold court among them.",
+        "Ar'tor, youngest son of Oronok, came hunting a piece of the cipher and was slain. His body hangs in the air in a demonic prison, and his spirit will not depart until his task is done."
+      ],
+      "sources": ["quests 10527, 10528, 10537, 10540"]
+    },
+    {
+      "id": 3520010,
+      "kind": "place",
+      "title": "Ruins of Baa'ri",
+      "triggers": [{ "area": "Ruins of Baa'ri" }, { "accept": 10568 }, { "accept": 10683 }, { "kill": 21663 }],
+      "body": [
+        "The remains of a draenei town that Gul'dan's volcano buried. Illidan has ordered the Ashtongue Broken to dig it out, and their handlers, warriors, and shamans drive elekks and workers through the site under Oronu the Elder.",
+        "They search for relics. The Aldor and the Scryers each want the Tablets of Baa'ri, an ancient text that may reveal much about Karabor, and for news of a priestly medallion that was kept here."
+      ],
+      "sources": ["quests 10568, 10571, 10619, 10683, 10684"]
+    },
+    {
+      "id": 3520011,
+      "kind": "place",
+      "title": "Altar of Sha'tar",
+      "triggers": [{ "area": "Altar of Sha'tar" }, { "talk": 21402 }, { "talk": 21860 }],
+      "body": [
+        "A draenei sanctuary in the northeast held by the Aldor. Anchorite Ceyla directs the search of the Baa'ri ruins, Exarch Onaala watches the training grounds at Karabor, and Vindicator Aluumen sends fighters against the Ashtongue.",
+        "Commander Arcus guards it. Gryphons, merchants, and an innkeeper serve the faithful, within sight of the temple their people lost."
+      ],
+      "sources": ["quests 10568, 10587, 10619, 11101", "npc 19581, 21746"]
+    },
+    {
+      "id": 3520012,
+      "kind": "place",
+      "title": "Sanctum of the Stars",
+      "triggers": [{ "area": "Sanctum of the Stars" }, { "talk": 21955 }, { "talk": 21954 }],
+      "body": [
+        "The Scryers' post in the southeast. These blood elves broke with Kael'thas, and here they work against Illidan's designs. Arcanist Thelis studies the draenei tablets, Larissa Sunstrike plans the war on the demon hunters, and Varen the Reclaimer strikes at the Ashtongue.",
+        "The sanctum's work mirrors that of the Aldor to the north, though the two orders do not trust each other."
+      ],
+      "sources": ["quests 10683, 10687, 10807, 10824, 11097"]
+    },
+    {
+      "id": 3520013,
+      "kind": "place",
+      "title": "Ruins of Karabor",
+      "triggers": [{ "area": "Ruins of Karabor" }, { "accept": 10651 }, { "accept": 10692 }, { "kill": 21178 }],
+      "body": [
+        "Ruined temple grounds before the Black Temple, now a school for demon hunters. Blood elves of the Sunfury flock here to learn Illidan's own arts, while warlocks summon and bind demons for them to practice upon.",
+        "Varedis runs the grounds with his three night elf masters, Alandien, Theras, and Netharel. A pit lord, Azaloth, was too strong to train against and is kept banished, waiting for anyone who will set him loose."
+      ],
+      "sources": ["quests 10587, 10637, 10651", "npc_text 10495"]
+    },
+    {
+      "id": 3520014,
+      "kind": "place",
+      "title": "Ata'mal Terrace",
+      "triggers": [{ "area": "Ata'mal Terrace" }, { "accept": 10707 }, { "kill": 22006 }],
+      "body": [
+        "A terrace outside the Black Temple, once very holy ground where the draenei used ata'mal crystals in their rites. Fel orcs of the Shadowmoon clan hold it now, and Shadowlord Deathwail circles overhead on a drake.",
+        "A true crystal, the Heart of Fury, is hidden here behind dark magic. Akama knows of it, and remembers the power it held in the hands of Velen."
+      ],
+      "sources": ["quests 10707, 10816", "npc 21700 lines"]
+    },
+    {
+      "id": 3520015,
+      "kind": "place",
+      "title": "Netherwing Fields",
+      "triggers": [{ "area": "Netherwing Fields" }, { "talk": 22113 }, { "talk": 21657 }, { "accept": 10804 }],
+      "body": [
+        "A broad reach in the southeast strewn with crystals, where nether drakes of the Netherwing fly. They are so frightened of capture that they will not land, and some fall dead from exhaustion.",
+        "Mordenai watches over them and asks travellers to set out food. High above soars Neltharaku, their patron, who seeks allies to free the brood and his mate from the Dragonmaw."
+      ],
+      "sources": ["quests 10804, 10811, 10836", "npc_text 10614"]
+    },
+    {
+      "id": 3520016,
+      "kind": "place",
+      "title": "Netherwing Ledge",
+      "triggers": [{ "area": "Netherwing Ledge" }, { "accept": 11013 }, { "talk": 23149 }],
+      "body": [
+        "A great shard of land torn from the valley, floating off its southeastern edge. It was a refuge of the Netherwing until the Dragonmaw orcs seized it, and now they strip it for crystals and ore to supply Illidan's armies.",
+        "In the mines below, an awakened dragon has slaughtered the workers, flayers swarm, and Murkblood Broken plot revolt under the eye of the Mistress of the Mines."
+      ],
+      "sources": ["quests 10837, 11013, 11075, 11081", "npc_text 10944"]
+    },
+    {
+      "id": 3520017,
+      "kind": "place",
+      "title": "Warden's Cage",
+      "triggers": [{ "area": "Warden's Cage" }, { "talk": 21700 }, { "talk": 21826 }],
+      "body": [
+        "A prison south of the Ruins of Baa'ri where the Ashtongue keep their most precious captive, Maiev Shadowsong, the warden who once held Illidan himself. Rumor calls the place a torture chamber run by Akama.",
+        "The truth lies in a hidden chamber below. Akama, to all appearances Illidan's loyal servant, is secretly preparing to overthrow him, and his Deathsworn keep up the cruel pretence."
+      ],
+      "sources": ["quests 10575, 10622, 10628", "npc 21700, 21699 lines"]
+    },
+    {
+      "id": 3520018,
+      "kind": "place",
+      "title": "Eclipse Point",
+      "triggers": [{ "area": "Eclipse Point" }, { "accept": 10577 }, { "talk": 20563 }],
+      "body": [
+        "A ruined height in the south held by the Eclipsion, blood elves in Illidan's service, under Grand Commander Ruusk. Archmages, centurions, and bloodwarders patrol its tiers, and dragonhawks see through any disguise.",
+        "The Rod of Lianthe is locked in a pavilion at the top. Ruusk has charge of where the guarded third of the cipher is sent next."
+      ],
+      "sources": ["quests 10577, 10778"]
+    },
+    {
+      "id": 3520019,
+      "kind": "place",
+      "title": "The Black Temple",
+      "triggers": [{ "area": "The Black Temple" }, { "accept": 10949 }, { "talk": 18528 }],
+      "body": [
+        "The vast fortress on the eastern side of the valley, where Illidan Stormrage rules Outland. It was the draenei Temple of Karabor, a holy place that only the highest priests could enter freely.",
+        "Outside its gates the naaru Xi'ri leads Aldor vindicators and Scryer magisters in battle. Their assault is meant to give Akama the chance to slip inside and turn upon his master."
+      ],
+      "sources": ["quests 10683, 10949, 10985, 10959", "npc_text 10314"]
+    },
+    {
+      "id": 3520020,
+      "kind": "place",
+      "title": "Shattered Plains",
+      "triggers": [{ "area": "Shattered Plains" }, { "accept": 10515 }, { "accept": 10514 }],
+      "body": [
+        "The broken flats in the north of the valley. Tubers grow in the hard earth, and a farmer's trained felboars can root them out.",
+        "Ravenous flayers nesting to the north and east have taken to attacking those boars, and their eggs lie scattered deep in their territory. Naga of the Coilskar range across the plains as well, and Earthmender Wilda's captors are not far off."
+      ],
+      "sources": ["quests 10514, 10515", "spawns listed for Shattered Plains"]
+    },
+    {
+      "id": 3520021,
+      "kind": "place",
+      "title": "Oronok's Farm",
+      "triggers": [{ "area": "Oronok's Farm" }, { "talk": 21183 }, { "accept": 10519 }],
+      "body": [
+        "A small homestead on a shelf above the Coilskar Cistern, where an old orc named Oronok Torn-heart lives with his wolf companion Umberhowl and passes for a simple hermit and trader.",
+        "He is nothing of the kind. Once a lieutenant of Gul'dan, he knows what the Cipher of Damnation is and how it was used, and he has sent his three sons to gather its scattered pieces."
+      ],
+      "sources": ["quests 10513, 10514, 10519", "npc_text 10315, 10318"]
+    },
+    {
+      "id": 3520022,
+      "kind": "place",
+      "title": "The Altar of Damnation",
+      "triggers": [{ "area": "The Altar of Damnation" }, { "talk": 21024 }, { "accept": 10458 }],
+      "body": [
+        "An altar by the Hand of Gul'dan where the warlock severed the orcs' last bond with the spirits of Draenor. Echoes of him remain, along with visions of the damned kneeling in prayer and remnants of his hatred, malice, greed, corruption, and pride.",
+        "Earthmender Torlok of the Earthen Ring tends a vigil here, trying to commune with the enraged elements and make amends."
+      ],
+      "sources": ["quests 10458, 10588, 10782", "npc 21024 gossip", "npc_text 10315"]
+    },
+    {
+      "id": 3520023,
+      "kind": "place",
+      "title": "The Path of Conquest and Crimson Watch",
+      "triggers": [{ "area": "The Path of Conquest" }, { "area": "Crimson Watch" }, { "accept": 10750 }, { "accept": 10772 }, { "accept": 10793 }],
+      "body": [
+        "East of Eclipse Point, the Eclipsion muster their armies along the Path of Conquest, with cavaliers, spellbinders, and crazed colossi. Val'zareq the Conqueror parades among them.",
+        "At its southern end lies Crimson Watch, where the Crimson Sigil, Illidan's most trusted minions, hold Marcus Auralion, High General of the Sha'tar, in a crystal prison. Illidan himself has been seen there."
+      ],
+      "sources": ["quests 10750, 10793, 10781", "npc 22083, 22073"]
+    },
+    {
+      "id": 3520024,
+      "kind": "place",
+      "title": "Eclipsion Fields",
+      "triggers": [{ "area": "Eclipsion Fields" }, { "kill": 19823 }],
+      "body": [
+        "Open ground in the south of the valley near Eclipse Point, where the Eclipsion blood elves hold sway. Crazed colossi lumber across it.",
+        "The giants have been drawn into alliance with the elves. To break that bond, foes of Illidan slay them while disguised as his servants, so that the colossi believe their own allies have turned on them."
+      ],
+      "sources": ["quests 10769, 10776", "spawns listed for Eclipsion Fields"]
+    },
+    {
+      "id": 3520025,
+      "kind": "place",
+      "title": "Sketh'lon Base Camp",
+      "triggers": [{ "area": "Sketh'lon Base Camp" }, { "accept": 10808 }, { "kill": 19825 }],
+      "body": [
+        "A ruined arakkoa camp east of Wildhammer Stronghold, haunted by the spirits of the Dark Conclave. Scorncrows and talonites flit among the ruins, and owls watch from the wreckage.",
+        "At the lava pits to the south the spirits are conducting a ritual to call up an ancient evil. Feathers strewn on the ground here still carry enough of their essence to be used against them."
+      ],
+      "sources": ["quests 10780, 10808"]
+    },
+    {
+      "id": 3520026,
+      "kind": "place",
+      "title": "Sketh'lon Wreckage",
+      "triggers": [{ "area": "Sketh'lon Wreckage" }, { "accept": 10569 }, { "accept": 10760 }, { "kill": 22025 }],
+      "body": [
+        "The shattered remains of an arakkoa settlement northwest of the Deathforge, where trees are few and Horde woodcutters fear to go. Ghostly ravenguards, hawkeyes, and shadowmancers prey on the living and feed their spells on stolen life.",
+        "Pages of a commander's journal lie here, telling of a spell gone wrong. One of the spirits, Asghar, still carries a war totem of his people."
+      ],
+      "sources": ["quests 10569, 10760, 10777"]
+    },
+    {
+      "id": 3520027,
+      "kind": "place",
+      "title": "Dragonmaw Fortress",
+      "triggers": [{ "area": "Dragonmaw Fortress" }, { "accept": 10836 }, { "accept": 10858 }, { "talk": 22112 }],
+      "body": [
+        "The stronghold of the Dragonmaw orcs on the eastern side of the Netherwing Fields. Here captured drakes are tortured until they consent to be ridden, under the eyes of shamans and subjugators.",
+        "At its top Karynaku, mate of Neltharaku, lies in chains that sap her strength. The key is held by Zuluhed, an ancient orc who works upon her mind and waits for her will to break."
+      ],
+      "sources": ["quests 10836, 10854, 10858, 10866", "npc_text 10614"]
+    },
+    {
+      "id": 3520028,
+      "kind": "place",
+      "title": "Dragonmaw Base Camp",
+      "triggers": [{ "area": "Dragonmaw Base Camp" }, { "talk": 23139 }, { "talk": 23140 }, { "accept": 11014 }],
+      "body": [
+        "The Dragonmaw's town on Netherwing Ledge, where Overlord Mor'ghor rules and Taskmaster Varkule Dragonbreath hands out work. Peons toil under the Chief Overseer, and riders boast and race their mounts.",
+        "It is a place to rise or die. A newcomer who proves useful may be raised from peon to higher rank, and the Netherwing have managed to plant friends in the camp, Yarzill the Merc among them."
+      ],
+      "sources": ["quests 11013, 11014, 11019, 11053, 11064"]
+    },
+    {
+      "id": 3520029,
+      "kind": "place",
+      "title": "Dragonmaw Skyway",
+      "triggers": [{ "area": "Dragonmaw Skyway" }, { "kill": 23188 }],
+      "body": [
+        "The skies off Netherwing Ledge that the Dragonmaw treat as their own road. Their transporters fly this way, carrying away what the camps and mines yield.",
+        "Drakes that break free of the orcs make for it too. To be caught in the air here without friends is to risk being knocked from your mount by the riders who patrol it."
+      ],
+      "sources": ["spawns listed for Dragonmaw Skyway", "quests 10854, 11035, 11064"]
+    },
+    {
+      "id": 3520030,
+      "kind": "place",
+      "title": "The Fetid Pool",
+      "triggers": [{ "area": "The Fetid Pool" }, { "kill": 21305 }],
+      "body": [
+        "A foul pool in the west of the valley near Legion Hold, home to mutant horrors. Something has badly tainted it.",
+        "The dwarves of Wildhammer learned a lesson from the place: what the power core of a fel reaver did to these waters convinced them that such a core would make a very fine bomb."
+      ],
+      "sources": ["quest 10564", "spawns listed for The Fetid Pool"]
+    },
+    {
+      "id": 3520031,
+      "kind": "place",
+      "title": "The Invasion Point",
+      "triggers": [{ "area": "Invasion Point: Cataclysm" }, { "talk": 21789 }, { "talk": 21790 }, { "accept": 10612 }],
+      "body": [
+        "A vast staging ground of the Burning Legion in the mountains behind Shadowmoon Village, reached only by the teleporter in Legion Hold. Infernals stand massed here beneath huge fel reavers, while Doctors Gutrick and Maleficus of the Shadow Council oversee the work.",
+        "Plexi for the Alliance and Nakansi for the Horde mean to turn a fel reaver against its makers and smash the stockpile."
+      ],
+      "sources": ["quests 10606, 10612, 10613, 10766, 10767"]
+    },
+    {
+      "id": 3520032,
+      "kind": "place",
+      "title": "The Altar of Shadows",
+      "triggers": [{ "area": "The Altar of Shadows" }, { "talk": 21797 }, { "accept": 10634 }],
+      "body": [
+        "A lonely altar in the far south, beyond Netherwing Pass. An ancient orc spirit resides here, visible to those who can see the dead, and speaks knowingly of the death knight Teron Gorefiend.",
+        "Seekers should be wary. The altar is no shrine to the spirit but its prison, and the help it asks for serves only its own escape."
+      ],
+      "sources": ["quests 10633, 10634, 10645"]
+    },
+    {
+      "id": 3520033,
+      "kind": "place",
+      "title": "Netherwing Pass",
+      "triggers": [{ "area": "Netherwing Pass" }, { "kill": 21711 }],
+      "body": [
+        "The way through the southern hills from the Netherwing Fields toward the Altar of Shadows. Enraged spirits of air howl through it, and large diemetradons prowl the rocks.",
+        "Haalum, the Ashtongue corruptor of air, keeps a totem of dark power here. Like his fellows he once served the elements and now twists them, and he carries a piece of the draenei medallion."
+      ],
+      "sources": ["quests 10481, 10574, 10633", "spawns listed for Netherwing Pass"]
+    },
+    {
+      "id": 3520034,
+      "kind": "place",
+      "title": "The Scalding Pools",
+      "triggers": [{ "area": "The Scalding Pools" }, { "accept": 10679 }],
+      "body": [
+        "Pools of lava high on the slopes of the Hand of Gul'dan. Their heat is fierce enough to finish what a smith's forge cannot.",
+        "David Wayne, the hermit smith of Terokkar, sends the bearer of his newly forged blade here to quench it, completing a weapon made to be the bane of the Illidari."
+      ],
+      "sources": ["quests 10676, 10679"]
+    },
+    {
+      "id": 3520035,
+      "kind": "place",
+      "title": "Magma Fields",
+      "triggers": [{ "area": "Magma Fields" }, { "talk": 22024 }, { "kill": 21287 }],
+      "body": [
+        "A land of lava flows and cracked black rock in the west of the valley, where infernals are newly made and left to cool. Warbringer Razuun of the Legion is among the dangers of the area.",
+        "A lone arakkoa, Parshah, shelters by the road. He is the deserter of the Dark Conclave, and he has waited years for someone to understand the threat his former brothers pose."
+      ],
+      "sources": ["quests 10759, 10761, 10777", "spawns listed for Magma Fields"]
+    },
+    {
+      "id": 3520300,
+      "kind": "person",
+      "title": "Akama",
+      "triggers": [{ "talk": 21700 }, { "accept": 10707 }, { "complete": 10628 }],
+      "body": [
+        "An elder of the Broken who leads the Ashtongue and serves Illidan openly. When he joined the Betrayer, he did so on the strength of visions warning that his people would otherwise be destroyed.",
+        "All that time he has schemed in secret, playing the loyal jailer of Maiev while waiting for signs that the moment has come. Many of his own people call him a traitor, and for now he prefers it so."
+      ],
+      "sources": ["quests 10628, 10707, 10957", "npc 21700 gossip and lines"]
+    },
+    {
+      "id": 3520301,
+      "kind": "person",
+      "title": "Maiev Shadowsong",
+      "triggers": [{ "area": "Warden's Cage" }, { "accept": 10575 }, { "accept": 10686 }],
+      "body": [
+        "The night elf warden who hunted Illidan and held him captive, now herself a prisoner in the Warden's Cage, in the keeping of Akama.",
+        "Akama asks her to wait, for he has spent years preparing and will not show his hand too soon. Maiev has no patience for his plans. She means to bring Illidan down, and by her own hand."
+      ],
+      "sources": ["npc 21699 and 21700 lines", "quest 10575", "pre-Cataclysm lore: Warcraft III, Maiev as Illidan's jailer"]
+    },
+    {
+      "id": 3520302,
+      "kind": "person",
+      "title": "Oronok Torn-heart",
+      "triggers": [{ "talk": 21183 }, { "accept": 10519 }, { "complete": 10588 }],
+      "body": [
+        "An orc who calls himself a farmer until he has tested a stranger enough. In truth he stood beside Gul'dan at the Altar of Damnation, took part in terrible slaughter, and carries the weight of it.",
+        "When he learned that Illidan had divided the Cipher of Damnation among his minions, he sent his sons to take it back: Grom'tor the warrior, Ar'tor the hunter, and Borak, scholar turned assassin."
+      ],
+      "sources": ["quests 10519, 10521, 10527, 10546", "npc_text 10315, 10318"]
+    },
+    {
+      "id": 3520303,
+      "kind": "person",
+      "title": "Borak, Son of Oronok",
+      "triggers": [{ "talk": 21293 }, { "accept": 10576 }, { "accept": 10578 }],
+      "body": [
+        "The bookish middle son of Oronok, who left as a scholar and came home a silent, patient killer. He watches Eclipse Point from the shadow of a bridge.",
+        "Borak works by cunning. He lures an envoy with bloodthistle, stitches together a disguise from blood elf armor, and forges a message in Illidan's name, all to learn where the last third of the cipher will travel and to ambush it on the way."
+      ],
+      "sources": ["quests 10546, 10570, 10576, 10577, 10578"]
+    },
+    {
+      "id": 3520304,
+      "kind": "person",
+      "title": "Teron Gorefiend",
+      "triggers": [{ "talk": 21797 }, { "accept": 10633 }, { "accept": 10644 }],
+      "body": [
+        "In life a warlock of Gul'dan. After Orgrim Doomhammer slew him, his master set his soul in the broken body of a fallen knight of Stormwind, and so made the first death knight of the Horde.",
+        "His tale says that he came back to Draenor after the Second War and, unable to bear what he had become, ended his own existence. The spirit at the Altar of Shadows who offers to divine his fate asks for his armor, cloak, and truncheon, and is Gorefiend himself."
+      ],
+      "sources": ["quests 10625, 10633, 10634, 10645"]
+    },
+    {
+      "id": 3520305,
+      "kind": "person",
+      "title": "Karynaku",
+      "triggers": [{ "talk": 22112 }, { "accept": 10866 }, { "complete": 10870 }],
+      "body": [
+        "A nether drake, the mate of Neltharaku and mother of the Netherwing brood. The Dragonmaw hold her in chains atop their fortress, and Zuluhed presses on her thoughts.",
+        "Her flight may not survive without her. Weakened as she is, she offers to call her tormentor by feigning surrender, so that a rescuer can strike him down and take the key."
+      ],
+      "sources": ["quests 10858, 10866, 10870", "npc 22112 gossip"]
+    },
+    {
+      "id": 3520306,
+      "kind": "person",
+      "title": "Kurdran Wildhammer",
+      "triggers": [{ "talk": 21330 }, { "area": "Wildhammer Stronghold" }],
+      "body": [
+        "The famed gryphon rider of the Wildhammer clan, who crossed the Dark Portal with the Alliance expedition long ago and stayed on as the world broke around them.",
+        "He and his dwarves hold their stronghold in Shadowmoon between the Legion on one side and Illidan's servants on the other. His gryphon Sky'ree is never far, and his people would sooner die than give up their home."
+      ],
+      "sources": ["npc 21330, 19379, 19375", "npc_text 10349", "pre-Cataclysm lore: Warcraft II Beyond the Dark Portal"]
+    },
+    {
+      "id": 3520400,
+      "kind": "history",
+      "title": "The Ruin of Shadowmoon",
+      "triggers": [{ "area": "The Altar of Damnation" }, { "accept": 10680 }, { "accept": 10681 }, { "area": "The Hand of Gul'dan" }],
+      "body": [
+        "Gul'dan's hunger for power did not end with the slaughter of the draenei. At the place now called the Altar of Damnation he spoke the words of the Cipher of Damnation, cutting the orcs' last tie to the elements and draining the land to feed his war.",
+        "The volcano he raised buried Baa'ri. The spell twisted even those who tried to stop him: an arakkoa conclave preparing magic against him was destroyed, and its spirits turned into the very menace they had opposed. Draenor itself was later torn apart, leaving Outland."
+      ],
+      "sources": ["quests 10568, 10777, 10780", "npc_text 10250, 10313"]
+    },
+    {
+      "id": 3520401,
+      "kind": "history",
+      "title": "The Theft of the Temple",
+      "triggers": [{ "area": "The Black Temple" }, { "accept": 10683 }, { "accept": 10949 }],
+      "body": [
+        "The Temple of Karabor was among the holiest places of the draenei. The orcs took it in their war on that people, and in later years it came to be called the Black Temple. Gul'dan's private quarters there held the Cipher of Damnation.",
+        "Illidan Stormrage wrested the temple from the pit lord Magtheridon and made it the capital of his rule over Outland. He found the cipher, divided it in three, and gathered Broken, naga, blood elves, and renegade demons to his banner. The draenei, the Aldor and Scryers with them, now fight to reach its doors."
+      ],
+      "sources": ["quests 10683, 10949, 10985", "npc_text 10314, 10318", "pre-Cataclysm lore: Illidan takes the Black Temple", "pre-Cataclysm lore: Warcraft III The Frozen Throne"]
+    },
+    {
+      "id": 3520402,
+      "kind": "history",
+      "title": "The Cipher of Damnation",
+      "triggers": [{ "area": "Oronok's Farm" }, { "complete": 10523 }, { "complete": 10541 }, { "complete": 10579 }],
+      "body": [
+        "Oronok's sons set out to recover the three parts of the spell that broke their world. Grom'tor wrung the hiding place of one from the naga, Borak ambushed Ruul the Darkener to take another, and Ar'tor finished his share only as a spirit, having died in the attempt.",
+        "Made whole again, the cipher was read at the Altar of Damnation to call up Cyrukh the Firelord, a great power of flame unearthed by the old catastrophe, so that he could be destroyed and the tormented elements find some relief."
+      ],
+      "sources": ["quests 10522, 10540, 10578, 10588", "npc 21024 lines"]
+    },
+    {
+      "id": 3520403,
+      "kind": "history",
+      "title": "The Netherwing and the Dragonmaw",
+      "triggers": [{ "area": "Netherwing Ledge" }, { "accept": 11013 }, { "complete": 10870 }],
+      "body": [
+        "The nether drakes of the Netherwing made the floating ledge their sanctuary. The Dragonmaw orcs drove them off it, or dragged them in chains to their fortress to be broken as mounts, and set about mining the island for Illidan.",
+        "The flight has fought back with help from outside. Karynaku was freed, and allies cloaked by Netherwing magic slipped into the Dragonmaw ranks to rise from peon to commander while sabotaging the orcs from within, work that in time drew the eye of Illidan himself."
+      ],
+      "sources": ["quests 10854, 10870, 11013, 11019, 11108"]
+    }
+  ]
+}

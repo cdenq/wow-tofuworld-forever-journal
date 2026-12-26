@@ -1,0 +1,609 @@
+{
+  "zone": 67,
+  "name": "The Storm Peaks",
+  "entries": [
+    {
+      "id": 67000,
+      "kind": "zone",
+      "title": "The Storm Peaks",
+      "triggers": [{ "areaId": 67 }],
+      "body": [
+        "The Storm Peaks rise in the north of Northrend, a land of sheer mountains, frozen valleys, and clouds that hide what lies above them. The titans left their mark here more deeply than almost anywhere. Ulduar, the city their keepers ruled, stands among the summits, and their temples and workshops are scattered across the heights around it.",
+        "Those works are now at war. Keeper Loken has seized Ulduar and driven out the earthen, and his iron dwarves hunt every creature of stone. The keeper Thorim, broken by grief long ago, has left his duty untended.",
+        "Others crowd the slopes. Hyldnir women rule Brunnhildar, frost giants keep Dun Niffelem, frostborn dwarves hold Frosthold, and goblins at K3 mean to make a profit of it all. Most of this country can only be reached on wings."
+      ],
+      "sources": ["quests 12885, 12929, 13064, 12973", "npc_text gossip of Thorim and Bouldercrag", "warcraft.wiki.gg: Storm Peaks"]
+    },
+    {
+      "id": 67001,
+      "kind": "place",
+      "title": "K3",
+      "triggers": [{ "area": "K3" }, { "talk": 29428 }, { "accept": 12853 }],
+      "body": [
+        "A goblin camp at the foot of the mountains, where the walking road into the Storm Peaks begins. Its people came for the titan machines in the heights and have mostly found gnolls, snobolds, magnataur, and weather that freezes the engines of their fliers.",
+        "Ricket runs the fight for the camp with cheerful violence, Jeer Sparksocket builds her explosives, and Gretchen Fizzlespark waits for news of her missing expedition. When flying fails, Ricket offers rockets for a one way trip."
+      ],
+      "sources": ["quests 12853, 12827, 12862, 12843", "npcs 29428, 29431, 29473"]
+    },
+    {
+      "id": 67002,
+      "kind": "place",
+      "title": "Snowblind Hills",
+      "triggers": [{ "area": "Snowblind Hills" }, { "accept": 12836 }, { "talk": 29430 }],
+      "body": [
+        "The snowy slopes around K3. Gnolls of the Savage Hill scavenge here, picking through whatever the goblins throw away and, lately, stealing their parts. Their leader, Gnarlhide, keeps a camp at the far western end.",
+        "The goblin miner Tore Rumblewrench has an explosive dispenser set up north of town, meant for breaking rock. Ricket finds that it works very well on the woolly mammoths too, when the camp runs short of food."
+      ],
+      "sources": ["quests 12827, 12828, 12836", "npc 29430"]
+    },
+    {
+      "id": 67003,
+      "kind": "place",
+      "title": "Snowblind Terrace",
+      "triggers": [{ "area": "Snowblind Terrace" }, { "accept": 12829 }, { "talk": 29434 }],
+      "body": [
+        "A shelf of high ground where the goblins hope to start mining saronite ore. The snobolds were digging here first. Their operation has plainly gone badly, and the cavern is now thick with crystalweb spiders, among them a large, brightly colored venomous one.",
+        "Tore Rumblewrench wants the spiders thinned before her miners move in. Those she sent ahead did not come back, and at least one lies poisoned inside, hoping somebody will walk him out. Yeti also roam the terrace."
+      ],
+      "sources": ["quests 12829, 12830, 12831, 12832", "creatures 29411, 29413, 29875"]
+    },
+    {
+      "id": 67004,
+      "kind": "place",
+      "title": "Garm",
+      "triggers": [{ "area": "Garm" }, { "accept": 12823 }, { "kill": 29409 }],
+      "body": [
+        "The great cave of the magnataur, huge shaggy brutes who want K3 for themselves. Snobolds serve beside them, and somewhere at the back stands an altar belonging to their chief, Tormar Frostgut.",
+        "The goblins answer in their own fashion. Gino and the sappers carry a packed charge to the altar, intending to bring the mountain down on the whole tribe. The blast shakes the peaks, though enough magnataur survive it to keep Ricket busy afterward."
+      ],
+      "sources": ["quests 12820, 12822, 12823, 12833"]
+    },
+    {
+      "id": 67005,
+      "kind": "place",
+      "title": "Brunnhildar Village",
+      "triggers": [{ "area": "Brunnhildar Village" }, { "talk": 29796 }, { "talk": 29975 }],
+      "body": [
+        "The home of the Hyldnir, frost vrykul women who serve Thorim and hold their traditions above their lives. Men work for them as captives. The women ride great war bears and tamed proto-drakes, and they settle rank by combat in a contest called the Hyldsmeet.",
+        "Gretta the Arbiter oversees the games, Astrid Bjornrittar trains the bear riders, and the winner is promised a place at Thorim's side. The village despises the Lich King, whose emissaries it sent back in pieces, and is feuding with the frost giants besides."
+      ],
+      "sources": ["quests 12925, 12970, 12972", "npc 29551 gossip", "npc 29997 gossip"]
+    },
+    {
+      "id": 67006,
+      "kind": "place",
+      "title": "Sifreldar Village",
+      "triggers": [{ "area": "Sifreldar Village" }, { "accept": 12843 }, { "talk": 29481 }],
+      "body": [
+        "A Hyldnir village on the heights just north of K3. Its warriors, blue of skin and rimed with frost, fell on a goblin expedition that was raising a transmission tower, let the women go, and marched off every man along with the equipment.",
+        "At the northern end lies the Forlorn Mine, where male prisoners labor under an overseer known as Mildred the Cruel. A frail old captive there, Lok'lira, offers help in finding the last missing goblin, for a price."
+      ],
+      "sources": ["quests 12843, 12844, 12846, 12841, 12905"]
+    },
+    {
+      "id": 67007,
+      "kind": "place",
+      "title": "Valkyrion",
+      "triggers": [{ "area": "Valkyrion" }, { "accept": 12968 }, { "kill": 30046 }],
+      "body": [
+        "A Hyldnir settlement far to the northwest that broke with its sisters. When the Lich King sent his offers, these women accepted them. Some have received his gift and become val'kyr, winged servants of the Scourge, and they raise proto-drakes out of blight instead of catching them wild.",
+        "Yulda the Stormspeaker, who first carried his promises to Brunnhildar, keeps the largest house. The loyal Hyldnir want her dead, the val'kyr cut down, and the traitors' hay and halls set burning."
+      ],
+      "sources": ["quests 12925, 12942, 12953, 12968"]
+    },
+    {
+      "id": 67008,
+      "kind": "place",
+      "title": "Frosthold",
+      "triggers": [{ "area": "Frosthold" }, { "talk": 29593 }, { "accept": 12864 }],
+      "body": [
+        "The stronghold of the frostborn, a clan of dwarves found nowhere else, ruled by King Yorg Stormheart. They train hard all year, keep faith with great eagles that have been their allies for generations, and watch the valleys for harpies and iron dwarves.",
+        "Members of the Explorers' League are their guests. Glorthal Stiffbeard looks after the scouts, Fjorlin Frostbrow the eagles, and Archaeologist Andorin waits anxiously for word of Brann Bronzebeard. Visitors are welcome, but their trust is earned by feats of arms."
+      ],
+      "sources": ["quests 12863, 12864, 12874, 12854", "npc 29732 gossip"]
+    },
+    {
+      "id": 67009,
+      "kind": "place",
+      "title": "Grom'arsh Crash-Site",
+      "triggers": [{ "area": "Grom'arsh Crash-Site" }, { "talk": 29651 }, { "accept": 12895 }],
+      "body": [
+        "The wreck of a Horde zeppelin and the rough camp built around it. Boktar Bloodfury commands the survivors, who have to think first about staying alive: the wreckage will only feed their fires for a day or two, and Bloodguard Lorga sends hunters after thick worg furs.",
+        "Boktar also carries orders concerning Brann Bronzebeard, whom Scout Vor'takh means to seize. What Brann reveals about the war in Ulduar persuades Boktar that helping the dwarf serves the Horde far better than capturing him."
+      ],
+      "sources": ["quests 12895, 12920, 13000, 13054", "npc 29579 lines"]
+    },
+    {
+      "id": 67010,
+      "kind": "place",
+      "title": "Temple of Storms",
+      "triggers": [{ "area": "Temple of Storms" }, { "talk": 29445 }, { "accept": 12886 }],
+      "body": [
+        "Thorim's seat on the highest summit of the range. The keeper sits here in his long despair while iron servants and stormforged artificers move about the halls.",
+        "This is also where the Hyldsmeet ends. In the last trial, the Drakkensryd, riders on proto-drakes wheel around the columns and drag one another from the sky with chained harpoons. The one champion left standing comes before Thorim, who for a moment mistakes her for his dead wife, Sif, and wakes from his stupor."
+      ],
+      "sources": ["quests 12886, 13064", "npc 29445 gossip", "warcraft.wiki.gg: Storm Peaks"]
+    },
+    {
+      "id": 67011,
+      "kind": "place",
+      "title": "Engine of the Makers",
+      "triggers": [{ "area": "Engine of the Makers" }, { "talk": 30382 }, { "accept": 12973 }],
+      "body": [
+        "A vast pit in the eastern heights, filled with titan machinery and watched over by Creteus. Among its devices is Norgannon's Binding, which can join the two halves of the key to Ulduar's archives.",
+        "Brann Bronzebeard works here with his flying machine while iron dwarves close in. Once the halves are one, he has no time to admire his prize. He lifts off for Frosthold and asks his helper to keep the pursuers at bay from the air."
+      ],
+      "sources": ["quests 12880, 12973"]
+    },
+    {
+      "id": 67012,
+      "kind": "place",
+      "title": "The Foot Steppes",
+      "triggers": [{ "area": "The Foot Steppes" }, { "talk": 30052 }, { "accept": 12869 }],
+      "body": [
+        "Hard, high country where ice rhinos graze and proto-drakes nest. Since the iron dwarves carried off their broodmother, Veranus, the drakes have grown savage and pushed into the territory of the stormcrest eagles, so frostborn riders come down to fight them from eagleback.",
+        "The watcher Creteus keeps his vigil here beside the Engine of the Makers, slow to trust strangers. Hunters also speak of a great wolf named Skoll that prowls these slopes."
+      ],
+      "sources": ["quests 12865, 12869, 12877", "npcs 30052, 35189"]
+    },
+    {
+      "id": 67013,
+      "kind": "place",
+      "title": "Dragonspine Peaks",
+      "triggers": [{ "area": "Dragonspine Peaks" }, { "kill": 29753 }],
+      "body": [
+        "A line of jagged summits that belongs to the stormpeak wyrms. Grown drakes wheel between the crags and their hatchlings crowd the ledges below. There is no road and no settlement, and anyone who crosses on the ground or on the wing should expect to be treated as an intruder, or as a meal."
+      ],
+      "sources": ["creatures 29753, 29755"]
+    },
+    {
+      "id": 67014,
+      "kind": "place",
+      "title": "Nidavelir",
+      "triggers": [{ "area": "Nidavelir" }, { "kill": 29368 }, { "accept": 12965 }],
+      "body": [
+        "The stronghold of the iron dwarves, southwest across the Snowdrift Plains from Bouldercrag's Refuge. From here Valduran the Stormborn directs the war on the earthen with stormforged champions, magi, and war golems, their strength fed by titan relics that Loken has given him.",
+        "The earthen have raided the place before, but never long enough to matter. To break it they need those relics destroyed and Valduran himself drawn out and slain."
+      ],
+      "sources": ["quests 12965, 12978, 12984"]
+    },
+    {
+      "id": 67015,
+      "kind": "place",
+      "title": "Narvir's Cradle",
+      "triggers": [{ "area": "Narvir's Cradle" }, { "accept": 12988 }, { "accept": 12993 }],
+      "body": [
+        "A great construction yard south of the hill that shelters Bouldercrag's Refuge. Under Overseer Narvir, artificers and laborers work at three lightning forges to build an iron colossus, a weapon meant to end the earthen resistance for good.",
+        "Bouldercrag first took it for a monument to Loken's vanity. Once he learns better, he sends agents to bomb the forges, kill the artisans, and steal the plans. These show that the giant still lacks one part, the Heart of the Storm."
+      ],
+      "sources": ["quests 12988, 12991, 12993, 12998", "npc 30299"]
+    },
+    {
+      "id": 67016,
+      "kind": "place",
+      "title": "Snowdrift Plains",
+      "triggers": [{ "area": "Snowdrift Plains" }, { "accept": 13007 }, { "kill": 30300 }],
+      "body": [
+        "A broad snowfield between Bouldercrag's Refuge and Nidavelir, crossed by jormungar, dolomite giants, and stormforged raiding parties. Living winds called stormriders drift over its northwestern side, and on its western edge the iron dwarves work captive mechagnomes in a mine of dark, sickly ore.",
+        "The plains are where the iron colossus walks. Armor turns nearly every blow, so the earthen take control of a jormungar and set its acid against the metal."
+      ],
+      "sources": ["quests 12917, 12957, 12964, 13007"]
+    },
+    {
+      "id": 67017,
+      "kind": "place",
+      "title": "Valley of Ancient Winters",
+      "triggers": [{ "area": "Valley of Ancient Winters" }, { "accept": 12851 }, { "talk": 29592 }],
+      "body": [
+        "A long frozen valley between Brunnhildar and Dun Niffelem, where frostworgs hunt, wild wyrms circle, and frost giants walk. It is the battlefield of their feud with the Hyldnir.",
+        "Brijana sends would be bear riders into it on her own mount, Icefang, to prove that they can kill. The bodies of worgs and giants lie in the snow, and the Sons of Hodir have their own worries here, since stormforged spies have crept in to watch their city."
+      ],
+      "sources": ["quests 12851, 12994, 13003"]
+    },
+    {
+      "id": 67018,
+      "kind": "place",
+      "title": "Dun Niffelem",
+      "triggers": [{ "area": "Dun Niffelem" }, { "talk": 30105 }, { "accept": 12975 }],
+      "body": [
+        "The city of the frost giants called the Sons of Hodir, ruled by King Jokkum. It is a cold welcome for anyone who has dealt kindly with Thorim, whom these giants have not forgiven for the death of King Arngrim.",
+        "Trust comes slowly and by deeds. Visitors clear jormungar from the caves, help Njormeld at his craft, and raise memorials such as Hodir's Helm and a likeness of his Horn. The denmother of the city's worgs has errands of her own."
+      ],
+      "sources": ["quests 12924, 12976, 12987, 12994, 13011", "npc 30105 gossip"]
+    },
+    {
+      "id": 67019,
+      "kind": "place",
+      "title": "Frostfield Lake",
+      "triggers": [{ "area": "Frostfield Lake" }, { "accept": 12985 }, { "kill": 29504 }],
+      "body": [
+        "A frozen lake east of Dun Niffelem, littered with the wreckage of battle. Dead iron giants lie where they fell, their bodies still harboring stormforged dwarves, and smoldering scraps hiss among brittle and seething revenants.",
+        "The giants of Niffelem pick the field for materials. Njormeld has the eyes of the iron giants cut out for an artifact that will warn the city of danger, and the hot metal is cooled and gathered for their smiths."
+      ],
+      "sources": ["quests 12922, 12981, 12985", "npcs 29914, 30160"]
+    },
+    {
+      "id": 67020,
+      "kind": "place",
+      "title": "Thunderfall",
+      "triggers": [{ "area": "Thunderfall" }, { "accept": 12975 }, { "accept": 12977 }],
+      "body": [
+        "The place northeast of Dun Niffelem where Thorim hurled his hammer at King Arngrim. The blow froze the scene as it stood, and the shapes of the dead still lie in the ice with their spirits restless above them, frostborn warriors and giant forefathers alike.",
+        "The Sons of Hodir ask that the fragments of Hodir's Horn, shattered that day, be gathered for a memorial. When the horn sounds again over the dead, they can at last lie quiet."
+      ],
+      "sources": ["quests 12975, 12976, 12977", "warcraft.wiki.gg: Thorim"]
+    },
+    {
+      "id": 67021,
+      "kind": "place",
+      "title": "Camp Tunka'lo",
+      "triggers": [{ "area": "Camp Tunka'lo" }, { "talk": 30381 }, { "accept": 13034 }],
+      "body": [
+        "A taunka village in the eastern mountains, above Dun Niffelem and beyond the Terrace of the Makers. Its people keep history scrolls and bury their honored dead nearby in Frostfloe Deep and Howling Hollow.",
+        "A visitor, Xarantaur the Witness, has found something badly wrong. Elsewhere the taunka tell of Stormhoof as their hero against the North Wind, yet his own village has either forgotten him or records him as a treacherous invader. Someone has been rewriting the past."
+      ],
+      "sources": ["quests 13034, 13037, 13048, 13426", "npc 30381 lines", "page_text on Stormhoof"]
+    },
+    {
+      "id": 67022,
+      "kind": "place",
+      "title": "Brann's Base-Camp",
+      "triggers": [{ "area": "Brann's Base-Camp" }, { "accept": 13273 }],
+      "body": [
+        "A camp of the Explorers' League on the slopes north of Dun Niffelem, named for Brann Bronzebeard. The League's prospectors based themselves here to search for Norgannon's Core, the second half of the key to Ulduar's archives.",
+        "The iron dwarves found it first. Stormforged saboteurs have left the camp in ruins, but Prospector Khrona's notes and Prospector Soren's maps can still be recovered from the wreck, and they point the way to the core."
+      ],
+      "sources": ["quests 13273, 13274", "creature 31693"]
+    },
+    {
+      "id": 67023,
+      "kind": "place",
+      "title": "Plain of Echoes",
+      "triggers": [{ "area": "Plain of Echoes" }, { "accept": 13058 }, { "kill": 30474 }],
+      "body": [
+        "An open plain to the west of Camp Tunka'lo, grazed by mammoths and rhinos and loud with wailing winds. The Temple of Life stands here, and nearby lies Frostfloe Deep, the burial cave of Tunka'lo's warriors, where strange rifts disturb the dead.",
+        "It was here that the taunka hero Stormhoof weakened the North Wind and fell. Those who would restore his story must go back and fight that battle over again in his shape."
+      ],
+      "sources": ["quests 13037, 13038, 13058", "warcraft.wiki.gg: Storm Peaks"]
+    },
+    {
+      "id": 67024,
+      "kind": "place",
+      "title": "Ulduar",
+      "triggers": [{ "area": "Ulduar" }, { "talk": 30399 }, { "accept": 13047 }],
+      "body": [
+        "The city of the titans' keepers, set among the northern summits. The earthen built and maintained it until Loken took control and threw them out, and its halls now turn out iron servants for his wars.",
+        "Beneath it lies something far worse: the prison of the Old God Yogg-Saron, whose influence has twisted its wardens. Thorim comes to its threshold to settle accounts with his brother, while goblin traders have somehow already set up shop outside the gates."
+      ],
+      "sources": ["quests 12885, 12929", "warcraft.wiki.gg: Thorim, Storm Peaks", "npcs 32477, 30399"]
+    },
+    {
+      "id": 67025,
+      "kind": "place",
+      "title": "Terrace of the Makers",
+      "triggers": [{ "area": "Terrace of the Makers" }, { "talk": 30295 }, { "accept": 13005 }],
+      "body": [
+        "The broad titan grounds below Ulduar, holding the Temples of Invention, Order, and Winter, the Hall of the Shaper, Mimir's Workshop, and the library. Thorim was sworn to guard them.",
+        "Loken's iron legions occupy them now, led by lieutenants such as Eisenfaust, Halefnir, and Duronn. When Thorim returns, he has the Horn of the Peaks sounded to call the surviving earthen to battle and take the terrace back. A rusted Iron Watcher also stirs here, a trial for would be frostborn warriors."
+      ],
+      "sources": ["quests 13005, 13035, 13285", "npc 30142 lines", "npc 30401 lines", "warcraft.wiki.gg: Storm Peaks"]
+    },
+    {
+      "id": 67026,
+      "kind": "place",
+      "title": "Bor's Fall",
+      "triggers": [{ "area": "Bor's Fall" }, { "accept": 12864 }, { "kill": 29623 }],
+      "body": [
+        "A rough valley east of Frosthold, above the Bor's Breath. Woolly mammoths wander it, gnolls of the Savage Hill scavenge and work their magic, and harpy witches hunt from above.",
+        "When the frostborn scouts stop coming home, this is one of the two places Glorthal Stiffbeard has searched. A wounded scout found out here can barely stand, and his news confirms what the frostborn feared about the harpies."
+      ],
+      "sources": ["quests 12864, 12866", "npc 29811 gossip"]
+    },
+    {
+      "id": 67027,
+      "kind": "place",
+      "title": "Bor's Breath",
+      "triggers": [{ "area": "Bor's Breath" }, { "accept": 12867 }, { "kill": 32491 }],
+      "body": [
+        "The long river valley that runs below Frosthold, often frozen, with ruins of the old Path of the Titans near its far bank. Frostfeather harpies infest it. They have been stealing eggs from the stormcrest eagles and keeping them until the hatchlings are ready to eat.",
+        "Rare fliers cross the sky here as well, among them a proto-drake that seems to have strayed out of its own time and the great Vyragosa."
+      ],
+      "sources": ["quests 12854, 12864, 12867", "npcs 32491, 32630"]
+    },
+    {
+      "id": 67028,
+      "kind": "place",
+      "title": "Rohemdal Pass",
+      "triggers": [{ "area": "Rohemdal Pass" }, { "accept": 12866 }, { "kill": 29586 }],
+      "body": [
+        "A mountain pass shared, unhappily, by harpies and iron dwarves. Frostfeather screechers and witches roost along its walls and raid the nests of the stormcrest eagles. Below them stormforged pillagers and loreseekers comb the ground for whatever the titans left behind, which the Explorers' League would dearly like to reach first."
+      ],
+      "sources": ["quests 12866, 12867, 12870", "creatures 29586, 29843"]
+    },
+    {
+      "id": 67029,
+      "kind": "place",
+      "title": "Torseg's Rest",
+      "triggers": [{ "area": "Torseg's Rest" }, { "kill": 29350 }],
+      "body": [
+        "A lonely corner of the mountains that takes its name from its only resident, Torseg the Exiled. Little is told about him beyond what the name says: he lives apart, cast out from wherever he once belonged, and he does not welcome company. Travelers who come upon the spot should be ready to defend themselves."
+      ],
+      "sources": ["creature 29350"]
+    },
+    {
+      "id": 67030,
+      "kind": "place",
+      "title": "Sparksocket Minefield",
+      "triggers": [{ "area": "Sparksocket Minefield" }, { "accept": 12819 }, { "talk": 29429 }],
+      "body": [
+        "A goblin minefield west of K3, laid by Jeer Sparksocket and ringed with guns that fire on anything in the air. Only a careful walker can cross it, along the one safe path.",
+        "Jeer has left his tools out there. A goblin named Janks, evidently sent to fetch them, is still stuck among the mines and turrets, hoping that whoever turns up next has come to rescue him and not just the tools."
+      ],
+      "sources": ["quests 12818, 12819", "npc 29429 lines"]
+    },
+    {
+      "id": 67031,
+      "kind": "place",
+      "title": "Ricket's Folly",
+      "triggers": [{ "area": "Ricket's Folly" }, { "accept": 12818 }],
+      "body": [
+        "The remains of the goblins' last rocket sled, just west of K3. Ricket grew excited while fueling it, and Jeer Sparksocket admits that the nozzle should not have been pointed over the exhaust.",
+        "Spare parts are scattered all around, and Savage Hill gnolls pick through them. Jeer wants the pieces back for his land mines, and wonders what became of Dim, whom he sent out here a long while ago."
+      ],
+      "sources": ["quests 12818", "creatures 29642, 29404"]
+    },
+    {
+      "id": 67032,
+      "kind": "place",
+      "title": "Garm's Bane",
+      "triggers": [{ "area": "Garm's Bane" }, { "accept": 12820 }, { "kill": 29619 }],
+      "body": [
+        "The line of goblin defenses northeast of K3, square in the path of the magnataur. Laser turrets hold it, but their power runs out quickly, so land mines are laid to catch the magnataur and snobolds that press forward.",
+        "The first batch does splendid work, and so does the second, which is just as well because the attackers keep coming even after their cave has been blown up around them."
+      ],
+      "sources": ["quests 12820, 12833"]
+    },
+    {
+      "id": 67033,
+      "kind": "place",
+      "title": "Garm's Rise",
+      "triggers": [{ "area": "Garm's Rise" }, { "accept": 12821 }, { "talk": 29432 }],
+      "body": [
+        "High ground behind the magnataur lines, east of Garm's Bane. A runner managed to plant a teleporter here for Ricket but had to leave without the power cell that makes it work.",
+        "Once the cell is found and fitted, goblin sappers pour through to take the enemy from the rear. Gino runs the assault from the Rise and hands out the explosives meant for the altar inside Garm."
+      ],
+      "sources": ["quests 12821, 12822, 12823"]
+    },
+    {
+      "id": 67034,
+      "kind": "place",
+      "title": "The Frigid Tomb",
+      "triggers": [{ "area": "The Frigid Tomb" }, { "accept": 12878 }, { "kill": 30502 }],
+      "body": [
+        "A sealed chamber southeast of the watcher Creteus, where Norgannon's Core has rested untouched for ages. Ancient beings of ice guard it and do not care who has given permission to enter.",
+        "The iron dwarves want the core badly. As soon as the chest is opened, heavy steps sound in the corridor, and decimators, warmongers, and behemoths of iron push in to take it, an army that Creteus recognizes as the work of the Forge of Wills."
+      ],
+      "sources": ["quests 12878, 12879", "creatures 29844, 30063, 30502"]
+    },
+    {
+      "id": 67035,
+      "kind": "place",
+      "title": "Abandoned Camp",
+      "triggers": [{ "area": "Abandoned Camp" }, { "accept": 12855 }, { "accept": 12854 }],
+      "body": [
+        "A wrecked campsite across the frozen Bor's Breath, at the foot of ruins from the Path of the Titans. Brann Bronzebeard stayed here before he vanished, and stormforged trackers have been nosing through what he left.",
+        "A buried note is all that turns up at first. It takes a keen nose, a frostborn hound or a hunter's cat, to follow his scent from this spot to the pack and communicator that lead to Brann himself."
+      ],
+      "sources": ["quests 12854, 12855, 12895, 12909, 12910", "creature 29652"]
+    },
+    {
+      "id": 67036,
+      "kind": "place",
+      "title": "Bouldercrag's Refuge",
+      "triggers": [{ "area": "Bouldercrag's Refuge" }, { "talk": 29801 }, { "accept": 12885 }],
+      "body": [
+        "An old titan building set into a mountainside west of the Inventor's Library, now the last shelter of the earthen who were expelled from Ulduar. Bouldercrag the Rockshaper leads them, craftsmen who had to become warriors.",
+        "The iron dwarves attack without pause. The defenders lose ground inch by inch, heal their wounded with enchanted earth mined from the cliffs, and send what allies they can find against Nidavelir and Narvir's Cradle."
+      ],
+      "sources": ["quests 12885, 12930, 12931, 12937, 12978"]
+    },
+    {
+      "id": 67037,
+      "kind": "place",
+      "title": "The Inventor's Library",
+      "triggers": [{ "area": "The Inventor's Library" }, { "accept": 12858 }, { "talk": 29806 }],
+      "body": [
+        "The library of Keeper Mimir, a tinker among the titans' keepers. Databanks hum inside, guardians still run their checks, and a maintenance bot called SCRAP-E has been waiting well over a year for someone to repair it.",
+        "Brann Bronzebeard knows that half of the key to Ulduar's archives, Norgannon's Shell, is locked away here. Getting it means rebuilding an access disk, filling it with hidden data, and satisfying a guardian named Archivist Mechaton."
+      ],
+      "sources": ["quests 12858, 12860, 12872, 12888, 12889, 12927"]
+    },
+    {
+      "id": 67038,
+      "kind": "place",
+      "title": "Stormcrest",
+      "triggers": [{ "area": "Stormcrest" }, { "accept": 12865 }, { "accept": 12867 }],
+      "body": [
+        "The high nesting ground of the stormcrest eagles, the old allies of the frostborn. Not long ago the sky was full of them. Now they keep close to their nests, because harpies have been carrying off their eggs.",
+        "The frostborn feed them on fresh rhino meat from the Foot Steppes and return the stolen eggs when they can. An eagle that comes to trust a stranger may consent to carry one."
+      ],
+      "sources": ["quests 12865, 12867, 12869", "npc 29732 gossip"]
+    },
+    {
+      "id": 67039,
+      "kind": "place",
+      "title": "Fjorn's Anvil",
+      "triggers": [{ "area": "Fjorn's Anvil" }, { "accept": 12915 }, { "kill": 29503 }],
+      "body": [
+        "A great anvil east of Dun Niffelem, over which the giant Fjorn and his iron giants laid siege to the city. Thorim asks for Fjorn's death as a first step toward making peace with the Sons of Hodir.",
+        "With Fjorn gone, the giants set about cooling the anvil to carry it home, while fire revenants resist and old Snorri insists on fighting them. Metal worked on this anvil is said to come out better than any other."
+      ],
+      "sources": ["quests 12915, 12922, 12924, 12967"]
+    },
+    {
+      "id": 67040,
+      "kind": "place",
+      "title": "The Blighted Pool",
+      "triggers": [{ "area": "The Blighted Pool" }, { "accept": 12925 }, { "kill": 29590 }],
+      "body": [
+        "A foul pool in Valkyrion where the Hyldnir traitors keep their eggs. Instead of capturing drakes from the wild as their sisters do, they hatch them out of blight, and the results are sickly, plagued proto-drakes fit for the Scourge.",
+        "Thyra Kvinnshal of Brunnhildar asks for the eggs to be frozen, using the frost oil that the aspirants of Valkyrion carry, before the corruption of her people's riding traditions can go further."
+      ],
+      "sources": ["quests 12925, 13425", "creature 29590"]
+    },
+    {
+      "id": 67041,
+      "kind": "place",
+      "title": "The Pit of the Fang",
+      "triggers": [{ "area": "The Pit of the Fang" }, { "accept": 12997 }, { "kill": 30174 }],
+      "body": [
+        "An arena for the bear riders of the Hyldsmeet. Having learned her mount's strength against a chained yeti, a challenger rides down into the pit to face other warriors on warbears as equals, and only a clear victory counts.",
+        "Champions are expected to come back. Gretta the Arbiter tells those who have already won that a rider stays sharp only by testing herself here again and again. Stormpeak wyrms are also found about the place."
+      ],
+      "sources": ["quests 12996, 12997, 13424", "creature 29753"]
+    },
+    {
+      "id": 67042,
+      "kind": "place",
+      "title": "Temple of Wisdom",
+      "triggers": [{ "area": "Temple of Wisdom" }, { "accept": 13047 }],
+      "body": [
+        "A temple southwest of Ulduar, approached by a bridge. Loken stands here, far closer to the power of his hidden master than to anything that might help his brother.",
+        "Thorim chooses this place for the reckoning, asking a single witness to watch and not to interfere. He fights well enough that Loken admits he cannot win fairly, and then shows that he never meant to. Thorim is overpowered and dragged away into Ulduar together with Veranus."
+      ],
+      "sources": ["quest 13047", "npc 30396 lines"]
+    },
+    {
+      "id": 67300,
+      "kind": "person",
+      "title": "Thorim",
+      "triggers": [{ "area": "Temple of Storms" }, { "talk": 29445 }, { "accept": 13064 }],
+      "body": [
+        "The keeper of storms, sworn to guard Ulduar, the Terrace of the Makers, and the pacts among the peoples of the north. Tricked into blaming his friend Arngrim for the death of Sif, he struck him down, learned too late what he had done, and gave himself up to despair for ages.",
+        "Roused at last by a champion of the Hyldsmeet, he sets about mending what he broke: his friendship with the giants, his armor, his hammer Krolmir, and his old proto-drake, Veranus."
+      ],
+      "sources": ["npc 29445 gossip", "quests 13064, 13009, 13010, 13050, 13051"]
+    },
+    {
+      "id": 67301,
+      "kind": "person",
+      "title": "Loken",
+      "triggers": [{ "kill": 28923 }, { "accept": 13047 }, { "accept": 12965 }],
+      "body": [
+        "Once a keeper of Ulduar and called brother by Thorim, Loken has made himself master of the city under the sway of Yogg-Saron. He murdered Sif and laid the blame elsewhere, expelled the earthen, and sends iron dwarves to hunt them down.",
+        "He is a deceiver by habit. Even the frail captive Lok'lira, who guides a stranger through the Hyldsmeet to wake Thorim, proves to be Loken wearing another shape, arranging for his brother to leave the place where he is strongest."
+      ],
+      "sources": ["warcraft.wiki.gg: Thorim", "npc 30396 lines", "quests 12885, 12965"]
+    },
+    {
+      "id": 67302,
+      "kind": "person",
+      "title": "King Jokkum",
+      "triggers": [{ "talk": 30105 }, { "accept": 12975 }],
+      "body": [
+        "Ruler of the Sons of Hodir and son of King Arngrim, who died by Thorim's hand. Jokkum admits that his people have not been the same since that bond was broken, and that he would like to see their hearts mended.",
+        "He moves cautiously all the same. He lets Thorim's armor be reforged as payment for a debt, asks for memorials to the fallen, and, when Thorim finally comes to beg forgiveness, returns to him the hammer that the giants had kept."
+      ],
+      "sources": ["quests 12966, 12975, 13011, 13109", "npc 30390 lines"]
+    },
+    {
+      "id": 67303,
+      "kind": "person",
+      "title": "Brann Bronzebeard",
+      "triggers": [{ "talk": 30382 }, { "accept": 12885 }, { "complete": 12973 }],
+      "body": [
+        "The dwarf explorer of the Explorers' League, hunted by iron dwarves because he has learned too much. His journal turned up in Grizzly Hills, and both Alliance and Horde have people looking for him.",
+        "Brann has worked out that the titans' own creations are at war and that Loken's victory would endanger everyone. He seeks the two halves of Norgannon's key to open the archives of Ulduar, and he welcomes help from either side."
+      ],
+      "sources": ["quests 12854, 12895, 12858, 12885", "npc 29579 lines"]
+    },
+    {
+      "id": 67304,
+      "kind": "person",
+      "title": "Yorg Stormheart",
+      "triggers": [{ "talk": 29593 }, { "accept": 12874 }, { "accept": 12973 }],
+      "body": [
+        "King of the frostborn, though not born among them. A party crossing Dragonblight in a terrible blizzard found him wandering, with no memory of his name or home. When a jormungar fell upon them he turned to living stone, crackling with lightning, and killed it with a single throw of his hammer. They named him Yorg, a title for champions.",
+        "He is Muradin Bronzebeard, lost brother of Brann and King Magni, and the meeting with Brann brings his past back to him. He leaves Frosthold with a score to settle."
+      ],
+      "sources": ["npc 30401 lines and gossip", "quests 12973, 13417", "warcraft.wiki.gg: Muradin Bronzebeard"]
+    },
+    {
+      "id": 67305,
+      "kind": "person",
+      "title": "Bouldercrag the Rockshaper",
+      "triggers": [{ "talk": 29801 }, { "accept": 12984 }, { "accept": 13007 }],
+      "body": [
+        "Leader of the earthen exiles. He and his people once shaped stone for the keepers; since Loken drove them from Ulduar, their hammers have pounded iron. He counts Brann Bronzebeard as a brother in the struggle and worries over every defender who falls.",
+        "From his refuge he plans the counterstroke: stripping the stormforged of their titan relics, meeting Valduran in battle beside his comrade Bruor Ironbane, and bringing down the iron colossus before it reaches his door."
+      ],
+      "sources": ["quests 12885, 12930, 12965, 12984, 13007"]
+    },
+    {
+      "id": 67306,
+      "kind": "person",
+      "title": "Xarantaur, the Witness",
+      "triggers": [{ "talk": 30381 }, { "accept": 13037 }, { "accept": 13058 }],
+      "body": [
+        "A tauren to whom the bronze dragonflight gave long life, charged by Nozdormu to witness history and trusted with the Lorehammer. He heard the tale of Stormhoof from the taunka of the Borean Tundra and came north to learn more.",
+        "What he finds at Camp Tunka'lo is a story being unmade. With the Lorehammer and a willing helper he traces the damage to the North Wind, sends his ally back to Stormhoof's last battle, and sets the record straight."
+      ],
+      "sources": ["quests 13034, 13037, 13048, 13058", "npc 30381 lines"]
+    },
+    {
+      "id": 67307,
+      "kind": "person",
+      "title": "Lok'lira the Crone",
+      "triggers": [{ "talk": 29975 }, { "accept": 12970 }, { "accept": 13062 }],
+      "body": [
+        "An old vrykul woman found in chains inside the Forlorn Mine. She calls herself a weaver of illusions, says she was imprisoned for daring to seek a place in the Hyldsmeet, and offers to help free a captured goblin in return for her own freedom.",
+        "From Brunnhildar Village, under a new guise, she coaches her rescuer through every round of the games and sends the champion to Thorim. Only later does the truth come out: the crone was Loken himself."
+      ],
+      "sources": ["quests 12841, 12905, 12921, 12970, 13062", "npc 30396 lines"]
+    },
+    {
+      "id": 67400,
+      "kind": "history",
+      "title": "The Death of Sif and Thunderfall",
+      "triggers": [{ "area": "Thunderfall" }, { "accept": 12975 }, { "talk": 29445 }],
+      "body": [
+        "In ages past, Thorim kept faith with the frost giants and their king, Arngrim, and with the Hyldnir. Then his wife, Sif, was murdered. The killer was Loken, but Loken persuaded Thorim that Arngrim was to blame.",
+        "In his rage Thorim flung the hammer Krolmir at the giant king. The blow killed all who stood near, shattered the sacred Horn of Hodir, and froze the field into the place now called Thunderfall. When Thorim understood the deception he sank into grief and abandoned his charge. The giants have hated him ever since, and Loken was left free to do as he pleased."
+      ],
+      "sources": ["npc 29445 gossip", "quests 12975, 13064", "warcraft.wiki.gg: Thorim"]
+    },
+    {
+      "id": 67401,
+      "kind": "history",
+      "title": "The Exile of the Earthen",
+      "triggers": [{ "area": "Bouldercrag's Refuge" }, { "accept": 12929 }, { "accept": 12885 }],
+      "body": [
+        "The earthen were made by the titans and dwelt in their cities, where they built and cared for Ulduar. When Loken took the city for himself he cast them out. The weakest died, and the craftsmen who survived had to learn war.",
+        "In their place Loken raised iron. Iron dwarves and iron giants, turned out by the Forge of Wills, now hunt every creature of stone across the range. The exiles hold a single refuge on a mountainside, while their enemy mines saronite and builds a colossus to finish them."
+      ],
+      "sources": ["quests 12885, 12929, 12930, 12879, 12980"]
+    },
+    {
+      "id": 67402,
+      "kind": "history",
+      "title": "Thorim's Reckoning",
+      "triggers": [{ "area": "Temple of Wisdom" }, { "accept": 13047 }, { "talk": 30399 }],
+      "body": [
+        "Once awake, Thorim rebuilds his strength. His armor is reforged in Dun Niffelem, Krolmir comes back to him from King Jokkum, Veranus returns to carry him, and the earthen rally to the Horn of the Peaks to clear the Terrace of the Makers. Loken's chief servants fall one by one.",
+        "Then Thorim faces his brother near the Temple of Wisdom. It is a trap. Away from the Temple of Storms and close to the master Loken serves, he is overwhelmed and taken into Ulduar with his drake. The giants swear that Loken will pay."
+      ],
+      "sources": ["quests 13005, 13009, 13010, 13035, 13047", "npc 30396 lines"]
+    },
+    {
+      "id": 67403,
+      "kind": "history",
+      "title": "The Lost King of Frosthold",
+      "triggers": [{ "area": "Frosthold" }, { "accept": 12871 }, { "accept": 12973 }],
+      "body": [
+        "Years ago Muradin Bronzebeard vanished in Northrend and was mourned as dead. He lived, without his memory, among a clan of dwarves who had never seen his like. As Yorg Stormheart he became their king, taught them to fight foes many times their size, and led them in their wars.",
+        "The search for Norgannon's key brings his brother Brann to his mountains. When the two are brought together at last, the king remembers. He entrusts the clan to Velog Icebellow and departs, asking that no one follow."
+      ],
+      "sources": ["quests 12873, 12973, 13417", "npc 30401 lines and gossip", "warcraft.wiki.gg: Muradin Bronzebeard"]
+    }
+  ]
+}

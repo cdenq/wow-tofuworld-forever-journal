@@ -1,0 +1,304 @@
+{
+  "zone": 3,
+  "name": "Badlands",
+  "entries": [
+    {
+      "id": 3000,
+      "kind": "zone",
+      "title": "Badlands",
+      "triggers": [{ "areaId": 3 }],
+      "body": [
+        "South of Loch Modan the hills give way to the Badlands, a waste of red rock, dry flats, and hard wind with hardly a pool of water in it. Coyotes, buzzards, and ridge cats hunt here, and elementals of living stone wander the dust. The Horde keeps its one outpost in Khaz Modan here, at Kargath.",
+        "What draws others to such a place lies underground. At the northern edge stands the way into Uldaman, a vault of the titans, where dwarven diggers went looking for the origins of their people. Stonevault troggs boiled up around the digs, and the Shadowforge clan of the Dark Iron dwarves arrived to seize whatever could be found.",
+        "Ogre bands roam between the camps, and in the far east black dragons hold Lethlor Ravine."
+      ],
+      "sources": ["pages of the Kargath scout reports (book pages 712, 713)", "quests 704, 719, 721, 738 texts", "quest 782 description", "warcraft.wiki.gg: Badlands"]
+    },
+    {
+      "id": 3001,
+      "kind": "place",
+      "title": "Apocryphan's Rest",
+      "triggers": [{ "area": "Apocryphan's Rest" }, { "kill": 2734 }],
+      "body": [
+        "A stretch of empty waste in the Badlands that few travellers have cause to visit. Old crag coyotes and the patriarchs of the ridge stalker cats hunt across it, and giant buzzards circle overhead, waiting for one side or the other to lose.",
+        "A siege golem also walks here, a great construct of the kind the Dark Iron dwarves build for war. Anyone crossing this ground does well to watch the horizon."
+      ],
+      "sources": ["creature names 2749, 2831, 2734, 2729 found in the area"]
+    },
+    {
+      "id": 3002,
+      "kind": "place",
+      "title": "Angor Fortress",
+      "triggers": [{ "area": "Angor Fortress" }, { "accept": 9439 }, { "kill": 2745 }],
+      "body": [
+        "East of Kargath stands a fortified barracks of the Shadowforge clan, the Dark Iron dwarves who want the secrets of Uldaman for themselves. War golems and stone golems guard it alongside warriors and chanters.",
+        "Much mischief has come out of these walls. The Dark Irons here made the Sign of the Earth, a key to the prison of two black dragons, and it is here that Ambassador Infernus watches over them for his master, Ragnaros. Even a visiting Horde advisor has been robbed by them and left without a change of clothes."
+      ],
+      "sources": ["book page 713", "quest 732 turn-in text", "quest 762 description", "quest 9439 description and turn-in"]
+    },
+    {
+      "id": 3003,
+      "kind": "place",
+      "title": "Lethlor Ravine",
+      "triggers": [{ "area": "Lethlor Ravine" }, { "accept": 793 }, { "accept": 706 }],
+      "body": [
+        "A deep ravine in the far east of the Badlands, held by the black dragonflight. Whelps and scorched guardians fill it, and scouts who venture too close have a habit of never coming back.",
+        "Two black dragons named Blacklash and Hematus, lieutenants of the black flight's master in the days of the Second War, lie imprisoned here. Three pillars, of diamond, opal, and amethyst, keep the runestones that hold their seal shut, and there are those on both sides who would open it in order to destroy the captives."
+      ],
+      "sources": ["book page 713", "quests 717, 782, 793 descriptions", "quest 706 description"]
+    },
+    {
+      "id": 3004,
+      "kind": "place",
+      "title": "Kargath",
+      "triggers": [{ "area": "Kargath" }, { "talk": 9077 }, { "talk": 2861 }],
+      "body": [
+        "The only outpost of the Horde in Khaz Modan, a rough stronghold of orcs, trolls, and others planted in the red rock of the western Badlands. Its garrison takes pride in the harshness of the place: no water to speak of, no help from outside, and enemies on every side. They reckon it makes better warriors.",
+        "Warlord Goretooth commands the Kargath Expeditionary Force from here, directing its war against the Blackrock orcs and the Dark Iron dwarves to the south and west. Scouts, traders, an innkeeper, and a wind rider master keep the outpost supplied and connected."
+      ],
+      "sources": ["book pages 711, 712, 714", "quests 4903, 4061", "creature list for Kargath", "warcraft.wiki.gg: Badlands"]
+    },
+    {
+      "id": 3005,
+      "kind": "place",
+      "title": "Camp Kosh",
+      "triggers": [{ "area": "Camp Kosh" }, { "accept": 718 }],
+      "body": [
+        "A camp of the Dustbelcher ogres, held by their warriors and mystics. The ogres here have done well from the misfortunes of others.",
+        "When the dwarven expedition fled the diggings around Uldaman, it left wagons and crates strewn behind it. The ogres of Camp Kosh picked through them without shame and made off with a cart of supplies, leaving Sigrun Ironhew and the other survivors short of food."
+      ],
+      "sources": ["quest 718 description", "creatures 2906, 2907"]
+    },
+    {
+      "id": 3006,
+      "kind": "place",
+      "title": "Camp Boff",
+      "triggers": [{ "area": "Camp Boff" }, { "accept": 782 }, { "accept": 732 }],
+      "body": [
+        "One of the Dustbelcher ogre camps scattered over the Badlands, where brutes and ogres squat among the rocks while buzzards, coyotes, and ridge huntresses prowl around them.",
+        "A band of these wandering ogres carries something far more valuable than they know how to use: the Sign of the Earth, the key to the dragon prison in Lethlor Ravine. Both a mage of the Kirin Tor and the orcs of Kargath want it back."
+      ],
+      "sources": ["quests 732, 782 descriptions", "creatures 2701, 2715"]
+    },
+    {
+      "id": 3007,
+      "kind": "place",
+      "title": "Camp Wurg",
+      "triggers": [{ "area": "Camp Wurg" }, { "kill": 2715 }],
+      "body": [
+        "Another of the Dustbelcher ogre camps. Ogres and hulking brutes hold it, and they do not welcome strangers.",
+        "The ground around the camp belongs to the hunters of the waste, the old crag coyotes and the ridge huntresses, which are quite willing to make a meal of anything that escapes the ogres."
+      ],
+      "sources": ["creatures 2701, 2715, 2729, 2732"]
+    },
+    {
+      "id": 3008,
+      "kind": "place",
+      "title": "Camp Cagg",
+      "triggers": [{ "area": "Camp Cagg" }, { "kill": 2944 }, { "accept": 782 }],
+      "body": [
+        "A Dustbelcher camp where maulers, shamans, mystics, and hunters of whelps gather, with rock elementals grinding about nearby. The camp takes its orders from Boss Tho'grun.",
+        "Tho'grun once hired out his ogres to the Horde to help win the Sign of the Earth. Once he had it in his fist, he turned on his employers and kept it, and Kargath has not forgiven him."
+      ],
+      "sources": ["quest 782 description", "creatures 2944, 2716, 2717, 2718, 2907, 2736, 2752"]
+    },
+    {
+      "id": 3009,
+      "kind": "place",
+      "title": "Agmond's End",
+      "triggers": [{ "area": "Agmond's End" }, { "talk": 2785 }, { "kill": 2945 }],
+      "body": [
+        "The southernmost dig of the dwarven prospectors, a small operation beyond Angor Fortress. It takes its name from Prospector Agmond, who was in charge of the excavations in the Badlands until the reports stopped coming.",
+        "His diggers turned up ancient urns, and Stonevault troggs overran the site. Agmond crawled away bleeding and scrawled the name of his killer in the sandstone: Murdaloc. A nervous dwarf called Theldurin the Lost now lingers in the area, fretting over things he would rather not name."
+      ],
+      "sources": ["quests 704, 738, 739 texts", "quests 709, 727", "creature list for Agmond's End"]
+    },
+    {
+      "id": 3010,
+      "kind": "place",
+      "title": "Hammertoe's Digsite",
+      "triggers": [{ "area": "Hammertoe's Digsite" }, { "accept": 719 }, { "talk": 2910 }],
+      "body": [
+        "Hammertoe Grez dug here, seeking the origins of the dwarves, until the Shadowforge clan fell upon the site and killed nearly everyone. Dark Iron darkweavers and tunnelers now pick over what was left.",
+        "Hammertoe's digger, Prospector Ryedol, escaped and waits a little to the south, mourning his lost pick and planning how to get his supplies back. The Dark Irons did not kill Hammertoe. They dragged him off into Uldaman."
+      ],
+      "sources": ["quests 719, 720, 721 texts", "creatures 2739, 2740"]
+    },
+    {
+      "id": 3011,
+      "kind": "place",
+      "title": "Dustbelch Grotto",
+      "triggers": [{ "area": "Dustbelch Grotto" }, { "accept": 733 }, { "kill": 2719 }],
+      "body": [
+        "The chief home of the Dustbelcher ogres, in the far southwest. Here their lords, ogre magi, shamans, and maulers are gathered, with great rock elementals close at hand.",
+        "The ogres of this place are strangely well supplied with scrap metal, which has set the stranded dwarves wondering whether the old tales of siege engines in the Badlands have some truth in them. Sigrun Ironhew would dearly like some of that metal to shore up the dwarven camp."
+      ],
+      "sources": ["quest 733 description", "creatures 2717, 2718, 2719, 2720, 2736"]
+    },
+    {
+      "id": 3012,
+      "kind": "place",
+      "title": "Valley of Fangs",
+      "triggers": [{ "area": "Valley of Fangs" }, { "talk": 2817 }, { "talk": 4618 }],
+      "body": [
+        "A valley shared by an odd little company of exiles and traders. Rigglefuzz, a goblin, sells nothing so readily as his own ingenuity: spiced buzzard wings, flash bombs, and schemes to power gadgets with stones from Uldaman.",
+        "Nearby works Martek the Exiled, a smith with a matchless knowledge of metals and few friends who wish him well, and Jazzrik sells blacksmithing supplies. Coyotes, buzzards, and ridge huntresses keep them all watchful."
+      ],
+      "sources": ["quests 703, 705, 2418, 1106, 1108 texts", "creatures 2817, 4618, 9179"]
+    },
+    {
+      "id": 3013,
+      "kind": "place",
+      "title": "The Dustbowl",
+      "triggers": [{ "area": "The Dustbowl" }, { "talk": 2921 }, { "accept": 778 }],
+      "body": [
+        "A broad, parched basin where the gnome mage Lotwil Veriatus has pitched camp with his apprentice Lucien Tosselwrench and a small mechanical helper named Servo. Lotwil is building shackles strong enough to bind mighty elementals, and the waste offers him no shortage of stone ones to study.",
+        "Lucien watches the work with well-founded alarm. The great bird Zaricotl also haunts these skies, and a siege golem walks the dust."
+      ],
+      "sources": ["quests 710 to 716, 777, 778 texts", "creatures 2920, 2921, 2922, 2931, 2749"]
+    },
+    {
+      "id": 3014,
+      "kind": "place",
+      "title": "Mirage Flats",
+      "triggers": [{ "area": "Mirage Flats" }, { "kill": 2754 }],
+      "body": [
+        "Open flats where the heat plays tricks on the eye, patrolled by ridge huntresses, coyotes, and rock elementals. Some of what a traveller sees out here is real enough to kill.",
+        "Anathemus, a lone giant, strides across the flats. The coyote Barnabus and the great bird Zaricotl are known to hunt here too, and a mechanical recovery unit, 7:XT, roams about, still searching for something."
+      ],
+      "sources": ["creatures 2754, 2753, 2931, 14224 and their spoken lines"]
+    },
+    {
+      "id": 3015,
+      "kind": "place",
+      "title": "The Maker's Terrace",
+      "triggers": [{ "area": "The Maker's Terrace" }, { "kill": 4846 }],
+      "body": [
+        "A terrace of titan stonework before the northern approach to Uldaman. The scale of the place makes plain that hands far greater than a dwarf's laid out what lies beyond.",
+        "The Shadowforge clan has taken it over. Their surveyors, diggers, and ruffians swarm the ground, with war golems to stand guard, searching the relics of the makers for power they can turn against Ironforge."
+      ],
+      "sources": ["quests 721, 762 texts", "creatures 2751, 4844, 4845, 4846", "warcraft.wiki.gg: Badlands (Uldaman in Maker's Terrace)"]
+    },
+    {
+      "id": 3016,
+      "kind": "place",
+      "title": "Dustwind Gulch",
+      "triggers": [{ "area": "Dustwind Gulch" }, { "kill": 2892 }],
+      "body": [
+        "A windy gulch held by the Stonevault troggs, whose bashers and seers fight fiercely for what little shade there is. Rabid coyotes and starving buzzards skulk at the edges, together with ridge stalkers.",
+        "The Stonevault are a menace well beyond this spot: since the dwarves broke into the old places, the troggs have overrun dig after dig."
+      ],
+      "sources": ["book page 713 (troggs)", "quests 704, 738", "creatures 6733, 2892, 2730, 2829"]
+    },
+    {
+      "id": 3300,
+      "kind": "person",
+      "title": "Theldurin the Lost",
+      "triggers": [{ "talk": 2785 }, { "accept": 709 }, { "complete": 737 }],
+      "body": [
+        "A jumpy dwarf living rough near Agmond's End. He fled from a secretive order whose members greet one another with praise for dwellers beneath, and he is terrified of naming the powers they serve.",
+        "Theldurin seeks their book, the digest of Yagyin, in the hope of learning how to thwart those powers before they rise. He also knows the Scroll of Myzrael and the danger bound up in it."
+      ],
+      "sources": ["quests 692, 709, 727, 728, 737 texts"]
+    },
+    {
+      "id": 3301,
+      "kind": "person",
+      "title": "Lotwil Veriatus",
+      "triggers": [{ "talk": 2921 }, { "accept": 710 }, { "complete": 778 }],
+      "body": [
+        "A gnome scholar of the elemental arts, brilliant, absent-minded, and not overly careful. He has come to the Badlands to perfect his Shackles of Elemental Binding, with frost oil for a coolant and a gyrochronatom for the finishing touch.",
+        "His great demonstration summons a guardian that does not care to be bound. Lotwil is also the man to consult about the war machines of the Dark Irons, since he says he killed Golem Lord Argelmach himself."
+      ],
+      "sources": ["quests 710 to 714, 778, 4062, 4063 texts", "creature 2921 spoken lines"]
+    },
+    {
+      "id": 3302,
+      "kind": "person",
+      "title": "Garek",
+      "triggers": [{ "talk": 2888 }, { "accept": 732 }, { "complete": 717 }],
+      "body": [
+        "A visitor to the Badlands with a purpose he only partly explains. Garek serves the archmage Krasus of the Kirin Tor, who sent him to deal with the trouble gathering in Lethlor Ravine.",
+        "With black dragons nesting about the prison and ogres holding its key, Garek concludes that keeping Blacklash and Hematus locked up is no longer safe enough. They must be released and slain."
+      ],
+      "sources": ["quests 732, 717 texts"]
+    },
+    {
+      "id": 3303,
+      "kind": "person",
+      "title": "Warlord Goretooth",
+      "triggers": [{ "talk": 9077 }, { "accept": 4903 }],
+      "body": [
+        "The orc who commands the Kargath Expeditionary Force. Goretooth runs the war from Kargath, sending trusted blades against the masters of Blackrock Spire and the Dark Iron dwarves.",
+        "He is a blunt officer who expects success and has no memory for failure. Around him serve Shadowmage Vivian Lagrave, Hierophant Theodora Mulvadania, and others, each with work against the enemies of the Horde."
+      ],
+      "sources": ["quests 4903, 4061", "creatures 9077, 9078, 9079"]
+    },
+    {
+      "id": 3304,
+      "kind": "person",
+      "title": "Sigrun Ironhew",
+      "triggers": [{ "talk": 2860 }, { "accept": 718 }, { "accept": 706 }],
+      "body": [
+        "A dwarf smith left in a meager camp after the expedition fled its diggings. Sigrun has no weapons to spare, little food, and a great deal of sand in awkward places, yet makes do while waiting for word from Ironforge.",
+        "Once an apprentice of Feranor Steeltoe, Sigrun learned how to set fire into a blade, a craft that calls for the heart of a black whelp."
+      ],
+      "sources": ["quests 706, 718, 733 texts"]
+    },
+    {
+      "id": 3305,
+      "kind": "person",
+      "title": "Ambassador Infernus",
+      "triggers": [{ "kill": 2745 }, { "accept": 762 }],
+      "body": [
+        "An envoy of the Firelord Ragnaros, stationed in Angor Fortress to keep watch on the Shadowforge as they hunt for artifacts from Uldaman. The Dark Irons serve his master, and he sees that they do not forget it.",
+        "Ironforge counts the cost of his presence in dwarven lives, and Historian Karnik and Advisor Belgrum want him destroyed before the Dark Irons find weapons to turn on the city."
+      ],
+      "sources": ["quest 762 description"]
+    },
+    {
+      "id": 3306,
+      "kind": "person",
+      "title": "Boss Tho'grun",
+      "triggers": [{ "kill": 2944 }, { "accept": 782 }],
+      "body": [
+        "The leader of an ogre mercenary band, and a poor man to strike a bargain with. The orcs hired Tho'grun to help them win the Sign of the Earth from those who held it.",
+        "He overpowered his paymasters and took the prize for himself. Gorn of Kargath wants him dead, both to recover the key and to throw the ogres into disorder."
+      ],
+      "sources": ["quest 782 description and turn-in"]
+    },
+    {
+      "id": 3400,
+      "kind": "history",
+      "title": "The Vaults of the Makers",
+      "triggers": [{ "accept": 2278 }, { "area": "The Maker's Terrace" }],
+      "body": [
+        "Long before any kingdom of dwarves or men, the titans left their works beneath the northern Badlands. In the depths of Uldaman stand the Discs of Norgannon, and a stone watcher there keeps the record of how the makers fashioned the earthen.",
+        "The tale the watcher tells links three peoples: the earthen, the troggs, and the dwarves. It bears directly on where the dwarves came from, which is why the Explorers' League counts the discs as perhaps the greatest find of the age, and why dwarves have risked their lives in these barren hills to reach them."
+      ],
+      "sources": ["quests 2278, 2279 texts"]
+    },
+    {
+      "id": 3401,
+      "kind": "history",
+      "title": "The Prisoners of Lethlor",
+      "triggers": [{ "accept": 782 }, { "accept": 732 }],
+      "body": [
+        "In the Second War the Horde made common cause with the black dragonflight. Two lieutenants of the flight's master, the twins Blacklash and Hematus, ended up sealed away in Lethlor Ravine.",
+        "The Dark Iron dwarves of Angor Fortress fashioned the Sign of the Earth to bind them. Years later the sign has passed into ogre hands, and black dragons have settled around the prison. The orcs of Kargath wish to silence allies they now regard as a stain on their honor, while the Kirin Tor's agent wants the danger ended for good. Both come to the same answer: break the seal and slay the twins."
+      ],
+      "sources": ["quests 732, 717, 782, 793 texts"]
+    },
+    {
+      "id": 3402,
+      "kind": "history",
+      "title": "The Rout at the Diggings",
+      "triggers": [{ "accept": 738 }, { "accept": 720 }],
+      "body": [
+        "The Explorers' League and the prospectors of Ironforge came to the Badlands to dig around Uldaman, hoping to learn the origins of their race. It went badly. The diggers disturbed the troggs, who swarmed up and overran the sites.",
+        "Then the Shadowforge dwarves struck, after the same secrets and the power to build mightier golems. Prospector Agmond died in the south, Hammertoe Grez was carried into Uldaman, and the survivors fled, abandoning their wagons to the ogres. A few still hang on, waiting for help from home."
+      ],
+      "sources": ["quests 704, 718, 719, 720, 721, 738, 739, 1360 texts"]
+    }
+  ]
+}

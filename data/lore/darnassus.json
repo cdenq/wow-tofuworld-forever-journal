@@ -1,0 +1,249 @@
+{
+  "zone": 1657,
+  "name": "Darnassus",
+  "entries": [
+    {
+      "id": 1657000,
+      "kind": "zone",
+      "title": "Darnassus",
+      "triggers": [{ "areaId": 1657 }],
+      "body": [
+        "Darnassus is the city of the night elves, built in the crown of Teldrassil, the great tree that stands in the sea off the northern coast of Kalimdor. White bridges, still water, and terraces of silver and violet lie under the boughs, and the whole place seems to keep a perpetual evening.",
+        "High Priestess Tyrande Whisperwind speaks for Elune from the Temple of the Moon, while Arch Druid Fandral Staghelm leads the druids from his enclave. The two powers share the city, and not all who live here are at ease with what the Arch Druid has made of it.",
+        "Sentinels guard the ways, and travelers from across the Alliance come to trade."
+      ],
+      "sources": ["creature 7999, 3516 titles", "quest 6761 description and turn-in"]
+    },
+    {
+      "id": 1657001,
+      "kind": "place",
+      "title": "Cenarion Enclave",
+      "triggers": [{ "area": "Cenarion Enclave" }, { "talk": 3516 }, { "talk": 4217 }],
+      "body": [
+        "The druids of the Cenarion Circle gather in this leafy quarter around Arch Druid Fandral Staghelm, with Mathrengyl Bearwalker as his second. Hunters and rogues also find their teachers here.",
+        "The work of the enclave ranges far: soil from Un'Goro is brought here for study, and seeds are coaxed into Morrowgrain. The air is not always friendly, for the Arch Druid and the Circle in Moonglade watch each other with suspicion."
+      ],
+      "sources": ["quests 3764, 3781, 3785, 6761", "reference place list"]
+    },
+    {
+      "id": 1657002,
+      "kind": "place",
+      "title": "Craftsmen's Terrace",
+      "triggers": [{ "area": "Craftsmen's Terrace" }, { "talk": 4159 }, { "talk": 3468 }],
+      "body": [
+        "This terrace hums with quiet work. Tailors, alchemists, leatherworkers, and cooks all teach their arts here, among them the expert tailor Me'lynn and the artisan alchemist Ainethil.",
+        "An Ancient of Lore keeps watch over the comings and goings, a living tree far older than the city around it, and Huntress Ravenoak stands guard nearby."
+      ],
+      "sources": ["reference place list (creature titles)", "creature 3468, 14379"]
+    },
+    {
+      "id": 1657003,
+      "kind": "place",
+      "title": "Warrior's Terrace",
+      "triggers": [{ "area": "Warrior's Terrace" }, { "talk": 4088 }, { "talk": 7315 }],
+      "body": [
+        "Here the night elves train for war. Elanaria and the warrior trainers, Darnath Bladesinger and Arias'ta Bladesinger among them, take pupils, and Ilyenia Moonfire teaches the use of weapons.",
+        "Those who recruit for the battlegrounds of the Alliance also stand here, gathering fighters for distant quarrels in Arathi, Warsong Gulch, and Alterac, and farther still."
+      ],
+      "sources": ["reference place list", "creature 4088 quests", "creature 7315, 4087, 11866 titles"]
+    },
+    {
+      "id": 1657004,
+      "kind": "place",
+      "title": "The Temple Gardens",
+      "triggers": [{ "area": "The Temple Gardens" }, { "talk": 2912 }, { "talk": 8396 }],
+      "body": [
+        "Green lawns and pools surround the approach to the Temple of the Moon. Priests, mages, and herbalists have their places here, and Sentinel Dalia Sunblade keeps watch.",
+        "Not all who linger are elves. Chief Archaeologist Greywhisker of the Explorers' League, a dwarf, frets over a digging crew that has fallen silent in Darkshore and asks travelers to look for them."
+      ],
+      "sources": ["quest 730", "creature 2912, 8396", "reference place list"]
+    },
+    {
+      "id": 1657005,
+      "kind": "place",
+      "title": "Tradesmen's Terrace",
+      "triggers": [{ "area": "Tradesmen's Terrace" }, { "talk": 14380 }, { "talk": 4171 }, { "talk": 8669 }],
+      "body": [
+        "The market terrace of Darnassus is where the city buys and sells. Auctioneers call their lots, and merchants offer blades, bows, robes, mail, meat, and general goods.",
+        "Huntress Leafrunner keeps order among the stalls, while Astaia teaches fishing by the water. It is the likeliest place in the city to meet strangers from the other lands of the Alliance."
+      ],
+      "sources": ["reference place list (creature titles)"]
+    },
+    {
+      "id": 1657006,
+      "kind": "place",
+      "title": "The Temple of the Moon",
+      "triggers": [{ "talk": 7999 }, { "talk": 7313 }, { "accept": 2520 }],
+      "body": [
+        "The holiest house of the night elves rises beside still water, dedicated to Elune. Tyrande Whisperwind presides, and the priestesses tend the sick and the grieving around a sacred fountain whose waters are said to cleanse corruption.",
+        "Priestess A'moora keeps here the memory of Lady Sathrah, a moon-blessed spider whose silver dew once healed, until madness took her and she had to be laid to rest."
+      ],
+      "sources": ["quests 2518, 2520", "creature 7999 title"]
+    },
+    {
+      "id": 1657007,
+      "kind": "place",
+      "title": "The Bank of Darnassus",
+      "triggers": [{ "talk": 4155 }, { "accept": 4510 }],
+      "body": [
+        "Idriana keeps the accounts and deposit boxes of the city, and politely asks every newcomer whether they already hold one. Valuables rest here while their owners roam the wild places of the world.",
+        "Now and then the bank serves graver business. Gracina Spiritmight sends a trusted bearer to Idriana with a voucher as the threat of the silithid gathers."
+      ],
+      "sources": ["creature 4155 gossip", "quest 4510"]
+    },
+    {
+      "id": 1657008,
+      "kind": "place",
+      "title": "The Inn of Darnassus",
+      "triggers": [{ "talk": 6735 }, { "talk": 4161 }, { "talk": 5191 }],
+      "body": [
+        "Innkeeper Saelienne offers a bed beneath her roof to the weary and bids them let Elune guide their dreams. Her house stands on the terrace of the craftsmen, a short walk from the guild master.",
+        "Lysheana records new guilds with a blessing, and Shalumon sells the tabards that their members wear. Many journeys that leave from Darnassus are planned over a table here."
+      ],
+      "sources": ["creature 6735, 4161 gossip", "creature 5191 title", "creature positions", "point of interest: Darnassus Inn, Guild Master"]
+    },
+    {
+      "id": 1657009,
+      "kind": "place",
+      "title": "The Nightsaber Stables",
+      "triggers": [{ "talk": 4730 }, { "talk": 4753 }],
+      "body": [
+        "Lelanai keeps the great cats of Darnassus and calls the nightsaber the finest steed in Teldrassil, and perhaps in the world. The Sentinel army has relied on these companions for years.",
+        "Jartsam teaches the art of riding them. Neither will part with a mount or a lesson for a stranger who has not first earned the trust of the night elves through deeds rather than words."
+      ],
+      "sources": ["creature 4730, 4753 gossip", "quests 7671, 7672"]
+    },
+    {
+      "id": 1657300,
+      "kind": "person",
+      "title": "Tyrande Whisperwind",
+      "triggers": [{ "talk": 7999 }],
+      "body": [
+        "Tyrande is High Priestess of Elune and the foremost leader of her people. She commanded the Sentinels through the long ages when the druids slept, and she fought the Burning Legion both in the ancient war and again at Mount Hyjal.",
+        "Her heart has long belonged to Malfurion Stormrage, who lies lost to the Emerald Dream. Until he wakes she holds the city's course from the Temple of the Moon."
+      ],
+      "sources": ["creature 7999 title", "from recall, not checked against a source: Warcraft III, War of the Ancients"]
+    },
+    {
+      "id": 1657301,
+      "kind": "person",
+      "title": "Arch Druid Fandral Staghelm",
+      "triggers": [{ "talk": 3516 }, { "accept": 952 }, { "accept": 3764 }],
+      "body": [
+        "Fandral leads the druids of Darnassus and is quick to say that he, not the Circle in Moonglade, brought the night elves out of darkness. Teldrassil, he insists, gives his people new life.",
+        "He is brusque with visitors, treating any errand beneath his notice as another's work. Keeper Remulos and he each suspect the other of trickery, while strange corruption still spreads in the great tree."
+      ],
+      "sources": ["creature 3516 gossip", "quests 3764, 6761"]
+    },
+    {
+      "id": 1657302,
+      "kind": "person",
+      "title": "Mathrengyl Bearwalker",
+      "triggers": [{ "talk": 4217 }, { "accept": 3785 }, { "accept": 6762 }],
+      "body": [
+        "The Arch Druid's second handles what Fandral will not, above all the call for aid from Moonglade. He is courteous where his master is sharp, and apologizes for the mistrust that hangs in the air.",
+        "He holds that duty to the Cenarion Circle remains, even when its leaders quarrel. He also labors to grow Morrowgrain from seed and Un'Goro soil, and teaches young druids that they are keepers of the balance."
+      ],
+      "sources": ["creature 4217 gossip", "quests 6761, 3785, 6762"]
+    },
+    {
+      "id": 1657303,
+      "kind": "person",
+      "title": "Archmage Mordent Evenshade",
+      "triggers": [{ "talk": 36479 }, { "complete": 14409 }],
+      "body": [
+        "Mordent Evenshade is an emissary of the Highborne who dwelt for ages in the ruins of Eldre'Thalas. His people once wielded the arcane magic that the night elves forsook, and he has come to Darnassus to seek an accord.",
+        "He expects a cold welcome and admits that mistakes were made. Still, he says that the Highborne are done with hiding, and waits to be heard by the High Priestess."
+      ],
+      "sources": ["creature 36479 gossip and lines", "quest 14409"]
+    },
+    {
+      "id": 1657304,
+      "kind": "person",
+      "title": "Jenal",
+      "triggers": [{ "talk": 9047 }, { "complete": 3764 }],
+      "body": [
+        "Jenal is a ditch digger at the Cenarion Enclave with a very high opinion of himself. He receives the soil that others gather from Un'Goro, weighs it, and pays them as the Arch Druid directs.",
+        "He grumbles that those who lack vision wish to keep him in obscurity, and warns passersby not to step in his dirt. Fandral, for his part, expects to find him wasting time behind the tree."
+      ],
+      "sources": ["creature 9047 gossip", "quest 3764"]
+    },
+    {
+      "id": 1657305,
+      "kind": "person",
+      "title": "Priestess A'moora",
+      "triggers": [{ "talk": 7313 }, { "accept": 2518 }],
+      "body": [
+        "A'moora serves in the Temple of the Moon and mourns a creature once dear to Elune. Lady Sathrah's silver threads caught the moonlight and yielded a healing dew, until madness seized her near Wellspring Lake.",
+        "The priestess asks that the spider be freed from her suffering and that her spinnerets be laid in the temple fountain, so that she may be reborn with a clean spirit."
+      ],
+      "sources": ["quests 2518, 2520"]
+    },
+    {
+      "id": 1657306,
+      "kind": "person",
+      "title": "Chief Archaeologist Greywhisker",
+      "triggers": [{ "talk": 2912 }, { "accept": 730 }],
+      "body": [
+        "Greywhisker represents the Explorers' League among the elves. He complains that many in the Alliance think archaeology a mere hobby, though discoveries in Khaz Modan have shown that a great power threatens the whole world.",
+        "His most pressing worry is closer at hand: the crew he sent to Darkshore has not written in weeks."
+      ],
+      "sources": ["quests 730, 942"]
+    },
+    {
+      "id": 1657307,
+      "kind": "person",
+      "title": "Herald Moonstalker",
+      "triggers": [{ "talk": 10878 }, { "accept": 1047 }, { "accept": 5091 }],
+      "body": [
+        "Herald Moonstalker carries the news of the wider world to the city and calls its champions to distant causes. Through this herald word comes that the Cenarion Circle wants help to explore the frontiers of Kalimdor.",
+        "The same voice summons fighters to the war against the Scourge in the Plaguelands, where Commander Ashlam Valorfist holds a camp at Chillwind."
+      ],
+      "sources": ["quests 1047, 5091"]
+    },
+    {
+      "id": 1657400,
+      "kind": "history",
+      "title": "The Planting of Teldrassil",
+      "triggers": [{ "talk": 3516 }, { "accept": 6761 }],
+      "body": [
+        "At the battle of Mount Hyjal the night elves gave up the immortality that the World Tree Nordrassil had granted them, in order to destroy the demon lord Archimonde. They found themselves mortal for the first time in ages.",
+        "Fandral Staghelm and the druids who followed him grew a new great tree off the northern coast, hoping to win back what was lost. The city of Darnassus rose in its boughs. Not all druids, and not the keepers of Moonglade, share the Arch Druid's faith in it."
+      ],
+      "sources": ["quest 6761", "from recall, not checked against a source: Warcraft III, Teldrassil"]
+    },
+    {
+      "id": 1657401,
+      "kind": "history",
+      "title": "The Return of the Highborne",
+      "triggers": [{ "accept": 14409 }, { "complete": 14409 }, { "talk": 36479 }],
+      "body": [
+        "The Highborne were the arcane elite of the ancient night elves, whose use of magic drew the Burning Legion to the world. Their kind was shunned after the war that followed, and one group lived apart in Eldre'Thalas for ages.",
+        "Now change has drawn them out. Daros Moonlance and Mordent Evenshade have set out to reach an understanding with their estranged kin, and the High Priestess must decide how far to receive them in a city whose people have not forgotten."
+      ],
+      "sources": ["quest 14409", "creature 36479 gossip", "from recall, not checked against a source: War of the Ancients, Shen'dralar"]
+    },
+    {
+      "id": 1657402,
+      "kind": "history",
+      "title": "The Quarrel of the Druids",
+      "triggers": [{ "accept": 6761 }, { "talk": 4217 }],
+      "body": [
+        "The druids of the night elves no longer speak with one voice. Arch Druid Staghelm rules the enclave in Darnassus, while the Cenarion Circle in Moonglade looks to Keeper Remulos and others, and each side suspects the other of deceit.",
+        "The strange corruption that continues in Teldrassil feeds the mistrust. When Moonglade asks for aid, Fandral sends the matter to his second, who must serve the Circle while its leaders disagree."
+      ],
+      "sources": ["quest 6761 description and turn-in"]
+    },
+    {
+      "id": 1657403,
+      "kind": "history",
+      "title": "Lady Sathrah's Sacrifice",
+      "triggers": [{ "complete": 2520 }, { "accept": 2519 }],
+      "body": [
+        "A great spider named Lady Sathrah was once beloved of Elune, and the dew she wove from the evening mist was kept in the temple for its power to heal. Then she fell into madness, and even her offspring were threatened.",
+        "The priestesses chose mercy. A champion ended her suffering near Wellspring Lake and laid her silver spinnerets in the temple fountain, so that the holy water could cleanse what had corrupted her and Elune might receive her anew."
+      ],
+      "sources": ["quests 2518, 2519, 2520"]
+    }
+  ]
+}

@@ -1,0 +1,414 @@
+{
+  "zone": 3521,
+  "name": "Zangarmarsh",
+  "entries": [
+    {
+      "id": 3521000,
+      "kind": "zone",
+      "title": "Zangarmarsh",
+      "triggers": [{ "areaId": 3521 }],
+      "body": [
+        "West of Hellfire Peninsula, Outland turns wet and dim. Zangarmarsh is a country of shallow lakes and towering mushrooms, lit by the glow of its own plants and creatures. Sporebats drift overhead, fungal giants wade through the shallows, and hydras lurk in the deeper water.",
+        "The marsh is in trouble. Lake levels are falling, because Lady Vashj's naga have set pumping stations in the waters and are drawing them away toward Coilfang Reservoir. The land in the Dead Mire has already begun to die.",
+        "Many peoples share the place: the Cenarion Expedition, the draenei of Telredor, the trolls of Zabra'jin, the Broken of Orebor Harborage, the little sporelings, tribes of Lost Ones, and the Ango'rosh ogres."
+      ],
+      "sources": ["quests 9716, 9718, 9720, 9731, 9782", "npc 18003, 18013", "spawns listed for Zangarmarsh places"]
+    },
+    {
+      "id": 3521001,
+      "kind": "place",
+      "title": "Cenarion Refuge",
+      "triggers": [{ "area": "Cenarion Refuge" }, { "talk": 17841 }, { "accept": 9716 }],
+      "body": [
+        "The base of the Cenarion Expedition, at the eastern end of the marsh. Ysiel Windsinger leads it, Lethyn Moonfire and Windcaller Blackhoof look after the balance of the land, and Warden Hamoot's wardens keep the naga at bay.",
+        "Two ancients, Ashyen of lore and Keleth of war, stand with the druids. A cataloguer sorts specimens, and an escaped Broken named Ikeyen teaches what he knows of the marsh in exchange for protection."
+      ],
+      "sources": ["quests 9716, 9747, 9785, 9802", "npc 17956 gossip", "npc 17858 gossip"]
+    },
+    {
+      "id": 3521002,
+      "kind": "place",
+      "title": "Daggerfen Village",
+      "triggers": [{ "area": "Daggerfen Village" }, { "accept": 10115 }, { "kill": 19174 }],
+      "body": [
+        "A village in the northwest belonging to the Daggerfen, a tribe of Lost Ones that has given itself to stealth and poison. Its people are trained assassins under Chieftain Mummaki, who has attacked both Kurenai and draenei.",
+        "A specialist at Orebor covets their recipe, and a troll witch doctor at Zabra'jin has a stranger plan: to set young murlocs loose among their huts."
+      ],
+      "sources": ["quests 9816, 9848, 10115, 10116"]
+    },
+    {
+      "id": 3521003,
+      "kind": "place",
+      "title": "Umbrafen Village",
+      "triggers": [{ "area": "Umbrafen Village" }, { "accept": 9747 }, { "kill": 18080 }],
+      "body": [
+        "A village of Lost Ones in the south. The Umbrafen help the naga, work dark magic to trap and enslave others, and treat runaway slaves with special cruelty. Kataru leads their seers, oracles, and witch doctors.",
+        "A druid of the Expedition, Kayra Longmane, was seized while gathering herbs nearby and is held here, hoping for an escort back to the refuge."
+      ],
+      "sources": ["quests 9747, 9752"]
+    },
+    {
+      "id": 3521004,
+      "kind": "place",
+      "title": "Feralfen Village",
+      "triggers": [{ "area": "Feralfen Village" }, { "accept": 9787 }, { "accept": 9846 }],
+      "body": [
+        "The Feralfen live here, and rumor ranks them strongest among the Lost Ones of Zangarmarsh. Their hunters, mystics, and druids have returned to the worship of animal spirits, a serpent and a bird among them.",
+        "The bird puzzles observers, for no birds are native to Zangarmarsh. The draenei gather the tribe's idols to understand them, and the trolls take their totems in hope of claiming their power."
+      ],
+      "sources": ["quests 9787, 9846"]
+    },
+    {
+      "id": 3521005,
+      "kind": "place",
+      "title": "Bloodscale Enclave",
+      "triggers": [{ "area": "Bloodscale Enclave" }, { "kill": 18089 }, { "accept": 9726 }],
+      "body": [
+        "A naga settlement near the center of the marsh, held by the Bloodscale. Slavedrivers and enchantresses rule it, and Broken slaves labor at one of the steam pumps that drain the surrounding water.",
+        "The naga here have taken to killing sporelings, who ask their friends to strike back."
+      ],
+      "sources": ["quests 9720, 9726", "spawns listed for Bloodscale Enclave"]
+    },
+    {
+      "id": 3521006,
+      "kind": "place",
+      "title": "Telredor",
+      "triggers": [{ "area": "Telredor" }, { "talk": 18003 }, { "talk": 18004 }],
+      "body": [
+        "A draenei town raised high on the cap of a giant mushroom, reached by a lift. It was once a quiet retreat for priests and pilgrims. When the orcs began attacking draenei settlements, Anchorite Ahuurn and the others turned the shrine into a refuge, and many owe their lives to it.",
+        "Today it lights itself with fulgor mushrooms, worries over its food supply, and hosts a prospector of the Explorers' League who refuses to be chased off by bugs."
+      ],
+      "sources": ["npc 18003, 18004, 18295 gossip", "quests 9777, 9781", "pre-Cataclysm geography: Telredor on a giant mushroom, reached by lift"]
+    },
+    {
+      "id": 3521007,
+      "kind": "place",
+      "title": "Zabra'jin",
+      "triggers": [{ "area": "Zabra'jin" }, { "talk": 18013 }, { "accept": 9822 }],
+      "body": [
+        "The Horde's village in the west of the marsh, held by the Darkspear trolls under Shadow Hunter Denjai. A witch doctor reads omens with the help of exploding mushrooms, a seer seeks spirit allies, and traders and fishers go about their work.",
+        "The Darkspear keep a wary eye on the Ango'rosh, whose mushroom cutting nearby looks very much like preparation for an attack."
+      ],
+      "sources": ["quests 9814, 9822, 9823, 9846", "npc 18013 gossip"]
+    },
+    {
+      "id": 3521008,
+      "kind": "place",
+      "title": "Quagg Ridge",
+      "triggers": [{ "area": "Quagg Ridge" }, { "accept": 9702 }],
+      "body": [
+        "A rise in the southwest roamed by bog lords, fungal giants, and great sporebats. Many of them are starving.",
+        "The bog lords used to feed elsewhere, on mushrooms to the north, until ogres cut those down. Hunger now drives them across the road to devour the pods of the sporelings."
+      ],
+      "sources": ["quests 9701, 9702, 9708"]
+    },
+    {
+      "id": 3521009,
+      "kind": "place",
+      "title": "The Spawning Glen",
+      "triggers": [{ "area": "The Spawning Glen" }, { "accept": 9739 }, { "accept": 9701 }],
+      "body": [
+        "A glen south of Sporeggar where the sporelings are born. Their young come from spore sacs that grow here.",
+        "Starving bog lords and fungal giants have been eating the sacs, threatening the whole people with extinction. A sporeling named Fahssn begs any passing stranger to gather the small ripe ones before the beasts can, and to drive the giants off with more than spears and stones."
+      ],
+      "sources": ["quests 9739, 9743, 9919, 9701"]
+    },
+    {
+      "id": 3521010,
+      "kind": "place",
+      "title": "The Dead Mire",
+      "triggers": [{ "area": "The Dead Mire" }, { "accept": 9782 }, { "kill": 18124 }],
+      "body": [
+        "A lake that has gone dry, northeast of Telredor. Its mushrooms wilt, its soil holds almost no water, and the fungal giants that once spawned here are withering and maddened by pain.",
+        "Hydras and bog lords suffer too. A troll scout named Jyoba went in to learn what was happening and did not come out alive."
+      ],
+      "sources": ["quests 9771, 9772, 9782, 9783, 9828, 10355"]
+    },
+    {
+      "id": 3521011,
+      "kind": "place",
+      "title": "Sporeggar",
+      "triggers": [{ "area": "Sporeggar" }, { "talk": 17856 }, { "talk": 17924 }],
+      "body": [
+        "The town of the sporelings, a small folk of walking mushrooms, at the western edge of the marsh. Their Primus, Msshi'fn, welcomes those who prove their worth, and prizes glowcaps.",
+        "They wish only to live in harmony, though they will fight to survive. Bog lord raids have damaged the town, naga threaten it, and a friendly giant named Fhwoor, whom they once saved, helps defend it."
+      ],
+      "sources": ["quests 9726, 9806, 9808", "npc 17856, 17877 gossip"]
+    },
+    {
+      "id": 3521012,
+      "kind": "place",
+      "title": "Ango'rosh Grounds and Stronghold",
+      "triggers": [{ "area": "Ango'rosh Grounds" }, { "area": "Ango'rosh Stronghold" }, { "kill": 18160 }, { "accept": 9823 }],
+      "body": [
+        "The Ango'rosh ogres hold the northwest. Their Grounds are a camp of brutes and warlocks where plans for an attack on Zabra'jin can be found.",
+        "Beyond it, a fallen mushroom forms a bridge to Ango'rosh Stronghold, set in a cave on a small island. Overlord Gorefist rules there with his maulers, souleaters, and shadowmages, and the harvest of the marsh's mushrooms is stored within."
+      ],
+      "sources": ["quests 9709, 9822, 9823, 9839"]
+    },
+    {
+      "id": 3521013,
+      "kind": "place",
+      "title": "Funggor Cavern",
+      "triggers": [{ "area": "Funggor Cavern" }, { "kill": 18282 }, { "accept": 9894 }],
+      "body": [
+        "A cave in the south, below Umbrafen. It is the home of the sporeloks, but marsh lurkers and dredgers have invaded it, driven on by their leader, Lord Klaq.",
+        "The Expedition has had to pull its watchers out. Ikeyen once hid here after escaping slavery, and left behind a box holding everything he owned when he fled the fighting."
+      ],
+      "sources": ["quests 9788, 9894, 10096"]
+    },
+    {
+      "id": 3521014,
+      "kind": "place",
+      "title": "Serpent Lake",
+      "triggers": [{ "area": "Serpent Lake" }, { "accept": 9731 }, { "kill": 18044 }],
+      "body": [
+        "The large lake in the north of the marsh's heart, patrolled by Bloodscale naga under the sorceress Rajis Fyashe. Schematics show that drains and pumps connect the other lakes to this one, where a giant drain carries the water down.",
+        "The way to Coilfang Reservoir lies here. Watcher Jhang waits below with a twisted ankle, fretting over friends who went on without him. A monstrous hydra, Mragesh, also hunts these waters."
+      ],
+      "sources": ["quests 9731, 9738, 9817, 9876, 9905"]
+    },
+    {
+      "id": 3521015,
+      "kind": "place",
+      "title": "Umbrafen Lake",
+      "triggers": [{ "area": "Umbrafen Lake" }, { "accept": 9716 }],
+      "body": [
+        "A lake in the south of the marsh, where the falling water first drew the Expedition's concern. The cause proved to be a naga steam pump working in its depths.",
+        "Mire hydras, eels, and stinging insects live in and around the water, and sorceresses of the naga watch over their machine."
+      ],
+      "sources": ["quests 9716, 9718, 9720", "spawns listed for Umbrafen Lake"]
+    },
+    {
+      "id": 3521016,
+      "kind": "place",
+      "title": "Marshlight Lake",
+      "triggers": [{ "area": "Marshlight Lake" }, { "kill": 20477 }, { "accept": 9902 }],
+      "body": [
+        "A lake in the west, ringed by bogstroks and held in part by the Bloodscale, who run a steam pump here. A naga taskmaster amuses himself by sending slaves out to the islands when the giant bogstrok Terrorclaw is ready to feed.",
+        "The sporelings tell of the Ark of Ssslith, the naga's most prized possession, kept by the pump."
+      ],
+      "sources": ["quests 9720, 9729, 9902"]
+    },
+    {
+      "id": 3521017,
+      "kind": "place",
+      "title": "Portal Clearing",
+      "triggers": [{ "area": "Portal Clearing" }, { "accept": 10669 }],
+      "body": [
+        "A clearing by Marshlight Lake, where the marshlight bleeders buzz. Beneath the lake sleeps the demon Xeleth, a deserter from the Burning Legion whom primitive swamp creatures once worshipped as a god.",
+        "He withdrew here when Draenor was nearly destroyed. A spear planted at the portal is said to wake him."
+      ],
+      "sources": ["quest 10669", "spawns listed for Portal Clearing"]
+    },
+    {
+      "id": 3521018,
+      "kind": "place",
+      "title": "Sporewind Lake",
+      "triggers": [{ "area": "Sporewind Lake" }, { "kill": 20293 }],
+      "body": [
+        "A quiet lake in the west of Zangarmarsh, where bogstroks raise their hatchlings along the shallows and snakes slip through the reeds.",
+        "The adults are called clackers, for the great claws they carry, and travellers do well not to wade among them."
+      ],
+      "sources": ["spawns listed for Sporewind Lake"]
+    },
+    {
+      "id": 3521019,
+      "kind": "place",
+      "title": "The Lagoon",
+      "triggers": [{ "area": "The Lagoon" }, { "accept": 9730 }, { "kill": 18046 }],
+      "body": [
+        "The southeastern waters of the marsh, the territory of the Darkcrest naga. Their taskmasters drive slaves at another of the great steam pumps, and hydras, eels, and marshfangs haunt the shallows.",
+        "Rajah Haghazed, who leads the Darkcrest, was last seen here. The Cenarion Expedition has put a bounty on the naga lord for many attacks on its people."
+      ],
+      "sources": ["quests 9720, 9730"]
+    },
+    {
+      "id": 3521020,
+      "kind": "place",
+      "title": "Hewn Bog",
+      "triggers": [{ "area": "Hewn Bog" }, { "accept": 9708 }, { "kill": 18159 }],
+      "body": [
+        "A stretch of the northwest where the giant mushrooms have been felled, which gives the place its name. Ango'rosh ogres under Boss Grog'ak are doing the cutting.",
+        "The loss is felt far off. Bog lords once fed here, and without the mushrooms they have gone hunting for food among the sporelings. The Broken at Orebor see the ogres drawing closer to their own refuge."
+      ],
+      "sources": ["quests 9708, 9820, 9835"]
+    },
+    {
+      "id": 3521021,
+      "kind": "place",
+      "title": "Boha'mu Ruins",
+      "triggers": [{ "area": "Boha'mu Ruins" }, { "accept": 9786 }, { "talk": 18197 }],
+      "body": [
+        "An old draenei temple in the southwest, one of the shrines that anchorites and vindicators once tended. Contact with them was lost in the war with the orcs.",
+        "Feralfen Lost Ones use it now. Their elder, Kuruti, receives a visiting bird spirit with humility, yet will not be won over by a disguise. Something of the tribe's memory of the place seems to remain."
+      ],
+      "sources": ["quests 9786, 9803", "npc 18197 gossip"]
+    },
+    {
+      "id": 3521022,
+      "kind": "place",
+      "title": "Swamprat Post",
+      "triggers": [{ "area": "Swamprat Post" }, { "talk": 18011 }, { "talk": 18016 }],
+      "body": [
+        "A small Horde outpost in the east, newly built. Zurai was sent to raise it with a handful of builders and warriors, and messengers for Terokkar pass through.",
+        "Supplies are thin and the menu is mostly mushroom. Magasha would pay well for a fish, and does a brisk trade in firefly wings bound for some merchant's fashionable clothes, while Reavij neglects his duties to court her."
+      ],
+      "sources": ["quests 9769, 9773, 9796, 9899", "npc 18011 gossip"]
+    },
+    {
+      "id": 3521023,
+      "kind": "place",
+      "title": "Twin Spire Ruins",
+      "triggers": [{ "area": "Twin Spire Ruins" }],
+      "body": [
+        "Two great draenei spires stand over these ruins in the middle of the marsh, glowing above the water. Marshfang slicers, fen striders, and fenclaw thrashers move among the broken stones.",
+        "Both the Alliance and the Horde want the place. Beacons here and nearby are fought over, for whoever holds them gains an edge across the region."
+      ],
+      "sources": ["spawns listed for Twin Spire Ruins (beam objects)", "quest 9896 (draenei towers)"]
+    },
+    {
+      "id": 3521024,
+      "kind": "place",
+      "title": "Orebor Harborage",
+      "triggers": [{ "area": "Orebor Harborage" }, { "talk": 18008 }, { "talk": 18009 }],
+      "body": [
+        "A refuge in the north, in the ruins of an old draenei temple. Ikuti leads a band of Kurenai here, Broken who hope to reunite with their draenei kin and who carry messages between Telredor and their city of Telaar.",
+        "Some find the stones strangely familiar. Puluu is sure the temple once meant something to him, though the memory will not come."
+      ],
+      "sources": ["quests 9776, 9833, 9835", "npc 18008, 18009 gossip"]
+    },
+    {
+      "id": 3521025,
+      "kind": "place",
+      "title": "Bloodscale Grounds",
+      "triggers": [{ "area": "Bloodscale Grounds" }, { "kill": 18044 }],
+      "body": [
+        "The Bloodscale naga's hold on the waters by Serpent Lake, where their overseers and wavecallers command enslaved Broken and bound water elementals around a steam pump.",
+        "This is the ground of Rajis Fyashe, their leader, a sorceress for whom the Expedition offers a bounty."
+      ],
+      "sources": ["quests 9720, 9817", "spawns listed for Bloodscale Grounds"]
+    },
+    {
+      "id": 3521026,
+      "kind": "place",
+      "title": "Darkcrest Enclave and Darkcrest Shore",
+      "triggers": [{ "area": "Darkcrest Enclave" }, { "area": "Darkcrest Shore" }, { "kill": 18086 }],
+      "body": [
+        "The footholds of the Darkcrest naga around the Lagoon. In the Enclave, taskmasters and sirens serve Rajah Haghazed. Along the Shore, sorceresses and slavers guard a steam pump.",
+        "Dreghood Broken toil for them at both places. Emissaries from Coilfang pass among the naga, a sign of who gives the orders for draining the marsh."
+      ],
+      "sources": ["quests 9720, 9730", "spawns listed for both"]
+    },
+    {
+      "id": 3521027,
+      "kind": "place",
+      "title": "Cenarion Watchpost",
+      "triggers": [{ "area": "Cenarion Watchpost" }, { "talk": 17831 }, { "accept": 9702 }],
+      "body": [
+        "A tiny camp in the southwest, west of Quagg Ridge, where Watcher Leesa'oh observes the marsh with her big cat, Buddy, at her side.",
+        "She studies the sporelings and the bog lords, and hopes to settle their quarrel without slaughter on either side."
+      ],
+      "sources": ["quests 9701, 9708, 9911", "npc 17831 gossip"]
+    },
+    {
+      "id": 3521300,
+      "kind": "person",
+      "title": "Ysiel Windsinger",
+      "triggers": [{ "talk": 17841 }, { "accept": 9716 }, { "complete": 9720 }],
+      "body": [
+        "The leader of the Cenarion Expedition. She came to Outland expecting scraps of life and found a thriving marsh, only to see its waters sinking with every measurement.",
+        "Ysiel can lend a scout the shape of a stormcrow to survey the lakes. Once she learns that the naga are pumping them dry, she sends seeds whose iron-hard vines can choke the machines."
+      ],
+      "sources": ["quests 9716, 9718, 9720"]
+    },
+    {
+      "id": 3521301,
+      "kind": "person",
+      "title": "Watcher Leesa'oh",
+      "triggers": [{ "talk": 17831 }, { "accept": 9701 }, { "complete": 9709 }],
+      "body": [
+        "One of the Expedition's watchers, who do the work of observing the creatures of Outland. She is fond of her cat and fonder still of seeing nature left to itself.",
+        "When the bog lords threaten the sporelings, she will not simply have them killed. She traces their hunger to the ogres' cutting, recovers the harvested mushrooms, and tries growing the giants a new supply."
+      ],
+      "sources": ["quests 9701, 9702, 9708, 9709", "npc 17831 lines"]
+    },
+    {
+      "id": 3521302,
+      "kind": "person",
+      "title": "Ikuti",
+      "triggers": [{ "talk": 18008 }, { "accept": 9835 }, { "accept": 9839 }],
+      "body": [
+        "A Broken of the Kurenai who has brought a small mission from Nagrand to build ties with the draenei of Telredor. He is cautious with strangers, since caution is often all that stands between his people and death.",
+        "He does not ask that every Lost One be redeemed, and shows no mercy to the Daggerfen or the Ango'rosh when they threaten his refuge."
+      ],
+      "sources": ["quests 9776, 9835, 9839, 10115"]
+    },
+    {
+      "id": 3521303,
+      "kind": "person",
+      "title": "Shadow Hunter Denjai",
+      "triggers": [{ "talk": 18013 }, { "accept": 9822 }, { "accept": 9823 }],
+      "body": [
+        "The Shadow Hunter who runs Zabra'jin and leads the Darkspear troops across the marsh. He sends scouts and builders east to raise Swamprat Post and expects their reports promptly.",
+        "Denjai does not wait to be attacked. When captured plans confirm that the ogres mean to fall on his village, he orders an example made of Overlord Gorefist."
+      ],
+      "sources": ["quests 9775, 9822, 9823", "npc 18013 gossip"]
+    },
+    {
+      "id": 3521304,
+      "kind": "person",
+      "title": "Rajis Fyashe and Rajah Haghazed",
+      "triggers": [{ "kill": 18044 }, { "kill": 18046 }, { "accept": 9817 }, { "accept": 9730 }],
+      "body": [
+        "Two naga who lead the pumping of the marsh on the ground. Rajis Fyashe, a sorceress, commands the Bloodscale around Serpent Lake. Rajah Haghazed commands the Darkcrest at the Lagoon.",
+        "Both peoples enslave Broken to work their machines and have struck at the Cenarion Expedition, which has posted a bounty on each. Behind them stands their mistress, Lady Vashj."
+      ],
+      "sources": ["quests 9730, 9817", "pre-Cataclysm lore: Lady Vashj leads the naga in Outland"]
+    },
+    {
+      "id": 3521305,
+      "kind": "person",
+      "title": "Anchorite Ahuurn",
+      "triggers": [{ "talk": 18003 }, { "accept": 9786 }, { "accept": 9803 }],
+      "body": [
+        "The priest who turned the retreat of Telredor into a haven for those fleeing the orcs. He remarks that he has met friends he would never have known as a cloistered man.",
+        "He hopes to redeem the Lost Ones and reunite the scattered branches of his people, and brews a draught that lets an envoy approach the Feralfen in the shape of an arakkoa. Their refusal surprises him."
+      ],
+      "sources": ["npc 18003, 18004 gossip", "quests 9786, 9801, 9803"]
+    },
+    {
+      "id": 3521400,
+      "kind": "history",
+      "title": "The Draining of the Marsh",
+      "triggers": [{ "area": "Umbrafen Lake" }, { "area": "Serpent Lake" }, { "accept": 9716 }, { "accept": 9720 }, { "accept": 9731 }],
+      "body": [
+        "When the Cenarion Expedition began measuring the lakes of Zangarmarsh, the water was steadily falling. The druids traced it to naga steam pumps at Umbrafen Lake, Serpent Lake, Marshlight Lake, and the Lagoon, all feeding a vast drain beneath Serpent Lake that leads toward Coilfang Reservoir.",
+        "The naga serve Lady Vashj, ally of Illidan. Why a water people would empty their own home puzzled Ysiel Windsinger. Vines sown on the pumps saved the marsh for a time, but the druids do not believe the naga are finished, and a party sent down the drain did not return as planned."
+      ],
+      "sources": ["quests 9716, 9720, 9731, 9876", "pre-Cataclysm lore: Lady Vashj and Coilfang Reservoir"]
+    },
+    {
+      "id": 3521401,
+      "kind": "history",
+      "title": "The Refuge of Telredor",
+      "triggers": [{ "area": "Telredor" }, { "area": "Orebor Harborage" }, { "accept": 9786 }, { "accept": 9776 }],
+      "body": [
+        "Draenei anchorites once used this marsh as a place of retreat, with a secluded house at Telredor and small temples such as Boha'mu scattered about it.",
+        "The orcs' war on the draenei changed everything. Refugees poured into Telredor, and the outlying shrines fell silent. Some of the draenei were warped into Broken and Lost Ones, and their descendants' paths have since split widely: the Kurenai seek their kin, the Feralfen worship animal spirits in the old temple, and the Umbrafen and Daggerfen turn to slavery and murder."
+      ],
+      "sources": ["npc 18003, 18004 gossip", "quests 9747, 9786, 9835, 10115"]
+    },
+    {
+      "id": 3521402,
+      "kind": "history",
+      "title": "The War of Caps and Spores",
+      "triggers": [{ "area": "The Spawning Glen" }, { "area": "Hewn Bog" }, { "complete": 9708 }, { "complete": 9709 }],
+      "body": [
+        "The sporelings and the bog lords never got on, but spears and stones once kept the giants at a distance. That changed when Ango'rosh ogres moved into the northwest and cut down the mushrooms the bog lords fed on.",
+        "Starving, the giants crossed to the Spawning Glen and began eating the sacs from which young sporelings come. The little people sought help from outsiders. A Cenarion watcher found the cause and set about growing a new food supply, so that both the sporelings and their hungry neighbors might live."
+      ],
+      "sources": ["quests 9701, 9702, 9708, 9709, 9743", "npc 17831 lines"]
+    }
+  ]
+}

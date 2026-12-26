@@ -1,0 +1,655 @@
+{
+  "zone": 3483,
+  "name": "Hellfire Peninsula",
+  "entries": [
+    {
+      "id": 3483000,
+      "kind": "zone",
+      "title": "Hellfire Peninsula",
+      "triggers": [{ "areaId": 3483 }],
+      "body": [
+        "This red and broken land is the first thing a traveller sees beyond the Dark Portal. It was once a jungle. Fel magic withered it to dust, and the orcs raised here the fortress now called Hellfire Citadel, from which the Path of Glory runs east to the portal itself. Later the world of Draenor was torn apart, leaving this shard of it, called Outland, adrift in the Twisting Nether.",
+        "Nearly everyone here is at war. The Alliance holds Honor Hold, where the Sons of Lothar have endured for twenty years, and the Horde has newly founded Thrallmar. Each must contend with the Legion, with the red-skinned fel orcs who pour from the Citadel, and often with the other. Draenei, blood elves, the Mag'har orcs, and the Cenarion Expedition all keep footholds in the west."
+      ],
+      "sources": ["quests 9407, 10047, 10119, 10084, 10106", "npc 16819 and 16827 gossip", "warcraft.wiki.gg: Hellfire Peninsula, Hellfire Citadel"]
+    },
+    {
+      "id": 3483001,
+      "kind": "place",
+      "title": "Thrallmar",
+      "triggers": [{ "area": "Thrallmar" }, { "talk": 3230 }, { "talk": 19255 }],
+      "body": [
+        "The Horde's fortified base in Hellfire Peninsula, raised by the advance force that Thrall sent through the Dark Portal and soon cut off and bombarded by the Legion. Nazgrel, advisor to the warchief, commands from the barracks, while General Krakork berates his grunts into staying alive.",
+        "Far Seer Regulkut and Shadow Hunter Ty'jin serve as the warchief's eyes and ears. Blacksmiths, apothecaries, and hired goblins keep the garrison supplied, scavenging what they can from the ruins along the Path of Glory."
+      ],
+      "sources": ["quests 9407, 10089, 10086, 10291", "npcs 3230, 19255, 16574, 16575, 16583"]
+    },
+    {
+      "id": 3483002,
+      "kind": "place",
+      "title": "Honor Hold",
+      "triggers": [{ "area": "Honor Hold" }, { "talk": 16819 }, { "talk": 19308 }],
+      "body": [
+        "A battered Alliance keep that has stood for some twenty years, held by the Sons of Lothar, the survivors of the first expedition to Draenor. Force Commander Danath Trollbane leads them from within. Some of those who serve here were born in this land and have never seen Azeroth.",
+        "The walls are broken in places and the garrison is thin, so the arrival of fresh soldiers through the reopened portal is welcomed, if gruffly. Here too are Arator the Redeemer, Marshal Isildor, a smithy starved of metal, and a graveyard that its caretaker will not abandon."
+      ],
+      "sources": ["quests 9408, 10055, 10084, 10138", "npcs 16819, 16856, 16886, 19308"]
+    },
+    {
+      "id": 3483003,
+      "kind": "place",
+      "title": "The Stair of Destiny",
+      "triggers": [{ "area": "The Stair of Destiny" }, { "talk": 19253 }, { "talk": 19229 }],
+      "body": [
+        "The great stone approach to the Dark Portal, and the eastern end of the Path of Glory. Demons press against it without pause, hoping to seize the portal and shut off help from Azeroth, while soldiers of both Alliance and Horde hold the line side by side.",
+        "Lieutenant General Orion greets the Horde's arrivals and Commander Duron the Alliance's. Wind riders and gryphons wait nearby to carry newcomers to Thrallmar or Honor Hold, since few would survive the walk."
+      ],
+      "sources": ["quests 9407, 10119, 10120, 10288, 10289"]
+    },
+    {
+      "id": 3483004,
+      "kind": "place",
+      "title": "Forge Camp: Mageddon",
+      "triggers": [{ "area": "Forge Camp: Mageddon" }, { "kill": 20798 }, { "accept": 10390 }, { "accept": 10394 }],
+      "body": [
+        "The easternmost of the Burning Legion's forge camps on the ridge north of the Path of Glory. Gan'arg servants labor day and night here under mo'arg masters to finish a works for building fel reavers, the towering war machines of the demons.",
+        "Both Thrallmar and Honor Hold want it stopped before it is complete. Razorsaw drives the work, fel cannons guard the ground, and Vorakem Doomspeaker, a herald of Doom Lord Kazzak, is found here too."
+      ],
+      "sources": ["quests 10390, 10394, 10084", "creatures 20798, 16946, 18679"]
+    },
+    {
+      "id": 3483005,
+      "kind": "place",
+      "title": "The Path of Glory",
+      "triggers": [{ "area": "The Path of Glory" }, { "accept": 10047 }, { "accept": 10055 }],
+      "body": [
+        "The old war road from Hellfire Citadel to the Dark Portal. The orcs of the Horde paved it with the bones of slaughtered draenei, and the restless souls of the dead still linger on it.",
+        "Ruined siege engines and battlements line its sides, picked over by Bonechewer fel orcs, by smiths hunting for salvage, and by Shattered Hand warriors who come down from the fortress. Old blade throwers and cannons from both sides still point across it."
+      ],
+      "sources": ["quests 10047, 10055, 10078, 10087, 10482"]
+    },
+    {
+      "id": 3483006,
+      "kind": "place",
+      "title": "The Great Fissure",
+      "triggers": [{ "area": "The Great Fissure" }, { "talk": 16789 }, { "accept": 9340 }, { "kill": 17057 }],
+      "body": [
+        "A deep cleft that splits the west of the peninsula, south of the Mag'har Post and east of Falcon Watch. It crawls with rock flayers, and their matriarch, Blacktalon the Savage, keeps a cave within it that has cost many hunters their lives.",
+        "For all its dangers the fissure is useful. The blood elves mean to mark a secret path through it for their pilgrims, out of sight of the Alliance, and it holds the only drycap mushrooms in the region."
+      ],
+      "sources": ["quests 9340, 9391, 9442, 9466"]
+    },
+    {
+      "id": 3483007,
+      "kind": "place",
+      "title": "Hellfire Citadel",
+      "triggers": [{ "area": "Hellfire Citadel" }, { "kill": 19264 }, { "kill": 19312 }],
+      "body": [
+        "The vast red fortress at the heart of the peninsula, raised by the orcs as the stronghold of the first Horde. Today it belongs to the fel orcs of Illidan Stormrage, whose ranks swell with the blood of the captive pit lord Magtheridon.",
+        "Below its gates the Shattered Hand drill for an all-out assault. Force-Commander Gorax and Drillmaster Zurok direct them, answering to Warchief Kargath Bladefist within. Ramparts, a Blood Furnace, and the Shattered Halls lie behind those walls."
+      ],
+      "sources": ["quests 10139, 10937, 9587, 11002", "creatures 16808, 19264, 19312", "warcraft.wiki.gg: Hellfire Citadel", "page text 2916"]
+    },
+    {
+      "id": 3483008,
+      "kind": "place",
+      "title": "Expedition Armory",
+      "triggers": [{ "area": "Expedition Armory" }, { "accept": 10050 }, { "accept": 10220 }, { "kill": 16977 }],
+      "body": [
+        "A ruined Alliance armory south of Honor Hold, lost during the first expedition's war. Its defenders fell to the last, cut down by the Horde's forces, and their spirits are bound to the place.",
+        "The Unyielding still fight a battle long over. Ghostly footmen, knights, and sorcerers attack all who come near, while Arch Mage Xintor and Lieutenant Commander Thalvos hold their loyalty even in death. Honor Hold wishes to grant them rest. Some in the Horde would rather win them as allies, or at least be rid of them."
+      ],
+      "sources": ["quests 10050, 10057, 10058, 10061, 10220, 10230"]
+    },
+    {
+      "id": 3483009,
+      "kind": "place",
+      "title": "Throne of Kil'jaeden",
+      "triggers": [{ "area": "Throne of Kil'jaeden" }, { "talk": 24937 }, { "kill": 18728 }],
+      "body": [
+        "A high shelf of rock in the far north, named for the demon lord Kil'jaeden. Doom Lord Kazzak, who leads the Burning Legion in Outland, walks here, and only a large and well-drilled company can hope to stand against him.",
+        "A gateway here served Prince Kael'thas's armies as their road of retreat to the Sunwell. Magistrix Seyla watches it, while felbloods, blood elves who gorged on demon blood, remain behind as its guardians."
+      ],
+      "sources": ["quests 11515, 11516", "npcs 24937, 18728", "npc 24937 gossip"]
+    },
+    {
+      "id": 3483010,
+      "kind": "place",
+      "title": "Forge Camp: Rage",
+      "triggers": [{ "area": "Forge Camp: Rage" }, { "accept": 10391 }, { "accept": 10396 }],
+      "body": [
+        "A Legion forge camp northeast of Thrallmar, built along a ridge with fel cannons aimed straight down at the Horde outpost. The bombardment has been constant since Thrallmar was founded, and scouts sent to learn what the demons are doing there have not come back.",
+        "Even Honor Hold's officers want the guns silenced, for if Thrallmar falls the line at the Dark Portal may break with it."
+      ],
+      "sources": ["quests 10089, 10391, 10396"]
+    },
+    {
+      "id": 3483011,
+      "kind": "place",
+      "title": "Invasion Point: Annihilator",
+      "triggers": [{ "area": "Invasion Point: Annihilator" }, { "kill": 19298 }, { "accept": 10392 }, { "accept": 10397 }],
+      "body": [
+        "The Legion's foothold on the northern ridge, northwest of Forge Camp: Rage. A warp portal here brings fresh demons into Hellfire Peninsula, and Warbringer Arix'Amal, who commands the point, carries the key that controls it.",
+        "Closing the gate would cut off the reinforcements to the whole ridge, so both Horde and Alliance send fighters to take the key and overload the portal."
+      ],
+      "sources": ["quests 10392, 10397"]
+    },
+    {
+      "id": 3483012,
+      "kind": "place",
+      "title": "Ruins of Sha'naar",
+      "triggers": [{ "area": "Ruins of Sha'naar" }, { "talk": 19361 }, { "kill": 19354 }],
+      "body": [
+        "Crumbling draenei buildings in the west, where Illidari demons drive enslaved Broken of the Dreghood tribe to search for ancient crystals and relics. Arzeth the Merciless lashes them on for his master.",
+        "Hope survives among the captives. The elders Morod, Akoru, and Aylaan, chained in the ruins, could restore the tribe's bond with the spirits if freed, and Naladu, held for his knowledge of old relics, knows where the key lies. His own past is less clean than he first admits."
+      ],
+      "sources": ["quests 9387, 9399, 10367, 10368, 10369", "npc 19361 gossip"]
+    },
+    {
+      "id": 3483013,
+      "kind": "place",
+      "title": "Temple of Telhamat",
+      "triggers": [{ "area": "Temple of Telhamat" }, { "talk": 16796 }, { "talk": 16834 }],
+      "body": [
+        "A draenei holy site in the west, resettled by a small band under the blind seer Amaan the Wise. Those who stayed on Draenor when Velen's people departed sought to reclaim such places, and the temple now shelters draenei and Broken together.",
+        "Amaan counsels patience and asks visitors to see with the mind. Around him are Anchorite Obadei, who mourns a missing brother, the Broken Ikan and Makuru, and a small inn and flight roost for the Alliance's travellers."
+      ],
+      "sources": ["quests 10093, 9390, 9399, 9424, 9545", "npcs 16796, 18785, 18906"]
+    },
+    {
+      "id": 3483014,
+      "kind": "place",
+      "title": "Pools of Aggonar",
+      "triggers": [{ "area": "Pools of Aggonar" }, { "kill": 19191 }, { "accept": 9426 }, { "accept": 9366 }],
+      "body": [
+        "These were sacred springs of the draenei until the blood of the demon Aggonar spilled into them. The fouled water now breeds terrorfiends and oozing slimes, and the Legion lieutenant Arazzius the Cruel commands from here.",
+        "The draenei hope to cleanse the pools and pour a purifying vial on Aggonar's bones at the northern end. Some blood elves would stop the rite, for the old demon blood still holds power they want to harvest."
+      ],
+      "sources": ["quests 9366, 9370, 9426, 9427, 10136"]
+    },
+    {
+      "id": 3483015,
+      "kind": "place",
+      "title": "Falcon Watch",
+      "triggers": [{ "area": "Falcon Watch" }, { "talk": 16789 }, { "talk": 16793 }],
+      "body": [
+        "A blood elf outpost in the southwest, beyond Hellfire Citadel, and a resting place for sin'dorei pilgrims who have crossed into Outland. Ranger Captain Venn'ren commands it, with Alliance scouts watching the roads all around.",
+        "Many pilgrims arrive worn down by their hunger for magic. Arcanists, a falconer, and an apothecary tend to the post's needs, and Magistrix Carinda searches for word of her husband, Arelion, who vanished at the Pools of Aggonar."
+      ],
+      "sources": ["quests 9374, 9377, 9391, 9498, 9499", "npcs 16789, 16793"]
+    },
+    {
+      "id": 3483016,
+      "kind": "place",
+      "title": "Mag'har Post",
+      "triggers": [{ "area": "Mag'har Post" }, { "talk": 16845 }, { "talk": 17123 }],
+      "body": [
+        "A hidden camp of the Mag'har, brown-skinned orcs of Draenor who never gave themselves to demons. Captain Gorkan Bloodfist leads it and trusts few strangers so close to the Citadel, and Earthcaller Ryga tends the sick.",
+        "The Mag'har keep their location secret, though bad water has laid many of their grunts low. News from beyond the portal, that a son of Durotan now leads a free Horde, is almost more than they can believe."
+      ],
+      "sources": ["quests 9406, 9410, 9442, 9447", "npcs 16845, 17123"]
+    },
+    {
+      "id": 3483017,
+      "kind": "place",
+      "title": "Den of Haal'esh",
+      "triggers": [{ "area": "Den of Haal'esh" }, { "accept": 9397 }, { "kill": 17084 }],
+      "body": [
+        "The roost of the Haal'eshi arakkoa in the southwest. These bird-folk are clever, quick to anger, and skilled in ancient magic, and they have tamed the bright kaliri birds that nest about the den.",
+        "Their raids on supply caravans have made enemies in Honor Hold, their scrolls draw the curiosity of blood elf arcanists, and their mage Avruu carries an orb in which a spirit of the winds is trapped."
+      ],
+      "sources": ["quests 9396, 9397, 9417, 9418, 9420, 9558"]
+    },
+    {
+      "id": 3483018,
+      "kind": "place",
+      "title": "Zeth'Gor",
+      "triggers": [{ "area": "Zeth'Gor" }, { "kill": 16964 }, { "kill": 19457 }, { "accept": 10792 }],
+      "body": [
+        "A ruined orc town in the southeast, now the stronghold of the Bleeding Hollow fel orcs, with towers, stables, barracks, a forge, and a cursed cauldron. Warlord Morkh commands from the barracks and Worg Master Kruush leads its riders.",
+        "Beneath the settlement lies the cave of Grillok \"Darkeye\", who traded an eye for dark magic. The town's orcs turn the badges of dead soldiers from Honor Hold into cursed charms, and both Alliance and Horde are eager to see it burn."
+      ],
+      "sources": ["quests 10053, 10054, 10483, 10538, 10792, 10809, 10834, 10895"]
+    },
+    {
+      "id": 3483019,
+      "kind": "place",
+      "title": "The Stadium",
+      "triggers": [{ "area": "The Stadium" }, { "accept": 10106 }, { "accept": 10110 }],
+      "body": [
+        "One of three fortifications standing near Hellfire Citadel that both Horde and Alliance covet as a forward base against the fel orcs. Its banner passes back and forth between them.",
+        "Holding it, along with the Overlook and Broken Hill, gives an army a staging ground close to the fortress, so the fighting here is often fiercest between those who ought to be fighting the same enemy."
+      ],
+      "sources": ["quests 10106, 10110"]
+    },
+    {
+      "id": 3483020,
+      "kind": "place",
+      "title": "The Overlook",
+      "triggers": [{ "area": "The Overlook" }, { "accept": 13408 }, { "accept": 13409 }],
+      "body": [
+        "A small fortification on high ground near Hellfire Citadel, one of the three that Alliance and Horde struggle to control. Scorpions and crazed helboars prowl the land about it.",
+        "Outrunners of both armies reported that it would make a fine forward camp for an assault on the fel orcs. Because each side reached the same conclusion, neither holds it for long."
+      ],
+      "sources": ["quests 10106, 10110", "creatures 19028, 15476, 16863"]
+    },
+    {
+      "id": 3483021,
+      "kind": "place",
+      "title": "Broken Hill",
+      "triggers": [{ "area": "Broken Hill" }, { "accept": 13410 }, { "accept": 13411 }],
+      "body": [
+        "The third of the contested fortifications around Hellfire Citadel, a ruined post fought over by Alliance and Horde as a place from which to strike the fel orcs.",
+        "It is rough ground even when no banner is being disputed. Shattered Hand grenadiers, guards, and berserkers from the Citadel roam close by, along with rock flayers lying in ambush."
+      ],
+      "sources": ["quests 10106, 10110", "creatures 19295, 19414, 16878, 16928"]
+    },
+    {
+      "id": 3483022,
+      "kind": "place",
+      "title": "Razorthorn Trail",
+      "triggers": [{ "area": "Razorthorn Trail" }, { "accept": 9349 }, { "accept": 9348 }],
+      "body": [
+        "A trail in the far southwest, toward Terokkar Forest, where ravagers breed. The rock flayers appear to have tamed these beasts and raise them as hunters and guards, which troubles those who study Outland's wildlife.",
+        "The ravagers' eggs also interest a hungry goblin cook stranded at a wrecked zeppelin, who has heard from a tourist map that they make splendid eating."
+      ],
+      "sources": ["quests 9348, 9349", "creatures 16932, 16933"]
+    },
+    {
+      "id": 3483023,
+      "kind": "place",
+      "title": "Felspark Ravine",
+      "triggers": [{ "area": "Felspark Ravine" }, { "accept": 10123 }],
+      "body": [
+        "A scorched ravine east of the Horde's supply caravan, where demons call down the storms of infernals that batter the land around. Dreadcallers, hulking infernal warbringers, imps, and jeering fel sprites fill it.",
+        "Sergeant Shatterskull counts the officers stationed here among Kazzak's lieutenants. Striking them down slows the fiery rain for a time, until the Legion sends replacements."
+      ],
+      "sources": ["quests 10123, 10124", "creatures 19434, 19136, 19261, 18978"]
+    },
+    {
+      "id": 3483024,
+      "kind": "place",
+      "title": "Valley of Bones",
+      "triggers": [{ "area": "Valley of Bones" }, { "accept": 9381 }, { "accept": 9356 }],
+      "body": [
+        "A barren valley strewn with the skeletons of huge beasts, between Honor Hold, Expedition Point, and the southern reaches. Bonestripper buzzards wheel over the remains.",
+        "Their tail feathers make good fletching and their wings, a goblin cook insists, make good meals. Hellfire spineleaf grows here too, from which a salve to dull pain can be prepared."
+      ],
+      "sources": ["quests 9345, 9356, 9381, 10143, 10161", "creature 16972"]
+    },
+    {
+      "id": 3483025,
+      "kind": "place",
+      "title": "Sha'naari Wastes",
+      "triggers": [{ "area": "Sha'naari Wastes" }, { "kill": 19349 }, { "kill": 16880 }],
+      "body": [
+        "The dry country around the Ruins of Sha'naar. Illidari taskmasters march enslaved Dreghood geomancers and brutes across it, and ravagers, venomspitters, and hulking helboars hunt whatever strays.",
+        "The helboars carry demonic corruption in their blood, which the Cenarion Expedition collects in hope of finding a remedy for the changes it works in Outland's creatures."
+      ],
+      "sources": ["quests 9372, 9399, 10255", "creatures 16937, 17058, 16938, 19349, 19350, 16880"]
+    },
+    {
+      "id": 3483026,
+      "kind": "place",
+      "title": "The Warp Fields",
+      "triggers": [{ "area": "The Warp Fields" }, { "kill": 16974 }, { "accept": 10278 }],
+      "body": [
+        "A stretch of shattered ground at the southern edge of the world, west of the Expedition Armory, where time and space wear thin above the abyss. Rogue and uncontrolled voidwalkers drift across it.",
+        "Many find a use for them. A goblin pilot sees fuel, the blood elves see magic to feed upon, a draenei hopes to contain the creatures, and an aged wanderer named Ogath wants to learn the secrets of the void."
+      ],
+      "sources": ["quests 9351, 9377, 9383, 10278", "creatures 16974, 16975"]
+    },
+    {
+      "id": 3483027,
+      "kind": "place",
+      "title": "Fallen Sky Ridge",
+      "triggers": [{ "area": "Fallen Sky Ridge" }, { "accept": 10132 }, { "kill": 19188 }],
+      "body": [
+        "A high ridge where a huge red crystal plunged from the sky and shook the earth. Raging colossi, mountain giants that were not here before, have stalked its slopes ever since.",
+        "The Cenarion druids found that the crystal both summons the giants and drives them mad. It is too large to move and beyond their power to destroy, so Earthbinder Galandria seeks to quiet it by healing the land around it, and suspects the hand of Kael'thas behind its fall."
+      ],
+      "sources": ["quests 10132, 10134, 10349, 10351"]
+    },
+    {
+      "id": 3483028,
+      "kind": "place",
+      "title": "Haal'eshi Gorge",
+      "triggers": [{ "area": "Haal'eshi Gorge" }, { "talk": 16993 }, { "accept": 9375 }],
+      "body": [
+        "A gorge in the southwest held by the Haal'eshi arakkoa, with rock flayers and kaliri about it. In a cave here the bird-folk have caged a blood elf pilgrim who set out from Thrallmar ahead of her company.",
+        "Those who free her face a dangerous walk to bring her safely to Falcon Watch."
+      ],
+      "sources": ["quests 9375, 9376", "creatures 16993, 16966, 16967"]
+    },
+    {
+      "id": 3483029,
+      "kind": "place",
+      "title": "Stonewall Canyon",
+      "triggers": [{ "area": "Stonewall Canyon" }, { "kill": 18733 }, { "accept": 10758 }, { "accept": 10764 }],
+      "body": [
+        "A rocky canyon where one of the Legion's fel reavers strides, a machine so large that its tread shakes the ground. Crust bursters tunnel underfoot, and felhounds and Shattered Hand guards roam the rocks.",
+        "A downed reaver holds a core of fel fire hotter than any smith's coals, which is why the blacksmiths of Thrallmar and Honor Hold have reason to want one brought low."
+      ],
+      "sources": ["quests 10758, 10764", "creatures 18733, 16844, 19414, 21847"]
+    },
+    {
+      "id": 3483030,
+      "kind": "place",
+      "title": "Thornfang Hill",
+      "triggers": [{ "area": "Thornfang Hill" }, { "accept": 10159 }],
+      "body": [
+        "A hill west of the Cenarion Post that commands the pass toward Zangarmarsh. Thornfang ravagers and venomspitters infest it and have grown bolder in their attacks on travellers.",
+        "The druids have no wish to drive the creatures from their home, but if the pass closes, their outpost will be cut off from the Cenarion Refuge in the marsh, so they ask for the numbers to be thinned."
+      ],
+      "sources": ["quests 10159, 10442", "creatures 19349, 19350"]
+    },
+    {
+      "id": 3483031,
+      "kind": "place",
+      "title": "Mag'har Grounds",
+      "triggers": [{ "area": "Mag'har Grounds" }, { "accept": 9447 }, { "kill": 16912 }],
+      "body": [
+        "The hill country about the Mag'har Post, watched by the clan's hunters, grunts, and lookouts. Stonescythe whelps and scorpions share the slopes.",
+        "Many grunts here lie weakened by fouled water, waiting for Earthcaller Ryga's salve. The draenei see the Mag'har differently, for one of their paladins died near these hills while seeking peace."
+      ],
+      "sources": ["quests 9390, 9424, 9447", "creatures 16847, 16912, 16846, 16911"]
+    },
+    {
+      "id": 3483032,
+      "kind": "place",
+      "title": "Void Ridge",
+      "triggers": [{ "area": "Void Ridge" }, { "accept": 10294 }, { "accept": 10295 }],
+      "body": [
+        "A desolate spur at the edge of the abyss, reached by a narrow pass through the mountains east of Zeth'Gor. Voidcallers and collapsing voidwalkers wander among crystals and void stones.",
+        "Ogath the Mad, mocked for years for his obsession, believes this place can open a way to the deepest void. His generator can draw through a true prince of that realm, Void Baron Galaxis."
+      ],
+      "sources": ["quests 10294, 10295", "creatures 19527, 17014"]
+    },
+    {
+      "id": 3483033,
+      "kind": "place",
+      "title": "The Abyssal Shelf",
+      "triggers": [{ "area": "The Abyssal Shelf" }, { "accept": 10162 }, { "accept": 10163 }],
+      "body": [
+        "The Legion's main works, on a shelf behind the forge camps of the north. Mo'arg overseers drive gan'arg peons here under the watch of fel cannons and reaver sentries.",
+        "It is best struck from above. Horde riders from Reaver's Fall and Wildhammer gryphon riders from Shatter Point fly armored mounts over it and drop bombs, again and again, to keep the demons from gathering strength."
+      ],
+      "sources": ["quests 10162, 10163, 10346, 10347", "creatures 19397, 19398, 19399, 19400"]
+    },
+    {
+      "id": 3483034,
+      "kind": "place",
+      "title": "The Legion Front",
+      "triggers": [{ "area": "The Legion Front" }, { "accept": 10125 }, { "accept": 10144 }, { "accept": 10208 }],
+      "body": [
+        "The long line along which the Burning Legion musters east of Reaver's Fall, serving as a moving command post for its armies. Antennae jut from the ground to carry orders to the forge camps and to foil scrying, and infernal portals pour in fresh troops.",
+        "Fel handlers, wrathguards, and a shivan subjugator patrol between the encampments, with pit commanders and great fel reavers close at hand."
+      ],
+      "sources": ["quests 10125, 10127, 10144, 10208", "creatures 18945, 16959, 19005"]
+    },
+    {
+      "id": 3483035,
+      "kind": "place",
+      "title": "Supply Caravan",
+      "triggers": [{ "area": "Supply Caravan" }, { "talk": 19256 }, { "talk": 19257 }],
+      "body": [
+        "A Horde supply train halted just outside Thrallmar to the east. Sergeant Shatterskull, a trusted warrior of Nazgrel's, has made it his post for studying the Legion's tactics.",
+        "He sends able fighters on to Felspark Ravine and then to the front, and warns that the demons, though beaten at Mount Hyjal, never stop coming back. Arcanist Torseldori waits with him."
+      ],
+      "sources": ["quests 10121, 10123, 10124", "npcs 19256, 19257, 19258"]
+    },
+    {
+      "id": 3483036,
+      "kind": "place",
+      "title": "Reaver's Fall",
+      "triggers": [{ "area": "Reaver's Fall" }, { "talk": 19273 }, { "talk": 16576 }],
+      "body": [
+        "A forward base southeast of Thrallmar, set where an old farm once stood and marked by the green-glowing wreck of a fallen machine. Forward Commander To'arch and Overlord Hun Maimfist lead soldiers sworn to wipe out the Legion.",
+        "Wing Commander Brack keeps armored wyverns here for bombing runs on the demon gateways and the Abyssal Shelf, and an apothecary camps behind the roosts."
+      ],
+      "sources": ["quests 10124, 10129, 10388, 10449", "npcs 19273, 19401"]
+    },
+    {
+      "id": 3483037,
+      "kind": "place",
+      "title": "Cenarion Post",
+      "triggers": [{ "area": "Cenarion Post" }, { "talk": 16885 }, { "talk": 19294 }, { "talk": 16991 }],
+      "body": [
+        "A small camp of the Cenarion Expedition on the south side of the western road to Zangarmarsh. Its druids study how the creatures of this broken world survive, hoping that what they learn may help heal wounded lands on Azeroth as well.",
+        "Thiah Redmane samples corrupted blood, Mahuram Stouthoof frets over ravagers, and Tola'thion and Earthbinder Galandria puzzle over the crystal on Fallen Sky Ridge. Both Alliance and Horde send help."
+      ],
+      "sources": ["quests 9372, 10132, 10351, 10442, 10443", "npc 16885 gossip"]
+    },
+    {
+      "id": 3483038,
+      "kind": "place",
+      "title": "Southern Rampart",
+      "triggers": [{ "area": "Southern Rampart" }, { "accept": 10122 }, { "kill": 19263 }],
+      "body": [
+        "The great wall running south from Hellfire Citadel, studded with fel orc camps. The orcs pour out of the fortress to muster along it, and Warboss Nekrogg keeps a tower atop one broken stretch.",
+        "Nekrogg plans to fall upon Honor Hold from the west as half of a pincer attack. Scouts of both sides have been dragged south along this wall as captives, and grenadiers patrol the ground below."
+      ],
+      "sources": ["quests 10122, 10126, 10128, 10130, 10131, 10137", "creature 19263"]
+    },
+    {
+      "id": 3483039,
+      "kind": "place",
+      "title": "Northern Rampart",
+      "triggers": [{ "area": "Northern Rampart" }, { "accept": 10150 }, { "accept": 10238 }],
+      "body": [
+        "The wall of Hellfire Citadel that stretches from the fortress on the north side of the Path of Glory, lined with Shattered Hand camps of mages, acolytes, and berserkers.",
+        "Fel orcs carry off what they please to these camps, including a goblin foreman's peons, who fear they will be eaten. Where the wall meets the citadel, Force-Commander Gorax keeps his command."
+      ],
+      "sources": ["quests 10139, 10150, 10151, 10238", "creatures 19413, 19415, 19763, 19764"]
+    },
+    {
+      "id": 3483040,
+      "kind": "place",
+      "title": "Gor'gaz Outpost",
+      "triggers": [{ "area": "Gor'gaz Outpost" }, { "talk": 19265 }, { "talk": 19266 }],
+      "body": [
+        "A Shattered Hand outpost southwest of Honor Hold, where the fel orcs cage their prisoners. The human Private Imarion and the orc Scout Makha both end up here, held for questioning by Warboss Nekrogg.",
+        "It was in fighting near Gor'gaz that Colonel Jules of Honor Hold took a demonic curse, and an anchorite's relic set down here draws out the fel spirits that feed his torment."
+      ],
+      "sources": ["quests 10128, 10131, 10153, 10154, 10903, 10909"]
+    },
+    {
+      "id": 3483041,
+      "kind": "place",
+      "title": "Spinebreaker Post",
+      "triggers": [{ "area": "Spinebreaker Post" }, { "talk": 19332 }, { "talk": 19736 }, { "talk": 22107 }],
+      "body": [
+        "A Horde outpost in the south, near enough to Zeth'Gor to smell it and surrounded by enemies. Stone Guard Ambelan and Captain Darkhowl watch the fel orcs from its defenses.",
+        "The post draws an odd company: Apothecary Albreck with his blood samples, the undead historian Althen, the seer Zezzak, Emissary Mordiba, who courts the ghosts of the armory, and old Ogath, whom many call mad. Wind riders link it to the north."
+      ],
+      "sources": ["quests 10229, 10220, 10242, 10278, 10813", "npcs 19332, 22107, 19558"]
+    },
+    {
+      "id": 3483042,
+      "kind": "place",
+      "title": "The Path of Anguish",
+      "triggers": [{ "area": "The Path of Anguish" }, { "accept": 10142 }],
+      "body": [
+        "A stretch of blasted ground east of Honor Hold where the Legion's dreadcallers summon infernals, attended by flamewaker imps and mocking fel sprites.",
+        "Sergeant Altumus, who watches the demons from the eastern supply caravan, asks soldiers to cut down the summoners and their warbringers. The respite lasts only until new masters arrive."
+      ],
+      "sources": ["quests 10141, 10142", "creatures 19434, 19136, 19261, 18978"]
+    },
+    {
+      "id": 3483043,
+      "kind": "place",
+      "title": "East Supply Caravan",
+      "triggers": [{ "area": "East Supply Caravan" }, { "talk": 19309 }],
+      "body": [
+        "A guarded train of Alliance supplies just outside Honor Hold to the east. Sergeant Altumus has been tracking the Burning Legion from here, with archers to cover her.",
+        "She had hoped for a battalion and makes do with whoever arrives. Those who prove themselves against the demons of the Path of Anguish are sent on to the front at Expedition Point."
+      ],
+      "sources": ["quests 10141, 10142, 10143", "npc 19309"]
+    },
+    {
+      "id": 3483044,
+      "kind": "place",
+      "title": "Expedition Point",
+      "triggers": [{ "area": "Expedition Point" }, { "talk": 19310 }, { "talk": 19316 }, { "talk": 19409 }],
+      "body": [
+        "The Alliance's forward base in the east, raised where a Legion camp once stood, beside the wreck of a fel reaver. Forward Commander Kingston and Field Marshal Rohamus direct the war against the demons from here.",
+        "Wing Commander Dabir'ee flies armored gryphons against the Legion's gateways and against Zeth'Gor, while Corporal Ironridge gathers the cursed talismans of the Bleeding Hollow and honors those whose insignias made them."
+      ],
+      "sources": ["quests 10143, 10144, 10146, 10484, 10895"]
+    },
+    {
+      "id": 3483045,
+      "kind": "place",
+      "title": "Zeppelin Crash",
+      "triggers": [{ "area": "Zeppelin Crash" }, { "talk": 19367 }, { "talk": 19344 }],
+      "body": [
+        "The smoking wreck of a goblin zeppelin, shot down by the Burning Legion while taking a shortcut from Netherstorm to Terokkar Forest. A flag of truce did not help.",
+        "The pilot, \"Screaming\" Screed Luckheed, scrounges debris and voidwalker essence to get airborne again. His companion Legassi, a chef of firm opinions about his friend's flying, cooks whatever the local beasts provide."
+      ],
+      "sources": ["quests 9351, 9356, 10161, 10213", "npcs 19367, 19344 gossip"]
+    },
+    {
+      "id": 3483046,
+      "kind": "place",
+      "title": "Dustquill Ravine",
+      "triggers": [{ "area": "Dustquill Ravine" }, { "accept": 9376 }, { "kill": 16934 }],
+      "body": [
+        "A ravine south of the pilgrims' road in the southwest, home to quillfang ravagers that pounce on lone travellers.",
+        "A blood elf pilgrim camped here, was attacked, and fled, leaving behind a pack that she will not rest without. Dwarven marksmen camped nearby have found the beasts just as troublesome."
+      ],
+      "sources": ["quests 9376, 9385, 9558", "creatures 16934, 19189"]
+    },
+    {
+      "id": 3483047,
+      "kind": "place",
+      "title": "Spinebreaker Mountains and Pass",
+      "triggers": [{ "area": "Spinebreaker Mountains" }, { "area": "Spinebreaker Pass" }, { "kill": 16871 }],
+      "body": [
+        "The Spinebreaker Mountains are the rugged heights in the south of the peninsula, which give their name to the Horde's post below them. Their upper slopes are bare and silent.",
+        "Through them runs Spinebreaker Pass, where Bleeding Hollow grunts stand guard. Whoever travels these ways is never far from the fel orcs of Zeth'Gor."
+      ],
+      "sources": ["area table: Spinebreaker Mountains, Spinebreaker Pass", "creature 16871"]
+    },
+    {
+      "id": 3483300,
+      "kind": "person",
+      "title": "Danath Trollbane",
+      "triggers": [{ "talk": 16819 }, { "accept": 10937 }],
+      "body": [
+        "Force Commander of Honor Hold and one of the great heroes of the first expedition, Danath Trollbane has led the Sons of Lothar through twenty years of siege. He greets new arrivals warmly, for his veterans are few and tired.",
+        "He speaks plainly and acts directly, whether that means striking at the Legion, hunting the fel orc drillmaster, or reading a captured letter from Illidan and resolving at once to move against Hellfire Citadel."
+      ],
+      "sources": ["quests 9408, 9587, 10254, 10937", "npc 16819 gossip"]
+    },
+    {
+      "id": 3483301,
+      "kind": "person",
+      "title": "Nazgrel",
+      "triggers": [{ "talk": 3230 }, { "accept": 9400 }, { "accept": 10876 }],
+      "body": [
+        "Advisor to Thrall and leader of the Horde's expedition, Nazgrel commands Thrallmar from behind a ragged wolf mask. He has lost many warriors to this wasteland and has little patience for untested recruits.",
+        "It is to him that the first sign of the Mag'har comes, a strange axe in the back of a slain assassin. For an orc, he says, this journey is less a search for a new land than a return home."
+      ],
+      "sources": ["quests 10291, 9401, 9405, 9438, 10876"]
+    },
+    {
+      "id": 3483302,
+      "kind": "person",
+      "title": "Arator the Redeemer",
+      "triggers": [{ "talk": 16886 }],
+      "body": [
+        "A young paladin of Honor Hold, Arator was only an infant when his father was sent to this world, and he knows him only through the stories of others. His father is Turalyon and his mother Alleria Windrunner, both of whom vanished after the expedition's war.",
+        "One dream returns to him: a crimson sky, the Legion without number, and a dying man whose last words he cannot hear."
+      ],
+      "sources": ["npc 16886 gossip", "warcraft.wiki.gg: Arator the Redeemer"]
+    },
+    {
+      "id": 3483303,
+      "kind": "person",
+      "title": "Gorkan Bloodfist",
+      "triggers": [{ "talk": 16845 }, { "accept": 9406 }],
+      "body": [
+        "Captain of the Mag'har at their post in Hellfire Peninsula, Gorkan keeps his people hidden and trusts strangers very little. It takes the word of Earthcaller Ryga that the spirits walk with a visitor to stay his hand.",
+        "When he learns that a son of Durotan rules a free people beyond the portal, he sends word to Hellscream in Nagrand at once."
+      ],
+      "sources": ["quests 9406, 9410", "npc 16845"]
+    },
+    {
+      "id": 3483304,
+      "kind": "person",
+      "title": "Doom Lord Kazzak",
+      "triggers": [{ "kill": 18728 }, { "accept": 10123 }],
+      "body": [
+        "The doom lord who commands the Burning Legion in Outland, and the one who reopened the Dark Portal. He remembers the Legion's defeat in the Third War and has waited for his revenge.",
+        "His lieutenants rain infernals on the peninsula and his herald moves among the forge camps. Kazzak himself holds the Throne of Kil'jaeden, promising that where one demon falls, ten will rise."
+      ],
+      "sources": ["quest 10123", "creature 18728 lines", "npc 18679", "warcraft.wiki.gg: Hellfire Peninsula"]
+    },
+    {
+      "id": 3483305,
+      "kind": "person",
+      "title": "Arazzius the Cruel",
+      "triggers": [{ "kill": 19191 }, { "accept": 10136 }, { "accept": 10400 }],
+      "body": [
+        "One of Kazzak's lieutenants and master of the Legion's ground forces in Hellfire, Arazzius lurks at the Pools of Aggonar. His existence comes to light when a missive carried by a demon courier is seized and deciphered.",
+        "The orders in it would have thrown the whole Legion army against the defenders. Both Thrallmar and Honor Hold set a price on his head."
+      ],
+      "sources": ["quests 10133, 10136, 10149, 10389, 10399, 10400"]
+    },
+    {
+      "id": 3483306,
+      "kind": "person",
+      "title": "Naladu",
+      "triggers": [{ "talk": 19361 }, { "complete": 10369 }],
+      "body": [
+        "A Broken held captive in the Ruins of Sha'naar for his knowledge of draenei crystals and relics, Naladu guides his rescuers to free the three elders of the Dreghood and to break the power of Arzeth the Merciless.",
+        "Only afterward does he confess the truth. He was once Keeper of Earth for the tribe, and he betrayed the other elders for empty promises of power. He does not rejoin them."
+      ],
+      "sources": ["quests 10367, 10368, 10369", "npc 19361 gossip"]
+    },
+    {
+      "id": 3483400,
+      "kind": "history",
+      "title": "The Road of Bones",
+      "triggers": [{ "area": "The Path of Glory" }, { "accept": 10047 }],
+      "body": [
+        "Draenor was once home to both orcs and draenei. When the orcs fell under demonic sway they hunted the draenei down, destroyed their cities, and used the bones of the dead as paving for a road from their great fortress to the Dark Portal. They called it the Path of Glory.",
+        "Along that road the first Horde marched to invade Azeroth. The fel magic of its warlocks had already withered the green jungle around the fortress into the red waste seen today. Warp-Scryer Kryv of Honor Hold still asks for help in granting rest to the souls trapped on the road."
+      ],
+      "sources": ["quests 10047, 10093", "warcraft.wiki.gg: Hellfire Peninsula, Hellfire Citadel"]
+    },
+    {
+      "id": 3483401,
+      "kind": "history",
+      "title": "The Sons of Lothar",
+      "triggers": [{ "area": "Honor Hold" }, { "accept": 9408 }, { "talk": 16830 }],
+      "body": [
+        "After the Second War the Alliance carried the fight through the Dark Portal. The expedition, which took the name Sons of Lothar, stormed Hellfire Citadel in search of the orc shaman Ner'zhul. Ner'zhul escaped, and the portals he opened tore Draenor apart. To keep the destruction from reaching Azeroth, the portal had to be sealed with the expedition on the wrong side.",
+        "Those left behind were long thought lost. Instead they held Honor Hold for some twenty years, against fel orcs and demons alike, until soldiers from home came through the reopened portal and knelt before heroes they had only heard of."
+      ],
+      "sources": ["quests 9408, 10084, 10119", "npcs 16819, 16827, 16830 gossip", "warcraft.wiki.gg: Hellfire Peninsula, Hellfire Citadel"]
+    },
+    {
+      "id": 3483402,
+      "kind": "history",
+      "title": "The Portal Reopens",
+      "triggers": [{ "area": "The Stair of Destiny" }, { "accept": 10119 }, { "accept": 9407 }],
+      "body": [
+        "For twenty years the Dark Portal stood silent. Then it opened again, and demons of the Burning Legion came pouring out onto Azeroth. After the assault was thrown back, Alliance and Horde forces pushed through to meet the enemy on its own ground.",
+        "They found war waiting. The Horde's advance force managed to raise Thrallmar before the Legion cut it off from the portal, while Alliance reinforcements under Field Commander Romus joined the old garrison of Honor Hold. On the Stair of Destiny the two armies still stand together against the demons, though elsewhere on the peninsula they quarrel."
+      ],
+      "sources": ["quests 9407, 10046, 10119", "npc 16830", "creatures 18966, 18969"]
+    },
+    {
+      "id": 3483403,
+      "kind": "history",
+      "title": "Magtheridon and the Fel Orcs",
+      "triggers": [{ "area": "Hellfire Citadel" }, { "accept": 11002 }, { "accept": 11003 }],
+      "body": [
+        "The pit lord Magtheridon ruled Outland from the Black Temple until Illidan Stormrage overthrew him and chained him beneath Hellfire Citadel. Illidan then turned the captive to his own purpose: the demon's blood was used to make new fel orcs, stronger and redder than any seen before, gathered under Kargath Bladefist.",
+        "The apothecaries of the Horde trace the change in the Bleeding Hollow and Bonechewer clans and fear that a pit lord lies behind it. They are right. Only Magtheridon's death ends the supply, and his severed head is carried in triumph to Honor Hold or Thrallmar."
+      ],
+      "sources": ["quests 9587, 10449, 11002", "page text 2999, 3030", "warcraft.wiki.gg: Hellfire Citadel", "pre-Cataclysm lore: Warcraft III The Frozen Throne"]
+    }
+  ]
+}

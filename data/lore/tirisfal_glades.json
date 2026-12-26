@@ -180,6 +180,83 @@
       "sources": ["quests 427, 370, 371, 372 descriptions", "quest 382 description and reward text (messenger from the Scarlet Monastery, map of dispositions)", "quest 383"]
     },
     {
+      "id": 85200,
+      "kind": "place",
+      "title": "Scarlet Monastery Grounds",
+      "triggers": [{ "area": "Whispering Gardens" }, { "area": "Terrace of Repose" }, { "kill": 4284 }, { "kill": 4283 }],
+      "body": [
+        "The Whispering Gardens and the Terrace of Repose are walled grounds of the Scarlet Monastery, in the north-eastern corner of Tirisfal. They look peaceful and are anything but.",
+        "Sentries and scouts of the Scarlet Crusade keep watch, while augurs, preservers, magicians, and disciples move among the paths. To them every one of the Forsaken is Scourge to be destroyed, and they make little distinction for the living who walk in their company."
+      ],
+      "sources": ["creatures 4280, 4281, 4282, 4283, 4284, 4285 (who is found there)", "pre-Cataclysm geography: Scarlet Monastery"]
+    },
+    {
+      "id": 85201,
+      "kind": "place",
+      "title": "Cold Hearth Manor",
+      "triggers": [{ "area": "Cold Hearth Manor" }, { "talk": 3523 }, { "talk": 3522 }],
+      "body": [
+        "A manor beside the road that runs east from the crossroads near Deathknell toward Brill. Travellers carrying news from the starting village pass it on their way to the Executor.",
+        "Its name suits the look of the place, yet it is not wholly deserted. Bowen Brisboise, a tailor, plies the trade here with Constance Brisboise, who works in cloth as well, while rotting dead and ravaged corpses shamble about nearby."
+      ],
+      "sources": ["quest 383 description", "creatures 3522, 3523, 1525, 1526 (who is found there)"]
+    },
+    {
+      "id": 85202,
+      "kind": "place",
+      "title": "The North Coast",
+      "triggers": [{ "area": "The North Coast" }, { "kill": 1911 }, { "kill": 1543 }],
+      "body": [
+        "The cold northern shore of Tirisfal Glades, where the land gives out into the sea. Vile Fin murlocs hold much of the beach, with their oracles and muckdwellers, and sand sharks hunt in the shallows.",
+        "Duskbats and cursed darkhounds range down to the water. One murloc here has a name of its own, Deeb, and is worth watching for."
+      ],
+      "sources": ["creatures 1911, 1543, 1544, 1545, 1548, 1554, 5435 (who is found there)"]
+    },
+    {
+      "id": 85203,
+      "kind": "place",
+      "title": "Whispering Shore",
+      "triggers": [{ "area": "Whispering Shore" }, { "kill": 1910 }],
+      "body": [
+        "A stretch of Tirisfal's coast as lonely as its name. Vile Fin murlocs have made it theirs, sand sharks patrol the water, and decrepit darkhounds and great duskbats roam the ground behind the beach.",
+        "Among the murlocs is one called Muad. No village or watch post stands here, and the Forsaken have given the murlocs little reason to move."
+      ],
+      "sources": ["creatures 1910, 1543, 1544, 1545, 1547, 1553, 5435 (who is found there)"]
+    },
+    {
+      "id": 85204,
+      "kind": "place",
+      "title": "Stillwater Pond",
+      "triggers": [{ "area": "Stillwater Pond" }, { "kill": 1525 }, { "kill": 1526 }],
+      "body": [
+        "A quiet pond that is quiet for the wrong reasons. Rotting dead and ravaged corpses stumble along its banks, darkhounds nose through the grass, and duskbats wheel overhead.",
+        "These are the mindless dead of the Scourge, and the Deathguards of Brill pay attention to them: the Forsaken mean to keep their homeland free of the masters they broke away from."
+      ],
+      "sources": ["quest 404 description", "creatures 1525, 1526, 1547, 1548, 1553 (who is found there)"]
+    },
+    {
+      "id": 85205,
+      "kind": "place",
+      "title": "Nightmare Vale",
+      "triggers": [{ "area": "Nightmare Vale" }, { "kill": 10357 }, { "kill": 1536 }],
+      "body": [
+        "A vale with a well-earned name. Darkhounds and duskbats hunt through it, and missionaries of the Scarlet Crusade have been found here too, carrying their war against the undead into the Forsaken's own countryside.",
+        "Another figure to beware is Ressan the Needler, who haunts the vale. A traveller does well to pass through by daylight, such as daylight is in Tirisfal."
+      ],
+      "sources": ["creatures 10357, 1536, 1547, 1548, 1553, 1554 (who is found there)"]
+    },
+    {
+      "id": 85206,
+      "kind": "place",
+      "title": "Venomweb Vale",
+      "triggers": [{ "area": "Venomweb Vale" }, { "kill": 10359 }, { "kill": 1555 }],
+      "body": [
+        "A spider-ridden vale where vicious night web spiders spin among the trees. One of their kind, Sri'skulk, has a name that the locals remember.",
+        "The spiders do not have it to themselves. Scarlet scouts, friars, and zealots are camped or wandering here, and a Lieutenant Sanders is to be found among the dangers of the vale, along with ravenous darkhounds and vampiric duskbats."
+      ],
+      "sources": ["creatures 10359, 13158, 1555, 1537, 1538, 4281, 1549 (who is found there)"]
+    },
+    {
       "id": 85030,
       "kind": "person",
       "title": "Executor Zygand",

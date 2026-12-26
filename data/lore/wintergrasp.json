@@ -1,0 +1,256 @@
+{
+  "zone": 4197,
+  "name": "Wintergrasp",
+  "entries": [
+    {
+      "id": 4197000,
+      "kind": "zone",
+      "title": "Wintergrasp",
+      "triggers": [{ "areaId": 4197 }],
+      "body": [
+        "Wintergrasp is a frozen basin in the west of Northrend, between Sholazar Basin and Dragonblight. The titans built here long ago, and their vault of relics lay undisturbed for ages behind the walls of what is now called Wintergrasp Fortress.",
+        "Alliance and Horde have found it, and they fight for it again and again. Whoever holds the keep defends it against siege machines built in the workshops, while the other side marches up from the south to break the walls and seize the titan relic. Elementals and restless revenants roam the snow between battles, indifferent to both. Each battle settles little for long. Neither side has held it for good."
+      ],
+      "sources": ["warcraft.wiki.gg: Wintergrasp", "quests 13185, 13186, 13222 texts", "creature 32170 gossip"]
+    },
+    {
+      "id": 4197001,
+      "kind": "place",
+      "title": "Wintergrasp Fortress",
+      "triggers": [{ "area": "Wintergrasp Fortress" }, { "accept": 13185 }],
+      "body": [
+        "A great titan keep with domed towers in the north of the basin. Within lie the titan relic and the entrance to the Vault of Archavon, open only to those whose side holds the fortress.",
+        "Its walls change hands as the war goes on. Defenders man them against demolishers and siege engines, and attackers batter their way toward the relic at the heart of the keep."
+      ],
+      "sources": ["warcraft.wiki.gg: Wintergrasp", "quests 13185, 13186 texts"]
+    },
+    {
+      "id": 4197002,
+      "kind": "place",
+      "title": "The Sunken Ring",
+      "triggers": [{ "area": "The Sunken Ring" }, { "talk": 30400 }, { "talk": 30499 }],
+      "body": [
+        "An old ring of stonework in the northeast of Wintergrasp, now the site of one of the siege workshops. Gnomish or goblin engineers, depending on who holds it, turn out war machines here.",
+        "Control of a workshop like this decides how many engines an army can put in the field against its enemy."
+      ],
+      "sources": ["warcraft.wiki.gg: Wintergrasp (eastern workshop)", "creature list at The Sunken Ring", "quest 13222 text"]
+    },
+    {
+      "id": 4197003,
+      "kind": "place",
+      "title": "The Broken Temple",
+      "triggers": [{ "area": "The Broken Temple" }, { "talk": 30400 }, { "talk": 30499 }],
+      "body": [
+        "A ruined temple in the northwest of Wintergrasp, taken over as a siege workshop. Engineers of whichever army controls it assemble their machines among the fallen stones.",
+        "Water revenants and glacial spirits linger close by. Both sides covet the place, since every workshop means more engines at the walls. It faces the Sunken Ring across the basin."
+      ],
+      "sources": ["warcraft.wiki.gg: Wintergrasp (western workshop)", "creature list at The Broken Temple"]
+    },
+    {
+      "id": 4197004,
+      "kind": "place",
+      "title": "Central Bridge",
+      "triggers": [{ "area": "Central Bridge" }, { "kill": 30877 }],
+      "body": [
+        "The middle crossing of the Wintergrasp River, on the line between the fortress lands to the north and the southern fields. Armies and their siege machines roll over it on the way to the keep or out from it.",
+        "Water revenants and glacial spirits haunt the frozen banks below. Whoever holds it can choose where the next blow falls."
+      ],
+      "sources": ["quests 13538, 13539 texts (river divides north and south)", "creature list at Central Bridge"]
+    },
+    {
+      "id": 4197005,
+      "kind": "place",
+      "title": "Eastern Bridge",
+      "triggers": [{ "area": "Eastern Bridge" }, { "kill": 30846 }],
+      "body": [
+        "The eastern crossing of the Wintergrasp River. An army that cannot force the middle way may send its engines over here and come at the fortress from the side.",
+        "Glacial spirits and water revenants drift about the icy water around the span. Its loss leaves a flank open. The fortress must watch it closely."
+      ],
+      "sources": ["quests 13538, 13539 texts (river)", "creature list at Eastern Bridge"]
+    },
+    {
+      "id": 4197006,
+      "kind": "place",
+      "title": "Western Bridge",
+      "triggers": [{ "area": "Western Bridge" }, { "kill": 30877 }],
+      "body": [
+        "The western crossing of the Wintergrasp River. Like its two neighbors it joins the southern fields to the approach of the fortress, and a push here can turn a battle while the enemy watches elsewhere.",
+        "Water revenants and glacial spirits keep it company in the quiet between wars. Few pay it heed until engines appear."
+      ],
+      "sources": ["quests 13538, 13539 texts (river)", "creature list at Western Bridge"]
+    },
+    {
+      "id": 4197007,
+      "kind": "place",
+      "title": "Flamewatch Tower",
+      "triggers": [{ "area": "Flamewatch Tower" }, { "accept": 13538 }, { "accept": 13539 }],
+      "body": [
+        "One of the three towers that stand south of the river. They draw power away from the fortress and feed it to the army that attacks.",
+        "Defenders of the keep who can spare the strength ride south to bring it down, and only siege machines can damage its stones. Its fall weakens the assault."
+      ],
+      "sources": ["quests 13538, 13539 texts", "creatures 31036, 31091 speech (towers fall)"]
+    },
+    {
+      "id": 4197008,
+      "kind": "place",
+      "title": "Winter's Edge Tower",
+      "triggers": [{ "area": "Winter's Edge Tower" }, { "accept": 13539 }, { "accept": 13538 }],
+      "body": [
+        "A tower of the southern line, among the three that siphon power from Wintergrasp Fortress on behalf of the besiegers.",
+        "Losing it hurts. When all three towers fall, the attacking army finds itself forced to hasten its efforts or retreat, so it sets guards here while its engines march on the keep."
+      ],
+      "sources": ["quests 13538, 13539 texts", "creatures 31036, 31091 speech"]
+    },
+    {
+      "id": 4197009,
+      "kind": "place",
+      "title": "Shadowsight Tower",
+      "triggers": [{ "area": "Shadowsight Tower" }, { "accept": 13538 }, { "accept": 13539 }],
+      "body": [
+        "The third of the southern towers. It channels strength out of the fortress to the army camped below the river.",
+        "Raiders from the keep slip out to strike it with their siege machines, and the power they recover returns to the titan relic to strengthen its holders. Its guards know that they will be watched for."
+      ],
+      "sources": ["quests 13538, 13539 texts"]
+    },
+    {
+      "id": 4197010,
+      "kind": "place",
+      "title": "The Cauldron of Flames",
+      "triggers": [{ "area": "The Cauldron of Flames" }, { "accept": 13197 }, { "accept": 13191 }],
+      "body": [
+        "A fiery hollow in the southeast of Wintergrasp. Eternal embers lie here mixed among the coal, the fuel that drives demolishers and siege engines.",
+        "Both armies send gatherers between battles, and they fight one another and the fire elementals for every ember, knowing that the next assault will need them."
+      ],
+      "sources": ["quests 13191, 13197, 13200 texts"]
+    },
+    {
+      "id": 4197011,
+      "kind": "place",
+      "title": "Glacial Falls",
+      "triggers": [{ "area": "Glacial Falls" }, { "accept": 13198 }, { "accept": 13192 }],
+      "body": [
+        "Frozen falls on the eastern side of Wintergrasp with a strange property: the armor of soldiers slain here fills with energy, or, as a troll hexxer puts it, draws out their souls.",
+        "Sorcerers of both armies covet such armor for their wards. Water revenants and glacial spirits claim some of the fallen first."
+      ],
+      "sources": ["quests 13153, 13192, 13198 texts", "creature list at Glacial Falls"]
+    },
+    {
+      "id": 4197012,
+      "kind": "place",
+      "title": "The Forest of Shadows",
+      "triggers": [{ "area": "The Forest of Shadows" }, { "accept": 13196 }, { "accept": 13193 }],
+      "body": [
+        "A dark wood on the western side of Wintergrasp, strewn with dragon bones and haunted by shadow revenants and wandering shades.",
+        "Archers of both armies gather the bone for arrowheads. It has been harder to get from Dragonblight since the slaughter at Angrathar, so this forest matters more than its size suggests."
+      ],
+      "sources": ["quests 13154, 13193, 13196 texts", "creature list at The Forest of Shadows"]
+    },
+    {
+      "id": 4197013,
+      "kind": "place",
+      "title": "The Chilled Quagmire",
+      "triggers": [{ "area": "The Chilled Quagmire" }, { "talk": 30870 }],
+      "body": [
+        "A half-frozen mire in Wintergrasp with a place where fallen soldiers return to the fight under the care of spirit guides, and where a flight master offers a way in and out.",
+        "Chilled earth elementals and water revenants wander the cold ground around it. It is no place to linger."
+      ],
+      "sources": ["creature list at The Chilled Quagmire"]
+    },
+    {
+      "id": 4197014,
+      "kind": "place",
+      "title": "The Steppe of Life",
+      "triggers": [{ "area": "The Steppe of Life" }, { "accept": 13195 }, { "accept": 13194 }],
+      "body": [
+        "A stretch of growing things in the southwest of the frozen basin, where lashers bloom and roses good for healing can be found.",
+        "Herbalists of both armies pick them for salves and medicines against wounds and cold. The rose has grown scarce from all this harvesting, and gatherers do not hesitate to kill for a full pouch."
+      ],
+      "sources": ["quests 13156, 13194, 13195, 13201 texts", "creature list at The Steppe of Life"]
+    },
+    {
+      "id": 4197015,
+      "kind": "place",
+      "title": "Westspark Workshop",
+      "triggers": [{ "area": "Westspark Workshop" }, { "talk": 30400 }, { "talk": 30499 }],
+      "body": [
+        "The western of two siege workshops south of the river. Engineers here build demolishers and siege engines for whoever holds it.",
+        "It lies far from the fortress and close to the attackers' ground, but a bold sortie from the keep can still take it and starve the besiegers of machines."
+      ],
+      "sources": ["warcraft.wiki.gg: Wintergrasp", "creature list at Westspark Workshop", "quest 13222 text"]
+    },
+    {
+      "id": 4197016,
+      "kind": "place",
+      "title": "Eastspark Workshop",
+      "triggers": [{ "area": "Eastspark Workshop" }, { "talk": 30400 }, { "talk": 30499 }],
+      "body": [
+        "The eastern of the two southern siege workshops. Gnomes or goblins run it, according to which army has planted its flag.",
+        "Its engines are a short drive from the river crossings, and every one built here is another blow that can be struck at the walls. The attackers cannot afford to lose it."
+      ],
+      "sources": ["warcraft.wiki.gg: Wintergrasp", "creature list at Eastspark Workshop", "quest 13222 text"]
+    },
+    {
+      "id": 4197300,
+      "kind": "person",
+      "title": "Commander Zanneth",
+      "triggers": [{ "talk": 31036 }, { "accept": 13177 }],
+      "body": [
+        "The Alliance's commander in Wintergrasp. Zanneth hails every volunteer as someone come to serve the children of Azeroth, calls out as each enemy tower falls, urges the soldiers to show no mercy, and sends them out against the warriors of the Horde beyond the walls. The officer serves at the Alliance's side of the war for the fortress."
+      ],
+      "sources": ["creature 31036 gossip and speech", "quests 13177, 13179 texts"]
+    },
+    {
+      "id": 4197301,
+      "kind": "person",
+      "title": "Commander Dardosh",
+      "triggers": [{ "talk": 31091 }, { "accept": 13178 }],
+      "body": [
+        "The Horde's commander in Wintergrasp. Dardosh meets newcomers with a war cry and a simple order to kill the strongest of the Alliance, shouts the news as their towers come down, and urges the warriors to show no mercy. Those who serve under Dardosh are sent beyond the walls to hunt Alliance soldiers."
+      ],
+      "sources": ["creature 31091 gossip and speech", "quests 13178, 13180 texts"]
+    },
+    {
+      "id": 4197302,
+      "kind": "person",
+      "title": "Archavon the Stone Watcher",
+      "triggers": [{ "kill": 31125 }],
+      "body": [
+        "A stone giant who guards the vault of titan relics beneath Wintergrasp Fortress. The ancient giants of the vault resent the armies that have broken into their charge, and only the side that holds the keep can reach them.",
+        "Archavon is the first of these wardens that intruders must face."
+      ],
+      "sources": ["warcraft.wiki.gg: Wintergrasp, Vault of Archavon", "creature 31125"]
+    },
+    {
+      "id": 4197303,
+      "kind": "person",
+      "title": "Hoodoo Master Fu'jin",
+      "triggers": [{ "talk": 31101 }, { "accept": 13192 }],
+      "body": [
+        "A troll hexxer who serves the Horde in Wintergrasp. Fu'jin finds the basin far too crowded with spirits for comfort and works wards and jinxes against the enemy, using the armor of strong warriors who fell at the Glacial Falls. Those jinxes are meant for the walls whenever the enemy sits in the keep."
+      ],
+      "sources": ["quests 13192, 13202 texts", "creature 31101 subname"]
+    },
+    {
+      "id": 4197400,
+      "kind": "history",
+      "title": "The Titan Vault",
+      "triggers": [{ "area": "Wintergrasp Fortress" }, { "kill": 31125 }],
+      "body": [
+        "The titans, who shaped much of the ancient world, left a vault of relics at Wintergrasp with giants to guard it. A lake once filled the basin, and for ages the place was left in peace.",
+        "The lake has shrunk, the war has come north, and both Alliance and Horde now claim the vault and the fortress over it. Some among the dwarves wonder whether the titans locked these things away for good reason, but that has not slowed either army."
+      ],
+      "sources": ["warcraft.wiki.gg: Wintergrasp"]
+    },
+    {
+      "id": 4197401,
+      "kind": "history",
+      "title": "The War for Wintergrasp",
+      "triggers": [{ "accept": 13181 }, { "accept": 13183 }, { "accept": 13222 }, { "accept": 13223 }],
+      "body": [
+        "No victory here lasts. The army holding the fortress mans its walls, while the other builds demolishers and siege engines in the workshops and drives them up across the river. The defenders strike south at the towers that drain the keep, and the attackers batter toward the relic.",
+        "When the battle ends, both sides go out for embers, bone, herbs, and armor to prepare for the next. The mages of Dalaran stand ready to send fresh fighters each time."
+      ],
+      "sources": ["quests 13181, 13183, 13222, 13223, 13538 texts", "creature 32170 gossip"]
+    }
+  ]
+}

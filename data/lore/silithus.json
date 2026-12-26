@@ -1,0 +1,291 @@
+{
+  "zone": 1377,
+  "name": "Silithus",
+  "entries": [
+    {
+      "id": 1377000,
+      "kind": "zone",
+      "title": "Silithus",
+      "triggers": [{ "areaId": 1377 }],
+      "body": [
+        "A scorched desert in the far southwest of Kalimdor, west of Un'Goro Crater, where the sand heaves with silithid. Three great hives, Ashi, Zora, and Regal, rise from the dunes, and strange red crystals pulse among them. Along the southern edge stands the Scarab Wall, and behind it lies Ahn'Qiraj, fortress of the insectoid Qiraji and their master, the Old God C'Thun.",
+        "A thousand years ago a terrible war began here. Now it stirs again. The Cenarion Circle holds the line from Cenarion Hold, helped by volunteers of both Horde and Alliance, while the Twilight's Hammer performs its rites in camps nearby and welcomes the end."
+      ],
+      "sources": ["quests 8280, 8284, 8309, 8320", "page text 2795-2806", "warcraft.wiki.gg: Silithus (Classic)"]
+    },
+    {
+      "id": 1377001,
+      "kind": "place",
+      "title": "Cenarion Hold",
+      "triggers": [{ "area": "Cenarion Hold" }, { "talk": 15181 }, { "talk": 15183 }],
+      "body": [
+        "The fortified base of the Cenarion Circle in the heart of the desert, with a watchtower, an inn, and fliers of both factions. Commander Mar'alith commands, Geologist Larksbane studies the crystals, and Windcaller Kaldon sends volunteers to the front.",
+        "Keeping it supplied is a war of its own, for giant sand worms attack the caravans. Kaldon also has to keep Horde and Alliance volunteers from each other's throats."
+      ],
+      "sources": ["quests 8280, 8304, 8507; creatures 15177, 15178, 15182"]
+    },
+    {
+      "id": 1377002,
+      "kind": "place",
+      "title": "Valor's Rest",
+      "triggers": [{ "area": "Valor's Rest" }, { "talk": 13220 }, { "accept": 1125 }],
+      "body": [
+        "A small graveyard where the Cenarion Circle keeps watch over the dead. Layo Starstrike works here, believing that the past still lives in these wastes and must not be woken carelessly.",
+        "Layo's concern is the ruined village to the southwest, its restless spirits, and the hive that looms beside it. A leatherworking trader has also set up among the graves."
+      ],
+      "sources": ["quests 1125, 1126, 6844; creatures 11805, 12956"]
+    },
+    {
+      "id": 1377003,
+      "kind": "place",
+      "title": "Southwind Village",
+      "triggers": [{ "area": "Southwind Village" }, { "talk": 15293 }, { "accept": 1126 }],
+      "body": [
+        "The ruins of a night elf outpost, overrun in the War of the Shifting Sands. Tortured druids and sentinels drift among the broken buildings, and silithid wasps circle the old tower where the hive is strongest.",
+        "Valstann Staghelm, son of Fandral, was ordered to defend this place and died when it fell. Something from those days may still be preserved inside the hive's crust."
+      ],
+      "sources": ["quests 1125, 1126, 5527", "page text 2796"]
+    },
+    {
+      "id": 1377004,
+      "kind": "place",
+      "title": "Twilight Base Camp",
+      "triggers": [{ "area": "Twilight Base Camp" }, { "kill": 11881 }, { "accept": 8320 }],
+      "body": [
+        "One of the main camps of the Twilight's Hammer in the west of Silithus. Stonecallers, geolords, and avengers go about their rituals day and night, watched over by a Twilight Keeper.",
+        "The keepers guard chapters of the Twilight Lexicon, the book the cult's scribes use to hide the meaning of their messages. The Circle sees the geolords as the heads of the serpent."
+      ],
+      "sources": ["quests 8279, 8320, 8323; creatures 11804, 11880-11882"]
+    },
+    {
+      "id": 1377005,
+      "kind": "place",
+      "title": "Twilight Post and Twilight Outpost",
+      "triggers": [{ "area": "Twilight Post" }, { "area": "Twilight Outpost" }, { "kill": 14479 }, { "kill": 15200 }],
+      "body": [
+        "Two further footholds of the cult. At Twilight Post, a prophet and Keeper Mayna preside over stonecallers and geolords. At Twilight Outpost, Twilight Lord Everun leads masters and avengers.",
+        "Both are places where the cult calls on elemental powers and passes on their orders. Whoever walks in wearing the wrong robes is not likely to walk out."
+      ],
+      "sources": ["quests 8279, 8361; creatures 14479, 15200, 15308, 11880-11883"]
+    },
+    {
+      "id": 1377006,
+      "kind": "place",
+      "title": "Ravaged Twilight Camp",
+      "triggers": [{ "area": "Ravaged Twilight Camp" }, { "talk": 14347 }, { "accept": 7786 }],
+      "body": [
+        "A cult camp that did not survive its own dealings. Elementals now swarm over scattered wood and torn canvas, and fragments of clay tablets lie in the sand.",
+        "One man remains in charge of the wreckage: Highlord Demitrian, who serves the imprisoned Thunderaan the Windseeker and looks for a champion willing to set his master free."
+      ],
+      "sources": ["quests 7785, 7786, 8284; creature 14347 gossip"]
+    },
+    {
+      "id": 1377007,
+      "kind": "place",
+      "title": "The Crystal Vale",
+      "triggers": [{ "area": "The Crystal Vale" }, { "talk": 15570 }, { "kill": 14478 }],
+      "body": [
+        "A vale in the northwest scattered with tall crystals, where dust stormers and desert rumblers move across the ground and the wind elemental Huricanian blows.",
+        "During the Lunar Festival, the spirit of an old tauren, Elder Primestone, sits among it all, quietly honoring the memory of the hunt while the elements rage around him."
+      ],
+      "sources": ["creatures 11744, 11746, 14478, 15570"]
+    },
+    {
+      "id": 1377008,
+      "kind": "place",
+      "title": "Hive'Ashi",
+      "triggers": [{ "area": "Hive'Ashi" }, { "kill": 11721 }, { "accept": 8501 }],
+      "body": [
+        "The northern hive, a towering mound of resin and chitin filled with workers, stingers, sandstalkers, and defenders. A Cenarion scout, Jalia, has made her way inside and waits for someone to carry her report.",
+        "Commander Mar'alith of Cenarion Hold counts the winged stingers a growing threat to the Circle's work, and sends volunteers here to thin them."
+      ],
+      "sources": ["quests 8501, 8502, 8739, 8857; creatures 11698, 11721-11724, 14454, 14475"]
+    },
+    {
+      "id": 1377009,
+      "kind": "place",
+      "title": "The Swarming Pillar",
+      "triggers": [{ "area": "The Swarming Pillar" }, { "kill": 11698 }, { "kill": 11724 }],
+      "body": [
+        "A column of hive growth rising near Hive'Ashi, thick with stingers and swarmers. The air around it hums with wings, and anyone who lingers soon draws the attention of the whole brood. Commander Mar'alith's standing orders to thin the Ashi stingers give fighters ample reason to come."
+      ],
+      "sources": ["creatures 11698, 11724", "quest 8501"]
+    },
+    {
+      "id": 1377010,
+      "kind": "place",
+      "title": "Hive'Zora",
+      "triggers": [{ "area": "Hive'Zora" }, { "talk": 15440 }, { "accept": 8507 }],
+      "body": [
+        "The western hive, with its tunnelers, waywatchers, reavers, and hive sisters. The Ironforge Brigade under Captain Blackanvil has dug in outside it, with Janela Stouthammer as lieutenant and Arcanist Nozzlespring forever short of explosives.",
+        "Cenarion Scout Azenel reports from within. The great silithid Zora belongs to this hive as well."
+      ],
+      "sources": ["quests 8507, 8534, 8780; creatures 14474, 15440-15444, 15610"]
+    },
+    {
+      "id": 1377011,
+      "kind": "place",
+      "title": "Hive'Regal",
+      "triggers": [{ "area": "Hive'Regal" }, { "talk": 15612 }, { "accept": 8306 }],
+      "body": [
+        "The southern hive, home to ambushers, spitfires, slavemakers, and burrowers. Captain Krug Skullsplit's Orgrimmar Legion holds a camp before it, well apart from the dwarves at Zora because the two forces cannot abide each other.",
+        "Deep inside, the trail of Commander Mar'alith's missing Natalia comes to its end."
+      ],
+      "sources": ["quests 8306, 8731, 8738; creatures 14473, 15612, 15613, 15741"]
+    },
+    {
+      "id": 1377012,
+      "kind": "place",
+      "title": "Bones of Grakkarond",
+      "triggers": [{ "area": "Bones of Grakkarond" }, { "kill": 11745 }, { "accept": 8315 }],
+      "body": [
+        "The enormous skeleton of a dragon, bleaching in the sand south of Cenarion Hold, with cyclone warriors and rumblers about it. The Qiraji have used it as a meeting ground for their silithid.",
+        "A code drawn in the sand here, copied from a crystal prism, can fool the hive's overlords into coming for new orders, and draw out the Qiraji emissary with them."
+      ],
+      "sources": ["quest 8315; creatures 11745, 11746, 11736"]
+    },
+    {
+      "id": 1377013,
+      "kind": "place",
+      "title": "Bronzebeard Encampment",
+      "triggers": [{ "area": "Bronzebeard Encampment" }, { "talk": 15170 }, { "talk": 15171 }],
+      "body": [
+        "A small dwarven camp south of Cenarion Hold, left by Brann Bronzebeard. Rutgar Glyphshaper and Frankal Stonebridge stayed on to puzzle out the glyphs on the hive crystals, and Brann's pet monkey Glibb waits with them.",
+        "Brann himself has gone missing again. A last letter says he found a tunnel into Ahn'Qiraj and took it, leaving instructions that his monkey be fed and hugged."
+      ],
+      "sources": ["quests 8304, 8308, 8309, 8310; creature 15170 gossip"]
+    },
+    {
+      "id": 1377014,
+      "kind": "place",
+      "title": "Staghelm Point",
+      "triggers": [{ "area": "Staghelm Point" }, { "talk": 15169 }, { "kill": 15213 }],
+      "body": [
+        "A rise in the east where, by the account of its one faithful guardian, the Qiraji began their march across Kalimdor. Ralo'shan the Eternal Watcher remains at this post, bound to past and present alike and unsure why.",
+        "The Twilight's Hammer has crept in around him, with overlords, masters, and flamereavers, and the silithid's lesser neighbors, worms and scorpids, infest the slopes."
+      ],
+      "sources": ["creature 15169 gossip; creatures 11883, 15201, 15213"]
+    },
+    {
+      "id": 1377015,
+      "kind": "place",
+      "title": "The Scarab Wall",
+      "triggers": [{ "area": "The Scarab Wall" }, { "kill": 14471 }, { "accept": 8305 }],
+      "body": [
+        "The great magical barrier along the southern edge of Silithus, raised by night elves and dragons to make a prison of Ahn'Qiraj. One called Setis roams in its shadow, among desert ragers and stonelash scorpids.",
+        "Nearby lies a single crystalline tear. Whoever gazes into it sees a memory of the war and feels a sorrow heavy enough to stop the heart."
+      ],
+      "sources": ["quests 8305, 8519", "page text 2805, 2806; creatures 14471, 15743, 15744"]
+    },
+    {
+      "id": 1377016,
+      "kind": "place",
+      "title": "The Scarab Dais",
+      "triggers": [{ "area": "The Scarab Dais" }, { "talk": 15693 }, { "accept": 8743 }],
+      "body": [
+        "The platform before the gate of Ahn'Qiraj, where the Scarab Gong hangs. Jonathan the Revelator, a keeper of the bronze dragonflight, watches over it.",
+        "When a champion bearing the Scepter of the Shifting Sands strikes the gong, the ancient gates swing open, crystals burst from the earth, colossi wake under the hives, and the forgotten war begins again."
+      ],
+      "sources": ["quests 8743, 8745; creature 15693 lines"]
+    },
+    {
+      "id": 1377300,
+      "kind": "person",
+      "title": "Commander Mar'alith",
+      "triggers": [{ "talk": 15181 }, { "complete": 8306 }],
+      "body": [
+        "The night elf who leads the Cenarion Circle's forces at Cenarion Hold. Duty binds him to his post even when his own heart is elsewhere.",
+        "His beloved Natalia began talking to herself, insisted on continuing her research, and vanished southward. He asks for her to be found, and if she is as mad as rumor says, for what is necessary to be done."
+      ],
+      "sources": ["quests 8287, 8304, 8306; creature 15181 gossip"]
+    },
+    {
+      "id": 1377301,
+      "kind": "person",
+      "title": "Baristolth of the Shifting Sands",
+      "triggers": [{ "talk": 15180 }, { "complete": 8301 }],
+      "body": [
+        "A Watcher who lay near death a thousand years ago until a great one of the bronze flight breathed on him and bound him to wait out the centuries.",
+        "Now the hives stir, and he must keep his promise. He seeks proof that his master has returned and tests those who might become champions, sending them into all three hives to gather carapace fragments."
+      ],
+      "sources": ["quests 8286, 8301, 8303; creature 15180 gossip and lines"]
+    },
+    {
+      "id": 1377302,
+      "kind": "person",
+      "title": "Geologist Larksbane",
+      "triggers": [{ "talk": 15183 }, { "complete": 8315 }],
+      "body": [
+        "A dwarf of science at Cenarion Hold who hears the humming of the red crystals grow louder by the day and is sure it is driving the insects wild.",
+        "With a recovered crystal mechanism in hand, she reads aloud a history twenty thousand years old: a titan fallen, an Old God buried but not dead, the silithid shaped into the Qiraji, and a prophecy of C'Thun's return."
+      ],
+      "sources": ["quests 8284, 8315; creature 15183 gossip and lines"]
+    },
+    {
+      "id": 1377303,
+      "kind": "person",
+      "title": "Hermit Ortell",
+      "triggers": [{ "talk": 15194 }, { "complete": 8287 }],
+      "body": [
+        "A deserter from the Twilight's Hammer who hides in the mountains south of Southwind Village. The cult hunts him like an animal, and he trusts strangers very little.",
+        "He can read the cult's codes if someone brings him the three parts of its Lexicon. His motive is simple: if the Cenarion Circle breaks the cult, he will be out of its reach for good."
+      ],
+      "sources": ["quests 8279, 8285, 8287; creature 15194 gossip"]
+    },
+    {
+      "id": 1377304,
+      "kind": "person",
+      "title": "Mistress Natalia Mar'alith",
+      "triggers": [{ "kill": 15215 }, { "accept": 8306 }],
+      "body": [
+        "Once a researcher at Cenarion Hold and dear to its commander. Her work in the hives, among the dwarves' glyphs and crystals, left her mind open to something far older than any of them.",
+        "She now calls herself High Priestess of C'Thun, promises strangers that they will make fitting sacrifices, and declares that her god will retake the world. The hives have grown busier since her madness took hold."
+      ],
+      "sources": ["quests 8304, 8306, 8309; creature 15215"]
+    },
+    {
+      "id": 1377305,
+      "kind": "person",
+      "title": "Highlord Demitrian",
+      "triggers": [{ "talk": 14347 }, { "complete": 7786 }],
+      "body": [
+        "A servant of Thunderaan the Windseeker, standing amid a field torn apart by the elements. He speaks of his master as one who faced titan and god alike.",
+        "To free the Windseeker he asks for both halves of an ancient set of bindings, a great weight of elementium, and whatever essence is left when the Firelord is destroyed. When it is done, he himself seems astonished that the day has come."
+      ],
+      "sources": ["quests 7785, 7786; creature 14347 gossip"]
+    },
+    {
+      "id": 1377400,
+      "kind": "history",
+      "title": "The War of the Shifting Sands",
+      "triggers": [{ "talk": 15169 }, { "accept": 8305 }, { "area": "Southwind Village" }],
+      "body": [
+        "Nearly a thousand years ago the Qiraji poured out of Ahn'Qiraj with endless swarms of silithid. Fandral Staghelm led the night elves against them, with his son Valstann at his side. Valstann died at Southwind, and his father's armies were driven back into Tanaris.",
+        "There Staghelm begged Anachronos of the bronze flight for help. Anachronos refused until the Qiraji struck at the Caverns of Time itself. Then he called the other flights, and the green, red, and blue dragons answered. Even together, they found the enemy without end."
+      ],
+      "sources": ["page text 2793-2803", "creature 15169 gossip", "warcraft.wiki.gg: War of the Shifting Sands"]
+    },
+    {
+      "id": 1377401,
+      "kind": "history",
+      "title": "The Scarab Wall and the Scepter",
+      "triggers": [{ "complete": 8519 }, { "accept": 8742 }, { "area": "The Scarab Wall" }, { "area": "The Scarab Dais" }],
+      "body": [
+        "Unable to destroy the Qiraji, and sensing that something deep in their temple commanded them, night elves and dragons chose to shut them in. Their combined power raised the Scarab Wall, turning Ahn'Qiraj into its own prison.",
+        "The key was the Scepter of the Shifting Sands. After Staghelm's betrayal, Anachronos gathered its broken pieces and gave them into the keeping of the dragonflights, believing no one bent on harm could ever gather them again. Since then those guardians have each met tragedy, and the scepter must be restored from their shards."
+      ],
+      "sources": ["quests 8519, 8742", "page text 2804-2806"]
+    },
+    {
+      "id": 1377402,
+      "kind": "history",
+      "title": "The Cult Among the Crystals",
+      "triggers": [{ "accept": 8284 }, { "complete": 8287 }, { "area": "Twilight Base Camp" }, { "area": "Cenarion Hold" }],
+      "body": [
+        "The Twilight's Hammer came to Silithus from many places to build what would let them speak with the powers they serve: wind stones. Through these they reach the lords of the Abyssal Council, who give them orders.",
+        "The Cenarion Circle arrived to drive them out. Its agents have fought through the camps, pieced together broken tablets, and found a deserter to decode them. The Circle believes the cult is bound up with the red crystals, and that its ends lie in ruin."
+      ],
+      "sources": ["quests 8284, 8285, 8287, 8320, 8361; page text 2807"]
+    }
+  ]
+}

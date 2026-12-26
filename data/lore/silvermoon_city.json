@@ -1,0 +1,249 @@
+{
+  "zone": 3487,
+  "name": "Silvermoon City",
+  "entries": [
+    {
+      "id": 3487000,
+      "kind": "zone",
+      "title": "Silvermoon City",
+      "triggers": [{ "areaId": 3487 }],
+      "body": [
+        "Silvermoon is the capital of the blood elves, a city of red roofs, golden spires, and living magic at the northern end of Eversong Woods. Brooms sweep by themselves and arcane guardians patrol streets paved in pale stone.",
+        "Only part of it stands. When Arthas led the Scourge into Quel'Thalas, he cut a path of ruin through the city to reach the Sunwell. The eastern quarters have been rebuilt, while the west still lies broken and haunted.",
+        "The elves who survived call themselves blood elves in memory of their dead. Regent Lord Lor'themar Theron governs them, and they now stand with the Horde."
+      ],
+      "sources": ["creature 16802 gossip", "quests 9704, 8472 (the ruins)", "from recall, not checked against a source: Silvermoon City"]
+    },
+    {
+      "id": 3487001,
+      "kind": "place",
+      "title": "Sunfury Spire",
+      "triggers": [{ "talk": 16802 }],
+      "body": [
+        "The palace of the city rises at its far end. Here Regent Lord Lor'themar Theron takes counsel with Grand Magister Rommath and Ranger General Halduron Brightwing.",
+        "In the inner sanctum an orb of translocation carries travelers across the sea to the ruins above Undercity in an instant, a quick road between two allies who are otherwise very far apart."
+      ],
+      "sources": ["quest 9180 (orb in the Inner Sanctum of Sunfury Spire)", "creature positions of 16802, 16800, 16801"]
+    },
+    {
+      "id": 3487002,
+      "kind": "place",
+      "title": "The Court of the Sun",
+      "triggers": [{ "talk": 16653 }, { "talk": 16651 }, { "talk": 16658 }],
+      "body": [
+        "The court before the palace is a place for scholars and the devout. Mages such as Inethven and Zaedana teach here and dismiss those they judge unfit to grasp the arcane.",
+        "Priests gather close by. Aldrae holds that the Light grants both strength and magic to prevail, and has no patience for idle listeners who come looking for some other craft."
+      ],
+      "sources": ["creature 16653, 16651, 16658 gossip", "points of interest: Mage and Priest Trainers", "creature positions"]
+    },
+    {
+      "id": 3487003,
+      "kind": "place",
+      "title": "The Bazaar",
+      "triggers": [{ "talk": 17631 }, { "talk": 17630 }, { "talk": 16676 }],
+      "body": [
+        "This market square near the entrance is a lively corner of the restored city. Ceera and Elana keep the counters of the Bank of Silvermoon, Innkeeper Jovia offers what shelter she can in a shattered land, and Sylann cooks with a lifelong passion.",
+        "Sellers and buyers come and go beneath banners of red and gold, and it is easy to forget for a moment how much of the city is rubble."
+      ],
+      "sources": ["creature 17631, 17630, 16676 gossip", "points of interest: Bank, Inn, Cooking"]
+    },
+    {
+      "id": 3487004,
+      "kind": "place",
+      "title": "The Walk of Elders",
+      "triggers": [{ "talk": 18790 }, { "talk": 18792 }, { "talk": 16568 }],
+      "body": [
+        "The broad way inside the southern gate greets the newcomer first. Gatewatcher Aendor tells passersby there is nothing to see, while a harassed citizen begs not to be spoken to for fear of more trouble with those who watch.",
+        "The city keeps a close eye on its own people. Nearby, Tandrine keeps the Registrar of Guilds for those who wish to found a company of their own."
+      ],
+      "sources": ["creature 18790, 18792, 16568 gossip", "creature positions"]
+    },
+    {
+      "id": 3487005,
+      "kind": "place",
+      "title": "Murder Row",
+      "triggers": [{ "talk": 16684 }, { "talk": 16646 }, { "talk": 16648 }],
+      "body": [
+        "The name is honest about the kind of street this is. Zelanis teaches rogues here and asks newcomers whether they were followed, and warlocks such as Alamma and Zanien sense the hunger for power in those who seek them out.",
+        "They have no use for the faint of heart. In a city that lives on magic, this is where the darker kind is taught with little pretense."
+      ],
+      "sources": ["creature 16684, 16646, 16648 gossip", "points of interest: Rogue and Warlock Trainers", "from recall, not checked against a source: Murder Row"]
+    },
+    {
+      "id": 3487006,
+      "kind": "place",
+      "title": "The Royal Exchange",
+      "triggers": [{ "talk": 16615 }, { "talk": 16621 }, { "talk": 16669 }],
+      "body": [
+        "Deeper in the city, the Royal Exchange has its own bank, where Novia greets customers with careful courtesy, and an auction house.",
+        "Ileda teaches weapons nearby and tells idlers to step back and let her work, and Bemarrin takes pupils at his forge. It serves the richer and busier half of the restored city."
+      ],
+      "sources": ["creature 16615, 16621, 16669 gossip", "points of interest: Bank, Auction House, Weapon Master, Blacksmithing"]
+    },
+    {
+      "id": 3487007,
+      "kind": "place",
+      "title": "Farstriders' Square",
+      "triggers": [{ "talk": 16674 }, { "talk": 16673 }, { "talk": 16656 }],
+      "body": [
+        "The rangers of Quel'Thalas have their training ground here. Zandine and Oninath teach hunters, and welcome anyone who seems sane, while turning away those who think along other lines.",
+        "Shalenn keeps the stables beside them for beasts and lost companions. The Farstriders have guarded the woods of this kingdom for a very long time, and they have more to watch now than ever."
+      ],
+      "sources": ["creature 16673, 16674, 16656 gossip", "points of interest: Hunter Trainer, Stable Master", "from recall, not checked against a source: Farstriders"]
+    },
+    {
+      "id": 3487008,
+      "kind": "place",
+      "title": "The Blood Knight Headquarters",
+      "triggers": [{ "talk": 17717 }, { "talk": 25223 }, { "talk": 17718 }],
+      "body": [
+        "Here the Blood Knights make their home. Knight-Lord Bloodvalor names them the defenders of Quel'Thalas, faithful servants of Silvermoon, and true masters of the Light.",
+        "Lord Solanar Bloodwrath and Magister Astalor Bloodsworn direct the order's trials. Its paladins did not receive their power through prayer: they took it from a captive naaru, and demand an iron will from all who would follow."
+      ],
+      "sources": ["creature 17717 gossip", "creature 16681 gossip", "quests 9735, 9684", "from recall, not checked against a source: Blood Knights and M'uru"]
+    },
+    {
+      "id": 3487300,
+      "kind": "person",
+      "title": "Lor'themar Theron",
+      "triggers": [{ "talk": 16802 }, { "accept": 9621 }, { "complete": 9328 }],
+      "body": [
+        "A former ranger, Lor'themar rules as Regent Lord in the name of a prince who never came home as promised. Kael'thas went to Outland to seek a cure for his people and ended by betraying them.",
+        "The regent tells his people not to lose heart: Arthas did not break their spirit, and neither will their own lost prince. He sent word of Dar'Khan's fall to open the door of the Horde."
+      ],
+      "sources": ["creature 16802 gossip and title", "quests 9621, 9328"]
+    },
+    {
+      "id": 3487301,
+      "kind": "person",
+      "title": "Grand Magister Rommath",
+      "triggers": [{ "talk": 16802 }],
+      "body": [
+        "Rommath is the chief of the magisters and a close follower of Prince Kael'thas, who sent him back from Outland to teach the blood elves how to feed their craving for magic from other sources.",
+        "He stands now beside the Regent Lord in Sunfury Spire. His methods held the people together after the loss of the Sunwell, though they are not gentle ones."
+      ],
+      "sources": ["creature 16800 title and position", "from recall, not checked against a source: Rommath"]
+    },
+    {
+      "id": 3487302,
+      "kind": "person",
+      "title": "Halduron Brightwing",
+      "triggers": [{ "talk": 16802 }],
+      "body": [
+        "Halduron is Ranger General of Silvermoon, the office once held by Sylvanas Windrunner. He commands the Farstriders who keep the forests and borders of Quel'Thalas.",
+        "With the Scourge still in the south and the Amani trolls beyond the eastern hills, his rangers are spread thin. He stands at the Regent Lord's side among the three who steer the kingdom."
+      ],
+      "sources": ["creature 16801 title and position", "from recall, not checked against a source: Halduron Brightwing"]
+    },
+    {
+      "id": 3487303,
+      "kind": "person",
+      "title": "Lord Solanar Bloodwrath",
+      "triggers": [{ "talk": 25223 }, { "accept": 9735 }],
+      "body": [
+        "Solanar leads the trials of the Blood Knights within their headquarters. He sends those who would join the order to show their devotion through deeds before he grants them anything.",
+        "His order calls itself the true master of the Light, a proud claim for knights whose strength was first wrung from a naaru, and one which they have had cause to think over since the Sunwell was restored."
+      ],
+      "sources": ["quests 9722 to 9736", "from recall, not checked against a source: Blood Knights"]
+    },
+    {
+      "id": 3487304,
+      "kind": "person",
+      "title": "Lady Liadrin",
+      "triggers": [{ "talk": 17076 }],
+      "body": [
+        "Liadrin is the Blood Knight Matriarch. Once a priestess who lost her faith when the Sunwell fell, she founded the knights who seized the Light by force from the naaru M'uru.",
+        "After Kael'thas took M'uru away, she went to Shattrath to seek out the naaru and offer her service. Through that change of heart her order found another source of the Light and a new purpose."
+      ],
+      "sources": ["creature 17076 title", "from recall, not checked against a source: Lady Liadrin"]
+    },
+    {
+      "id": 3487305,
+      "kind": "person",
+      "title": "Michael Schweitzer",
+      "triggers": [{ "talk": 23988 }, { "talk": 25200 }],
+      "body": [
+        "Schweitzer manages a troupe of tauren minstrels, the Tauren Chieftains, who are staying in Silvermoon while he arranges their next tour and who lounge on the balcony above him when they are not practicing.",
+        "His old friend Steven Thomas visits through the orb of translocation. Roitau looks after the crew that hauls the wagons, raises the stage, and sets off the fireworks."
+      ],
+      "sources": ["creature 23988, 25200, 25207 gossip"]
+    },
+    {
+      "id": 3487306,
+      "kind": "person",
+      "title": "Magister Astalor Bloodsworn",
+      "triggers": [{ "talk": 17718 }, { "accept": 9684 }],
+      "body": [
+        "Astalor is a magister who works beside the Blood Knights. He holds that the powers of the Light will never come naturally to them, and that a mastery of the arcane opened the way instead.",
+        "He sends an initiate to draw the last traces of the naaru's energy from the magisters who once tended it, just enough to bring a fallen comrade back to life, and mentions that Lady Liadrin is seeking a new source of power."
+      ],
+      "sources": ["quest 9684"]
+    },
+    {
+      "id": 3487307,
+      "kind": "person",
+      "title": "Zelanis",
+      "triggers": [{ "talk": 16684 }, { "accept": 10372 }],
+      "body": [
+        "Zelanis teaches rogues on Murder Row and greets known faces by asking whether they were followed. Strangers are told that they must have taken a wrong turn.",
+        "A firm believer in asking no questions, Zelanis passes capable pupils on to quiet work, such as an urgent job for an associate named Eralan in Tranquillien, who is gruff but can be trusted."
+      ],
+      "sources": ["creature 16684 gossip", "quest 10372"]
+    },
+    {
+      "id": 3487400,
+      "kind": "history",
+      "title": "The Founding of Quel'Thalas",
+      "triggers": [{ "talk": 16802 }],
+      "body": [
+        "The high elves descend from exiles of the night elves who would not give up the arcane. Led by Dath'Remar Sunstrider, they crossed the sea and founded Quel'Thalas, where they created the Sunwell, a fount of magic that sustained them.",
+        "They fought long wars against the Amani trolls who held the land before them, and were helped at a great hour by human soldiers. Silvermoon grew into a city of marvels behind its wards."
+      ],
+      "sources": ["from recall, not checked against a source: high elf history, Troll Wars"]
+    },
+    {
+      "id": 3487401,
+      "kind": "history",
+      "title": "The Fall of Silvermoon",
+      "triggers": [{ "accept": 8472 }, { "talk": 16802 }],
+      "body": [
+        "Arthas marched on Quel'Thalas to use the Sunwell to raise the lich Kel'Thuzad. A traitor, the magister Dar'Khan Drathir, helped him through the city's defenses. Ranger General Sylvanas Windrunner fought the Scourge and was slain, then raised as a banshee.",
+        "Silvermoon was overrun, its people slaughtered, and the Sunwell defiled. The ruined western streets are still patrolled by broken arcane guardians and picked over by the Wretched."
+      ],
+      "sources": ["quest 8472", "from recall, not checked against a source: Warcraft III, fall of Quel'Thalas"]
+    },
+    {
+      "id": 3487402,
+      "kind": "history",
+      "title": "Blood Elves and the Wretched",
+      "triggers": [{ "accept": 9704 }, { "accept": 9076 }],
+      "body": [
+        "Losing the Sunwell left the elves with a hunger for magic that would not stop. Prince Kael'thas named his people blood elves in honor of the fallen and led many of them to Outland in search of a cure.",
+        "Those at home learned to draw magic with care from crystals and creatures. Some could not restrain themselves and became the Wretched, hollow, twisted things that now infest the ruins and murder travelers for a few mana crystals."
+      ],
+      "sources": ["quests 9704, 9076, 8468", "from recall, not checked against a source: blood elves"]
+    },
+    {
+      "id": 3487403,
+      "kind": "history",
+      "title": "Joining the Horde",
+      "triggers": [{ "accept": 9621 }, { "accept": 9627 }, { "complete": 9328 }],
+      "body": [
+        "Humans of the Alliance had treated the elves badly, and the Scourge still held their southern lands under Dar'Khan. Sylvanas, once their Ranger General, spoke on their behalf.",
+        "When champions of Silvermoon brought down the traitor, the regent sent letters to Undercity and Orgrimmar. Thrall read them, crushed the paper in his hand, and welcomed the elves as equals in the Horde."
+      ],
+      "sources": ["quests 9621, 9627, 9813"]
+    },
+    {
+      "id": 3487404,
+      "kind": "history",
+      "title": "The Restoration of the Sunwell",
+      "triggers": [{ "talk": 25223 }, { "talk": 17076 }],
+      "body": [
+        "Kael'thas, their prince, returned from Outland as an ally of the Burning Legion and tried to bring its lord through the Sunwell. Forces of the Shattered Sun Offensive defeated him on the Isle of Quel'Danas and drove back the demon Kil'jaeden.",
+        "With the heart of the fallen naaru M'uru, the prophet Velen then rekindled the Sunwell as a fount of both Light and arcane power, and the blood elves found new hope."
+      ],
+      "sources": ["from recall, not checked against a source: Sunwell Plateau", "creature 16802 gossip"]
+    }
+  ]
+}

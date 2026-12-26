@@ -1,0 +1,216 @@
+{
+  "zone": 3557,
+  "name": "The Exodar",
+  "entries": [
+    {
+      "id": 3557000,
+      "kind": "zone",
+      "title": "The Exodar",
+      "triggers": [{ "areaId": 3557 }],
+      "body": [
+        "The Exodar is the home of the draenei on Azeroth, and it was never meant to be a city. It is a great vessel of crystal and metal, once part of the fortress called Tempest Keep, that fell from the sky and buried itself on Azuremyst Isle.",
+        "The survivors made their capital in the largest part of the wreck that held together. Its curving halls glow with violet crystal and are divided among the Seat of the Naaru, the Vault of Lights, the Crystal Hall, and the Traders' Tier.",
+        "Prophet Velen guides his people from within, and the draenei here have made common cause with the Alliance against the Burning Legion."
+      ],
+      "sources": ["warcraft.wiki.gg: The Exodar", "creature 17468 gossip", "quest 9505"]
+    },
+    {
+      "id": 3557001,
+      "kind": "place",
+      "title": "The Seat of the Naaru",
+      "triggers": [{ "talk": 17538 }, { "talk": 18350 }, { "talk": 20722 }],
+      "body": [
+        "The great central chamber belongs to O'ros, a naaru, a being of living Light whose kind has watched over the draenei since their flight from Argus. It turns slowly at the heart of the ship while the business of the city goes on around it.",
+        "Bankers have their counters here, and Herald Bran'daan calls out the news of distant wars to those passing through."
+      ],
+      "sources": ["warcraft.wiki.gg: The Exodar (bank, herald, O'ros)", "creature 20722 gossip", "creature positions"]
+    },
+    {
+      "id": 3557002,
+      "kind": "place",
+      "title": "The Vault of Lights",
+      "triggers": [{ "talk": 17468 }, { "talk": 17509 }, { "talk": 17511 }, { "talk": 17513 }],
+      "body": [
+        "The western wing is the place of prayer and study. Paladins, priests, and mages take instruction here, among them Jol, who teaches that the way of the Light is one of purity and righteousness, and Harnan, who speaks of the arcane as a path with no end.",
+        "Velen himself receives messengers in the Vault, from worried interrogators of Bloodmyst to bearers of holy relics."
+      ],
+      "sources": ["warcraft.wiki.gg: The Exodar", "quests 9698, 12776", "creature 17509, 17513 gossip", "creature positions"]
+    },
+    {
+      "id": 3557003,
+      "kind": "place",
+      "title": "The Crystal Hall",
+      "triggers": [{ "talk": 17204 }, { "talk": 17219 }, { "talk": 17520 }],
+      "body": [
+        "The northern wing is given to those who speak with the elements. Farseer Nobundo teaches from the highest terrace, and fellow shamans such as Sulaa remind their pupils always to show respect to the spirits of the world.",
+        "The draenei learned this craft only lately. Its teacher was one of the Broken, and some of his people still view him and his art with unease."
+      ],
+      "sources": ["quests 10968, 9555", "warcraft.wiki.gg: The Exodar", "creature 17219 gossip", "creature positions"]
+    },
+    {
+      "id": 3557004,
+      "kind": "place",
+      "title": "The Traders' Tier",
+      "triggers": [{ "talk": 16724 }, { "talk": 16729 }, { "talk": 16752 }],
+      "body": [
+        "The southern wing rings with work. Smiths, miners, tailors, engineers, and leatherworkers have set up their benches among the crystal, and merchants sell arms, armor, and supplies.",
+        "Refik the tailor teaches what he can and then sends the most promising across the sea to a master in Stormwind, one sign of how quickly the newcomers have tied their lives to their allies."
+      ],
+      "sources": ["warcraft.wiki.gg: The Exodar", "creature 16729 gossip", "creature positions"]
+    },
+    {
+      "id": 3557005,
+      "kind": "place",
+      "title": "The Inn of the Exodar",
+      "triggers": [{ "talk": 16739 }, { "talk": 16719 }, { "talk": 16718 }],
+      "body": [
+        "Caregiver Breel bids travelers sit and make themselves comfortable on a small terrace near the way in, where the weary can rest before going deeper into the ship. A cook and a seller of cooking supplies work close by.",
+        "The word caregiver is fitting among a people who have had so many wounded to tend, both at home and at the outposts on Bloodmyst."
+      ],
+      "sources": ["creature 16739 gossip and title", "warcraft.wiki.gg: The Exodar (inn)", "quest 9606", "creature positions"]
+    },
+    {
+      "id": 3557006,
+      "kind": "place",
+      "title": "The Gates of the Exodar",
+      "triggers": [{ "talk": 17555 }, { "talk": 17584 }, { "talk": 20914 }],
+      "body": [
+        "Outside the hull, on the green slopes of Azuremyst, the draenei keep their beasts. Stephanos tends the hippogryphs, which will carry riders to the outposts they have already visited, and Aalun teaches the riding of elekks.",
+        "Torallius the Pack Handler breeds those great beasts and will trust one to nobody who has not proven dedication and friendship to the draenei."
+      ],
+      "sources": ["creature 17584, 20914 gossip", "quest 9606", "creature positions"]
+    },
+    {
+      "id": 3557300,
+      "kind": "person",
+      "title": "Prophet Velen",
+      "triggers": [{ "talk": 17468 }, { "accept": 9555 }, { "complete": 9698 }],
+      "body": [
+        "Velen has led the draenei since their flight from Argus, when he refused the bargain that turned his brothers into servants of the Burning Legion. His people have followed him from world to world ever since.",
+        "He is a seer and a priest of the Light. He asks those who seek help against the Legion to learn also to live peaceably among the peoples of this new world."
+      ],
+      "sources": ["creature 17468 gossip", "quest 9693", "from recall, not checked against a source: flight from Argus"]
+    },
+    {
+      "id": 3557301,
+      "kind": "person",
+      "title": "Farseer Nobundo",
+      "triggers": [{ "talk": 17204 }, { "complete": 9555 }, { "accept": 9552 }],
+      "body": [
+        "Nobundo was once a draenei vindicator. Fel magic warped him into one of the Broken and cut him off from the Light, and he lived shunned until the elements spoke to him.",
+        "He became the first shaman of his people and is counted the wisest of them. He asks those who come to him to judge him as they would judge a flame, by something other than its outward shape."
+      ],
+      "sources": ["quest 9555 text and turn-in", "from recall, not checked against a source: Nobundo"]
+    },
+    {
+      "id": 3557302,
+      "kind": "person",
+      "title": "O'ros",
+      "triggers": [{ "talk": 17538 }],
+      "body": [
+        "O'ros is one of the naaru, beings made of Light who have long been the guardians and teachers of the draenei. It dwells in the central chamber of the Exodar, having escaped Tempest Keep with the draenei when they seized the ship.",
+        "It seldom speaks to passersby, yet its presence gives the wrecked vessel the feel of a temple."
+      ],
+      "sources": ["warcraft.wiki.gg: The Exodar (O'ros, escape from Tempest Keep)"]
+    },
+    {
+      "id": 3557303,
+      "kind": "person",
+      "title": "Torallius the Pack Handler",
+      "triggers": [{ "talk": 17584 }, { "accept": 9625 }],
+      "body": [
+        "Torallius is a gruff breeder of elekks who has no patience for the young and untried. Sent a youngling on a delicate errand, he grumbles that whoever chose them must be mad.",
+        "He humors the choice all the same, and packs them off up the road to Vorkhan, the elekk herder on Bloodmyst Isle, with a warning that they will never make a Hand of Argus."
+      ],
+      "sources": ["creature 17584 gossip", "quest 9625"]
+    },
+    {
+      "id": 3557304,
+      "kind": "person",
+      "title": "Stephanos",
+      "triggers": [{ "talk": 17555 }, { "accept": 9606 }],
+      "body": [
+        "Stephanos is the hippogryph master of the Exodar, the keeper of the draenei's link with their scattered outposts.",
+        "When supplies are badly needed for the wounded and the survivors at Blood Watch, a messenger is sent to him for a mount. Blood Watch can then at last set up beds and a station to treat the injured."
+      ],
+      "sources": ["quest 9606", "creature 17555 gossip"]
+    },
+    {
+      "id": 3557305,
+      "kind": "person",
+      "title": "Herald Bran'daan",
+      "triggers": [{ "talk": 20722 }, { "accept": 10373 }],
+      "body": [
+        "The herald of the Exodar brings the draenei word of a world they are still learning. Calls for aid from both continents reach the city through this herald.",
+        "Among the gravest is the call to arms for the Plaguelands, where the living hold a camp at Chillwind against the Scourge. Bran'daan sends those willing to Commander Ashlam Valorfist there."
+      ],
+      "sources": ["creature 20722 gossip", "quest 10373"]
+    },
+    {
+      "id": 3557306,
+      "kind": "person",
+      "title": "Caregiver Breel",
+      "triggers": [{ "talk": 16739 }, { "accept": 10520 }],
+      "body": [
+        "Breel keeps the inn of the Exodar and urges every guest to sit and be comfortable. Among the draenei the keeper of an inn is called a caregiver, and the title suits a house that shelters people who lost so much in the crash.",
+        "Breel also passes seasoned travelers on to greater work, sending them across the sea when Arch Druid Fandral Staghelm asks for help in Darnassus."
+      ],
+      "sources": ["creature 16739 gossip and title", "quest 10520"]
+    },
+    {
+      "id": 3557307,
+      "kind": "person",
+      "title": "Dugiru",
+      "triggers": [{ "talk": 20604 }, { "accept": 7792 }],
+      "body": [
+        "Dugiru collects cloth for the draenei and says plainly that the once vast stores of the Exodar have run dangerously low. Much was spent or lost when the vessel fell.",
+        "Wool, silk, mageweave, and runecloth are all welcome. Those who give are remembered, and grow in the esteem of the people who make their home in the wreck."
+      ],
+      "sources": ["creature 20604 gossip and title", "quests 7792, 7798, 10356, 10357"]
+    },
+    {
+      "id": 3557400,
+      "kind": "history",
+      "title": "The Flight from Argus",
+      "triggers": [{ "talk": 17468 }, { "talk": 17538 }],
+      "body": [
+        "The draenei were once one people with the eredar of Argus. When the dark titan Sargeras offered their leaders power, Velen saw what it would make of them and led those who would listen away, with the help of the naaru.",
+        "Those who stayed became the man'ari, demons in service to the Legion. Those who fled took the name draenei, the exiled ones, and in time found a refuge on the world they called Draenor, where their enemies found them again."
+      ],
+      "sources": ["quest 9693", "from recall, not checked against a source: Argus, Draenor"]
+    },
+    {
+      "id": 3557401,
+      "kind": "history",
+      "title": "The Fall of the Exodar",
+      "triggers": [{ "accept": 9606 }, { "talk": 17538 }, { "area": "The Exodar" }],
+      "body": [
+        "In Outland the blood elves of Kael'thas Sunstrider seized Tempest Keep. The draenei took back one part of it, the Exodar, and fled toward Azeroth with the naaru O'ros aboard.",
+        "Blood elf saboteurs had crept in with them. The ship lost control and crashed on the isles off Darkshore, scattering crystal and wreckage across Azuremyst and Bloodmyst and leaking foul fluids into the northern land. The survivors are still tending the wounded and healing the damage."
+      ],
+      "sources": ["warcraft.wiki.gg: The Exodar (history)", "quest 9606"]
+    },
+    {
+      "id": 3557402,
+      "kind": "history",
+      "title": "Finding Allies",
+      "triggers": [{ "accept": 9505 }, { "complete": 9505 }],
+      "body": [
+        "The draenei woke on an unknown island and soon found an injured stranger who shrank from them. Velen had foretold that allies would find them here, and that they would be tested and asked to pay for the sins of their fathers.",
+        "The man'ari had already given their kin an evil name on this world. The draenei went south all the same to find the stranger's people, and from such first meetings grew their place in the Alliance."
+      ],
+      "sources": ["quest 9505", "creature 17214 lines"]
+    },
+    {
+      "id": 3557403,
+      "kind": "history",
+      "title": "The Shamans of the Broken",
+      "triggers": [{ "accept": 9555 }, { "talk": 17204 }],
+      "body": [
+        "Few draenei once dreamed of learning from the Broken. Fel magic had changed those unhappy kin so greatly that the Light no longer answered them, and many looked down on them.",
+        "Yet Nobundo found that the elements would still answer. Velen himself has come to see the shaman's path as vital to the future of his people and sends the willing to the Crystal Hall, over the doubts of those who think it an unfit teaching."
+      ],
+      "sources": ["quest 9555", "creature 17212 gossip"]
+    }
+  ]
+}

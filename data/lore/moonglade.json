@@ -1,0 +1,139 @@
+{
+  "zone": 493,
+  "name": "Moonglade",
+  "entries": [
+    {
+      "id": 493000,
+      "kind": "zone",
+      "title": "Moonglade",
+      "triggers": [{ "areaId": 493 }],
+      "body": [
+        "A sheltered vale high in the mountains of northern Kalimdor, between Felwood and Winterspring, where the grass is green, the water clear, and deer graze without fear. It is sacred ground of the Cenarion Circle, watched over by Keeper Remulos, son of Cenarius.",
+        "Druids of the night elves and the tauren both come here, to the village of Nighthaven, the great lake, the shrine, and the barrows where their sleepers walk the Emerald Dream. Disturbances are not welcome, and the wardens stop fighting without asking who started it.",
+        "The peace is real but watchful. A Nightmare troubles the Dream, and what happens to the sleepers there can reach into this quiet place."
+      ],
+      "sources": ["npcs 11802, 11799, 11832 gossip", "quests 8736, 10965 descriptions", "pre-Cataclysm lore from memory: Moonglade"]
+    },
+    {
+      "id": 493001,
+      "kind": "place",
+      "title": "Nighthaven",
+      "triggers": [{ "area": "Nighthaven" }, { "talk": 11801 }, { "talk": 11802 }],
+      "body": [
+        "The village of the Cenarion Circle and the heart of Moonglade, with druids, merchants, and flight keepers for both Thunder Bluff and Darnassus. Night elves and tauren walk its paths side by side.",
+        "Rabine Saturna directs the Circle's work from here, Dendrite Starblaze teaches young druids, and Umber minds the archives. Visitors are welcome so long as they respect the balance of nature."
+      ],
+      "sources": ["npcs 11802, 11939 gossip", "quests 6845, 5526 descriptions", "reference: Nighthaven"]
+    },
+    {
+      "id": 493002,
+      "kind": "place",
+      "title": "Lake Elune'ara",
+      "triggers": [{ "area": "Lake Elune'ara" }, { "accept": 29 }, { "accept": 8447 }],
+      "body": [
+        "The wide, still lake that fills the middle of the glade. Young druids dive into it for a shrine bauble as one of their trials, racing the bauble's decay to the Shrine of Remulos.",
+        "Its waters can dissolve the nightmares that cling to an object. It was above this lake that the Cenarion Circle chose to open a rift and drag the maddened dragon Eranikus out of the Dream."
+      ],
+      "sources": ["quests 29, 8447 descriptions", "npc 11832 lines"]
+    },
+    {
+      "id": 493003,
+      "kind": "place",
+      "title": "Shrine of Remulos",
+      "triggers": [{ "area": "Shrine of Remulos" }, { "talk": 11832 }, { "talk": 11799 }],
+      "body": [
+        "A shrine in the northwest of Moonglade honoring Keeper Remulos, who guides the Cenarion Circle in preserving nature and balance. The warden Tajarri guards it and warns visitors to behave as befits sacred ground.",
+        "The place lies close to the Emerald Dream. A traveler sent through from here may gather acorns of great restorative power, at the risk of being beset by nightmares."
+      ],
+      "sources": ["npc 11799 gossip", "quests 29, 13074 descriptions"]
+    },
+    {
+      "id": 493004,
+      "kind": "place",
+      "title": "Stormrage Barrow Dens",
+      "triggers": [{ "area": "Stormrage Barrow Dens" }, { "talk": 22834 }, { "accept": 10965 }],
+      "body": [
+        "Barrows dug into the eastern hills, where druids lie in long sleep while their spirits wander the Emerald Dream. Dreamwardens stand guard over the helpless bodies.",
+        "The sleepers are no longer safe. Phantasmal lashers and living nightmares appear in the dens, and Clintar Dreamwalker, woken with difficulty, speaks of pursuers inside the Dream and an outside force tampering with it."
+      ],
+      "sources": ["quests 10964, 10965, 10978 texts", "reference: Stormrage Barrow Dens"]
+    },
+    {
+      "id": 493300,
+      "kind": "person",
+      "title": "Keeper Remulos",
+      "triggers": [{ "talk": 11832 }, { "accept": 8736 }, { "accept": 8735 }],
+      "body": [
+        "A keeper of the grove, son of the demigod Cenarius, and the guardian of Moonglade. He worries more each day for the druids who have given up their waking lives to protect the Dream.",
+        "Bound by duty to Malfurion, Remulos takes on dangerous things. He leads the summoning of Eranikus, and when Tirion Fordring asks for help for a plague-struck crusader, he does not turn the request away."
+      ],
+      "sources": ["npc 11832 gossip", "quests 8735, 8736, 13073 texts"]
+    },
+    {
+      "id": 493301,
+      "kind": "person",
+      "title": "Rabine Saturna",
+      "triggers": [{ "talk": 11801 }, { "accept": 5526 }, { "accept": 1124 }],
+      "body": [
+        "A leader of the Cenarion Circle in Nighthaven, affectionately called the den mother by at least one archivist, though he is a man of serious concerns. He tells visitors that the answer they seek lies within.",
+        "Rabine sends agents to Silithus, where an ancient evil stirs, and to the ruins of Dire Maul, where he wants the corrupted Felvine sealed away in a reliquary of purity."
+      ],
+      "sources": ["npc 11801 gossip and lines", "quests 1124, 5526, 5527, 6845 descriptions"]
+    },
+    {
+      "id": 493302,
+      "kind": "person",
+      "title": "Dendrite Starblaze",
+      "triggers": [{ "talk": 11802 }, { "accept": 29 }, { "accept": 5929 }],
+      "body": [
+        "A druid of Nighthaven who welcomes all who respect the authority of nature and reminds them that the wardens will end any quarrel without discussion.",
+        "Young druids of both peoples come to Dendrite for their early lessons. He sends them to dive in Lake Elune'ara and to seek the Great Bear Spirit, and he can tell by looking whether they have learned what the spirit teaches."
+      ],
+      "sources": ["npc 11802 gossip", "quests 29, 5929 texts"]
+    },
+    {
+      "id": 493303,
+      "kind": "person",
+      "title": "Clintar Dreamwalker",
+      "triggers": [{ "talk": 22834 }, { "accept": 10965 }, { "kill": 22902 }],
+      "body": [
+        "A druid sleeping in the southernmost of the Stormrage Barrow Dens, whose spirit is caught in the Emerald Dream. Roused with a ward and a potion, he wakes haunted, looking over his shoulder for things that hunted him.",
+        "He cannot wholly leave the Dream while it remains disturbed. Instead he splits off a fragile fragment of his spirit to recover the relics of Aviana."
+      ],
+      "sources": ["quests 10964, 10965, 10978 texts"]
+    },
+    {
+      "id": 493400,
+      "kind": "history",
+      "title": "A Haven of the Cenarion Circle",
+      "triggers": [{ "area": "Nighthaven" }, { "talk": 11716 }, { "talk": 11798 }],
+      "body": [
+        "The demigod Cenarius taught the first druid, Malfurion Stormrage, and after the War of the Ancients the druids of the night elves kept watch over nature while many of them slept in the Dream. Moonglade became their most sacred meeting ground.",
+        "In recent years the tauren have taken up the druid's path as well, and the Cenarion Circle gathers both. In this glade, at least, members of the Alliance and the Horde share the same village and obey the same peace."
+      ],
+      "sources": ["page text 642", "npcs 11798, 11800 in reference", "pre-Cataclysm lore from memory: Moonglade, Cenarion Circle"]
+    },
+    {
+      "id": 493401,
+      "kind": "history",
+      "title": "The Redemption of Eranikus",
+      "triggers": [{ "area": "Lake Elune'ara" }, { "complete": 8736 }, { "accept": 8734 }],
+      "body": [
+        "Eranikus, a great green dragon, was lost to the Nightmare in the Emerald Dream. With fragments of corruption gathered from the four Dream portals, Remulos drew him into the waking world above Lake Elune'ara, where the dragon sought to destroy the body of Malfurion.",
+        "Nighthaven had to be defended without slaying him. Tyrande Whisperwind arrived, the madness was driven out, and Eranikus returned to the Dream to set right what he had done."
+      ],
+      "sources": ["quests 8734, 8735, 8736 texts", "npc 11832 lines"]
+    },
+    {
+      "id": 493402,
+      "kind": "history",
+      "title": "The Acorn for Bridenbrad",
+      "triggers": [{ "area": "Shrine of Remulos" }, { "accept": 13074 }, { "complete": 13075 }],
+      "body": [
+        "During the war in Northrend, the crusader Bridenbrad fell to the Scourge plague. Highlord Tirion Fordring would not abandon so valiant a man and sought the help of beings with power over life, among them Keeper Remulos.",
+        "Remulos warned that many had failed to strip away the Scourge's corruption, yet held that hope remained for one so noble. From his shrine he sent a messenger into the Dream for emerald acorns, and then sent the acorn north."
+      ],
+      "sources": ["quests 13073, 13074, 13075 texts"]
+    }
+  ]
+}

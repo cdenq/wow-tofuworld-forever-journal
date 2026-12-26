@@ -1,0 +1,293 @@
+{
+  "zone": 618,
+  "name": "Winterspring",
+  "entries": [
+    {
+      "id": 618000,
+      "kind": "zone",
+      "title": "Winterspring",
+      "triggers": [{ "areaId": 618 }],
+      "body": [
+        "A high, snowbound land at the roof of northern Kalimdor, reached from Felwood through Timbermaw Hold. Pine slopes, frozen lakes, and steaming springs lie between mountain walls, hunted by frostsabers, chimaeras, bears, yetis, and the owl-headed wildkin.",
+        "The goblin town of Everlook is the one busy place, open to anyone with coin. Elsewhere the night elves keep Starfall Village and train their great white cats at Frostsaber Rock.",
+        "The snow covers much. Spirits of the Highborne are bound to a ruined site by the lake, blue dragons hold the caves of Mazthoril, demons warm the far southern gorge, and the Winterfall furbolgs have turned savage."
+      ],
+      "sources": ["quests 4842, 5082, 5244 descriptions", "npcs 10618, 11556 gossip", "pre-Cataclysm lore from memory: Winterspring"]
+    },
+    {
+      "id": 618001,
+      "kind": "place",
+      "title": "Everlook",
+      "triggers": [{ "area": "Everlook" }, { "talk": 10305 }, { "talk": 10307 }, { "talk": 10431 }],
+      "body": [
+        "A walled goblin town in the middle of the snows, run by the Steamwheedle Cartel and guarded by its bruisers. Alliance and Horde alike find an inn, an auction, flights, and every sort of trader.",
+        "It draws odd company. Witch Doctor Mau'ari makes lucky charms, Umi Rumplesnicker builds a mechanical yeti to frighten friends, smiths of the Thorium Brotherhood keep shop, and Gregor Greystone represents the Argent Dawn."
+      ],
+      "sources": ["quests 969, 977, 5163, 6028 descriptions", "npcs 10637, 10431 gossip"]
+    },
+    {
+      "id": 618002,
+      "kind": "place",
+      "title": "Starfall Village",
+      "triggers": [{ "area": "Starfall Village" }, { "talk": 11079 }, { "talk": 10301 }],
+      "body": [
+        "A small night elf settlement in the north, among ancient elven ruins. Wynd Nightchaser spends much of the time here and knows a great deal about the land, and there are traders to supply those who come to explore it.",
+        "Jaron Stoneshaper of the Explorers' League also lodges in the village, hunting for artifacts in a country said to be full of powerful and well guarded things."
+      ],
+      "sources": ["quests 5249, 5244 descriptions", "npc 10301 gossip"]
+    },
+    {
+      "id": 618003,
+      "kind": "place",
+      "title": "Frostsaber Rock",
+      "triggers": [{ "area": "Frostsaber Rock" }, { "talk": 10618 }, { "accept": 5056 }],
+      "body": [
+        "A great rock in the north where the frostsabers gather around their matriarch, Shy-Rotam. Rivern Frostwind trains the cats here and calls them the most feral and difficult of all sabers.",
+        "Rivern will let only the most trusted ride one, after they have fed the young cats and kept the Winterfall away. The cats have been friends of the night elves since Tyrande saved their queen."
+      ],
+      "sources": ["npc 10618 gossip", "quests 4970, 5056, 5201, 5981 descriptions"]
+    },
+    {
+      "id": 618004,
+      "kind": "place",
+      "title": "Frostfire Hot Springs",
+      "triggers": [{ "area": "Frostfire Hot Springs" }, { "accept": 5082 }, { "accept": 4842 }],
+      "body": [
+        "Pools that steam in the snow west of Everlook, though there is no volcano in Winterspring to heat them. Donova Snowden camps by the water, noticing that things thrown into it come out much improved.",
+        "The Winterfall furbolgs crowd the larger pools and guard them jealously. Donova suspects that the true source of the heat lies far to the south, where demons dwell."
+      ],
+      "sources": ["quests 4842, 5082, 5087 texts", "npc 9298 lines"]
+    },
+    {
+      "id": 618005,
+      "kind": "place",
+      "title": "Winterfall Village",
+      "triggers": [{ "area": "Winterfall Village" }, { "accept": 5121 }, { "kill": 10738 }, { "accept": 8481 }],
+      "body": [
+        "The home of the Winterfall furbolgs in the east, once allies of the Timbermaw and now hostile to everything they meet. High Chief Winterfall rules from a cave of his own, and yetis roam close by.",
+        "The tribe drinks a glowing firewater made with foulness brought from Felwood. Behind it all is a demon that dominates them, and it can be drawn out at the mouth of the chief's cave."
+      ],
+      "sources": ["npc 11556 gossip", "quests 5087, 5121, 8481 texts"]
+    },
+    {
+      "id": 618006,
+      "kind": "place",
+      "title": "Timbermaw Post",
+      "triggers": [{ "area": "Timbermaw Post" }, { "kill": 7440 }, { "kill": 7442 }],
+      "body": [
+        "The western reach of the snows, just outside the tunnel from Felwood. The Winterfall have pushed in here, with totemics, pathfinders, and den watchers ranging among the trees, and ragged owlbeasts and young chimaeras besides.",
+        "Beyond the post the road runs on toward the hot springs and Everlook, and a traveler fresh from the tunnel has to get past the furbolgs first."
+      ],
+      "sources": ["reference: Timbermaw Post", "npc 616230 gossip", "quest 4521 description"]
+    },
+    {
+      "id": 618007,
+      "kind": "place",
+      "title": "Lake Kel'Theril",
+      "triggers": [{ "area": "Lake Kel'Theril" }, { "accept": 5245 }, { "kill": 14457 }],
+      "body": [
+        "A frozen lake in the middle west, where anguished and suffering Highborne spirits drift over the ice. Pieces of the relic that cursed them lie trapped beneath it, waiting to be chipped out with a miner's pick.",
+        "Bears, chimaeras, and owlbeasts hunt the shores. At times invaders of water break through here under Princess Tempestria, who promises mortals a swift death."
+      ],
+      "sources": ["quests 5244, 5245 descriptions", "npc 14457 lines"]
+    },
+    {
+      "id": 618008,
+      "kind": "place",
+      "title": "The Ruins of Kel'Theril",
+      "triggers": [{ "area": "The Ruins of Kel'Theril" }, { "talk": 10684 }, { "accept": 5252 }, { "talk": 15606 }],
+      "body": [
+        "The broken site beside the lake where Highborne elves tried a ritual with a stolen artifact. It shattered, and they have been bound to the place ever since, still searching for its pieces.",
+        "One among them, the Remorseful Highborne, understands what was done. During the Lunar Festival the spirit of Elder Brightspear also appears among the stones."
+      ],
+      "sources": ["quests 5244, 5245, 5252 descriptions", "reference: Elder Brightspear"]
+    },
+    {
+      "id": 618009,
+      "kind": "place",
+      "title": "Owl Wing Thicket",
+      "triggers": [{ "area": "Owl Wing Thicket" }, { "talk": 10300 }, { "accept": 4901 }],
+      "body": [
+        "A wooded ridge in the south where the wildkin are thick, the raging beasts growing fiercer the higher one climbs. The explorer Ranshalla studies them here.",
+        "At the top stands an altar of Elune. Torches in the caves must be lit and words copied from Kel'Theril recited before it wakes, and then the reason the wildkin guard it becomes clear."
+      ],
+      "sources": ["quests 4901, 4902 texts", "npc 10300 gossip and lines"]
+    },
+    {
+      "id": 618010,
+      "kind": "place",
+      "title": "The Hidden Grove",
+      "triggers": [{ "area": "The Hidden Grove" }, { "accept": 4741 }, { "kill": 7453 }],
+      "body": [
+        "A secluded grove of the northern woods held by wildkin, berserk, crazed, and moontouched. These are the fiercest of their kind in Winterspring.",
+        "The wildkin are creatures of Elune, set to guard places that are sacred, and they do not welcome curiosity. A Forsaken backer in Felwood nonetheless wants them hunted so that the secrets of the night elves can be found."
+      ],
+      "sources": ["quests 4521, 4741, 4902 texts", "reference: The Hidden Grove"]
+    },
+    {
+      "id": 618011,
+      "kind": "place",
+      "title": "Dun Mandarr",
+      "triggers": [{ "area": "Dun Mandarr" }, { "kill": 7445 }, { "kill": 7456 }],
+      "body": [
+        "A remote stretch of snowfield and pine, where owlbeasts wander beside elder shardtooth bears and screeching owls. No town or camp stands anywhere near.",
+        "Hunters come for the thick pelts and leave quickly. The old bears are patient, and the snow hides them well."
+      ],
+      "sources": ["reference: Dun Mandarr creatures"]
+    },
+    {
+      "id": 618012,
+      "kind": "place",
+      "title": "Ice Thistle Hills",
+      "triggers": [{ "area": "Ice Thistle Hills" }, { "accept": 977 }, { "kill": 10202 }],
+      "body": [
+        "Hills southeast of Everlook riddled by a cave of the Ice Thistle yetis. Their patriarchs and matriarchs grow the largest horns, which an inventor in town badly wants for a finishing touch.",
+        "The blue drake Azurous also haunts the hills. Travelers who only want the road to Everlook have no reason to climb here."
+      ],
+      "sources": ["quest 977 description", "reference: Ice Thistle Hills"]
+    },
+    {
+      "id": 618013,
+      "kind": "place",
+      "title": "Mazthoril",
+      "triggers": [{ "area": "Mazthoril" }, { "talk": 10929 }, { "accept": 5161 }, { "kill": 10662 }],
+      "body": [
+        "Caverns south of Everlook held by the blue dragonflight, with cobalt whelps, wyrmkin, and mageweavers among the glowing runes. Spellmaw and General Colbatann are found nearby.",
+        "Haleh speaks here for the blue flight. Unable to reach the black brood in Blackrock Mountain, the flight offers to strengthen a mortal champion instead, and warns that the path is full of peril."
+      ],
+      "sources": ["quests 5161, 5162 texts", "npc 10929 gossip", "reference: Mazthoril"]
+    },
+    {
+      "id": 618014,
+      "kind": "place",
+      "title": "Frostwhisper Gorge",
+      "triggers": [{ "area": "Frostwhisper Gorge" }, { "talk": 10918 }, { "accept": 969 }, { "kill": 10198 }],
+      "body": [
+        "A long canyon in the south taken over by the Frostmaul, giants of solid ice. Shards with a strong reflective quality can be gathered here, and Kashoch the Reaver stalks among the giants.",
+        "A satyr named Lorax also lurks in the gorge. He talks to himself, warns mortals not to try his patience, and offers bargains in which a soul is the price."
+      ],
+      "sources": ["quests 969, 5126, 5127 texts", "npc 10918 gossip"]
+    },
+    {
+      "id": 618015,
+      "kind": "place",
+      "title": "Darkwhisper Gorge",
+      "triggers": [{ "area": "Darkwhisper Gorge" }, { "accept": 4842 }, { "kill": 10201 }, { "talk": 14348 }],
+      "body": [
+        "The southernmost rift of Winterspring, where the air turns thick and warm and the sky darkens. Demons of Lady Hederine hold it, with initiates, slayers, and manastalkers.",
+        "Donova Snowden believes their presence is what heats the springs far to the north. Earthcaller Franzahl studies the elements nearby, and a demon named Vi'el sells rare reagents to anyone bold enough to get past the guard."
+      ],
+      "sources": ["quest 4842 description and offer text", "npcs 14348, 16015 gossip"]
+    },
+    {
+      "id": 618300,
+      "kind": "person",
+      "title": "Donova Snowden",
+      "triggers": [{ "talk": 9298 }, { "accept": 5082 }, { "accept": 5121 }],
+      "body": [
+        "A researcher camped by the Frostfire Hot Springs, who calls Winterspring a dismal looking place with many secrets. She came to study strange water and found the Winterfall in her way.",
+        "Donova traces their empty flasks to the corrupted Deadwood in Felwood, learns that the springs make the poison drinkable, and concludes that only the death of the High Chief will stop the tribe from growing worse."
+      ],
+      "sources": ["npc 9298 gossip", "quests 5082, 5084, 5087, 5121 texts"]
+    },
+    {
+      "id": 618301,
+      "kind": "person",
+      "title": "Rivern Frostwind",
+      "triggers": [{ "talk": 10618 }, { "accept": 4970 }, { "accept": 5981 }],
+      "body": [
+        "The night elf trainer of the Winterspring frostsabers, who says that not many find their way out to the rock. Rivern's loyalty is to the cats first.",
+        "A stranger must earn trust from trainer and sabers alike, hunting meat for the young, driving off furbolgs, and killing the frostmaul giants that once threatened the frostsaber queen."
+      ],
+      "sources": ["npc 10618 gossip", "quests 4970, 5201, 5981 descriptions"]
+    },
+    {
+      "id": 618302,
+      "kind": "person",
+      "title": "Ranshalla",
+      "triggers": [{ "talk": 10300 }, { "complete": 4901 }, { "accept": 4901 }],
+      "body": [
+        "An eager explorer who came at the request of Erelas Ambersky to learn about the wildkin. She has already explored Kel'Theril and copied the incantations carved there.",
+        "Ranshalla asks for protection while she climbs Owl Wing Thicket and reawakens the altar of Elune. When the priestesses of the place appear, she begs their pardon and asks only to know why the wildkin keep watch."
+      ],
+      "sources": ["npc 10300 gossip and lines", "quest 4901 description"]
+    },
+    {
+      "id": 618303,
+      "kind": "person",
+      "title": "Witch Doctor Mau'ari",
+      "triggers": [{ "talk": 10307 }, { "accept": 969 }, { "complete": 975 }],
+      "body": [
+        "A troll in Everlook who speaks of having great knowledge of the world and the art of making charms. She seems to know what a visitor wants before being told.",
+        "Mau'ari trades in e'ko, the essence that hunters bring from the beasts and tribes of the snows, and turns it into something useful. For a lucky charm she asks for shards from the ice giants."
+      ],
+      "sources": ["npc 10307 gossip", "quests 969, 975, 4801 to 4807"]
+    },
+    {
+      "id": 618304,
+      "kind": "person",
+      "title": "Haleh",
+      "triggers": [{ "talk": 10929 }, { "accept": 5162 }, { "complete": 5161 }],
+      "body": [
+        "The voice of the blue dragonflight at Mazthoril. Her kin are keepers of the arcane, and they know what the black brood of Blackrock is attempting.",
+        "Because the mountain shields Nefarian from them, Haleh cannot act directly. She asks a mortal to consider well before accepting the flight's help, and then sends the chosen one by arcane power to Jeziba in the plaguelands."
+      ],
+      "sources": ["quests 5161, 5162 texts", "npc 10929 gossip"]
+    },
+    {
+      "id": 618305,
+      "kind": "person",
+      "title": "Salfa",
+      "triggers": [{ "talk": 11556 }, { "accept": 8464 }],
+      "body": [
+        "A furbolg of the Timbermaw who stands outside the Winterspring mouth of the hold as both speaker and defender. Salfa remembers when the Winterfall were allies.",
+        "One day that changed, driven by strange orders from their chief. Salfa asks outsiders to thin the tribe's numbers, takes no joy in it, and admits that the Timbermaw have few friends to call upon."
+      ],
+      "sources": ["npc 11556 gossip", "quests 8464, 8465 texts"]
+    },
+    {
+      "id": 618400,
+      "kind": "history",
+      "title": "The Curse of Kel'Theril",
+      "triggers": [{ "area": "The Ruins of Kel'Theril" }, { "complete": 5253 }, { "accept": 5253 }],
+      "body": [
+        "Highborne elves once stole a sacred artifact, the Crystal of Zin-Malor, meaning to draw on its power for themselves. Their attempt ended in a great explosion that shattered the relic, drove its pieces beneath the lake, and bound their spirits to the spot.",
+        "When the crystal is made whole again, the spirits are released from the curse. It cannot return to its ruined temple, and it goes instead to Fandral Staghelm in Darnassus for safekeeping."
+      ],
+      "sources": ["quests 5244, 5252, 5253 texts", "npc 10684 lines"]
+    },
+    {
+      "id": 618401,
+      "kind": "history",
+      "title": "The Frostsaber Queen",
+      "triggers": [{ "area": "Frostsaber Rock" }, { "complete": 5981 }, { "accept": 5201 }],
+      "body": [
+        "Some four thousand years ago, rampaging giants threatened the life of the queen of the frostsabers. Tyrande Whisperwind saved her, and the cats have been allies of the night elves ever since.",
+        "The kin of those giants, the Frostmaul, still hold the great valley to the south. Those who seek the friendship of the frostsabers are asked to fight them in the name of the queen, Shy-Rotam."
+      ],
+      "sources": ["quests 5981, 5056 descriptions"]
+    },
+    {
+      "id": 618402,
+      "kind": "history",
+      "title": "The Winterfall Firewater",
+      "triggers": [{ "area": "Winterfall Village" }, { "accept": 5087 }, { "accept": 5128 }, { "complete": 8481 }],
+      "body": [
+        "The Winterfall were neighbors in good standing with the Timbermaw until their chief began to make strange demands. Runners carried a toxic sludge from the Deadwood of Felwood, and the water of the hot springs tamed it just enough to drink.",
+        "The tribe grew larger and more violent. A crude log taken from the High Chief goes to the druids of the Emerald Circle, and the trail ends at a corrupting demon whose death gives the furbolgs a chance to recover."
+      ],
+      "sources": ["npc 11556 gossip", "quests 5084, 5087, 5121, 5128, 8481 texts"]
+    },
+    {
+      "id": 618403,
+      "kind": "history",
+      "title": "The Altar in the Thicket",
+      "triggers": [{ "area": "Owl Wing Thicket" }, { "complete": 4902 }, { "accept": 4902 }],
+      "body": [
+        "Long before the present settlements, the night elves raised an altar to Elune on a ridge in southern Winterspring, and the wildkin, creatures dear to the goddess, were chosen to guard sacred places such as this.",
+        "The knowledge is old to the druids. When Ranshalla relights the altar and the news reaches Darnassus, Arch Druid Fandral Staghelm replies that the Cenarion Circle has known of the wildkin for some time, though the effort is welcome."
+      ],
+      "sources": ["quests 4901, 4902 texts"]
+    }
+  ]
+}

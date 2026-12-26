@@ -1,0 +1,271 @@
+{
+  "zone": 4395,
+  "name": "Dalaran",
+  "entries": [
+    {
+      "id": 4395000,
+      "kind": "zone",
+      "title": "Dalaran",
+      "triggers": [{ "areaId": 4395 }],
+      "body": [
+        "Dalaran is the city of the Kirin Tor, the great order of mages, and it floats in the sky above the Crystalsong Forest of Northrend. Violet roofs and slender towers crowd a disc of rock that once rested beside Lordamere Lake.",
+        "Human wizards founded it long ago, and the Scourge and the Burning Legion laid it waste. The mages rebuilt it under a protective dome, then lifted the whole city and carried it north to meet the war against the blue dragonflight and the Lich King.",
+        "Archmage Rhonin leads the Kirin Tor. Alliance and Horde both have quarters here, and the peace between them is strictly kept and often strained."
+      ],
+      "sources": ["quest 12791", "page text 1881", "creature 16128 title", "from recall, not checked against a source: Dalaran"]
+    },
+    {
+      "id": 4395001,
+      "kind": "place",
+      "title": "The Violet Citadel",
+      "triggers": [{ "talk": 16128 }, { "talk": 30116 }],
+      "body": [
+        "The great spired tower is the seat of the Kirin Tor. Rhonin receives visitors in its upper hall with Archmages Modera and Aethas Sunreaver near him, and Vereesa Windrunner is often at his side.",
+        "From this chamber the fate of the city is weighed, whether the matter is a blue dragon assault, a message from the titan city of Ulduar, or the endless quarrels between the city's guests."
+      ],
+      "sources": ["creature 16128 title, lines, quest 13158", "creature positions", "guard gossip on the Violet Citadel"]
+    },
+    {
+      "id": 4395002,
+      "kind": "place",
+      "title": "Runeweaver Square",
+      "triggers": [{ "talk": 30726 }, { "talk": 28776 }, { "talk": 29495 }],
+      "body": [
+        "The park at the very heart of the city is where its streets meet. Archivist Betha, the city historian, offers directions to the lost and asks strangers to respect the laws of Dalaran while they are here.",
+        "Shops ring the square: tailors, cloak and tabard sellers, and the toymaker's Wonderworks draw shoppers from both factions, who pass one another with as much courtesy as the law requires."
+      ],
+      "sources": ["guard gossip on Runeweaver Square", "creature 30726, 29478 gossip", "creature positions"]
+    },
+    {
+      "id": 4395003,
+      "kind": "place",
+      "title": "Krasus' Landing",
+      "triggers": [{ "talk": 28674 }, { "talk": 28160 }, { "talk": 31238 }],
+      "body": [
+        "A broad platform juts from the edge of the city, and here the gryphons, wind riders, and flying machines come and go. Aludane Whitecloud arranges flights, and Hira Snowdawn teaches riders to brave the cold skies of Northrend.",
+        "Archmage Pentarus keeps a flying machine ready for those he sends to Sholazar Basin in search of the hunter Hemet Nesingwary, whose expedition he helped to fund."
+      ],
+      "sources": ["creature 28674, 31238 titles", "quest 12521", "point of interest: Krasus' Landing"]
+    },
+    {
+      "id": 4395004,
+      "kind": "place",
+      "title": "The Violet Gate",
+      "triggers": [{ "talk": 29156 }, { "accept": 12790 }],
+      "body": [
+        "Archmage Celindra greets newcomers in the chamber where the teleportation spells of the Kirin Tor deliver them. Mages learn from her the making of portals, though she doubts that just anyone can grasp it.",
+        "Behind her stands a crystal that carries travelers down to the Violet Stand among the ruins in Crystalsong Forest, and a second crystal there brings them back up again."
+      ],
+      "sources": ["quests 12790, 12791", "creature 29156 gossip"]
+    },
+    {
+      "id": 4395005,
+      "kind": "place",
+      "title": "The Silver Enclave",
+      "triggers": [{ "talk": 36669 }, { "talk": 32413 }],
+      "body": [
+        "The quarter in the southwest is where visitors of the Alliance keep to themselves. It holds an inn, where Isirami Fairwind is the innkeeper, and portals to the great cities of the Alliance and to its battlegrounds.",
+        "The Silver Covenant guards it. Its agents trust the elves of the Horde very little, and Arcanist Tybalin warns listeners never to trust a Sunreaver."
+      ],
+      "sources": ["guard gossip on the Silver Enclave", "creature 36669 gossip", "quest 14457", "creature 32413 title"]
+    },
+    {
+      "id": 4395006,
+      "kind": "place",
+      "title": "Sunreaver's Sanctuary",
+      "triggers": [{ "talk": 36670 }, { "talk": 31557 }],
+      "body": [
+        "The quarter in the northeast belongs to the Horde. Uda the Beast runs its inn, and portals lead from here to the Horde's capitals and battlegrounds.",
+        "The Sunreavers, blood elves who serve the Kirin Tor, are its hosts. Magister Hathorel works from this place and has no more love for the Silver Covenant than they have for him, calling them weaklings when the two race each other to a prize."
+      ],
+      "sources": ["guard gossip on Sunreaver's Sanctuary", "creature 31557 title", "quest 24557"]
+    },
+    {
+      "id": 4395007,
+      "kind": "place",
+      "title": "The Magus Commerce Exchange",
+      "triggers": [{ "talk": 28703 }, { "talk": 28693 }, { "talk": 28701 }],
+      "body": [
+        "The trade district of the city gathers the finest teachers of craft in Northrend. Grand masters of alchemy, enchanting, jewelcrafting, inscription, engineering, tailoring, and more work side by side.",
+        "Timothy Jones cuts gems, Enchanter Nalthanis binds magic to steel, and Linzy Blackbolt brews. Those who have mastered a craft elsewhere come here to take it one step further."
+      ],
+      "sources": ["creature 28693, 28701, 28703 titles", "point of interest: Dalaran Trade District", "guard gossip"]
+    },
+    {
+      "id": 4395008,
+      "kind": "place",
+      "title": "The Eventide",
+      "triggers": [{ "talk": 30604 }, { "talk": 28742 }, { "talk": 29527 }],
+      "body": [
+        "A square in the south of the city holds a bank and an enchanted fountain that is popular with anglers. Tellers count coin at their windows while Marcia Chase teaches the finer points of fishing.",
+        "People toss coins into the waters and fish some of them out again. Elder Clearwater, an honored fisher, keeps company with those who prefer a quiet cast to the noise of the trade district."
+      ],
+      "sources": ["guard gossip on the Eventide", "creature 28742 title", "creature 38294"]
+    },
+    {
+      "id": 4395009,
+      "kind": "place",
+      "title": "The Underbelly",
+      "triggers": [{ "talk": 29665 }, { "talk": 29537 }],
+      "body": [
+        "Beneath the streets run the sewers, reached by entrances on two sides of the city and by a well that the adventurous use. Here are an arena, a black market, and the Cantrips and Crows tavern.",
+        "Locksmiths, dealers in odd reagents, and agents of every cause do business in the damp. When the Sunreavers or the Silver Covenant plot against one another, their trail often leads down here."
+      ],
+      "sources": ["guard gossip on the sewers and arena", "quests 14457, 24557", "creature 29665 title"]
+    },
+    {
+      "id": 4395010,
+      "kind": "place",
+      "title": "The Violet Hold",
+      "triggers": [{ "talk": 31080 }, { "accept": 13158 }],
+      "body": [
+        "The Kirin Tor keep their most dangerous captives in this fortress of a prison. Warden Alturas has charge of it, and guards stand at its doors.",
+        "When the blue dragonflight launched an assault on the city, it was here that it struck. Rhonin sent champions to the warden with a strict order to act with discretion, so that the citizens would not be alarmed."
+      ],
+      "sources": ["quest 13158", "guard gossip on the Violet Hold"]
+    },
+    {
+      "id": 4395300,
+      "kind": "person",
+      "title": "Archmage Rhonin",
+      "triggers": [{ "talk": 16128 }, { "accept": 13158 }],
+      "body": [
+        "Rhonin leads the Kirin Tor. A headstrong human mage in his youth, he destroyed the Demon Soul and freed the Dragonqueen Alexstrasza from the orcs, and in time he rose to head the order.",
+        "He married the high elf ranger Vereesa Windrunner. He welcomes visitors to the home of the Kirin Tor, and worries over every threat, from blue dragons to the judgment of the titans."
+      ],
+      "sources": ["creature 16128 gossip and lines", "page text 2020", "from recall, not checked against a source: Rhonin"]
+    },
+    {
+      "id": 4395301,
+      "kind": "person",
+      "title": "Vereesa Windrunner",
+      "triggers": [{ "talk": 30115 }],
+      "body": [
+        "Vereesa is Ranger General of the Silver Covenant and the sister of Sylvanas and Alleria. She is also the wife of Rhonin, and stands with him in the Violet Citadel.",
+        "She and her high elves bear the Sunreavers no trust. She opposed their return to the Kirin Tor, and the rivalry between her followers and theirs has followed the city all the way north."
+      ],
+      "sources": ["creature 30115 title", "from recall, not checked against a source: Silver Covenant"]
+    },
+    {
+      "id": 4395302,
+      "kind": "person",
+      "title": "Archmage Aethas Sunreaver",
+      "triggers": [{ "talk": 30116 }],
+      "body": [
+        "Aethas is a blood elf archmage who led his people back into the Kirin Tor. The elves who followed him bear his name, the Sunreavers, and they speak for the Horde in Dalaran.",
+        "It was no easy return, for the order had long been divided over the high elves and their kin. His image has sent many champions of the Horde on their way to the floating city."
+      ],
+      "sources": ["creature 30116 title", "quest 12791", "from recall, not checked against a source: Sunreavers"]
+    },
+    {
+      "id": 4395303,
+      "kind": "person",
+      "title": "Archmage Modera",
+      "triggers": [{ "talk": 16128 }],
+      "body": [
+        "Modera is one of the senior mages of the Kirin Tor, a member of its ruling council for many years. She served through the wars that brought the old city to ruin and helped to raise it again.",
+        "She stands with Rhonin in the Violet Citadel, and her image appears far from the city to hand champions of the Alliance the signet that admits them."
+      ],
+      "sources": ["creature 30117", "quest 12794", "from recall, not checked against a source: Modera"]
+    },
+    {
+      "id": 4395304,
+      "kind": "person",
+      "title": "Archmage Celindra",
+      "triggers": [{ "talk": 29156 }, { "complete": 12790 }],
+      "body": [
+        "Celindra is the portal mistress at the Violet Gate, the first face most travelers see in Dalaran. She takes the signet of the Kirin Tor from newcomers and welcomes them to the city.",
+        "She makes sure that each knows the way down to Crystalsong Forest and back again before they wander off, and teaches mages the portal that leads home to her chamber."
+      ],
+      "sources": ["creature 29156 gossip", "quests 12790, 12791"]
+    },
+    {
+      "id": 4395305,
+      "kind": "person",
+      "title": "Arcanist Tybalin",
+      "triggers": [{ "talk": 36669 }, { "accept": 14457 }],
+      "body": [
+        "Tybalin serves the Silver Covenant and watches the Sunreavers closely. His contacts in the Underbelly told him of an agent buying reagents where no honest elf of that order had reason to be.",
+        "What he seeks is a tome brought from Wyrmrest. If it reaches Icecrown through Sunreaver hands, his side loses the chance to deliver it, and so he sends champions into the sewers after the agent."
+      ],
+      "sources": ["creature 36669 gossip", "quest 14457"]
+    },
+    {
+      "id": 4395306,
+      "kind": "person",
+      "title": "Magister Hathorel",
+      "triggers": [{ "talk": 36670 }, { "accept": 24557 }],
+      "body": [
+        "Hathorel serves the Sunreavers and is as suspicious of the Silver Covenant as they are of him. He scolds late couriers and reminds them to watch their backs.",
+        "He wants the Wyrmrest tome carried to Icecrown, and will have the Covenant's agent hunted through the Underbelly to stop it being taken. The two camps race each other for the same prize."
+      ],
+      "sources": ["creature 36670 lines", "quests 24556, 24557"]
+    },
+    {
+      "id": 4395307,
+      "kind": "person",
+      "title": "Minigob Manabonk",
+      "triggers": [{ "area": "Dalaran" }],
+      "body": [
+        "Minigob Manabonk is known as the mischievous mage, a gnome who wanders the trade district and takes delight in turning unwary passersby into sheep.",
+        "Those who fall to the trick hear a jeer about being bested by a gnome. The city's archmages have graver worries, and nobody seems in a hurry to stop him."
+      ],
+      "sources": ["creature 32838 subname and line", "from recall, not checked against a source: Minigob Manabonk"]
+    },
+    {
+      "id": 4395400,
+      "kind": "history",
+      "title": "The Founding of Dalaran",
+      "triggers": [{ "talk": 16128 }, { "talk": 30726 }],
+      "body": [
+        "Dalaran began as a city-state of humans, founded in the lands north of Strom. Wizards who chafed under the restraints of that city flocked to it, raised enchanted spires, and worked their arts with a freedom they had not had before.",
+        "Their heedless casting weakened the fabric of the world around them and lured agents of the Burning Legion back into it. Out of that danger came the Kirin Tor's long effort to watch over magic and to guard against those who abuse it."
+      ],
+      "sources": ["page texts 1881 to 1883"]
+    },
+    {
+      "id": 4395401,
+      "kind": "history",
+      "title": "The Fall and the Dome",
+      "triggers": [{ "area": "Dalaran" }],
+      "body": [
+        "In the Third War the death knight Arthas stormed Dalaran and took the spellbook of Medivh from its vaults. With it Kel'Thuzad, once one of the Kirin Tor himself, summoned the demon lord Archimonde, who laid the city waste.",
+        "The survivors did not give it up. They raised a great violet dome over the ruins by Lordamere Lake and rebuilt behind it, out of sight, while the world believed Dalaran finished."
+      ],
+      "sources": ["page text 679", "guard gossip on Archimonde", "from recall, not checked against a source: Warcraft III, Dalaran"]
+    },
+    {
+      "id": 4395402,
+      "kind": "history",
+      "title": "The City Takes Flight",
+      "triggers": [{ "talk": 29156 }, { "complete": 12791 }, { "complete": 12794 }],
+      "body": [
+        "The blue dragon Aspect Malygos declared war on mortal users of magic, and the Lich King stirred in the north. The Kirin Tor answered by doing what no city had done: they tore Dalaran from the earth and moved it to Northrend.",
+        "It now hangs above the Crystalsong Forest. Heroes of both factions are summoned up with signets from the order's envoys, and the city has become the chief meeting place of the war."
+      ],
+      "sources": ["quests 12791, 12794", "from recall, not checked against a source: Nexus War"]
+    },
+    {
+      "id": 4395403,
+      "kind": "history",
+      "title": "The Assault on the Violet Hold",
+      "triggers": [{ "accept": 13158 }, { "talk": 31080 }],
+      "body": [
+        "The blue dragonflight did not leave the floating city in peace. Its agents struck at the Violet Hold, breaking in upon the prison where the Kirin Tor keep their enemies, in what looked like a full invasion.",
+        "Rhonin asked champions to reach Warden Alturas quickly and quietly. The defense of the Hold turned back the attack while much of the city went about its business, unaware of how close the danger came."
+      ],
+      "sources": ["quest 13158", "from recall, not checked against a source: Violet Hold"]
+    },
+    {
+      "id": 4395404,
+      "kind": "history",
+      "title": "The Race for the Wyrmrest Tome",
+      "triggers": [{ "accept": 14457 }, { "accept": 24557 }],
+      "body": [
+        "A rare book was brought from Wyrmrest, and both of the city's elven orders wanted the honor of carrying it to Icecrown. Each had spies in the Underbelly, and each caught the other's agents buying and listening where they should not.",
+        "Champions were set on rival couriers in the sewers and then on the quarters themselves. The quarrel shows how thin the peace of Dalaran can be, even in the face of a common enemy."
+      ],
+      "sources": ["quests 14457, 24556, 24557"]
+    }
+  ]
+}

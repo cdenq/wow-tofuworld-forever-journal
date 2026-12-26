@@ -1,0 +1,568 @@
+{
+  "zone": 331,
+  "name": "Ashenvale",
+  "entries": [
+    {
+      "id": 331000,
+      "kind": "zone",
+      "title": "Ashenvale",
+      "triggers": [{ "areaId": 331 }],
+      "body": [
+        "The great forest of northern Kalimdor, an ancient home of the night elves, stretches from the sea in the west to the hills of Azshara in the east. Tall purple canopies, moonwells, lakes, and ruins older than any mortal kingdom fill it. Darkshore lies to the north, Felwood to the northeast, and the Barrens to the south.",
+        "It is a forest at war. The orcs of the Warsong clan fell its trees for the Horde's need of timber, and the Sentinels fight them outpost by outpost, from the camps in the east to Warsong Gulch.",
+        "Older wounds fester too. Furbolg tribes have turned savage, satyrs profane the old shrines, demons linger in the southeast, naga and cultists crowd the western shore, and the Forsaken brew their poisons beside a druid barrow."
+      ],
+      "sources": ["quests 1012, 9518, 9522, 216, 6442 descriptions", "npc 17287 gossip", "page text 407", "pre-Cataclysm lore from memory: Ashenvale"]
+    },
+    {
+      "id": 331001,
+      "kind": "place",
+      "title": "Astranaar",
+      "triggers": [{ "area": "Astranaar" }, { "talk": 3691 }, { "talk": 3845 }],
+      "body": [
+        "The night elves' chief town in Ashenvale, standing on a lake beside the main road, with an inn, a hippogryph master, and merchants who serve Sentinels and travelers. Raene Wolfrunner watches over the forest from here.",
+        "The townsfolk feel exposed. The Horde presses from the south, the Thistlefur furbolgs gather strength just to the north, and even at home there is trouble, for Pelturas Whitemoon's child Relara lies sick with a corruption that simple herbs cannot cure."
+      ],
+      "sources": ["npc 3845 gossip", "quests 1054, 1033, 9432 descriptions"]
+    },
+    {
+      "id": 331002,
+      "kind": "place",
+      "title": "Maestra's Post",
+      "triggers": [{ "area": "Maestra's Post" }, { "talk": 3663 }, { "accept": 976 }],
+      "body": [
+        "A small Sentinel camp in the west of the forest, on the road toward Darkshore. Delgren the Purifier, a paladin, keeps watch from here on the cultists of the Dark Strand and their master at the Tower of Althalaxx, to the north.",
+        "Orendil Broadleaf, a healer, and the Sentinel messenger Feero Ironhand are found here too. The road is not safe, and Feero will not carry supplies to Auberdine without guards."
+      ],
+      "sources": ["quests 973, 976, 1010 descriptions", "page texts 361, 443", "npc 4484 lines"]
+    },
+    {
+      "id": 331003,
+      "kind": "place",
+      "title": "Bathran's Haunt",
+      "triggers": [{ "area": "Bathran's Haunt" }, { "accept": 1010 }, { "kill": 3735 }],
+      "body": [
+        "Old ruins north of Maestra's Post, just below the border with Darkshore. A plant called Bathran's Hair grows among them, long prized for curing ailments of the spirit.",
+        "The Forsaken have moved in. Their apothecary Falthis works here with herbalists, seekers, and hired thugs, a discovery that deeply troubles the healer Orendil Broadleaf when a searcher brings back word of it."
+      ],
+      "sources": ["quest 1010 description and offer text", "reference: Bathran's Haunt"]
+    },
+    {
+      "id": 331004,
+      "kind": "place",
+      "title": "The Ruins of Ordil'Aran",
+      "triggers": [{ "area": "The Ruins of Ordil'Aran" }, { "kill": 3727 }, { "kill": 3730 }],
+      "body": [
+        "The broken remains of a night elf settlement in the northwest of the forest. The Cult of the Dark Strand is busy here, with enforcers, adepts, and excavators digging into what the old stones cover.",
+        "Forsaken herbalists and seekers also pick through the ruins. The cult draws orcs and trolls who hate the Alliance, and serves a power greater than most of them suspect."
+      ],
+      "sources": ["page texts 361, 443", "reference: The Ruins of Ordil'Aran"]
+    },
+    {
+      "id": 331005,
+      "kind": "place",
+      "title": "The Zoram Strand",
+      "triggers": [{ "area": "The Zoram Strand" }, { "accept": 1008 }, { "accept": 6442 }, { "kill": 3943 }],
+      "body": [
+        "The western shore of Ashenvale, above the drowned city of Zoram, which the Sundering swallowed. The naga have come back to it, with their leader Ruuzel on an isle to the north and Lady Vespia nearby.",
+        "Both Alliance and Horde call for the naga to be thrown back. The sunken temple of Blackfathom opens along this coast, and satyrs and followers of the Twilight's Hammer haunt the beaches near it."
+      ],
+      "sources": ["quests 1008, 1009, 6442, 6563 descriptions", "reference: The Zoram Strand"]
+    },
+    {
+      "id": 331006,
+      "kind": "place",
+      "title": "Zoram'gar Outpost",
+      "triggers": [{ "area": "Zoram'gar Outpost" }, { "talk": 12757 }, { "talk": 12736 }],
+      "body": [
+        "The Horde's foothold on the western coast, held by orcs, trolls, and tauren who call it the front line of their conquest. Karang Amakkar recruits fighters against the furbolgs, and Muglash has a grudge against the hydra that keeps attacking the walls.",
+        "Je'neu Sancrea of the Earthen Ring also works here, studying the troubled elements and warning against the cultists who would call the Old Gods back."
+      ],
+      "sources": ["npcs 12757, 12736 gossip", "quests 216, 6565, 6641 descriptions"]
+    },
+    {
+      "id": 331007,
+      "kind": "place",
+      "title": "Lake Falathim",
+      "triggers": [{ "area": "Lake Falathim" }, { "talk": 3891 }, { "kill": 10643 }],
+      "body": [
+        "A small lake at the foot of the western mountains, with a shrine on its island that murlocs of the Saltspittle have overrun. Mugglefin is among their number.",
+        "The explorer Teronis came here after a gem meant for a rod that might calm the furbolgs. His body lies on the island, torn by murloc claws, and his journal lies with it."
+      ],
+      "sources": ["quests 991, 1023 texts", "reference: Lake Falathim"]
+    },
+    {
+      "id": 331008,
+      "kind": "place",
+      "title": "Thistlefur Village",
+      "triggers": [{ "area": "Thistlefur Village" }, { "accept": 216 }, { "talk": 12818 }, { "accept": 6482 }],
+      "body": [
+        "The home of the Thistlefur furbolgs, north of Astranaar, with a cave called Thistlefur Hold at its far end. The tribe is corrupted and aggressive, led by Dal Bloodclaw, and has grown greatly of late.",
+        "The village blocks the Horde's path between the coast and Splintertree. Inside, the furbolgs keep sacred charms taken from slain trolls, and a captive tauren, Ruul Snowhoof, whom they mistook for a bear."
+      ],
+      "sources": ["quests 216, 1054, 6462, 6482 texts"]
+    },
+    {
+      "id": 331009,
+      "kind": "place",
+      "title": "Iris Lake",
+      "triggers": [{ "area": "Iris Lake" }, { "accept": 1033 }, { "kill": 10641 }],
+      "body": [
+        "A quiet lake east of Astranaar with an isle in its middle. There, and nowhere else, lies the stone called Elune's Tear, which the healer Orendil believes can wash away corruption.",
+        "The shores are less gentle than the water. Corrupted treants of the Shadethicket prowl them, among them one known as Branch Snapper, along with bears and stalking cats."
+      ],
+      "sources": ["quest 1033 description", "reference: Iris Lake"]
+    },
+    {
+      "id": 331010,
+      "kind": "place",
+      "title": "Moonwell",
+      "triggers": [{ "area": "Moonwell" }, { "talk": 3916 }, { "accept": 1026 }],
+      "body": [
+        "A moonwell in a glade east of Iris Lake, reached by turning north off the road at a small resting place. The dryad Shael'dryn tends it.",
+        "Shael'dryn knows the lore of the rod once made by the wizard Dartol and helps Raene Wolfrunner's agents put its pieces together. The dryad is cheerful company, though the recent deaths of the Dor'Danil druids weigh heavily."
+      ],
+      "sources": ["quests 1024, 1026, 1027 texts", "npc 3916 lines"]
+    },
+    {
+      "id": 331011,
+      "kind": "place",
+      "title": "The Shrine of Aessina",
+      "triggers": [{ "area": "The Shrine of Aessina" }, { "talk": 3585 }, { "talk": 24734 }],
+      "body": [
+        "A sheltered shrine in the western forest, dedicated to Aessina, an ancient spirit of the wild. Night elves gather here, among them Therysil, a Sentinel, trainers, and a leatherworker's supplier.",
+        "It is a restful place in a region with few of them. A spirit healer keeps watch nearby, and Illiyana and Sentinel Melyria Frostshadow have also been seen at the shrine."
+      ],
+      "sources": ["reference: The Shrine of Aessina", "pre-Cataclysm lore from memory: Aessina"]
+    },
+    {
+      "id": 331012,
+      "kind": "place",
+      "title": "Fire Scar Shrine",
+      "triggers": [{ "area": "Fire Scar Shrine" }, { "kill": 3664 }, { "accept": 973 }],
+      "body": [
+        "A scorched place of great evil in southwestern Ashenvale, where felguards and felhunters walk. The orc warlock Ilkrud Magthrull makes his home here, with Akkrilus among the demons close by.",
+        "Ilkrud serves the Dark Strand, and his tome records where the cult keeps the soul gems that feed their master's power. Delgren the Purifier wants it."
+      ],
+      "sources": ["quests 973, 1140 texts", "npc 3664 lines", "reference: Fire Scar Shrine"]
+    },
+    {
+      "id": 331013,
+      "kind": "place",
+      "title": "The Ruins of Stardust",
+      "triggers": [{ "area": "The Ruins of Stardust" }, { "accept": 1034 }, { "kill": 3781 }],
+      "body": [
+        "Night elf ruins south of Astranaar, where a frosted dust gathers among the stones. The healer Orendil believes it can break a fever, and a worried parent in town sends for it.",
+        "Wood shapers and raincallers of the Shadethicket now move through the ruins, and shadowhorn stags and bears roam the slopes around them."
+      ],
+      "sources": ["quest 1034 description", "reference: The Ruins of Stardust"]
+    },
+    {
+      "id": 331014,
+      "kind": "place",
+      "title": "Mystral Lake",
+      "triggers": [{ "area": "Mystral Lake" }, { "accept": 25 }, { "talk": 3897 }, { "kill": 10642 }],
+      "body": [
+        "A lake in the southern forest near the mouth of the Talondeep Path, with a gazebo that looks out toward the Silverwing lands. Its waters have turned foul, and elementals rise from them to attack anyone on the road.",
+        "On the heights above lives Krolg, an old furbolg of the Foulweald who escaped the madness of the rest of his tribe."
+      ],
+      "sources": ["quests 25, 1918, 1016 texts", "page text 407"]
+    },
+    {
+      "id": 331015,
+      "kind": "place",
+      "title": "Silverwind Refuge",
+      "triggers": [{ "area": "Silverwind Refuge" }, { "talk": 3885 }, { "accept": 1016 }],
+      "body": [
+        "A night elf lodge in the south of the forest, with an inn's comforts and a ring of traders, trainers, and alchemists. Sentinel Velene Starstrike commands here.",
+        "Velene is sickened by the befouled elementals in the nearby lake and suspects a hand behind them. Divination on their bracers points to Sarilus Foulborne, an undead mage sitting on a peak in the Barrens, and she wants his head."
+      ],
+      "sources": ["npc 3885 gossip", "quests 1016, 1017 descriptions"]
+    },
+    {
+      "id": 331016,
+      "kind": "place",
+      "title": "Raynewood Retreat",
+      "triggers": [{ "area": "Raynewood Retreat" }, { "kill": 12677 }, { "kill": 4273 }],
+      "body": [
+        "A grove at the heart of the forest, marked by a great tree near the crossroads. Keeper Ordanus, a firstborn child of the demigod Cenarius, was hidden away at its top, guarded by vindicators and protectors of the Cenarion kind.",
+        "Enemies of the keeper have found him nonetheless. The nightsaber Shadumbra, one of the beasts of the Ashenvale Hunt, also prowls the woods around the retreat."
+      ],
+      "sources": ["quests 1088, 24 texts", "reference: Raynewood Retreat"]
+    },
+    {
+      "id": 331017,
+      "kind": "place",
+      "title": "Greenpaw Village",
+      "triggers": [{ "area": "Greenpaw Village" }, { "accept": 1025 }, { "kill": 10640 }],
+      "body": [
+        "A furbolg village south of the eastern road, where the Foulweald tribe dens around its totem mound. Oakpaw is one of its stronger fighters.",
+        "The Foulweald are fewer than the Thistlefur but fiercer, and they have been killing travelers. The Sentinels want them culled, and the Horde sends challengers to plant a banner on their totem and draw out Chief Murgut."
+      ],
+      "sources": ["quests 1025, 6621 descriptions", "reference: Greenpaw Village"]
+    },
+    {
+      "id": 331018,
+      "kind": "place",
+      "title": "Bloodtooth Camp",
+      "triggers": [{ "area": "Bloodtooth Camp" }, { "kill": 3696 }, { "accept": 1045 }],
+      "body": [
+        "A furbolg camp held by Ran Bloodtooth and his guards, a band apart even among the corrupted tribes. Ran is power hungry, and the corruption has only made him stronger.",
+        "The furbolg elder Krolg blames the night elves for much of what has befallen the furbolg, yet holds that the furbolg must police their own, and asks for Ran's death."
+      ],
+      "sources": ["quest 1045 description"]
+    },
+    {
+      "id": 331019,
+      "kind": "place",
+      "title": "The Howling Vale",
+      "triggers": [{ "area": "The Howling Vale" }, { "accept": 1022 }, { "kill": 3792 }],
+      "body": [
+        "The ruined shrine of Mel'Thandris in the north, near the Felwood border, has been taken by wolf-men. Their chilling cries gave the vale its name.",
+        "The shrine keeps the Tome of Mel'Thandris, a book that shows the events it records. It reveals that the priestess Velinde Starsong received the Scythe of Elune here, and so begins a long search for both."
+      ],
+      "sources": ["quest 1022 description and offer text", "reference: The Howling Vale"]
+    },
+    {
+      "id": 331020,
+      "kind": "place",
+      "title": "Forest Song",
+      "triggers": [{ "area": "Forest Song" }, { "talk": 17287 }, { "talk": 17291 }, { "talk": 17303 }],
+      "body": [
+        "A once forgotten glade in the eastern forest where the night elves have invited the draenei to settle beside them. Architect Nemos sees buildings where tents now stand, and the ancient of war Gnarl lends the newcomers a hand.",
+        "The outpost is small and ringed by enemies: satyrs to the west, the Warsong loggers to the south, and demons on Felfire Hill. Sentinel Luciel Starwhisper and Vindicator Vedaar lead its defense."
+      ],
+      "sources": ["npcs 17287, 17291, 17303, 17310 gossip", "quests 9517, 9520 texts"]
+    },
+    {
+      "id": 331021,
+      "kind": "place",
+      "title": "Night Run",
+      "triggers": [{ "area": "Night Run" }, { "accept": 1140 }, { "kill": 3758 }],
+      "body": [
+        "A stretch of the northeastern forest held by the Felmusk satyrs, whose rogues, shadowstalkers, and felsworn lurk between the trunks. Their temples are stained with blood.",
+        "One of the soul gems used by the cult of the Dark Strand is kept here, holding a trapped Highborne spirit. The satyrs have also made off with Warsong oil for their rites."
+      ],
+      "sources": ["quests 1140, 6571 descriptions", "reference: Night Run"]
+    },
+    {
+      "id": 331022,
+      "kind": "place",
+      "title": "Satyrnaar",
+      "triggers": [{ "area": "Satyrnaar" }, { "accept": 9519 }, { "kill": 10647 }],
+      "body": [
+        "Once a prominent night elf shrine where pilgrims came to be healed by the Chalice of Elune, this is now a satyr stronghold of the Bleakheart. Prince Raze holds court among tricksters and hellcallers.",
+        "The chalice may still lie inside, its power not yet dimmed. The satyrs also hold one of the Dark Strand's soul gems, and their tainted wood is sought by the builders at Forest Song."
+      ],
+      "sources": ["quests 9519, 9517, 1140 descriptions", "reference: Satyrnaar"]
+    },
+    {
+      "id": 331023,
+      "kind": "place",
+      "title": "Xavian",
+      "triggers": [{ "area": "Xavian" }, { "accept": 1031 }, { "talk": 3920 }, { "kill": 4619 }],
+      "body": [
+        "The ruins of a night elf temple northwest of Forest Song, overrun by the Xavian satyrs. A party of dryads came here to take back the Branch of Cenarius.",
+        "Their leader Anilia did not return. A searcher finds the dryad dying near an arch, with just enough breath left to name Geltharis as the thief of the branch."
+      ],
+      "sources": ["quests 1021, 1031 texts", "reference: Xavian"]
+    },
+    {
+      "id": 331024,
+      "kind": "place",
+      "title": "Splintertree Post",
+      "triggers": [{ "area": "Splintertree Post" }, { "talk": 12696 }, { "talk": 12737 }],
+      "body": [
+        "The Horde's main outpost in eastern Ashenvale, with wind riders, an inn, and a busy trade in supplies for the lumber camps. Orcs, tauren, trolls, and even blood elf envoys pass through.",
+        "Senani Thunderheart runs the Ashenvale Hunt from here, Mastok Wrilehiss watches the caravans with poor grace, and Valusha sends fighters against the demons that raid the loggers."
+      ],
+      "sources": ["npcs 12696, 12737 gossip", "quests 9428, 9534 descriptions"]
+    },
+    {
+      "id": 331025,
+      "kind": "place",
+      "title": "Nightsong Woods",
+      "triggers": [{ "area": "Nightsong Woods" }, { "talk": 12858 }, { "accept": 6544 }],
+      "body": [
+        "The broad woodland around Splintertree Post in eastern Ashenvale. Warsong outriders patrol it, crazed and withered ancients wander it, and satyrs slip in from the north.",
+        "The orc Torek gathers raiders here for an assault on the Silverwing Outpost, and the hapless Gurda Ragescar is looking for the pages of a shredder manual that the wind carried off."
+      ],
+      "sources": ["quests 6544, 6504 descriptions", "reference: Nightsong Woods"]
+    },
+    {
+      "id": 331026,
+      "kind": "place",
+      "title": "Warsong Lumber Camp",
+      "triggers": [{ "area": "Warsong Lumber Camp" }, { "accept": 9518 }, { "kill": 17304 }],
+      "body": [
+        "The great logging camp of the Horde at the forest's eastern end, where shredders and peons cut timber under Overseer Gorthak. Its saws are supplied from as far off as Booty Bay.",
+        "To the Sentinels it is a blight. They charge that the loggers cut more than they can use and leave it to rot, and they will not rest until trees stand there again."
+      ],
+      "sources": ["quests 9518, 6571, 9517 descriptions"]
+    },
+    {
+      "id": 331027,
+      "kind": "place",
+      "title": "Warsong Labor Camp",
+      "triggers": [{ "area": "Warsong Labor Camp" }, { "kill": 11656 }, { "kill": 11681 }],
+      "body": [
+        "A working camp of the Warsong clan in Ashenvale, filled with peons, shredders, and deforesters, with grunts and shamans to guard them and scouts watching the trees.",
+        "Here the war for the forest is at its plainest. Every trunk felled is timber for the Horde's buildings, and every one is a loss the night elves mean to avenge."
+      ],
+      "sources": ["quests 9517, 9518 descriptions", "reference: Warsong Labor Camp"]
+    },
+    {
+      "id": 331028,
+      "kind": "place",
+      "title": "Silverwing Outpost",
+      "triggers": [{ "area": "Silverwing Outpost" }, { "kill": 12897 }, { "accept": 6503 }],
+      "body": [
+        "A night elf military post in the southern forest, held by Sentinels and Silverwing warriors. Its outrunners range out to learn the strength of the Horde's positions.",
+        "The Horde treats it as a prime target. Hunters are sent after the outrunners to blind the Alliance, and the orc Torek leads a raid to kill the outpost's commander, Duriel Moonfire."
+      ],
+      "sources": ["quests 6503, 6544 descriptions"]
+    },
+    {
+      "id": 331029,
+      "kind": "place",
+      "title": "Silverwing Grove",
+      "triggers": [{ "area": "Silverwing Grove" }, { "talk": 14733 }, { "talk": 14753 }],
+      "body": [
+        "A grove on the southern edge of the forest where the Silverwing Sentinels muster for the struggle over Warsong Gulch. A supply officer, Illiyana Moonblaze, equips the fighters, and recruiters take volunteers.",
+        "Sentinel Farsong speaks of the gulch as a battle that cannot be lost, fought for the honor and land of the night elves against the orcs and any who side with them."
+      ],
+      "sources": ["npc 14733 gossip", "quests 7863, 9521", "reference: Silverwing Grove"]
+    },
+    {
+      "id": 331030,
+      "kind": "place",
+      "title": "Fallen Sky Lake",
+      "triggers": [{ "area": "Fallen Sky Lake" }, { "accept": 1035 }, { "kill": 3931 }],
+      "body": [
+        "A lake southeast of Astranaar whose name recalls stones from the heavens. The night elves used to gather moonstones along its banks, until the Shadethicket treants came.",
+        "Their Oracle has collected every fallen moonstone and guards the hoard. A parent in Astranaar needs one to restore a child's strength, and the Oracle will not give it up alive."
+      ],
+      "sources": ["quest 1035 description"]
+    },
+    {
+      "id": 331031,
+      "kind": "place",
+      "title": "The Shady Nook",
+      "triggers": [{ "area": "The Shady Nook" }, { "kill": 3810 }],
+      "body": [
+        "A dim hollow of the eastern forest beneath thick boughs. Deer graze here, but so do elder bears, old and heavy, and wildthorn spiders string their venom among the trunks.",
+        "It offers shade and little else. Travelers who leave the road to rest in it usually find that something larger had the same idea."
+      ],
+      "sources": ["reference: The Shady Nook creatures"]
+    },
+    {
+      "id": 331032,
+      "kind": "place",
+      "title": "Falfarren River",
+      "triggers": [{ "area": "Falfarren River" }, { "kill": 3818 }, { "kill": 3825 }],
+      "body": [
+        "The river that divides the forest, running from the north down past the eastern road. Travelers crossing eastward pass from the lands around Astranaar into wilder country.",
+        "Elder stags and bears, treant stone movers, spiders, and ghostpaw wolves hunt along its banks, and the Foulweald furbolgs attack those who linger on the road nearby."
+      ],
+      "sources": ["quest 1025 description", "reference: Falfarren River"]
+    },
+    {
+      "id": 331033,
+      "kind": "place",
+      "title": "The Dor'Danil Barrow Den",
+      "triggers": [{ "area": "The Dor'Danil Barrow Den" }, { "accept": 1012 }, { "kill": 3942 }],
+      "body": [
+        "A barrow den in the southeastern forest where druids lay down to walk the Emerald Dream. The Forsaken made their camp beside it and brewed diseases there.",
+        "The sleepers were poisoned and murdered. Those who led them, among them Taneel Darkwood and Uthil Mooncall, along with Mavoris Cloudsbreak, are now maddened spirits, cut off from their bodies, and only force can give them peace."
+      ],
+      "sources": ["quests 1011, 1012 descriptions"]
+    },
+    {
+      "id": 331034,
+      "kind": "place",
+      "title": "Felfire Hill",
+      "triggers": [{ "area": "Felfire Hill" }, { "accept": 9526 }, { "kill": 6073 }],
+      "body": [
+        "A hill in southeastern Nightsong Woods that has earned a grim new name. Felguards, infernals, and Mannoroc lashers crawl over it, spreading corruption into the soil.",
+        "These are the leftovers of a Legion army that once invaded this world. The ancient Gnarl has saved seedlings to plant in the fertile mounds, hoping they grow into ancients that will one day drive the demons out."
+      ],
+      "sources": ["quests 9516, 9526 descriptions"]
+    },
+    {
+      "id": 331035,
+      "kind": "place",
+      "title": "Demon Fall Canyon",
+      "triggers": [{ "area": "Demon Fall Canyon" }, { "kill": 17300 }, { "accept": 9522 }],
+      "body": [
+        "A canyon south of Felfire Hill where Mannoroth's broken spear still hangs in the air. The orcs have raised a monument to Grom Hellscream here, who broke the pit lord's hold on his people at the cost of his life.",
+        "Demons still fill the place. The dreadlord Gorgannon commands them and plots to destroy Forest Song."
+      ],
+      "sources": ["quests 9520, 9522 descriptions", "object 21004 Monument to Grom Hellscream", "pre-Cataclysm lore from memory: Demon Fall Canyon"]
+    },
+    {
+      "id": 331036,
+      "kind": "place",
+      "title": "Demon Fall Ridge",
+      "triggers": [{ "area": "Demon Fall Ridge" }, { "accept": 9536 }, { "accept": 9520 }],
+      "body": [
+        "The high ground above Demon Fall Canyon, reached by a ramp that starts near the monument to Grom Hellscream. Infernals and felguards hold the slopes.",
+        "A barrow den on the ridge shelters the dreadlord Diathorus the Seeker. With Gorgannon he leads the remaining demons of this corner of the forest, and without the pair the rest are nearly mindless."
+      ],
+      "sources": ["quest 9522 description"]
+    },
+    {
+      "id": 331037,
+      "kind": "place",
+      "title": "Bough Shadow",
+      "triggers": [{ "area": "Bough Shadow" }, { "kill": 14887 }, { "kill": 5314 }],
+      "body": [
+        "A grove in the northeast of the forest around one of the great portals to the Emerald Dream. Green dragonkin of the Emeraldon stand guard, and dreamstalkers move among them.",
+        "The dragon Ysondre, one of Ysera's chief servants, is one of those who may emerge here, twisted by the Nightmare, as has the lesser dragon Phantim. Only a large and well prepared company should approach."
+      ],
+      "sources": ["quest 8735 (the Nightmare and the Dream portals)", "reference: Bough Shadow", "pre-Cataclysm lore from memory: Ysondre"]
+    },
+    {
+      "id": 331038,
+      "kind": "place",
+      "title": "The Talondeep Path",
+      "triggers": [{ "area": "The Talondeep Path" }, { "kill": 12678 }, { "accept": 1056 }],
+      "body": [
+        "A tunnel through the mountains south of Mystral Lake that joins Ashenvale to Windshear Crag in the Stonetalon Mountains. It is one of the few ways between the two lands.",
+        "Traffic has suffered from the living water of the lake nearby. The bear Ursangous, a famed quarry of the Ashenvale Hunt, is found around the path."
+      ],
+      "sources": ["quests 25, 1056, 23 texts"]
+    },
+    {
+      "id": 331039,
+      "kind": "place",
+      "title": "Southfury River",
+      "triggers": [{ "areaId": 879 }, { "kill": 3821 }],
+      "body": [
+        "The Southfury rises in these northern woods and runs south, forming the border between the Barrens and Durotar on its way to the sea. In Ashenvale it marks the forest's far eastern side, toward Azshara.",
+        "The banks here are thick and quiet, with wildthorn spiders lurking in the undergrowth."
+      ],
+      "sources": ["reference: Southfury River creatures", "pre-Cataclysm lore from memory: Southfury River"]
+    },
+    {
+      "id": 331300,
+      "kind": "person",
+      "title": "Raene Wolfrunner",
+      "triggers": [{ "talk": 3691 }, { "accept": 991 }, { "accept": 1054 }],
+      "body": [
+        "A seasoned Sentinel in Astranaar who says she knows these forests as part of herself and still has much to learn from them. She sends help where the furbolgs threaten, whether Thistlefur or Foulweald.",
+        "When her friend Teronis fails to return from his search for Dartol's rod, she takes up his work through others, hoping it will bring the corrupted tribes to heel without endless killing."
+      ],
+      "sources": ["npc 3691 gossip", "quests 991, 1023, 1025, 1054 texts"]
+    },
+    {
+      "id": 331301,
+      "kind": "person",
+      "title": "Krolg",
+      "triggers": [{ "talk": 3897 }, { "accept": 1045 }, { "complete": 1030 }],
+      "body": [
+        "A venerable furbolg of the Foulweald who lives alone above Mystral Lake, untouched by the fel moss that maddened his kin and cast out from his tribe. He is glad to meet what seems to be one of his own.",
+        "Krolg blames the pride of the night elves for the corruption, yet he does not excuse his people's crimes. He asks for the death of Ran Bloodtooth and hopes the tribes may meet in gentler times."
+      ],
+      "sources": ["quests 1030, 1045, 1046 texts", "page text 407"]
+    },
+    {
+      "id": 331302,
+      "kind": "person",
+      "title": "Senani Thunderheart",
+      "triggers": [{ "talk": 12696 }, { "accept": 6383 }, { "complete": 247 }],
+      "body": [
+        "The keeper of the Ashenvale Hunt at Splintertree Post, who speaks of a call that comes from deep within every hunter. Three legendary creatures make up the trial.",
+        "They are the bear Ursangous, the nightsaber Shadumbra, and the hippogryph Sharptalon, all of them long a danger to peons and travelers. Senani honors those who bring back proof of all three."
+      ],
+      "sources": ["npc 12696 gossip", "quests 6383, 2, 23, 24, 247 texts"]
+    },
+    {
+      "id": 331303,
+      "kind": "person",
+      "title": "Je'neu Sancrea",
+      "triggers": [{ "talk": 12736 }, { "complete": 824 }, { "accept": 6565 }],
+      "body": [
+        "A shaman of the Earthen Ring, a circle devoted to understanding and guarding the elements, stationed at Zoram'gar. He holds that the elements share knowledge that must be learned and secrets that must be kept.",
+        "The befouled globe from Mystral Lake disturbs him, and the Twilight's Hammer alarms him more. He sends others into Blackfathom to stop its servants from raising the Old Gods."
+      ],
+      "sources": ["npc 12736 gossip", "quests 824, 6565, 6921 texts"]
+    },
+    {
+      "id": 331304,
+      "kind": "person",
+      "title": "Sentinel Luciel Starwhisper",
+      "triggers": [{ "talk": 17287 }, { "accept": 9518 }, { "accept": 9521 }],
+      "body": [
+        "The Silverwing officer who leads the night elves at Forest Song. She is frank that the outpost is small and its enemies many, and she is grateful that the draenei accepted the invitation to help fortify it.",
+        "Luciel reserves her sharpest anger for the Warsong loggers. She wants Overseer Gorthak dead and his camp turned back into a glade, and she keeps Sentinel Farsong informed of the northern front."
+      ],
+      "sources": ["npc 17287 gossip", "quests 9518, 9521 texts"]
+    },
+    {
+      "id": 331305,
+      "kind": "person",
+      "title": "Ruul Snowhoof",
+      "triggers": [{ "talk": 12818 }, { "complete": 6482 }, { "accept": 6482 }],
+      "body": [
+        "A tauren held captive in Thistlefur Village. The furbolgs took him for a bear and have been starving him, and his strength is failing by the time help arrives.",
+        "His sister Yama waits at Splintertree Post. She says that many furbolgs are noble creatures but that the Thistlefur are corrupt, and she doubts her brother will wake soon after such an ordeal."
+      ],
+      "sources": ["quest 6482 texts", "npc 12818 lines"]
+    },
+    {
+      "id": 331306,
+      "kind": "person",
+      "title": "Shael'dryn",
+      "triggers": [{ "talk": 3916 }, { "accept": 1027 }, { "accept": 1028 }],
+      "body": [
+        "A dryad who keeps a moonwell in the eastern glades and laughs readily at her own jokes. She knows the story of Dartol's rod and of the treants that have since gone bad.",
+        "With the recovered pieces she rebuilds the rod, noting that its wizard maker gave it a design closer to druid craft than arcane. Its power then has to be restored at a shrine hidden in the hills."
+      ],
+      "sources": ["quests 1026, 1028 descriptions", "npc 3916 lines"]
+    },
+    {
+      "id": 331400,
+      "kind": "history",
+      "title": "The Drowning of Zoram",
+      "triggers": [{ "area": "The Zoram Strand" }, { "accept": 1007 }, { "accept": 1009 }],
+      "body": [
+        "Zoram was once a city of the night elves. When the Well of Eternity was destroyed in the War of the Ancients and the world broke apart, the sea closed over it, and it was lost and nearly forgotten for ten thousand years.",
+        "Its people's fate is bound to the naga, who share a history with the night elves and have now returned to its ruins. The ring of the city's old rulers has surfaced in their hands, and a lone scholar camped on the shore hopes it will unlock the secrets of an ancient statuette."
+      ],
+      "sources": ["quests 1007, 1008, 1009 descriptions", "pre-Cataclysm lore from memory: War of the Ancients"]
+    },
+    {
+      "id": 331401,
+      "kind": "history",
+      "title": "Cenarius and the Warsong",
+      "triggers": [{ "area": "Demon Fall Canyon" }, { "complete": 9522 }, { "accept": 9516 }],
+      "body": [
+        "During the Third War the orcs of Grom Hellscream came to Ashenvale to cut timber and met the anger of the demigod Cenarius. Drinking the blood of the pit lord Mannoroth, they gained the strength to kill him, and in doing so fell again under the Legion's curse.",
+        "Grom was freed by Thrall and then slew Mannoroth in this forest, dying as he did. The curse was broken. The night elves still mourn their teacher, the orcs honor their hero, and leftover demons haunt the ground where it ended."
+      ],
+      "sources": ["object 21004", "quest 9516 description", "page text 642", "pre-Cataclysm lore from memory: Cenarius, Grom Hellscream"]
+    },
+    {
+      "id": 331402,
+      "kind": "history",
+      "title": "The War for the Forest",
+      "triggers": [{ "area": "Warsong Lumber Camp" }, { "accept": 9521 }, { "accept": 216 }, { "complete": 6544 }],
+      "body": [
+        "Durotar is dry and poor in wood, and the Horde looks to Ashenvale for timber. The Warsong clan has cut deep into the eastern forest, and outposts such as Splintertree and Zoram'gar have followed.",
+        "The night elves answer with Sentinels, the muster at Silverwing Grove, and new allies from among the draenei. Truce between Alliance and Horde may hold elsewhere, but here scouts are hunted, camps are raided, and Warsong Gulch is fought over without end."
+      ],
+      "sources": ["quests 216, 6503, 6544, 9518 descriptions", "npc 14733 gossip", "pre-Cataclysm lore from memory: Warsong Gulch"]
+    },
+    {
+      "id": 331403,
+      "kind": "history",
+      "title": "The Scythe of Elune",
+      "triggers": [{ "area": "The Howling Vale" }, { "accept": 1037 }, { "accept": 1038 }],
+      "body": [
+        "The priestess Velinde Starsong led the Sentinel effort against the demons of Felwood. As it faltered she was granted the Scythe of Elune, and then she vanished.",
+        "Her journal and her trail lead far from Ashenvale, by way of Ratchet and Booty Bay to Duskwood, where her use of the scythe loosed the worgen. The priestess did not come back, and the artifact passed out of her order's hands. The wolf-men of the Howling Vale mark where the story began."
+      ],
+      "sources": ["quests 1022, 1037, 1038, 1043, 1044 texts"]
+    }
+  ]
+}

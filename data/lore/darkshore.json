@@ -147,6 +147,50 @@
       "sources": ["quest 4723 description (coast of the Mist's Edge)", "quest 4762 description (Cliffspring River empties into the Mist's Edge)", "quest 982 description", "quests 3524, 4681 descriptions", "quest 1141 (no boats going out since the murlocs)"]
     },
     {
+      "id": 148200,
+      "kind": "place",
+      "title": "The Long Wash",
+      "triggers": [{ "area": "The Long Wash" }, { "kill": 2201 }, { "kill": 6133 }],
+      "body": [
+        "The stretch of shore along Darkshore where the sea rolls in beside Auberdine's country. Greymist murlocs raid the beach, young reef crawlers and pygmy tide crawlers pick through the wrack, and an Auberdine sentinel keeps an eye out.",
+        "The restless shade of Elura is also found here, one of the dead that linger along this coast."
+      ],
+      "sources": ["creatures 6086, 2201, 2202, 2231, 2234, 6133 (who is found there)"]
+    },
+    {
+      "id": 148201,
+      "kind": "place",
+      "title": "Wildbend River",
+      "triggers": [{ "area": "Wildbend River" }, { "kill": 2069 }, { "accept": 986 }],
+      "body": [
+        "A river winding through southern Darkshore. Thistle bears, foreststriders, and moonstalker cats hunt its banks, and some of the beasts here are sick or rabid.",
+        "Terenthis of Auberdine sends trackers this way for moonstalker pelts, to be made into a cloak of concealment for the search for a lost druid's companion and master."
+      ],
+      "sources": ["quest 986 description", "creatures 2069, 2164, 2165, 2322, 15810 (who is found there)"]
+    },
+    {
+      "id": 148202,
+      "kind": "place",
+      "title": "Twilight Vale",
+      "triggers": [{ "area": "Twilight Vale" }, { "talk": 3639 }, { "talk": 11711 }, { "accept": 5713 }],
+      "body": [
+        "A wide, dim vale in southern Darkshore, where the ruins of the Highborne lie to hand. Sentinel Tysha Moonblade studies the fall of Ameth'Aran and needs help reading its tablets.",
+        "Further on, Sentinel Aynasha stands poisoned, fighting off Blackwood furbolgs while her antidote takes hold, so that her message can reach Auberdine."
+      ],
+      "sources": ["quests 953, 5713 descriptions", "creatures 3639, 11711, 2171, 15810, 15813, 2186 (who is found there)"]
+    },
+    {
+      "id": 148203,
+      "kind": "place",
+      "title": "Twilight Shore",
+      "triggers": [{ "area": "Twilight Shore" }, { "kill": 10323 }, { "accept": 4740 }, { "accept": 4733 }],
+      "body": [
+        "The coast of southern Darkshore. Greymist murlocs have built their huts here, and the murloc Murkdeep is blamed for the death of a sentinel and the loss of ships. Auberdine's council offers a reward for its end.",
+        "The remains of an enormous thresher have washed up on the rocks, far larger than any native to these waters. Satyrs and Blackfathom priestesses lurk toward the south, and Flagglemurk the Cruel adds to the dangers."
+      ],
+      "sources": ["quests 4740, 4733 descriptions", "creatures 10323, 7015, 4788, 4789, 4802, 2204 (who is found there)"]
+    },
+    {
       "id": 148030,
       "kind": "person",
       "title": "Thundris Windweaver",

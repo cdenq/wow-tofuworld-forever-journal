@@ -1,0 +1,271 @@
+{
+  "zone": 44,
+  "name": "Redridge Mountains",
+  "entries": [
+    {
+      "id": 44000,
+      "kind": "zone",
+      "title": "Redridge Mountains",
+      "triggers": [{ "areaId": 44 }],
+      "body": [
+        "East of Elwynn Forest rise hills of rust-red earth, and between them lies the broad water of Lake Everstill. On its northern shore stands Lakeshire, a human town that calls itself the last stronghold before the orcs.",
+        "It has good reason to. Orcs of the Blackrock clan have come down from the Burning Steppes, seized Stonewatch Keep, and raided as far as the town. The great bridge across the lake lies broken. Shadowhide gnolls in the service of the warlock Morganth hold the east, Redridge gnolls prowl the hills, and black whelps fly over the slopes.",
+        "Lakeshire has begged Stormwind for soldiers. Very few have come."
+      ],
+      "sources": ["quests 20, 89, 91, 120, 122 texts", "book pages 31 to 34"]
+    },
+    {
+      "id": 44001,
+      "kind": "place",
+      "title": "Lakeshire",
+      "triggers": [{ "area": "Lakeshire" }, { "talk": 344 }, { "talk": 382 }],
+      "body": [
+        "The town on the north shore of Lake Everstill, with its town hall, inn, smithy, and docks. Magistrate Solomon governs it, Marshal Marris leads its defense, and Bailiff Conacher enforces its law.",
+        "With raiders about, the townsfolk are penned in and supplies run short. The foreman struggles to mend the bridge, the barkeep is running dry, and the chef's cupboard was emptied feeding the troops."
+      ],
+      "sources": ["quests 20, 89, 91, 92, 116 texts", "book pages 31 to 34"]
+    },
+    {
+      "id": 44002,
+      "kind": "place",
+      "title": "Lake Everstill",
+      "triggers": [{ "area": "Lake Everstill" }, { "talk": 381 }, { "accept": 125 }],
+      "body": [
+        "The great lake at the heart of Redridge, famous for its spotted sunfish. Murlocs have come to its shores in numbers, far from any sea, and fish it so hard that the dockmaster wonders what they are fleeing.",
+        "Deeper down lie worse things, the lake thresher among them, and also what the war has dropped there, such as a toolbox from a boat struck by an orc catapult."
+      ],
+      "sources": ["quests 125, 127, 150, 3741 texts", "creatures 14357, 14270"]
+    },
+    {
+      "id": 44003,
+      "kind": "place",
+      "title": "Three Corners",
+      "triggers": [{ "area": "Three Corners" }, { "talk": 464 }, { "accept": 244 }],
+      "body": [
+        "The meeting of roads in the south-west, where travellers from Elwynn and Duskwood come into Redridge. Guard Parker of Stormwind patrols the stretch toward Duskwood and keeps watch on the gnoll camps gathering to the north and east.",
+        "Boars, tarantulas, and Redridge gnolls roam nearby. Parker is glad of a lunch delivered from town, and has an interest in a certain waitress that he would rather not have known."
+      ],
+      "sources": ["quests 129, 130, 244 texts", "creatures 14271, 712, 423, 442, 547"]
+    },
+    {
+      "id": 44004,
+      "kind": "place",
+      "title": "Lakeridge Highway",
+      "triggers": [{ "area": "Lakeridge Highway" }, { "accept": 246 }, { "kill": 423 }],
+      "body": [
+        "The road that runs along the south of the lake toward the town. It was safe enough once. Now Redridge mongrels and poachers camp beside it, and murlocs crowd the water's edge.",
+        "Deputy Feldon inspects the ground south of the bridge and, short of men, asks passing strangers to scout the gnoll camps and report their strength. Dire condors wait overhead for whatever goes wrong."
+      ],
+      "sources": ["quests 244, 246 texts", "creatures 423, 424, 712, 422, 428, 1083"]
+    },
+    {
+      "id": 44005,
+      "kind": "place",
+      "title": "Redridge Canyons",
+      "triggers": [{ "area": "Redridge Canyons" }, { "talk": 349 }, { "accept": 219 }],
+      "body": [
+        "Rocky canyons in the north-west, held by the Blackrock clan, with champions, trackers, and summoners in their encampment near the road to the Burning Steppes. Redridge gnolls haunt the rocks as well.",
+        "In a cave here the orcs keep Corporal Keeshan of the Twelfth Sabre Regiment, taken at the fall of Stonewatch. He is badly hurt and needs an escort to get home."
+      ],
+      "sources": ["quests 128, 219 texts", "book page 245", "creature 349 spoken lines"]
+    },
+    {
+      "id": 44006,
+      "kind": "place",
+      "title": "Render's Camp",
+      "triggers": [{ "area": "Render's Camp" }, { "kill": 435 }, { "accept": 128 }],
+      "body": [
+        "A Blackrock war camp in the north, full of renegades, trackers, summoners, champions, and outrunners, with great goretusk boars rooting around the edges. An orc called Kazon prowls these parts.",
+        "Magistrate Solomon regards the champions as the backbone of the clan's units and wants them cut down, for the mountains, as he insists, belong to the crown of Stormwind."
+      ],
+      "sources": ["quest 128 text", "creatures 584, 437, 615, 4463, 435, 547"]
+    },
+    {
+      "id": 44007,
+      "kind": "place",
+      "title": "Render's Valley",
+      "triggers": [{ "area": "Render's Valley" }, { "talk": 3096 }],
+      "body": [
+        "A valley the Blackrock orcs have made their own, where grunts, outrunners, and summoners keep watch.",
+        "Among them is a captive, a servant of the Tower of Azora, who still manages to deal in tailoring supplies. Anyone who reaches that far into orc country may trade, but should not linger over the bargaining."
+      ],
+      "sources": ["creature 3096 (name and subname)", "creatures 440, 485, 4463"]
+    },
+    {
+      "id": 44008,
+      "kind": "place",
+      "title": "Render's Rock",
+      "triggers": [{ "area": "Render's Rock" }, { "kill": 4463 }],
+      "body": [
+        "A rocky height near the other camps in Blackrock country. Summoners, trackers, and champions of the clan guard it, and Kazon is known to roam here.",
+        "The summoners are a sign of what kind of war the orcs are waging. They have brought dark arts to Redridge along with their axes."
+      ],
+      "sources": ["creatures 584, 615, 4463, 435", "quest 115 text"]
+    },
+    {
+      "id": 44009,
+      "kind": "place",
+      "title": "Alther's Mill",
+      "triggers": [{ "area": "Alther's Mill" }, { "accept": 2282 }, { "kill": 441 }],
+      "body": [
+        "An old mill up off the road, overrun by orc grunts and outrunners, greater tarantulas, dire condors, and black whelps.",
+        "It serves an odd second purpose. Lucius, who trains thieves in Lakeshire, keeps a locked chest up there, and sends promising pupils to crack it as proof that they have learned their craft. Surviving the neighbors is part of the lesson."
+      ],
+      "sources": ["quest 2282 text and turn-in", "creatures 616, 505, 428, 440, 441, 485"]
+    },
+    {
+      "id": 44010,
+      "kind": "place",
+      "title": "Rethban Caverns",
+      "triggers": [{ "area": "Rethban Caverns" }, { "accept": 347 }, { "kill": 580 }],
+      "body": [
+        "Caves in the north where the dark ore named for Bart Rethban is found. It is softer than iron, but scribes prize the flat color that it lends to their dyes.",
+        "Redridge gnolls have moved in. Their drudgers dig the ore for themselves, with brutes, bashers, and mystics to guard them, and the townsfolk are too busy preparing for the orcs to take it back."
+      ],
+      "sources": ["quest 347 text", "creatures 580, 426, 430, 446"]
+    },
+    {
+      "id": 44011,
+      "kind": "place",
+      "title": "Stonewatch",
+      "triggers": [{ "area": "Stonewatch" }, { "kill": 334 }, { "accept": 169 }],
+      "body": [
+        "The keep east of Lake Everstill that once guarded Redridge. It fell to the Blackrock orcs, who fought with a fury fed by Morganth's magic, and many of the king's best soldiers died trying to hold it.",
+        "Now the warlord Gath'Ilzogg plots from inside its walls, with gladiators, hunters, and shadowcasters around him. Lakeshire has posted a reward for his head as the first step to winning the keep back."
+      ],
+      "sources": ["quests 20, 169 texts", "book page 31", "creatures 334, 4464, 4462, 436"]
+    },
+    {
+      "id": 44012,
+      "kind": "place",
+      "title": "Stonewatch Tower",
+      "triggers": [{ "area": "Stonewatch Tower" }, { "accept": 248 }, { "kill": 4065 }],
+      "body": [
+        "A watch tower beside Stonewatch Keep, still standing and held by Blackrock sentries, scouts, and grunts.",
+        "Its top commands the keep, which is why the mage Theocritus wants one of his Glyphs of Azora hidden there, inside a chest or a jar where the orcs will not notice it. Through it he hopes to learn why Morganth has fallen out with his own allies."
+      ],
+      "sources": ["quest 248 text and turn-in", "creatures 4064, 4065, 440"]
+    },
+    {
+      "id": 44013,
+      "kind": "place",
+      "title": "Stonewatch Falls",
+      "triggers": [{ "area": "Stonewatch Falls" }, { "kill": 947 }, { "accept": 19 }],
+      "body": [
+        "Falling water below the keep, a wet and dangerous neighborhood shared by murloc nightcrawlers and tidecallers, Blackrock renegades and outrunners, and Shadowhide gnolls. Rohh the Silent stalks here.",
+        "Between this country and the town the orcs lay ambushes. Their captain of outrunners, Tharil'zun, is high on the list of those the marshal wants dead."
+      ],
+      "sources": ["quest 19 text", "creatures 947, 544, 545, 437, 485, 431, 429"]
+    },
+    {
+      "id": 44014,
+      "kind": "place",
+      "title": "Galardell Valley",
+      "triggers": [{ "area": "Galardell Valley" }, { "accept": 180 }, { "kill": 703 }],
+      "body": [
+        "A valley in the east that belongs to the Shadowhide gnoll clan, with its brutes, warriors, slayers, darkweavers, and rabid packs.",
+        "Lieutenant Fangore leads them in the service of Morganth, and Magistrate Solomon has declared him a traitor to the crown, wanted dead. Under Lakeshire law, those who aid an enemy of the kingdom forfeit their lives."
+      ],
+      "sources": ["quests 91, 180 texts", "creatures 703, 429, 431 to 434, 568"]
+    },
+    {
+      "id": 44015,
+      "kind": "place",
+      "title": "Tower of Ilgalar",
+      "triggers": [{ "area": "Tower of Ilgalar" }, { "accept": 94 }, { "kill": 397 }],
+      "body": [
+        "A tower in the eastern foothills where the warlock Morganth lives, served by Shadowhide gnolls and summoned servants.",
+        "His rival Theocritus of the Tower of Azora watches him from afar, and asks that a glyph be set on the stone lion nearby so that he can probe Morganth's thoughts. What he finds there leads at last to a call to storm the tower."
+      ],
+      "sources": ["quests 91, 94, 249 texts", "creatures 397, 819"]
+    },
+    {
+      "id": 44300,
+      "kind": "person",
+      "title": "Magistrate Solomon",
+      "triggers": [{ "talk": 344 }, { "accept": 120 }, { "accept": 145 }],
+      "body": [
+        "The magistrate of Lakeshire, who fights for his town with letters as hard as others fight with swords. He writes to General Marcus Jonathan in Stormwind, to the militia in Westfall, and to the Night Watch in Darkshire.",
+        "He suspects that something is badly amiss in the kingdom when a town under siege gets so little help, and fears the trouble is only beginning."
+      ],
+      "sources": ["quests 120, 121, 143, 145 texts", "book pages 49, 51"]
+    },
+    {
+      "id": 44301,
+      "kind": "person",
+      "title": "Marshal Marris",
+      "triggers": [{ "talk": 382 }, { "accept": 20 }, { "accept": 115 }],
+      "body": [
+        "The officer who holds Lakeshire's defense together. Marris wants the orcs thinned out north and south, their outrunner captain dead, and the demon-tainted midnight orbs of their shadowcasters gathered up and destroyed.",
+        "He is practical and sparing with words, and even finds time to name the wild boar that has been wrecking the herbalist's garden."
+      ],
+      "sources": ["quests 19, 20, 34, 115 texts"]
+    },
+    {
+      "id": 44302,
+      "kind": "person",
+      "title": "Corporal Keeshan",
+      "triggers": [{ "talk": 349 }, { "complete": 219 }],
+      "body": [
+        "A soldier of the Twelfth Sabre Regiment who was dragged off after the battle for Stonewatch Keep, when most of his comrades had been killed.",
+        "Posted as missing in Lakeshire, he lives as a prisoner in an orc cave, wounded and slow on his feet but not broken. Once freed, he fights his way home and reports to Marshal Marris as a soldier should."
+      ],
+      "sources": ["quest 219 text and turn-in", "book page 245", "creature 349 spoken lines"]
+    },
+    {
+      "id": 44303,
+      "kind": "person",
+      "title": "Gath'Ilzogg",
+      "triggers": [{ "kill": 334 }, { "complete": 169 }],
+      "body": [
+        "Warlord of the Blackrock clan in Redridge and master of Stonewatch Keep. He led the attacks that took the keep and the raids that followed against Lakeshire, and many died by them.",
+        "He boasts that his clan will dance on the graves of its enemies. The town reckons that nothing will be reclaimed while he lives."
+      ],
+      "sources": ["quest 169 text and turn-in", "creature 334 spoken lines"]
+    },
+    {
+      "id": 44304,
+      "kind": "person",
+      "title": "Morganth",
+      "triggers": [{ "kill": 397 }, { "accept": 249 }],
+      "body": [
+        "A warlock of great power who has made the Tower of Ilgalar his seat. He commands the Shadowhide gnolls, lent his magic to the orcs when they took Stonewatch, and has since quarreled with them.",
+        "His real aim is the Scythe of Elune, a relic whose power could bring ruin on Redridge and the whole kingdom if he masters it."
+      ],
+      "sources": ["quests 91, 94, 248, 249 texts", "book page 31"]
+    },
+    {
+      "id": 44400,
+      "kind": "history",
+      "title": "The Broken Bridge",
+      "triggers": [{ "accept": 89 }, { "talk": 341 }],
+      "body": [
+        "Redridge has known invasion before. Orcs overran it in the First War, and the humans who returned had to build their lives again.",
+        "In the latest assault the Blackrock clan advanced on Lakeshire so fast and so fiercely that the bridge over Lake Everstill was wrecked. The town had already melted down its iron for bullets and blades, and gnolls seized the caravan bringing more from Stormwind. Foreman Oslow and his crew are still trying to span the water again."
+      ],
+      "sources": ["quests 89, 125 texts", "book page 33", "warcraft.wiki.gg: Redridge Mountains"]
+    },
+    {
+      "id": 44401,
+      "kind": "history",
+      "title": "The Loss of Stonewatch",
+      "triggers": [{ "accept": 169 }, { "area": "Stonewatch" }],
+      "body": [
+        "The Blackrock orcs came out of the Burning Steppes and made common cause with the warlock Morganth. Together with his Shadowhide gnolls they took the eastern part of Redridge and stormed Stonewatch Keep, where many of Stormwind's finest soldiers fell.",
+        "With the keep in enemy hands, Lakeshire lies open. The orcs raid its northern fields, hold captives, and keep the townsfolk shut within their streets, while the alliance that brought about the disaster has begun to fray."
+      ],
+      "sources": ["quests 20, 219, 248 texts", "book page 31", "warcraft.wiki.gg: Redridge Mountains"]
+    },
+    {
+      "id": 44402,
+      "kind": "history",
+      "title": "The Pleas of Lakeshire",
+      "triggers": [{ "accept": 120 }, { "accept": 143 }, { "accept": 4184 }],
+      "body": [
+        "Magistrate Solomon asked Stormwind for reinforcements and received sympathy and promises. General Marcus Jonathan assured him of the army's support, pending word from the throne, which was long in coming. Stoutmantle's militia and the Night Watch had troubles of their own.",
+        "In time Solomon learned that the Blackrock orcs were only part of the danger, with the black dragonflight behind them, and sent an urgent plea to the king himself: if Lakeshire falls, Darkshire and Goldshire may follow."
+      ],
+      "sources": ["quests 120, 121, 143, 145, 4184 texts", "book pages 36, 1471"]
+    }
+  ]
+}

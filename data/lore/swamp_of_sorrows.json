@@ -1,0 +1,249 @@
+{
+  "zone": 8,
+  "name": "Swamp of Sorrows",
+  "entries": [
+    {
+      "id": 8000,
+      "kind": "zone",
+      "title": "Swamp of Sorrows",
+      "triggers": [{ "areaId": 8 }],
+      "body": [
+        "East of Deadwind Pass the land sinks into a warm, grey-green bog of drooping trees, standing water, and mist. This was once the northern reach of the Black Morass, before the ground to the south was torn apart and became the Blasted Lands. Crocolisks, spiders, jaguars, and walking things of moss and root make it hard going.",
+        "The orcs hold Stonard, one of their oldest towns on this side of the Dark Portal. The Alliance has little more than stranded travellers. Draenei and their Broken kin shelter at the Harborage, while the Lost Ones, who were once their own people, brood in the Fallow Sanctuary.",
+        "In the south the Pool of Tears hides a sunken troll temple, watched over by dragons of the green flight."
+      ],
+      "sources": ["quests 1389, 1421, 1424 texts", "creature lists of the zone", "warcraft.wiki.gg: Swamp of Sorrows", "warcraft.wiki.gg: Stonard"]
+    },
+    {
+      "id": 8001,
+      "kind": "place",
+      "title": "Stonard",
+      "triggers": [{ "area": "Stonard" }, { "talk": 1443 }, { "talk": 6930 }],
+      "body": [
+        "The chief stronghold of the Horde in the south of the Eastern Kingdoms. Orcs first raised it as an outpost in the Black Morass soon after they came through the Dark Portal, and they have since taken it up again.",
+        "A wind rider master, an innkeeper, merchants, and trainers make it a true town amid the muck. Fel'zerul studies the riddle of the sunken temple here, while scouts and explorers go out to make sense of a swamp the orcs still do not fully know."
+      ],
+      "sources": ["quest 1424 description", "creature list for Stonard", "warcraft.wiki.gg: Stonard"]
+    },
+    {
+      "id": 8002,
+      "kind": "place",
+      "title": "Splinterspear Junction",
+      "triggers": [{ "area": "Splinterspear Junction" }, { "kill": 858 }],
+      "body": [
+        "A meeting of ways in the western swamp, where travellers coming from Deadwind Pass find their bearings. Stonard's scouts watch the approach.",
+        "The great sorrow spinners string their webs close by, and a spirit healer waits here for those the swamp has claimed. It is wise to keep to the road and to count the Horde's sentries as they pass."
+      ],
+      "sources": ["creature names 861, 858, 6491 found in the area"]
+    },
+    {
+      "id": 8003,
+      "kind": "place",
+      "title": "Misty Valley",
+      "triggers": [{ "area": "Misty Valley" }, { "kill": 1081 }],
+      "body": [
+        "A low, fog-choked hollow where the swamp itself seems to walk. Swampwalkers, their elders, and tangled horrors of root and moss shamble through it, and mire lords rise out of the deeps.",
+        "Toads, some of them of an alarming size, squat in the shallows. No camp or road gives a traveller much comfort here."
+      ],
+      "sources": ["creatures 1081, 765, 764, 766, 6653, 1420"]
+    },
+    {
+      "id": 8004,
+      "kind": "place",
+      "title": "The Harborage",
+      "triggers": [{ "area": "The Harborage" }, { "talk": 1776 }, { "talk": 17127 }],
+      "body": [
+        "A small refuge in the north of the swamp, shared by draenei and the Broken. Magtoor speaks for its people, and he trades even with nearby Stonard, since he doubts they could withstand the Horde if they gave offense.",
+        "Anchorite Avuun has come here to study the Lost Ones and find a way to bring them back, and Holaaru, one of the Broken, pores over the ancient past of this new world. The folk are few, and bands of Lost Ones have long preyed on them."
+      ],
+      "sources": ["quests 1389, 1392, 9448, 9610 texts", "creatures 1776, 17127, 18221 spoken lines and gossip"]
+    },
+    {
+      "id": 8005,
+      "kind": "place",
+      "title": "The Fallow Sanctuary",
+      "triggers": [{ "area": "Fallow Sanctuary" }, { "accept": 1389 }, { "kill": 763 }],
+      "body": [
+        "A village of huts and campfires in the north-east, home of the Lost Ones. They resemble their Broken cousins, but the hardships that followed their coming to Azeroth have driven them out of their minds, and they seize or kill whoever strays near.",
+        "They keep caged crocolisks and tarantulas, and hoard what they have stolen, including sacred draenethyst crystals from the Harborage and the wagon of a caravan bound for Nethergarde."
+      ],
+      "sources": ["quests 1389, 1421, 9440, 9448 texts", "creatures 763, 17112, 17113"]
+    },
+    {
+      "id": 8006,
+      "kind": "place",
+      "title": "The Shifting Mire",
+      "triggers": [{ "area": "The Shifting Mire" }, { "kill": 14448 }],
+      "body": [
+        "A stretch of soft, uncertain ground where Lost One fishermen and mudlurkers wade among the reeds. Sawtooth crocolisks lie in wait, moccasins coil on the roots, and sorrow spinners hang their webs between the trees.",
+        "Swampwalkers drift through the mist, and Molt Thorn, a rare and ancient horror, has been seen abroad. Orc explorers cross it warily."
+      ],
+      "sources": ["creatures 14448, 755, 757, 764, 1082, 1084, 4953, 858, 862"]
+    },
+    {
+      "id": 8007,
+      "kind": "place",
+      "title": "Stagalbog",
+      "triggers": [{ "area": "Stagalbog" }, { "kill": 750 }],
+      "body": [
+        "A wide bog toward the southern coast, crawling with life that means a traveller harm. Murlocs of the marsh, inkspewers, oracles, and flesheaters have come up from the sea, and deathstrike tarantulas and green wyrmkin roam the wet ground.",
+        "Miners from Nethergarde also turn up here, a sign of how close the swamp lies to the human fortress in the Blasted Lands."
+      ],
+      "sources": ["creatures 750, 751, 752, 769, 742, 5996"]
+    },
+    {
+      "id": 8008,
+      "kind": "place",
+      "title": "Misty Reed Post",
+      "triggers": [{ "area": "Misty Reed Post" }, { "talk": 5592 }, { "accept": 699 }],
+      "body": [
+        "A small Horde outpost near the eastern beaches, held by shamans and hunters from Stonard. Their task is to fight off the murlocs from the sea, or to send warning if too many come at once.",
+        "Tok'Kar does the guarding and the cooking both, and is never sorry to see a fresh delivery of sawtooth meat. Sharp claws from the sawtooth snappers are welcome too, for they make good weapons."
+      ],
+      "sources": ["quests 698, 699 texts", "creatures 868, 863, 5592"]
+    },
+    {
+      "id": 8009,
+      "kind": "place",
+      "title": "Misty Reed Strand",
+      "triggers": [{ "area": "Misty Reed Strand" }, { "talk": 5593 }, { "accept": 1426 }],
+      "body": [
+        "The grey shore on the eastern edge of the swamp, strewn with driftwood that the sun has dried hard. Marsh murlocs and their oracles infest it, with monstrous crawlers scuttling among them.",
+        "Katar stands watch here, nursing a deep loathing for the sea and everything that rises out of it, and pays gladly for dead fish men."
+      ],
+      "sources": ["quests 1398, 1426, 1428 texts", "creatures 747, 752, 1088, 5593"]
+    },
+    {
+      "id": 8010,
+      "kind": "place",
+      "title": "Pool of Tears",
+      "triggers": [{ "area": "Pool of Tears" }, { "accept": 1424 }, { "kill": 12900 }],
+      "body": [
+        "The broad water in the south of the swamp beneath which lies the Temple of Atal'Hakkar. Artifacts of the Atal'ai trolls still turn up along its shore and in its depths, and both Stonard and the Harborage are keen to study them.",
+        "The green dragonflight guards the site. The ancient dragon Somnus circles with wyrmkin about, hungry fish swim in the pool, and the watcher Jade will not let anyone pass into the temple, for their own good."
+      ],
+      "sources": ["quests 1424, 9610 texts", "creature 1063 spoken line", "creatures 12900, 742"]
+    },
+    {
+      "id": 8011,
+      "kind": "place",
+      "title": "Sorrowmurk",
+      "triggers": [{ "area": "Sorrowmurk" }, { "kill": 743 }],
+      "body": [
+        "A dark and dripping reach of swamp in the east, thick with the dragonkin of the green flight. Wyrmkin dreamwalkers, scalebanes, and elder dragonkin move through it, and Lord Captain Wyrmak is known to lead among them.",
+        "Cursed Atal'ai and their priests also linger, remnants of the troll tribe whose temple sank nearby."
+      ],
+      "sources": ["creatures 743, 744, 746, 14445, 5243, 5269"]
+    },
+    {
+      "id": 8012,
+      "kind": "place",
+      "title": "Itharius's Cave",
+      "triggers": [{ "area": "Itharius's Cave" }, { "talk": 5353 }, { "accept": 3512 }],
+      "body": [
+        "A cave in the swamp where dreaming whelps and young dragons of the green flight gather around Itharius, a servant of Ysera.",
+        "Itharius labors to redeem Eranikus, the great green dragon whose soul has been corrupted. He seeks mortal help for the task, and warns those he chooses that some of the decisions ahead of them will have right answers and wrong ones."
+      ],
+      "sources": ["quests 3374, 3512 texts", "creature 5353 gossip and spoken line", "creatures 740, 741"]
+    },
+    {
+      "id": 8300,
+      "kind": "person",
+      "title": "Fel'zerul",
+      "triggers": [{ "talk": 1443 }, { "accept": 1424 }, { "accept": 1429 }],
+      "body": [
+        "The orc at Stonard charged with learning what became of the Temple of Atal'Hakkar. The Warchief sent the Horde to look into strange happenings there, only for them to find the temple already sunk.",
+        "Fel'zerul pieces the story together from relics dredged out of the Pool of Tears, and from them learns of the Atal'ai, their prophet Jammal'an, and an exile who may know the rest."
+      ],
+      "sources": ["quests 1424, 1429 texts and turn-ins"]
+    },
+    {
+      "id": 8301,
+      "kind": "person",
+      "title": "Itharius",
+      "triggers": [{ "talk": 5353 }, { "complete": 3374 }],
+      "body": [
+        "A dragon of Ysera's flight living quietly in the Swamp of Sorrows. Itharius concerns himself with the fate of Eranikus, who was set to guard the drowned temple and now lies between sleep and death, caught in a nightmare.",
+        "He hands an oathstone to those willing to help, and sends them as far as Winterspring to find a way of speaking with the fallen dragon."
+      ],
+      "sources": ["quests 3374, 3512 texts", "creature 5353 spoken line", "warcraft.wiki.gg: Swamp of Sorrows (Eranikus and the temple)"]
+    },
+    {
+      "id": 8302,
+      "kind": "person",
+      "title": "Anchorite Avuun",
+      "triggers": [{ "talk": 17127 }, { "accept": 9448 }],
+      "body": [
+        "A draenei priest who has settled at the Harborage, determined to cure the Lost Ones. He believes that the fel energies consuming them can be driven out, and that the same remedy might heal the Broken.",
+        "He has a bitter foe in Cersei Dusksinger of Stonard, whose tampering has made some Lost Ones far worse. For those past saving he asks only a merciful end."
+      ],
+      "sources": ["quests 9440, 9448 texts", "creature 17127 spoken lines"]
+    },
+    {
+      "id": 8303,
+      "kind": "person",
+      "title": "Cersei Dusksinger",
+      "triggers": [{ "talk": 17109 }, { "accept": 9440 }],
+      "body": [
+        "A blood elf at Stonard with a cheerful manner and a cruel hobby. Cersei is perfecting a curse to use against the draenei, and tries it first on the Lost Ones by tainting their captive animals with fel magic.",
+        "She thinks little of the orcs, who sit beside great power without taking it, and less of Anchorite Avuun, whom she means to crush."
+      ],
+      "sources": ["quest 9440 text and turn-in", "creature 17109 spoken lines"]
+    },
+    {
+      "id": 8304,
+      "kind": "person",
+      "title": "Watcher Biggs",
+      "triggers": [{ "talk": 5476 }, { "accept": 1421 }, { "accept": 1425 }],
+      "body": [
+        "The last guard of a caravan that was cut down by Lost Ones. Biggs has sworn to protect what cargo survived, and camps beside a broken wagon while beasts prowl close.",
+        "The goods matter more than they look. Reagents meant for the wizards of Nethergarde Keep bear on the watch over the Dark Portal, and Biggs means to see them delivered."
+      ],
+      "sources": ["quests 1396, 1398, 1421, 1425, 9609 texts"]
+    },
+    {
+      "id": 8400,
+      "kind": "history",
+      "title": "The Sinking of Atal'Hakkar",
+      "triggers": [{ "accept": 1424 }, { "area": "Pool of Tears" }],
+      "body": [
+        "Long ago, after the old Gurubashi empire of the trolls came apart, the Atal'ai priests raised a temple in this swamp to call their blood god Hakkar back into the world.",
+        "Ysera, the Dreamer, would not allow it. She drowned the temple beneath the marsh, and set dragons of her flight under Eranikus to keep watch over it. The guardians are there still, though not all is well with them, and relics of the Atal'ai go on washing up from the Pool of Tears to tempt scholars and fools."
+      ],
+      "sources": ["quest 1424 description", "quest 3374 text", "warcraft.wiki.gg: Swamp of Sorrows"]
+    },
+    {
+      "id": 8401,
+      "kind": "history",
+      "title": "The Orcs in the Black Morass",
+      "triggers": [{ "area": "Stonard" }, { "areaId": 8 }],
+      "body": [
+        "When the Dark Portal first opened, the orcish Horde poured into the Black Morass, the great marsh around it, and built Stonard among their first strongholds for the war against the humans.",
+        "The town suffered badly in the years of war that followed, and the Portal's later destruction changed the land itself, leaving the north a swamp and the south a blasted waste. The orcs of the new Horde have returned to Stonard, rebuilt it, and set about charting a country they once knew well."
+      ],
+      "sources": ["warcraft.wiki.gg: Swamp of Sorrows", "warcraft.wiki.gg: Stonard"]
+    },
+    {
+      "id": 8402,
+      "kind": "history",
+      "title": "The Broken and the Lost",
+      "triggers": [{ "talk": 18221 }, { "accept": 9609 }],
+      "body": [
+        "The draenei who were twisted by fel energies on their ruined world became the Broken. Some of them came to Azeroth, and here the hardships broke many a mind: these are the Lost Ones, who now attack their own former kin.",
+        "Others, the Broken, kept their reason and settled at the Harborage, where draenei from the Exodar have since joined them. They live in the shadow of Stonard, few and poorly armed, hoping to reclaim what was stolen and perhaps the Lost Ones themselves."
+      ],
+      "sources": ["quests 1389, 9448 texts", "creature 18221 gossip", "creature 1776 and 17127 spoken lines", "warcraft.wiki.gg: Swamp of Sorrows"]
+    },
+    {
+      "id": 8403,
+      "kind": "history",
+      "title": "The Orders That Never Arrived",
+      "triggers": [{ "accept": 2621 }, { "accept": 2623 }],
+      "body": [
+        "A commander of the Horde led a regiment toward the Blasted Lands without waiting for further orders, and saw it destroyed. He fled, came back to rescue his men, and was tortured to death. His spirit still waits where the swamp meets the waste.",
+        "The orders had in fact been sent from Stonard. Murlocs under one called Swamp Talker ambushed the couriers, and Bengor, the only survivor, was left barely able to speak. One hasty choice and one lost letter cost a whole company."
+      ],
+      "sources": ["quests 2621, 2622, 2623 texts", "creature 7572 gossip"]
+    }
+  ]
+}

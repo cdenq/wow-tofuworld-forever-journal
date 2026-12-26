@@ -1,0 +1,248 @@
+{
+  "zone": 267,
+  "name": "Hillsbrad Foothills",
+  "entries": [
+    {
+      "id": 267000,
+      "kind": "zone",
+      "title": "Hillsbrad Foothills",
+      "triggers": [{ "areaId": 267 }],
+      "body": [
+        "Green hills, good farmland, and a mild sea coast make Hillsbrad one of the pleasanter corners of the old human kingdoms, which is exactly why it is being fought over. The fishing town of Southshore holds the shore for the Alliance. A short march north, the Forsaken have settled in Tarren Mill, and their High Executor means to take the whole valley.",
+        "The farms, smithy, and mine of Hillsbrad are under attack while apothecaries brew a new plague. Dwarves stand by the humans from their barracks at Dun Garok. The Syndicate, bandit lords of fallen Alterac, hold Durnholde Keep and raid from the north, naga and murlocs crowd the beaches, and yetis keep the caves. Few places offer so many enemies within an afternoon's walk."
+      ],
+      "sources": ["quests 505, 527, 541, 498, 9435"]
+    },
+    {
+      "id": 267001,
+      "kind": "place",
+      "title": "Southshore",
+      "triggers": [{ "area": "Southshore" }, { "talk": 2276 }, { "talk": 2263 }, { "accept": 505 }],
+      "body": [
+        "A harbor town that smells of fish and lives under the shadow of war. Magistrate Henry Maleb governs, newly arrived after assassins killed the last man in the post, and Marshal Redpath commands its defense.",
+        "Ogres to the north, the Syndicate in the hills, murlocs and naga on the beaches, and the Forsaken at Tarren Mill all press on it. Life goes on at the inn and the stables, Loremaster Dibbs puzzles over captured letters, and a homesick guardsman, Lieutenant Orinelle, dreams of Stormwind."
+      ],
+      "sources": ["quests 500, 505, 536", "creature 2276 text"]
+    },
+    {
+      "id": 267002,
+      "kind": "place",
+      "title": "Tarren Mill",
+      "triggers": [{ "area": "Tarren Mill" }, { "talk": 2215 }, { "talk": 2216 }, { "accept": 527 }],
+      "body": [
+        "A mill village that the Forsaken have made their base in the foothills. High Executor Darthalia gives the orders in the name of Varimathras, and Apothecary Lydon grumbles about the clean air while he mixes poisons.",
+        "The town is a meeting ground for the Horde. Orcs sent by the Warchief regroup here under Krusk, a blood elf, Advisor Duskingdawn, offers help to new allies, and Melisara and the Magus Voidglare direct business in Alterac and Dalaran."
+      ],
+      "sources": ["quests 494, 496, 527, 9425"]
+    },
+    {
+      "id": 267003,
+      "kind": "place",
+      "title": "Durnholde Keep",
+      "triggers": [{ "area": "Durnholde Keep" }, { "talk": 2238 }, { "talk": 2239 }, { "accept": 498 }],
+      "body": [
+        "A ruined fortress southeast of Tarren Mill, across the river. It was once the seat of the camps where captured orcs were held, and the place where Thrall grew up as the property of its master, Aedelas Blackmoore.",
+        "The Syndicate occupies it now and has revived the old cruelty. The orcs Drull and Tog'thar, taken while scouting the keep, sit in chains inside and are being made into slaves. A big bear called Big Samras and packs of jailors roam the grounds."
+      ],
+      "sources": ["quest 498", "warcraft.wiki.gg: Durnholde Keep"]
+    },
+    {
+      "id": 267004,
+      "kind": "place",
+      "title": "Southpoint Tower",
+      "triggers": [{ "area": "Southpoint Tower" }, { "talk": 2214 }, { "accept": 494 }],
+      "body": [
+        "A lone tower among the western hills, with bears and moss creepers in the woods around it. It makes a fine perch for watching the town of Hillsbrad.",
+        "Deathstalker Lesh of the Forsaken does exactly that from nearby. Lesh sends word to Tarren Mill in a coded phrase about a raven's cry, which tells the High Executor that the town is ripe for attack."
+      ],
+      "sources": ["quest 494", "creature 2214", "ref 267"]
+    },
+    {
+      "id": 267005,
+      "kind": "place",
+      "title": "Hillsbrad Fields",
+      "triggers": [{ "area": "Hillsbrad Fields" }, { "kill": 2335 }, { "talk": 2274 }, { "accept": 532 }],
+      "body": [
+        "The farming town that gives the foothills their heart, with crops, a smithy, and a town hall. Blacksmith Verringtan arms the townsfolk, and Magistrate Burnside and his councilmen lead a stubborn defense.",
+        "The Forsaken have marked them all: the farmers to starve the town, the smith to disarm it, and the council to break its will. Even Stanley, a farmer's little dog, has a part in Apothecary Lydon's experiments, and it does not end kindly."
+      ],
+      "sources": ["quests 502, 527, 529, 532"]
+    },
+    {
+      "id": 267006,
+      "kind": "place",
+      "title": "Azurelode Mine",
+      "triggers": [{ "area": "Azurelode Mine" }, { "kill": 2305 }, { "accept": 539 }],
+      "body": [
+        "A mine due south of the farms, rich in the iron that feeds Alliance armories. Foreman Bonds drives the miners, with sentries at the mouth.",
+        "The High Executor learned of the mine from the town registry that was stolen at her order, and she wants it for the Dark Lady. The workings also yield rare crystals, one crate of which was carried off by Forsaken raiders on its way to a scholar in Southshore."
+      ],
+      "sources": ["quests 539, 9435"]
+    },
+    {
+      "id": 267007,
+      "kind": "place",
+      "title": "Nethander Stead",
+      "triggers": [{ "area": "Nethander Stead" }, { "kill": 2373 }, { "accept": 509 }],
+      "body": [
+        "An abandoned farm south of Tarren Mill, east of the river. Mudsnout gnolls and their shamans have overrun it, and mountain lions, bears, and creepers come down from the woods. A gnoll named Ro'Bark stands out among the pack.",
+        "The gnolls grow or guard a foul-smelling flower, the Mudsnout blossom. Apothecary Lydon wants it for his latest elixir."
+      ],
+      "sources": ["quest 509", "ref 267"]
+    },
+    {
+      "id": 267008,
+      "kind": "place",
+      "title": "Dun Garok",
+      "triggers": [{ "area": "Dun Garok" }, { "kill": 2304 }, { "accept": 541 }],
+      "body": [
+        "A dwarven barracks in the southeast of the foothills, built up against Thoradin's Wall. Captain Ironhill commands its mountaineers, riflemen, and priests, who back their human neighbors in Hillsbrad.",
+        "The Forsaken regard the fort as the last prop of the Alliance here. The High Executor has ordered it stormed, an apothecary wants a keg of its stout for poisoning, and one unhappy deathguard wants back the sword that dwarf scouts took from his camp."
+      ],
+      "sources": ["quests 517, 541, 547"]
+    },
+    {
+      "id": 267009,
+      "kind": "place",
+      "title": "Eastern Strand",
+      "triggers": [{ "area": "Eastern Strand" }, { "kill": 14277 }, { "accept": 562 }],
+      "body": [
+        "The beaches east of Southshore, taken by the Daggerspine naga. Sirens, screamers, and hunters come out of the surf under a mistress called Lady Zephris.",
+        "Stormwind has begun to worry about the naga, and a soldier who proves himself against them might win a transfer home, which is why Lieutenant Orinelle is so eager to have them killed. The Forsaken apothecaries, for their part, want Daggerspine scales."
+      ],
+      "sources": ["quests 515, 562", "ref 267"]
+    },
+    {
+      "id": 267010,
+      "kind": "place",
+      "title": "Western Strand",
+      "triggers": [{ "area": "Western Strand" }, { "kill": 2377 }, { "accept": 536 }],
+      "body": [
+        "The shore west of Southshore, home of the Torn Fin murlocs. Oracles, tidehunters, and coastrunners cluster along the water, with a large one named Scargil among them.",
+        "Marshal Redpath wants them cleared out, and demands their heads as proof that it has been done. The man ordered to do it would much rather someone else did, and complains that nobody in Southshore can face a fish for supper any more."
+      ],
+      "sources": ["quests 515, 536, 559", "ref 267"]
+    },
+    {
+      "id": 267011,
+      "kind": "place",
+      "title": "Purgation Isle",
+      "triggers": [{ "area": "Purgation Isle" }, { "kill": 7074 }, { "kill": 7073 }],
+      "body": [
+        "A small island off the coast, shunned and silent. Its inhabitants are dead who do not rest: condemned acolytes, monks, and clerics, cursed paladins and a cursed justicar, writhing mages, Arados the Damned, and Judge Thelgram.",
+        "The names suggest holy orders and a sentence passed upon them. An account of the adventurer Kormok tells of the exiled spirits of this island being summoned by necromancy to do a master's bidding."
+      ],
+      "sources": ["ref 267 (condemned and cursed dead)", "page text 2868"]
+    },
+    {
+      "id": 267012,
+      "kind": "place",
+      "title": "Darrow Hill",
+      "triggers": [{ "area": "Darrow Hill" }, { "kill": 2248 }, { "accept": 552 }],
+      "body": [
+        "A hill country of caves in the foothills, where cave yetis and ferocious yetis make their dens, and starving lions and vicious bears compete for what is left.",
+        "Yetis of these hills have also taken over the hidden ritual lair of the wizard Helcular, who was nearly a lich when a mob of townsfolk killed him. His apprentice believes that one of the beasts still has the master's rod."
+      ],
+      "sources": ["quest 552", "ref 267"]
+    },
+    {
+      "id": 267013,
+      "kind": "place",
+      "title": "Thoradin's Wall",
+      "triggers": [{ "area": "Thoradin's Wall" }, { "accept": 541 }],
+      "body": [
+        "The long stone barrier along the eastern edge of the foothills, dividing them from the Arathi Highlands. It bears the name of Thoradin, the first king of Arathor, who united the human tribes and fought beside the elves against the trolls.",
+        "Moss creepers and old bears live in its shadow, and George Candarte sells leatherworking goods nearby. To the south, the dwarves have built Dun Garok against it."
+      ],
+      "sources": ["quest 541", "page text 1869 to 1871", "warcraft.wiki.gg: Thoradin's Wall"]
+    },
+    {
+      "id": 267300,
+      "kind": "person",
+      "title": "High Executor Darthalia",
+      "triggers": [{ "talk": 2215 }, { "accept": 527 }, { "accept": 541 }],
+      "body": [
+        "The Forsaken officer in charge of Tarren Mill, curt and intolerant of anyone who speaks out of turn. She answers to Varimathras and has a plain task: hold down the humans until the apothecaries finish their plague.",
+        "Her campaign is methodical. First the farms, then the peasants, the smithy, the council, the mine, and finally the dwarven fort. She also posts bounties on the Syndicate, since a rival bandit army on her flank suits her no better than the Alliance does."
+      ],
+      "sources": ["quests 527 to 541, 549, 566"]
+    },
+    {
+      "id": 267301,
+      "kind": "person",
+      "title": "Magistrate Henry Maleb",
+      "triggers": [{ "talk": 2276 }, { "accept": 512 }, { "accept": 537 }],
+      "body": [
+        "The new magistrate of Southshore, sent after assassins murdered the one before him. He soon learns that there is a contract out on his own life, sealed with the signet of Baron Vardus.",
+        "He does not flinch. Maleb names the Syndicate a stain upon humankind and sends fighters after its camps, its noble leaders, and at last the mysterious Argus Wake, whose envoy he fears is only the servant of someone greater."
+      ],
+      "sources": ["quests 505, 512, 522, 523, 537", "creature 2276 text"]
+    },
+    {
+      "id": 267302,
+      "kind": "person",
+      "title": "Apothecary Lydon",
+      "triggers": [{ "talk": 2216 }, { "accept": 496 }, { "accept": 524 }],
+      "body": [
+        "A member of the Royal Apothecary Society, gloomy by habit and highly regarded by his superiors. Lydon works in Tarren Mill on a sequence of elixirs of suffering, pain, and agony.",
+        "Each is tried on something living: his assistant Umpi turns into a frog, a farm dog swells into a savage brute, and captured farmers are given a tainted keg. All of it serves the new plague that Lady Sylvanas wants, meant for humans and Scourge alike."
+      ],
+      "sources": ["quests 496 to 524", "creature 2216"]
+    },
+    {
+      "id": 267303,
+      "kind": "person",
+      "title": "Krusk",
+      "triggers": [{ "talk": 2229 }, { "accept": 498 }, { "accept": 507 }],
+      "body": [
+        "An orc warrior sent from Durotar with Gol'dir's party to learn about the Syndicate and fetch an object for Thrall from Durnholde. The party was overwhelmed, and Krusk escaped to Tarren Mill.",
+        "From there he works to get everyone back: first Drull and Tog'thar from the keep, then Gol'dir from a camp in the mountains. The trail ends with a death sentence for Aliden Perenolde and the recovery of a pendant that once belonged to Taretha."
+      ],
+      "sources": ["quests 498, 503, 506, 507, 508"]
+    },
+    {
+      "id": 267304,
+      "kind": "person",
+      "title": "Magistrate Burnside",
+      "triggers": [{ "kill": 2335 }, { "accept": 532 }],
+      "body": [
+        "The leader of the Hillsbrad farming town, who holds its defense together. As farms fall and supplies are cut, the townsfolk still rally around him and his councilmen.",
+        "That is why the Forsaken want him dead, and with him the town's proclamation, the document its people revere. Their reasoning is grim and simple: a town without a head and without its founding words will not stand much longer."
+      ],
+      "sources": ["quest 532"]
+    },
+    {
+      "id": 267400,
+      "kind": "history",
+      "title": "Durnholde and the escape of Thrall",
+      "triggers": [{ "area": "Durnholde Keep" }, { "accept": 498 }, { "accept": 508 }],
+      "body": [
+        "After the Second War, captured orcs were penned in camps run from Durnholde under Aedelas Blackmoore. Blackmoore found an orc infant and raised him to fight as a gladiator, naming him Thrall. A young woman of the household, Taretha Foxton, befriended him in secret and helped him escape.",
+        "Thrall gathered the clans, freed the camps, and returned to bring Durnholde down, after Blackmoore had killed Taretha. He became Warchief. Years later, he still sends agents back to this country to recover her pendant."
+      ],
+      "sources": ["quests 498, 508", "warcraft.wiki.gg: Thrall, Durnholde Keep, Taretha Foxton"]
+    },
+    {
+      "id": 267401,
+      "kind": "history",
+      "title": "The battle of Hillsbrad",
+      "triggers": [{ "area": "Hillsbrad Fields" }, { "accept": 528 }, { "accept": 539 }],
+      "body": [
+        "When a Forsaken scout sent word that the town was vulnerable, the High Executor began her war by degrees. Farmers and field hands fell first, and then the peasants, the blacksmith and his apprentices, and the magistrate with his council.",
+        "The Forsaken went on to seize the iron of Azurelode Mine and to strike at Dun Garok, where the dwarves had come to the aid of the humans. Southshore remains unconquered to the east of the fields, though the iron taken from its smithy is meant to help raze it."
+      ],
+      "sources": ["quests 494, 527 to 550"]
+    },
+    {
+      "id": 267402,
+      "kind": "history",
+      "title": "Helcular's revenge",
+      "triggers": [{ "area": "Darrow Hill" }, { "accept": 553 }, { "talk": 2429 }],
+      "body": [
+        "Helcular was a wizard who had nearly completed the change into a lich when the people of the area found his lair in the hills, killed him, and buried him in the cemetery of Southshore.",
+        "His apprentice, Novice Thaivand, has not forgiven it. Thaivand's plan is to recover Helcular's rod from the yetis, charge it at three ritual fires in the caverns and mountains, and drive it into the grave at the heart of the human town."
+      ],
+      "sources": ["quests 552, 553"]
+    }
+  ]
+}

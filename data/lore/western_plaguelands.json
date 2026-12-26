@@ -1,0 +1,303 @@
+{
+  "zone": 28,
+  "name": "Western Plaguelands",
+  "entries": [
+    {
+      "id": 28000,
+      "kind": "zone",
+      "title": "Western Plaguelands",
+      "triggers": [{ "areaId": 28 }],
+      "body": [
+        "These were once the bread fields of Lordaeron. Farms covered the low country, Andorhal gathered in the grain of the northern provinces, and Hearthglen looked down on it all from the hills. Then the cultists of the Scourge slipped plague into the harvest, and the kingdom died of its own bread. The soil is sour now, the sky hangs yellow, and even the wolves and bears are sick.",
+        "Three powers contest what is left. The Scourge holds Andorhal, keeps its plague cauldrons boiling in the old farmsteads, and trains necromancers beneath the island of Caer Darrow. The Scarlet Crusade presses south from Hearthglen and trusts nobody. Against both stand the Argent Dawn and the armies of the living: the Alliance at Chillwind Camp in the south, and the Forsaken with their Horde allies at the Bulwark to the west."
+      ],
+      "sources": ["quests 5215, 4972", "warcraft.wiki.gg: Western Plaguelands", "quests 838, 5096"]
+    },
+    {
+      "id": 28001,
+      "kind": "place",
+      "title": "Hearthglen",
+      "triggers": [{ "area": "Hearthglen" }, { "kill": 1843 }, { "accept": 5944 }],
+      "body": [
+        "A walled town in the northern hills, once the seat from which the region was governed, and the old home of Tirion Fordring. The Scarlet Crusade has made it a stronghold. Highlord Taelan Fordring commands from Mardenholde Keep, while judges, interrogators, and executioners see to anyone the Crusade suspects of carrying the plague.",
+        "Strangers have no safe way in except disguise. The Crusade is said to guard a holy relic of Uther Lightbringer in a tower by the gates, and the libram of a fallen paladin in the town hall."
+      ],
+      "sources": ["quests 5862, 5944, 6025, 9474", "page text: The Fate of Davil Lightforge", "warcraft.wiki.gg: Western Plaguelands"]
+    },
+    {
+      "id": 28002,
+      "kind": "place",
+      "title": "Northridge Lumber Camp",
+      "triggers": [{ "area": "Northridge Lumber Camp" }, { "talk": 11610 }, { "accept": 6004 }],
+      "body": [
+        "A lumber mill below Hearthglen, west of the road that climbs to the town. A man named Dumah ran it before the war drove his family to Stormwind. The Scarlet Crusade has since seized it, and its foremen and lumberjacks cut timber for the Crusade's defenses.",
+        "Dumah's son Nathaniel wants the mill destroyed rather than left in such hands, and has a barrel of hungry termites for the purpose. Kirsta Deepshadow, a wounded scout, lies nearby and seeks help against the Scarlet outposts."
+      ],
+      "sources": ["quests 5904, 6004, 6023", "creature 11616 gossip", "creature 11610 gossip"]
+    },
+    {
+      "id": 28003,
+      "kind": "place",
+      "title": "Ruins of Andorhal",
+      "triggers": [{ "area": "Ruins of Andorhal" }, { "talk": 10667 }, { "kill": 1852 }, { "accept": 4971 }],
+      "body": [
+        "Andorhal was the great grain market of northern Lordaeron, and the plague went out from its storehouses. Now it is a broken city of skeletons and ghouls ruled by the lich Araj the Summoner, once master of Scholomance, with four watchtowers that the living believe he uses to move his troops.",
+        "One ruined inn in the northwest corner is strangely whole. There the bronze dragon Chromie, wearing the shape of a gnome, works to mend the torn thread of time, gathering watches lost in the rubble and hunting the parasites that feed in the silos."
+      ],
+      "sources": ["quests 211, 4971, 4972, 5097, 5803", "creature 10667 gossip"]
+    },
+    {
+      "id": 28004,
+      "kind": "place",
+      "title": "Uther's Tomb",
+      "triggers": [{ "area": "Uther's Tomb" }, { "talk": 1854 }, { "accept": 9446 }],
+      "body": [
+        "The resting place of Uther Lightbringer, first paladin of the Silver Hand, lies southeast of Andorhal. His statue stands over the grave, and High Priest Thel'danis tends the ground and welcomes those who come in peace.",
+        "The tomb is one of the few clean places left in this country, and it draws both pilgrims and enemies. Anchorite Truuen of the Alliance wishes to return Uther's holy symbol here. A blood elf named Mehlar Dawnblade, who blames Uther for the fall of Quel'Thalas, wants the grave defiled."
+      ],
+      "sources": ["quests 9444, 9446, 9474", "page text: Uther's memorial inscription", "creature 1854"]
+    },
+    {
+      "id": 28005,
+      "kind": "place",
+      "title": "Sorrow Hill",
+      "triggers": [{ "area": "Sorrow Hill" }, { "talk": 10927 }, { "kill": 1783 }, { "accept": 5092 }],
+      "body": [
+        "An old burial ground south of Andorhal. Skeletal flayers and slavering ghouls wander among the graves, and they serve the Scourge as a screen for the city's eastern road, the approach the Alliance hopes to use.",
+        "On the hill lives the spirit of Marlene Redpath, who fell in the war and still grieves for her family. Her brother Joseph has a monument among the graves, though his body does not lie under it. Little Pamela, the niece Marlene tried to hide, waits far to the east in ruined Darrowshire."
+      ],
+      "sources": ["quests 5092, 5152, 5153, 5142"]
+    },
+    {
+      "id": 28006,
+      "kind": "place",
+      "title": "The Weeping Cave",
+      "triggers": [{ "area": "The Weeping Cave" }, { "kill": 1808 }, { "talk": 15602 }],
+      "body": [
+        "A damp cave in the hills on the eastern side of the region. Slimes and devouring oozes creep across its floor, and plague lurkers, sick bears, and lumbering rotting behemoths prowl about it. Nothing that lives here is healthy.",
+        "When the Lunar Festival comes, the spirit of a tauren ancestor, Elder Meadowrun, may be found here, speaking of new paths for the ages to come."
+      ],
+      "sources": ["ref 28 (Devouring Ooze, Vile Slime, Rotting Behemoth, Plague Lurker)", "creature 15602 gossip"]
+    },
+    {
+      "id": 28007,
+      "kind": "place",
+      "title": "Felstone Field",
+      "triggers": [{ "area": "Felstone Field" }, { "talk": 10778 }, { "accept": 5216 }, { "accept": 5021 }],
+      "body": [
+        "The farm of the Felstone family, northwest of Andorhal. The Scourge has set one of its plague cauldrons in the field, watched by the cauldron lord Bilemaw, and both the Alliance and the Forsaken want his key.",
+        "The farmhouse has another occupant. The ghost of Janice Felstone cowers upstairs, still fretting over a package that was never delivered and a husband's half of a good luck charm. Her kin survived elsewhere: one as an old woman in Stormwind, another among the Forsaken."
+      ],
+      "sources": ["quests 5021, 5050, 5051, 5216, 5229", "creature 10778 gossip"]
+    },
+    {
+      "id": 28008,
+      "kind": "place",
+      "title": "Dalson's Tears",
+      "triggers": [{ "area": "Dalson's Tears" }, { "kill": 1847 }, { "accept": 5219 }, { "accept": 5058 }],
+      "body": [
+        "A farm almost due north of Andorhal, named for the grief of the family that worked it. A plague cauldron bubbles in the field, and the Scourge guards it closely.",
+        "Mrs. Dalson's diary still lies here. It tells how her husband Harold turned, how she dragged him into the only place strong enough to hold him, the outhouse, and how she hid the key. She never got away. What is left of Farmer Dalson is still locked inside, and he still carries the key to the family cabinet."
+      ],
+      "sources": ["quests 5058, 5059, 5060, 5219, 5231"]
+    },
+    {
+      "id": 28009,
+      "kind": "place",
+      "title": "Gahrron's Withering",
+      "triggers": [{ "area": "Gahrron's Withering" }, { "kill": 1804 }, { "accept": 5225 }],
+      "body": [
+        "A dead farmstead northeast of Chillwind Camp, near the edge of the Eastern Plaguelands. Wraiths and wailing spirits drift over it, among the fiercest guards the Scourge has set on any of its western cauldrons.",
+        "The place has an older sorrow. Captain Joseph Redpath, corrupted at the battle of Darrowshire, was finally brought down here by Alliance soldiers. His cracked shield lies near the barn, and the Scourge is still drawn to the memory of what he became."
+      ],
+      "sources": ["quests 5225, 5235, 5168", "page text: The Fate of Joseph Redpath"]
+    },
+    {
+      "id": 28010,
+      "kind": "place",
+      "title": "The Writhing Haunt",
+      "triggers": [{ "area": "The Writhing Haunt" }, { "talk": 10739 }, { "accept": 4984 }, { "accept": 5222 }],
+      "body": [
+        "A haunted farm almost due east of Andorhal, crawling with rotting and freezing ghouls around another of the Scourge's cauldrons.",
+        "In a cottage here lies Mulgris Deepriver, a dying tauren druid who came alone to heal the land. He asks strangers of any people to set aside old quarrels and give the diseased wolves and grizzlies a quick death. What he learned of the plague he leaves in a carved oaken branch, meant for the Cenarion Circle."
+      ],
+      "sources": ["quests 4984, 4985, 4987, 5222", "creature 10739 gossip"]
+    },
+    {
+      "id": 28011,
+      "kind": "place",
+      "title": "The Bulwark",
+      "triggers": [{ "area": "The Bulwark" }, { "kill": 1809 }, { "accept": 5096 }],
+      "body": [
+        "The fortified pass where Tirisfal Glades give way to the Plaguelands. High Executor Derrington keeps his camp here and calls the Horde to war against the Scourge, with Apothecary Dithers studying the enemy's arts and Shadow Priestess Vandis directing the attack on the cauldrons. The Argent Dawn has officers here too.",
+        "Beyond the wall, carrion vultures, mist lurkers, and diseased black bears roam the poisoned slopes."
+      ],
+      "sources": ["quests 5093, 5096, 838, 5228", "ref 28"]
+    },
+    {
+      "id": 28012,
+      "kind": "place",
+      "title": "Darrowmere Lake",
+      "triggers": [{ "area": "Darrowmere Lake" }, { "accept": 838 }],
+      "body": [
+        "The broad, still lake in the south of the region, with the island of Caer Darrow rising from it. The lake lent its name to the village of Darrowshire, which stood to the east in the southern foothills of Lordaeron.",
+        "No boats work these waters now. Travelers who look across them see the walls of the old keep, beneath which the Scourge has made its school of necromancy."
+      ],
+      "sources": ["quest 838", "page text: The Annals of Darrowshire"]
+    },
+    {
+      "id": 28013,
+      "kind": "place",
+      "title": "Caer Darrow",
+      "triggers": [{ "area": "Caer Darrow" }, { "talk": 11286 }, { "talk": 11216 }, { "accept": 5461 }],
+      "body": [
+        "An island in Darrowmere Lake that belonged to the noble House Barov. Its keep now hides Scholomance, the Scourge's school of necromancers, behind a locked door.",
+        "The town around it is a ruin peopled by ghosts, many of whom relive their last happy hour. Magistrate Marduke remembers everything and plots against the lich Ras Frostwhisper. Eva and Lucien Sarkhoff long for justice on the butcher who killed them, and Artist Renfray keeps the secret of a family portrait."
+      ],
+      "sources": ["quests 838, 5341, 5382, 5846, 5461", "creature 11316 gossip"]
+    },
+    {
+      "id": 28014,
+      "kind": "place",
+      "title": "Thondroril River",
+      "triggers": [{ "area": "Thondroril River" }, { "kill": 1812 }],
+      "body": [
+        "The river that divides the Western Plaguelands from the Eastern. Its crossing carries the road from one stricken country into the other, and much of the traffic of the living and the dead passes this way.",
+        "The banks are foul. Devouring oozes slide along the water, and rotting behemoths, great heaps of stitched and spoiling flesh, lurch nearby. Those bound for Light's Hope Chapel do well to cross without lingering."
+      ],
+      "sources": ["ref 28 (Devouring Ooze, Rotting Behemoth)", "quest 4985"]
+    },
+    {
+      "id": 28015,
+      "kind": "place",
+      "title": "Chillwind Camp",
+      "triggers": [{ "area": "Chillwind Camp" }, { "talk": 10838 }, { "talk": 11053 }, { "accept": 5215 }],
+      "body": [
+        "The Alliance's foothold on the southern edge of the Plaguelands, also called Chillwind Point. Commander Ashlam Valorfist leads it for Stormwind, with High Priestess MacDonnell at his side and Alchemist Arbington brewing counter agents.",
+        "The Argent Dawn recruits here as well, handing its commission to anyone willing to fight the Scourge. Flint Shadowmore of SI:7 watches the east for missing agents, and Weldon Barov, heir to a ruined house, shelters among the tents."
+      ],
+      "sources": ["quests 5215, 5092, 5097", "creature 10838, 11056, 12425 gossip and quests 6184, 6185"]
+    },
+    {
+      "id": 28300,
+      "kind": "person",
+      "title": "Chromie",
+      "triggers": [{ "talk": 10667 }, { "accept": 4971 }, { "accept": 5721 }],
+      "body": [
+        "Chromie, whose true name is Chronormu, is a dragon of the bronze flight who has chosen to look like a cheerful gnome. From a room in Andorhal's ruined inn she watches over the flow of time, which something, likely the Scourge, has been tampering with.",
+        "She takes a particular interest in Darrowshire. With relics of that battle and a spell of her own, she believes a brave soul can go back to it and save Captain Joseph Redpath from damnation, so that his daughter may hear from him again."
+      ],
+      "sources": ["creature 10667 gossip", "quests 4971, 5154, 5721"]
+    },
+    {
+      "id": 28301,
+      "kind": "person",
+      "title": "Taelan Fordring",
+      "triggers": [{ "talk": 1842 }, { "complete": 5862 }, { "accept": 5944 }],
+      "body": [
+        "Highlord of the Scarlet Crusade at Hearthglen, and the only son of Tirion Fordring. Taelan was a child when his father was tried and banished, and he grew up to serve a Crusade that hardened into something cruel around him.",
+        "When proof of the past is laid in his hands, a box of his family's keepsakes, the dream of his father wakes in him. He breaks with the Grand Crusader and rides for the forest to find Tirion, but Grand Inquisitor Isillien moves to stop him, and Taelan does not survive the road."
+      ],
+      "sources": ["quests 5861, 5862, 5944, 5846"]
+    },
+    {
+      "id": 28302,
+      "kind": "person",
+      "title": "Araj the Summoner",
+      "triggers": [{ "kill": 1852 }, { "accept": 5803 }, { "accept": 105 }, { "accept": 211 }],
+      "body": [
+        "A lich who once led Scholomance and then took Andorhal for himself. He sits at the heart of the ruins behind walls of undead and his own sworn guardians.",
+        "His power is bound to a phylactery, and both Chillwind Camp and the Bulwark call for its destruction. His signet, a scarab, is also the missing head of the key that opens his old school, so those who mean to enter Scholomance must first deal with its former master."
+      ],
+      "sources": ["quests 211, 105, 5803"]
+    },
+    {
+      "id": 28303,
+      "kind": "person",
+      "title": "Commander Ashlam Valorfist",
+      "triggers": [{ "talk": 10838 }, { "accept": 5092 }, { "accept": 5097 }],
+      "body": [
+        "Sent by the Kingdom of Stormwind to meet the growing Scourge threat, Valorfist commands Chillwind Camp with an eye fixed on Andorhal. The western and northern roads into the city are well defended, so he means to strike from the east, through Sorrow Hill.",
+        "He plans with care: the hill cleared first, then beacons set on the city's four towers, then the assault. Alongside it runs a second war against the plague cauldrons, which he hopes to turn against their makers."
+      ],
+      "sources": ["creature 10838 gossip", "quests 5092, 5097, 5215"]
+    },
+    {
+      "id": 28304,
+      "kind": "person",
+      "title": "Marlene Redpath",
+      "triggers": [{ "talk": 10927 }, { "accept": 5153 }, { "complete": 5152 }],
+      "body": [
+        "A gentle spirit who keeps to her house on the hill south of Andorhal. In life she was aunt to Pamela Redpath and sister to the captains Joseph and Carlin. When the Scourge fell on Darrowshire she hid the girl, and she has never learned whether that saved her.",
+        "She knows what became of Joseph, and cannot bear to tell the child. Still, she hopes his fate can be undone, and points those who will help toward his wedding ring and a strange historian in Andorhal."
+      ],
+      "sources": ["quests 5142, 5152, 5153"]
+    },
+    {
+      "id": 28305,
+      "kind": "person",
+      "title": "High Executor Derrington",
+      "triggers": [{ "talk": 10837 }, { "accept": 5096 }, { "accept": 5098 }],
+      "body": [
+        "Derrington commands the Forsaken war effort from the Bulwark. He is a practical officer who would rather have his enemies weaken one another than meet them both at once.",
+        "When the Scarlet Crusade pushed a camp down between Felstone Field and Dalson's Tears, he had its command tent burned and a Scourge banner planted beside it, so that the zealots would blame the undead. With that done, he turned to Andorhal, its towers, and the lich at its center."
+      ],
+      "sources": ["quests 5096, 5098, 105, 838"]
+    },
+    {
+      "id": 28306,
+      "kind": "person",
+      "title": "Magistrate Marduke",
+      "triggers": [{ "talk": 11286 }, { "accept": 5461 }, { "accept": 5466 }],
+      "body": [
+        "The ghost of Caer Darrow's magistrate, who unlike many of his neighbors has kept his memories and feels their full weight. He means to use them against Ras Frostwhisper, the lich of Scholomance who was once a man of Stromgarde.",
+        "His plan is to find a keepsake from the lich's mortal years, have it bound with old power, and use it to drag Frostwhisper back into flesh. A lich made mortal can be slain like any other man."
+      ],
+      "sources": ["quests 5461, 5462, 5465, 5466", "creature 11286 gossip"]
+    },
+    {
+      "id": 28400,
+      "kind": "history",
+      "title": "The plague in the grain",
+      "triggers": [{ "area": "Ruins of Andorhal" }, { "accept": 5092 }],
+      "body": [
+        "Before the Third War this was the richest farm country in Lordaeron, and Andorhal sent its grain out across the northern provinces. The Cult of the Damned, working for the necromancer Kel'Thuzad, saw what that meant. Plague was sealed into the grain, and villages that ate it sickened, died, and rose again as servants of the Lich King.",
+        "Prince Arthas traced the trail to Andorhal too late to stop the shipments. The city fell, the farms around it emptied, and cauldrons were set in the fields to keep the sickness alive. Everything that haunts this land today grew from that harvest."
+      ],
+      "sources": ["warcraft.wiki.gg: Western Plaguelands", "quests 4972, 5215"]
+    },
+    {
+      "id": 28401,
+      "kind": "history",
+      "title": "The death of Uther",
+      "triggers": [{ "area": "Uther's Tomb" }, { "accept": 9444 }, { "accept": 9474 }],
+      "body": [
+        "Uther Lightbringer founded the Knights of the Silver Hand and taught Prince Arthas the ways of a paladin. When Arthas returned from Northrend bearing Frostmourne, he slew his own father and gave himself to the Scourge. He then came for the urn that held King Terenas's ashes, which he wanted as a vessel for the remains of Kel'Thuzad.",
+        "Uther stood guard over it near Andorhal, and his former pupil cut him down. He was laid to rest in the hills nearby, where many still believe that his spirit watches over the ruined kingdom."
+      ],
+      "sources": ["page text: Uther's memorial inscription", "quest 9474", "warcraft.wiki.gg: Uther the Lightbringer, Warcraft III history"]
+    },
+    {
+      "id": 28402,
+      "kind": "history",
+      "title": "War on the cauldrons",
+      "triggers": [{ "area": "Felstone Field" }, { "accept": 5216 }, { "accept": 5229 }, { "accept": 5225 }],
+      "body": [
+        "The Scourge spreads its plague from eight great cauldrons, four in the west and four in the east. Kel'Thuzad's necromancy makes them too strong to be shut down outright, so the living have chosen another course: to open them, sample their poisons, and feed them something that harms the undead instead.",
+        "The Alliance works from Chillwind Camp and the Forsaken from the Bulwark, each sending champions against the cauldron lords at Felstone Field, Dalson's Tears, the Writhing Haunt, and Gahrron's Withering. They do not fight side by side, yet they strike at the same enemy by the same means."
+      ],
+      "sources": ["quests 5215, 5216, 5219, 5222, 5225, 5228", "creature 11053 gossip"]
+    },
+    {
+      "id": 28403,
+      "kind": "history",
+      "title": "House Barov and the school beneath",
+      "triggers": [{ "area": "Caer Darrow" }, { "talk": 11023 }, { "accept": 5343 }, { "accept": 5341 }],
+      "body": [
+        "The Barovs were great landholders of Lordaeron, with deeds to Caer Darrow, Brill, Tarren Mill, and Southshore. The family gave itself to Kel'Thuzad and the Cult of the Damned, and the crypts under their keep became Scholomance, where students learn to raise the dead and the townsfolk paid the price.",
+        "Two heirs remain outside. Alexi is now one of the Forsaken and waits at the Bulwark. Weldon fled the war and lives at Chillwind Camp. Each wants the four deeds recovered from the school, and each would gladly see the other dead."
+      ],
+      "sources": ["quests 5341, 5343, 5342, 838", "warcraft.wiki.gg: Scholomance"]
+    }
+  ]
+}
