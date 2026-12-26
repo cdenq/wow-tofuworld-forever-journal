@@ -508,8 +508,8 @@ local function build(panel)
 	local who = right:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	who:SetPoint("LEFT", classIcon, "RIGHT", 9, 0)
 	local note = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	note:SetPoint("LEFT", right, "BOTTOMLEFT", 14, FOOT / 2)
-	note:SetPoint("RIGHT", right, "BOTTOMRIGHT", -124, FOOT / 2)
+	note:SetHeight(FOOT - 12) -- room for a second line
+	note:SetJustifyV("MIDDLE")
 	note:SetJustifyH("LEFT")
 	local take = J.CreateButton(right, "Take", 100, 24)
 	take:SetPoint("RIGHT", right, "BOTTOMRIGHT", -14, FOOT / 2)
@@ -971,7 +971,11 @@ local function build(panel)
 		end
 		who:SetText(me.name .. " |cffffffff(level " .. me.level .. ")|r")
 		drawPicks(me)
-		note:SetText(data.canTake and (me.class == DEATH_KNIGHT and "Choose by level 55. What you take is for good." or "Choose before level 2. What you take is for good.") or "Challenges can only be taken at level 1, or by death knights up to level 55.")
+		note:SetText(data.canTake and (me.class == DEATH_KNIGHT and "Choose by level 55. What you take is for good." or "Choose before level 2. What you take is for good.") or "Challenges available only to level 1 or, if Death Knight, level 55.")
+		-- The Take button's room is the note's while the button is hidden.
+		note:ClearAllPoints()
+		note:SetPoint("LEFT", right, "BOTTOMLEFT", 14, FOOT / 2)
+		note:SetPoint("RIGHT", right, "BOTTOMRIGHT", data.canTake and -124 or -14, FOOT / 2)
 		J.SetShown(take, data.canTake)
 		panel.UpdateTake()
 	end
