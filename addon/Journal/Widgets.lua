@@ -1202,10 +1202,16 @@ end
 --
 -- A row: green done in the view; gold half done (the account view of a neutral achievement only one faction has); gray not done; gray with a padlock when past the character's stage and not done. Its hover: name, description, who earned it first (per faction on the account view), what is missing, the lock line, and "Click to open it in the Achievements tab." A click calls Journal.OpenAchievement(id).
 
--- The one expand and collapse arrow of the Journal, the achievement box's (Chris, 2026-12-24): right while closed, down while open. texture is square, J.CARET_SIZE across.
+-- The one expand and collapse arrow of the Journal (Chris, 2026-12-24 and 2026-12-26): a small button, its arrow right while closed and down while open. Both are the chat window's scroll down button, cropped to its edge, and turned a quarter for closed. texture is square, J.CARET_SIZE across; a texture used for anything else afterwards needs its SetTexCoord set again.
 J.CARET_SIZE = 12
+local CARET_LEFT, CARET_RIGHT, CARET_TOP, CARET_BOTTOM = 3 / 32, 28 / 32, 4 / 32, 27 / 32
 function J.SetCaret(texture, open)
-	texture:SetTexture(open and "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up" or "Interface\\ChatFrame\\ChatFrameExpandArrow")
+	texture:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+	if open then
+		texture:SetTexCoord(CARET_LEFT, CARET_RIGHT, CARET_TOP, CARET_BOTTOM)
+	else -- the corners in the client's order: upper left, lower left, upper right, lower right
+		texture:SetTexCoord(CARET_RIGHT, CARET_TOP, CARET_LEFT, CARET_TOP, CARET_RIGHT, CARET_BOTTOM, CARET_LEFT, CARET_BOTTOM)
+	end
 end
 
 J.ACH_BOX_HEADER = 20
