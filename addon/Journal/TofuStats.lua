@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the Character Stats tab, and the Stats and Titles buttons on the game's character window. Server prefix CST (src/JournalTofuStats.cpp).
 --
--- A snapshot of the character: at the left what its stats come to against a target (white damage, one ability, caps, effective health), at the right every stat with its rating, what the rating is worth, and everything else. The other view does the same for the player or creature targeted, with a player's gear, talents, and glyphs at the left. The server works every number out; nothing is measured in a fight.
+-- A snapshot of the character: three cards at the top say what its stats come to against a target (white damage or one ability, spells, and effective health), and under them stands every stat with its rating, what the rating is worth, everything else, and its cap. The title bar's Filter picks the stats and the sections. The server works every number out; nothing is measured in a fight. GearScore and the average item level are TofuGearScore.lua's; inspecting enemies is TofuInspect.lua's.
 
 local J = Journal
 
@@ -8,7 +8,6 @@ local ICONS = "Interface\\Icons\\"
 local EMPTY_SLOT = "Interface\\PaperDoll\\UI-Backpack-EmptySlot"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local GOLD, GRAY, GREEN, RED = "ffffd200", "ff9d9d9d", "ff40ff40", "ffff6060"
-local LEFT_WIDTH = 440
 local SLOT = 36
 
 local SCHOOLS = { "holy", "fire", "nature", "frost", "shadow", "arcane" }
@@ -40,7 +39,7 @@ local function signed(value) return (value > 0 and "+" or "") .. pct(value) end
 -----------------------------------------
 -- the list of every stat
 --
--- key: the server's. show(v) turns its numbers into the Total text; without one it is a number (kind "n"), a percent ("p"), or a percent that adds to or takes from what is normal ("s"). hidden: the game's own character window does not show it. always: listed under Only What I Have even at its normal value. rating: the row has the rating columns.
+-- key: the server's. show(v) turns its numbers into the Total text; without one it is a number (kind "n"), a percent ("p"), or a percent that adds to or takes from what is normal ("s"). hidden: the game's own character window does not show it. always: listed without "Stats you don't have" even at its normal value. rating: the row has the rating columns.
 
 local LIST = {}
 local function group(name) table.insert(LIST, { group = name, rows = {} }) end
@@ -224,7 +223,7 @@ J.StatsList, J.StatsHas = LIST, has -- tools/stats_test.lua
 -----------------------------------------
 -- state and requests
 
-local state = { view = "M", stats = {}, target = nil, abilities = nil, work = {}, sources = {}, inspect = nil, who = nil }
+local state = { stats = nil, target = nil, abilities = nil, work = {}, sources = {} }
 local panel, renderAll
 
 -- The player's choices, kept per character.
@@ -236,6 +235,8 @@ local function saved()
 	s.armor = s.armor or 5000
 	s.resilience = s.resilience or 500
 	s.hands = s.hands or {}
+	s.closed = s.closed or {} -- the sections folded in the list
+	s.every = nil -- before 2026-12-26; the Filter button now
 	return s
 end
 
@@ -268,16 +269,9 @@ local function ask(name, cmd, fields, done)
 end
 
 local function loadStats()
-	local fields = state.view == "T" and { "T" } or nil
-	ask("stats", "CSTS", fields, function (result, err)
+	ask("stats", "CSTS", nil, function (result, err)
 		state.sources = {}
-		if not result then
-			state.stats, state.failed, state.who = nil, err, nil
-			return
-		end
-		state.failed = nil
-		state.stats = byKey(result.rows)
-		state.who = { name = J.Unescape(tostring(result.meta[2] or "")), level = tonumber(result.meta[3]) or 0, class = tonumber(result.meta[4]) or 0, race = tonumber(result.meta[5]) or 0, player = result.meta[6] == "P" }
+		state.stats, state.failed = result and byKey(result.rows) or nil, err
 	end)
 end
 
@@ -325,40 +319,13 @@ local function loadAbilities()
 	end)
 end
 
-local function loadInspect()
-	ask("inspect", "CSTI", nil, function (result)
-		state.inspect = nil
-		if not result then return end
-		local info = { items = {}, points = {}, talents = { {}, {}, {} }, glyphs = {} }
-		for _, r in ipairs(result.rows) do
-			if r[1] == "I" then
-				info.items[r[2]] = { id = r[3], link = string.format("item:%d:%d:%d:%d:%d:0:%d:%d:%d", r[3], r[4], r[5], r[6], r[7], r[8], r[9], tonumber(result.meta[3]) or 0) }
-			elseif r[1] == "P" then
-				info.points[r[2]] = r[3]
-			elseif r[1] == "T" and info.talents[r[2]] then
-				table.insert(info.talents[r[2]], { row = r[3], col = r[4], spell = r[5], rank = r[6], ranks = r[7] })
-			elseif r[1] == "G" then
-				table.insert(info.glyphs, { major = r[2] == 1, spell = r[3] })
-			end
-		end
-		for _, list in ipairs(info.talents) do
-			table.sort(list, function (a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
-		end
-		state.inspect = info
-	end)
-end
-
 local function loadAll()
 	if not J.serverReady then return end
 	loadStats()
-	if state.view == "T" then
-		loadInspect()
-	else
-		loadTarget()
-		loadAbility("weapon")
-		loadAbility("spell")
-		if not state.abilities then loadAbilities() end
-	end
+	loadTarget()
+	loadAbility("weapon")
+	loadAbility("spell")
+	if not state.abilities then loadAbilities() end
 end
 
 -----------------------------------------
@@ -400,7 +367,7 @@ local function text(parent, font, justify)
 	return fs
 end
 
--- A card in the left column: a border, a title, and lines that are made once and used again. Everything is on the card itself, so nothing is drawn behind it.
+-- A card: a border, a title, and lines that are made once and used again. Everything is on the card itself, so nothing is drawn behind it.
 local function createCard(parent, title)
 	local card = CreateFrame("Frame", nil, parent)
 	card:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
@@ -468,27 +435,6 @@ local function createSlot(parent)
 	b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	return b
-end
-
--- Buttons of which one is picked.
-local function createChoice(parent, list, onPick, height)
-	local buttons = {}
-	for i, c in ipairs(list) do
-		local b = J.CreateButton(parent, c.text, 60, height or 22)
-		b:SetWidth(math.max(50, (b:GetFontString() and b:GetFontString():GetStringWidth() or 60) + 22))
-		if i > 1 then b:SetPoint("LEFT", buttons[i - 1], "RIGHT", 2, 0) end
-		b:SetScript("OnClick", function ()
-			PlaySound("igMainMenuOptionCheckBoxOn")
-			onPick(c.key)
-		end)
-		if c.tip then J.SetTooltip(b, c.tip, "ANCHOR_BOTTOM") end
-		b.key = c.key
-		buttons[i] = b
-	end
-	function buttons.Set(key)
-		for _, b in ipairs(buttons) do if b.key == key then b:LockHighlight() else b:UnlockHighlight() end end
-	end
-	return buttons
 end
 
 -----------------------------------------
@@ -589,46 +535,41 @@ local function dropSpell(card)
 end
 
 -----------------------------------------
--- the left column: what the stats come to
+-- the three cards: what the stats come to
 
-local function buildResults(host)
-	local area = J.CreateScrollArea(host)
-	area:SetPoint("TOPLEFT", host, "TOPLEFT", 4, -4)
-	area:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -26, 4)
-	local content = area.content
+local HANDS = { { key = "mh", slot = 16, name = "Main Hand" }, { key = "oh", slot = 17, name = "Off Hand" }, { key = "rw", slot = 18, name = "Ranged" } }
 
-	-- Four figures at the top.
-	local tiles = {}
-	for i = 1, 4 do
-		local t = createCard(content)
-		t:SetHeight(64)
-		t:EnableMouse(true)
-		t.title:SetFontObject(GameFontNormalSmall)
-		t.big = text(t, "GameFontHighlightLarge")
-		t.big:SetPoint("TOPLEFT", t, "TOPLEFT", 12, -24)
-		t.note = text(t, "GameFontDisableSmall")
-		t.note:SetPoint("TOPLEFT", t, "TOPLEFT", 12, -45)
-		tiles[i] = t
+-- What one hand's swing or shot turns into, for a hover.
+local OUTCOMES = { { 1, "Miss" }, { 2, "Dodge" }, { 3, "Parry" }, { 4, "Block" }, { 5, "Glancing Blow" }, { 6, "Crit" }, { 7, "Normal Hit" } }
+local function handTooltip(hand, row)
+	return function (tooltip)
+		local range = state.stats and state.stats[hand.key .. "Dmg"] or {}
+		tooltip:SetText(hand.name, 1, 0.82, 0)
+		tooltip:AddDoubleLine("Damage", num(range[1]) .. " to " .. num(range[2]), 0.8, 0.8, 0.8, 1, 1, 1)
+		tooltip:AddDoubleLine("Average, Speed", num(row[8]) .. ", " .. num(row[9], 2) .. " sec", 0.8, 0.8, 0.8, 1, 1, 1)
+		for _, o in ipairs(OUTCOMES) do
+			if row[o[1]] > 0 then tooltip:AddDoubleLine(o[2], pct(row[o[1]]), 0.8, 0.8, 0.8, 1, 1, 1) end
+		end
+		tooltip:AddDoubleLine("Stopped by Armor", pct(row[12]), 0.8, 0.8, 0.8, 1, 1, 1)
+		tooltip:AddDoubleLine("DPS on Paper", num(row[10]), 0.8, 0.8, 0.8, 1, 1, 1)
+		tooltip:AddDoubleLine("DPS on This Target", num(row[11]), 0.8, 0.8, 0.8, 1, 1, 1)
 	end
-	local function tile(i, title, big, note, tip)
-		tiles[i].title:SetText(title)
-		tiles[i].big:SetText(big)
-		tiles[i].note:SetText(note)
-		J.SetTooltip(tiles[i], tip)
+end
+
+-- content: the frame the cards stand on. Returns draw(d, width), which gives the height they take.
+local function buildCards(content)
+	local weapon, spell, health = createCard(content), createCard(content), createCard(content, "Effective Health")
+	for _, card in ipairs({ weapon, spell, health }) do
+		card.big = text(card, "GameFontHighlightLarge")
+		card.big:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -72)
+		card.note = text(card, "GameFontDisableSmall")
+		card.note:SetPoint("LEFT", card.big, "RIGHT", 6, -1)
 	end
 
-	local weapon, spell = createCard(content), createCard(content)
-	local caps, ehp = createCard(content, "Caps"), createCard(content, "Effective Health")
-	J.SetTooltip(ehp, "How much damage of each kind it takes to kill you: your health with armor, resistance, damage reduction, and against players resilience counted. Dodging and other luck is not.")
-
-	-- The slots, the title, and the enemies slider of the weapon and the spell card.
+	-- The slots and the enemies slider of the weapon and the spell card.
 	for name, card in pairs({ weapon = weapon, spell = spell }) do
 		card.name = name
 		card.slots = {}
-		card.head = text(card, "GameFontNormal")
-		card.head:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -56)
-		card.big = text(card, "GameFontHighlightLarge", "RIGHT")
-		card.big:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -54)
 		card.pick = createSlot(card)
 		card.pick:SetScript("OnClick", function (self, button)
 			if dropSpell(name) then return end
@@ -654,7 +595,6 @@ local function buildResults(host)
 			GameTooltip:Show()
 		end)
 		card.pick:SetScript("OnLeave", function () GameTooltip:Hide() end)
-		card.pick:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -12)
 
 		local slider = CreateFrame("Slider", "JournalStatsEnemies" .. name, card, "OptionsSliderTemplate")
 		slider:SetHeight(16)
@@ -673,7 +613,6 @@ local function buildResults(host)
 		card.slider = slider
 	end
 
-	local HANDS = { { key = "mh", slot = 16, name = "Main Hand" }, { key = "oh", slot = 17, name = "Off Hand" }, { key = "rw", slot = 18, name = "Ranged" } }
 	for i, h in ipairs(HANDS) do
 		local b = createSlot(weapon)
 		b:SetScript("OnClick", function ()
@@ -703,7 +642,7 @@ local function buildResults(host)
 	end
 	local any = createSlot(spell)
 	any.icon:SetTexture(ICONS .. "INV_Misc_QuestionMark")
-	any:SetPoint("TOPLEFT", spell, "TOPLEFT", 12, -12)
+	any:SetPoint("TOPLEFT", spell, "TOPLEFT", 12, -30)
 	any:SetScript("OnClick", function ()
 		if dropSpell("spell") then return end
 		saved().spell = nil
@@ -711,28 +650,42 @@ local function buildResults(host)
 		renderAll()
 	end)
 	J.SetTooltip(any, "Any spell: how much of a spell's damage reaches the target on average.")
-	spell.slots[1] = any
+	for i, k in ipairs({ { key = "phys", icon = "INV_Shield_06", tip = "Effective health against physical damage." }, { key = "spell", icon = "Spell_Fire_FireBolt02", tip = "Effective health against the school of magic you resist least." } }) do
+		local b = createSlot(health)
+		b.icon:SetTexture(ICONS .. k.icon)
+		b:SetPoint("TOPLEFT", health, "TOPLEFT", 12 + (i - 1) * (SLOT + 8), -30)
+		b:SetScript("OnClick", function ()
+			PlaySound("igMainMenuOptionCheckBoxOn")
+			saved().health = k.key
+			renderAll()
+		end)
+		J.SetTooltip(b, k.tip)
+		b.key = k.key
+		health.slots = health.slots or {}
+		health.slots[i] = b
+	end
 
 	-- One ability's lines.
 	local function drawAbility(card, work)
 		local healing = saved()[card.name].mode == "H"
 		local label = GetSpellInfo(saved()[card.name].id) or ""
-		card.head:SetText((healing and "Healing per Second" or card.name == "weapon" and "Ability DPS" or "Spell DPS"))
-		card:Begin(74)
+		card.title:SetText(healing and "Healing per Second" or card.name == "weapon" and "Ability DPS" or "Spell DPS")
+		card:Begin(98)
 		if not work then
 			card.big:SetText("")
-			card:Line(color(GRAY, label), "Loading...")
+			card.note:SetText("Loading...")
 			card.slider:Hide()
 			return
 		end
 		local n, each, all, perSecond = toEnemies(work, state.enemies and state.enemies[card.name] or 1)
 		card.big:SetText(num(perSecond))
-		card:Line(color(GRAY, label .. (work.cooldown > 0 and ", used on cooldown" or ", used back to back")), "", "Used as often as its cast time, the global cooldown, and its cooldown allow. What it costs is not counted: that would take a rotation.")
+		card.note:SetText(label)
+		card:Line(color(GRAY, work.cooldown > 0 and "Used on cooldown" or "Used back to back"), "", "Used as often as its cast time, the global cooldown, and its cooldown allow. What it costs is not counted: that would take a rotation.")
 		if work.paperOver > 0 and work.paperDirect > 0 then
 			card:Line(healing and "Heals at Once" or "Direct, on Paper", num(work.paperDirect))
-			card:Line("Over " .. num(work.duration, 1) .. " Seconds" .. (healing and "" or ", on Paper"), num(work.paperOver))
+			card:Line("Over " .. num(work.duration, 1) .. " Sec" .. (healing and "" or ", on Paper"), num(work.paperOver))
 		elseif work.paperOver > 0 then
-			card:Line("Over " .. num(work.duration, 1) .. " Seconds" .. (healing and "" or ", on Paper"), num(work.paperOver))
+			card:Line("Over " .. num(work.duration, 1) .. " Sec" .. (healing and "" or ", on Paper"), num(work.paperOver))
 		else
 			card:Line(healing and "Heals" or "On Paper", num(work.paperDirect))
 		end
@@ -740,7 +693,7 @@ local function buildResults(host)
 		if work.most ~= 1 then card:Line(healing and "All Targets Together" or "All Enemies Together", num(all)) end
 		if not healing then card:Line(card.name == "weapon" and "Miss, Dodge, or Parry" or "Miss", pct(work.miss)) end
 		card:Line("Crit", pct(work.crit))
-		if not healing then card:Line("Stopped by Armor or Resistance", pct(work.stopped)) end
+		if not healing then card:Line("Armor or Resistance Stops", pct(work.stopped)) end
 		card:Line("Time per Use", num(work.every, 2) .. " sec")
 		if work.most ~= 1 then
 			card.y = card.y + 18
@@ -755,14 +708,16 @@ local function buildResults(host)
 			card.slider:Show()
 			card.y = card.y + 20
 			if not healing and work.sharesDirect + work.sharesOver > 0 then
-				card:Line(color(GRAY, n > 10 and "Past 10 enemies the damage is split, so each takes less." or "Each takes full damage, up to 10 enemies."))
+				card:Line(color(GRAY, n > 10 and "The damage is split" or "Full damage to each"), "", "Up to 10 enemies each take full damage. Past 10 the damage is split, so each takes less.")
 			end
 		else
 			card.slider:Hide()
 		end
+		local notes = {}
 		for _, note in ipairs(NOTES) do
-			if math.floor(work.notes / note[1]) % 2 == 1 then card:Line(color(GRAY, note[2])) end
+			if math.floor(work.notes / note[1]) % 2 == 1 then table.insert(notes, note[2]) end
 		end
+		if #notes > 0 then card:Line(color(GRAY, "How this was worked out"), "", table.concat(notes, "\n")) end
 	end
 
 	local function drawWeapon(d)
@@ -775,7 +730,7 @@ local function buildResults(host)
 			if row then
 				local shown = not s.weapon and ((h.key == "rw" and ranged) or (h.key ~= "rw" and not ranged and s.hands[h.key] ~= false))
 				b:ClearAllPoints()
-				b:SetPoint("TOPLEFT", weapon, "TOPLEFT", x, -12)
+				b:SetPoint("TOPLEFT", weapon, "TOPLEFT", x, -30)
 				b.icon:SetTexture(GetInventoryItemTexture("player", h.slot) or ICONS .. "INV_Gauntlets_04")
 				J.SetShown(b.on, shown)
 				b:Show()
@@ -789,252 +744,120 @@ local function buildResults(host)
 			end
 		end
 		weapon.pick:ClearAllPoints()
-		weapon.pick:SetPoint("TOPLEFT", weapon, "TOPLEFT", x, -12)
+		weapon.pick:SetPoint("TOPLEFT", weapon, "TOPLEFT", x, -30)
 		local _, _, icon = GetSpellInfo(s.weapon and s.weapon.id or 0)
 		weapon.pick.icon:SetTexture(icon or EMPTY_SLOT)
 		J.SetShown(weapon.pick.on, s.weapon ~= nil)
-		if s.weapon then
-			drawAbility(weapon, state.work.weapon)
-		else
-			weapon.slider:Hide()
-			weapon.head:SetText("White DPS")
-			weapon.big:SetText(num(dps))
-			weapon:Begin(74)
-			for _, o in ipairs(on) do
-				local r, range = o.row, state.stats and state.stats[o.h.key .. "Dmg"] or {}
-				if #on > 1 then weapon:Line(color(GOLD, o.h.name), num(r[11]) .. " DPS") end
-				weapon:Line("Damage", num(range[1]) .. " to " .. num(range[2]))
-				weapon:Line("Average, Speed", num(r[8]) .. ", " .. num(r[9], 2) .. " sec")
-				weapon:Line("DPS on Paper", num(r[10]), "Before misses, the target's armor, and crits.")
-				for _, part in ipairs({ { 1, "Miss" }, { 2, "Dodge" }, { 3, "Parry" }, { 4, "Block" }, { 5, "Glancing Blow", "Only against creatures of your level or higher. It does less damage, and nothing prevents it." }, { 6, "Crit" }, { 7, "Normal Hit" } }) do
-					if r[part[1]] > 0 or part[1] == 1 or part[1] >= 6 then weapon:Line(part[2], pct(r[part[1]]), part[3]) end
-				end
-				weapon:Line("Stopped by Armor", pct(r[12]))
-			end
+		if s.weapon then return drawAbility(weapon, state.work.weapon) end
+		weapon.slider:Hide()
+		weapon.title:SetText(ranged and "Ranged Damage" or "Melee Damage")
+		weapon.big:SetText(num(dps))
+		weapon.note:SetText("White DPS")
+		weapon:Begin(98)
+		weapon:Line("On Paper", num(paper), "What you would do each second with no misses, no armor, and no crits.")
+		if #on > 1 then
+			for _, o in ipairs(on) do weapon:Line(o.h.name, num(o.row[11]) .. " DPS", handTooltip(o.h, o.row)) end
 		end
-		return dps, paper
+		local first = on[1]
+		if not first then return end
+		local r, tip = first.row, handTooltip(first.h, first.row)
+		weapon:Line("Average, Speed", num(r[8]) .. ", " .. num(r[9], 2) .. " sec", tip)
+		weapon:Line("Miss", pct(r[1]), tip)
+		if r[2] + r[3] > 0 then weapon:Line("Dodge, Parry", pct(r[2]) .. ", " .. pct(r[3]), tip) end
+		if r[5] > 0 then weapon:Line("Glancing Blow", pct(r[5]), "Only against creatures of your level or higher. It does less damage, and nothing prevents it.") end
+		weapon:Line("Crit", pct(r[6]), tip)
+		weapon:Line("Armor Stops", pct(r[12]), tip)
 	end
 
 	local function drawSpell(d)
 		local s = saved()
 		J.SetShown(any.on, not s.spell)
 		spell.pick:ClearAllPoints()
-		spell.pick:SetPoint("TOPLEFT", spell, "TOPLEFT", 12 + SLOT + 8, -12)
+		spell.pick:SetPoint("TOPLEFT", spell, "TOPLEFT", 12 + SLOT + 8, -30)
 		local _, _, icon = GetSpellInfo(s.spell and s.spell.id or 0)
 		spell.pick.icon:SetTexture(icon or EMPTY_SLOT)
 		J.SetShown(spell.pick.on, s.spell ~= nil)
 		if s.spell then return drawAbility(spell, state.work.spell) end
 		local r = d.spell
 		spell.slider:Hide()
-		spell.head:SetText("Spell Output")
+		spell.title:SetText("Spell Output")
 		spell.big:SetText(num(r[4], 1) .. "%")
-		spell:Begin(74)
+		spell.note:SetText("of a spell lands")
+		spell:Begin(98)
 		spell:Line("Miss", pct(r[1]))
 		spell:Line("Crit", pct(r[2]), "The best of your schools.")
 		spell:Line("A Crit Does", num(r[5], 2) .. " times the damage")
 		spell:Line("Resisted on Average", pct(r[3]))
-		spell:Line("1,000 Damage Becomes", num(r[4] * 10))
-	end
-
-	local CAPS = {
-		{ "capMelee", "Melee Hit, Abilities", "%", "hit rating", "Your abilities never miss" },
-		{ "capDual", "Melee Hit, Two Weapons", "%", "hit rating", "Your white swings never miss" },
-		{ "capRanged", "Ranged Hit", "%", "hit rating", "Your shots never miss" },
-		{ "capSpell", "Spell Hit", "%", "hit rating", "Your spells never miss" },
-		{ "capDodge", "Expertise against Dodge", "", "expertise rating", "Can't dodge you" },
-		{ "capParry", "Expertise against Parry", "", "expertise rating", "Can't parry you" },
-		{ "capArp", "Armor Penetration", "%", "armor penetration rating", "More does nothing" },
-		{ "capDefense", "Defense against Crits", "", "defense rating", "Can't crit you in melee" },
-	}
-	local bars = J.CreatePool(function () return createBar(caps) end)
-	local function drawCaps(d)
-		caps:Begin()
-		bars:Reset()
-		for _, c in ipairs(CAPS) do
-			local r = d[c[1]]
-			-- Armor penetration and defense only for those who gather them.
-			local wanted = r and not ((c[1] == "capArp" and r[1] <= 0) or (c[1] == "capDefense" and not (state.stats and state.stats.defense and (state.stats.defense[2] or 0) > 0)))
-			if wanted then
-				local have, need, rating = r[1], r[2], r[3]
-				local n = c[3] == "%" and 2 or 1
-				caps:Line(c[2], num(have, n) .. c[3] .. " / " .. num(need, n) .. c[3])
-				local bar = bars:Get()
-				bar:ClearAllPoints()
-				bar:SetPoint("TOPLEFT", caps, "TOPLEFT", 12, -caps.y)
-				bar:SetPoint("RIGHT", caps, "RIGHT", -12, 0)
-				local done = have >= need - 0.005
-				bar:SetValue(need > 0 and math.max(0, math.min(1, have / need)) or 1)
-				if done then bar:SetStatusBarColor(0.25, 0.75, 0.25) else bar:SetStatusBarColor(0.9, 0.7, 0.1) end
-				caps.y = caps.y + 8
-				local over = math.floor(-rating + 0.001)
-				caps:Line(done and color(GREEN, c[5]) .. (over >= 1 and color(GRAY, ", " .. num(over) .. " " .. c[4] .. " over") or "") or color(GRAY, num(math.ceil(rating - 0.001)) .. " more " .. c[4]))
-				caps.y = caps.y + 4
-			end
-		end
-		return caps:Finish()
+		spell:Line("1,000 Damage Becomes", num(r[4] * 10), "Misses, crits, and resistance counted. More than 1,000 means your crits make up for the misses.")
 	end
 
 	local function drawHealth(d)
-		ehp:Begin()
-		for _, s in ipairs({ "phys", "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
-			local r = d["ehp_" .. s]
-			ehp:Line(SCHOOL_NAME[s] .. (r[2] >= 0.05 and color(GRAY, "  " .. num(r[2], 1) .. "% stopped by " .. (s == "phys" and "armor" or "resistance")) or ""), r[1] > 0 and num(r[1]) or "Immune")
-		end
-		local a = d.avoid
-		ehp:Line("Attacks from the Front Avoided", pct(math.min(100, a[1] + a[2] + a[3])), "Miss " .. pct(a[1]) .. ", dodge " .. pct(a[2]) .. ", and parry " .. pct(a[3]) .. " against an attacker of this level. Not counted in effective health. Block: " .. pct(a[4]) .. ".")
-		return ehp:Finish()
-	end
-
-	function host.Render()
-		local d = state.target
-		local width = math.max(200, content:GetWidth())
-		local list = { weapon, spell, caps, ehp }
-		J.SetShown(area, d ~= nil)
-		if not d then return end
-		local half = (width - 6) / 2
-		for i, t in ipairs(tiles) do
-			t:ClearAllPoints()
-			t:SetWidth(half)
-			t:SetPoint("TOPLEFT", content, "TOPLEFT", (i - 1) % 2 * (half + 6), -math.floor((i - 1) / 2) * 68)
-		end
-		local dps, paper = drawWeapon(d)
-		if saved().weapon then
-			-- The figure at the top stays the white damage of what is held.
-			dps, paper = 0, 0
-			for _, k in ipairs({ "mh", "oh" }) do if d[k] then dps, paper = dps + d[k][11], paper + d[k][10] end end
-		end
-		drawSpell(d)
 		local worst, school
 		for _, s in ipairs(SCHOOLS) do
 			local v = d["ehp_" .. s][1]
 			if v > 0 and (not worst or v < worst) then worst, school = v, s end
 		end
-		local health = state.stats and state.stats.hp and state.stats.hp[1] or 0
-		tile(1, "White DPS", num(dps), num(paper) .. " on paper", "What your weapon does each second by swinging alone, on this target: misses, dodges, glancing blows, crits, and armor counted.")
-		tile(2, "Spell Output", num(d.spell[4], 1) .. "%", "of a spell's damage on average", "How much of a spell's damage reaches this target on average: misses, crits, and resistance counted. Over 100% means your crits make up for the misses.")
-		tile(3, "eHP, Physical", d.ehp_phys[1] > 0 and num(d.ehp_phys[1]) or "Immune", num(health) .. " health", "How much physical damage it takes to kill you, your armor and damage reduction counted.")
-		tile(4, "eHP, Spells", worst and num(worst) or "Immune", school and "lowest: " .. SCHOOL_NAME[school] or "", "How much spell damage of your weakest school it takes to kill you, resistance and damage reduction counted.")
-		local y = 140
-		for _, card in ipairs(list) do
-			local h = card == caps and drawCaps(d) or card == ehp and drawHealth(d) or card:Finish()
+		local magic = saved().health == "spell"
+		for _, b in ipairs(health.slots) do J.SetShown(b.on, (b.key == "spell") == magic) end
+		local shown = magic and (worst or 0) or d.ehp_phys[1]
+		health.big:SetText(shown > 0 and num(shown) or "Immune")
+		health.note:SetText(not magic and "Physical" or school and SCHOOL_NAME[school] .. ", your lowest" or "Spells")
+		health:Begin(98)
+		health:Line("Health", num(state.stats and state.stats.hp and state.stats.hp[1] or 0))
+		for _, s in ipairs({ "phys", "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
+			local r = d["ehp_" .. s]
+			health:Line(SCHOOL_NAME[s] .. (r[2] >= 0.05 and color(GRAY, "  " .. num(r[2], 1) .. "% stopped") or ""), r[1] > 0 and num(r[1]) or "Immune", "How much " .. SCHOOL_NAME[s]:lower() .. " damage it takes to kill you: your health with " .. (s == "phys" and "armor" or "resistance") .. ", damage reduction, and against players resilience counted. Dodging and other luck is not.")
+		end
+		local a = d.avoid
+		health:Line("Front Attacks Avoided", pct(math.min(100, a[1] + a[2] + a[3])), "Miss " .. pct(a[1]) .. ", dodge " .. pct(a[2]) .. ", and parry " .. pct(a[3]) .. " against an attacker of this level. Not counted in effective health. Block: " .. pct(a[4]) .. ".")
+	end
+
+	return function (d, width)
+		for _, card in ipairs({ weapon, spell, health }) do J.SetShown(card, d ~= nil) end
+		if not d then return 0 end
+		drawWeapon(d)
+		drawSpell(d)
+		drawHealth(d)
+		local tall, each = 0, math.floor((width - 16) / 3)
+		for i, card in ipairs({ weapon, spell, health }) do
+			tall = math.max(tall, card:Finish())
 			card:ClearAllPoints()
-			card:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
-			card:SetWidth(width)
-			y = y + h + 6
+			card:SetPoint("TOPLEFT", content, "TOPLEFT", (i - 1) * (each + 8), 0)
+			card:SetWidth(each)
 		end
-		area:SetContentHeight(y)
+		for _, card in ipairs({ weapon, spell, health }) do card:SetHeight(tall) end
+		return tall
 	end
 end
 
 -----------------------------------------
--- the left column of My Target: a player's gear, talents, and glyphs
+-- the list of every stat, with the caps
 
-local SLOTS = { { 1, "Head" }, { 2, "Neck" }, { 3, "Shoulder" }, { 15, "Back" }, { 5, "Chest" }, { 4, "Shirt" }, { 19, "Tabard" }, { 9, "Wrist" }, { 10, "Hands" }, { 6, "Waist" }, { 7, "Legs" }, { 8, "Feet" }, { 11, "Finger" }, { 12, "Finger" }, { 13, "Trinket" }, { 14, "Trinket" }, { 16, "Main Hand" }, { 17, "Off Hand" }, { 18, "Ranged" } }
+local COLUMNS = { 0, 0.29, 0.46, 0.62, 0.72 }
 
-local function buildInspect(host)
-	local area = J.CreateScrollArea(host)
-	area:SetPoint("TOPLEFT", host, "TOPLEFT", 4, -4)
-	area:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -26, 4)
-	local content = area.content
-	local note = text(host, "GameFontHighlight", "CENTER")
-	note:SetPoint("CENTER", host, "CENTER", 0, 0)
-	note:SetWidth(320)
+-- The caps of a stat: the server's keys, with the name of what each is for when the stat has more than one.
+local CAPS = {
+	mhit = { { "capMelee", "%", "hit rating", "your abilities never miss" }, { "capDual", "%", "hit rating", "your white swings never miss", "With Two Weapons, White Swings" } },
+	rhit = { { "capRanged", "%", "hit rating", "your shots never miss" } },
+	shit = { { "capSpell", "%", "hit rating", "your spells never miss" } },
+	expMh = { { "capDodge", "", "expertise rating", "can't dodge you" }, { "capParry", "", "expertise rating", "can't parry you", "Against Parry" } },
+	arp = { { "capArp", "%", "armor penetration rating", "more does nothing", nil, true } },
+	defense = { { "capDefense", "", "defense rating", "can't crit you in melee", nil, true } },
+}
 
-	local heads = J.CreatePool(function () return text(content, "GameFontNormal") end)
-	local rows = J.CreatePool(function ()
-		local b = CreateFrame("Button", nil, content)
-		b:SetHeight(24)
-		b.icon = b:CreateTexture(nil, "ARTWORK")
-		b.icon:SetSize(20, 20)
-		b.icon:SetPoint("LEFT", b, "LEFT", 4, 0)
-		b.name = text(b, "GameFontHighlightSmall")
-		b.name:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
-		b.side = text(b, "GameFontDisableSmall", "RIGHT")
-		b.side:SetPoint("RIGHT", b, "RIGHT", -6, 0)
-		b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-		return b
-	end)
-
-	function host.Render()
-		heads:Reset()
-		rows:Reset()
-		local info = state.inspect
-		J.SetShown(area, info ~= nil)
-		note:SetText(info and "" or state.who and not state.who.player and "Only players have gear and talents to look at." or state.who and "Loading..." or "")
-		if not info then return end
-		local width, y = math.max(200, content:GetWidth()), 6
-		local function head(label)
-			local fs = heads:Get()
-			fs:ClearAllPoints()
-			fs:SetPoint("TOPLEFT", content, "TOPLEFT", 6, -y)
-			fs:SetText(label)
-			y = y + 20
-		end
-		local function row(icon, name, side, link, onClick)
-			local b = rows:Get()
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
-			b:SetWidth(width)
-			b.icon:SetTexture(icon)
-			b.name:SetText(name)
-			b.side:SetText(side)
-			b:SetScript("OnEnter", function (self)
-				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-				GameTooltip:SetHyperlink(link)
-				GameTooltip:Show()
-			end)
-			b:SetScript("OnLeave", function () GameTooltip:Hide() end)
-			b:SetScript("OnClick", onClick)
-			y = y + 24
-		end
-		head("Gear")
-		for _, slot in ipairs(SLOTS) do
-			local item = info.items[slot[1]]
-			if item then
-				local name, link, quality = GetItemInfo(item.link)
-				if not name then J.QueryItem(item.id) end
-				local r, g, b = GetItemQualityColor(quality or 1)
-				row(J.ItemIcon(item.id), name and string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, name) or "Loading...", slot[2], item.link, function ()
-					if link then HandleModifiedItemClick(link) end
-				end)
-			end
-		end
-		y = y + 8
-		head("Talents: " .. (info.points[1] or 0) .. " / " .. (info.points[2] or 0) .. " / " .. (info.points[3] or 0))
-		for tree = 1, 3 do
-			if #info.talents[tree] > 0 then
-				y = y + 4
-				head(color(GRAY, "Tree " .. tree .. ", " .. (info.points[tree] or 0) .. " points"))
-				for _, t in ipairs(info.talents[tree]) do
-					local name, _, icon = GetSpellInfo(t.spell)
-					row(icon, name or "", t.rank .. " / " .. t.ranks, "spell:" .. t.spell)
-				end
-			end
-		end
-		if #info.glyphs > 0 then
-			y = y + 8
-			head("Glyphs")
-			for _, major in ipairs({ true, false }) do
-				for _, g in ipairs(info.glyphs) do
-					if g.major == major then
-						local name, _, icon = GetSpellInfo(g.spell)
-						row(icon, name or "", major and "Major" or "Minor", "spell:" .. g.spell)
-					end
-				end
-			end
-		end
-		area:SetContentHeight(y + 6)
-	end
-	J.On("ITEM_INFO", function () if host:IsVisible() and state.inspect then J.Debounce("tofu-stats-items", 0.2, host.Render) end end)
+-- A cap in words, and how full its bar is.
+local function capText(c, r)
+	local have, need, rating = r[1], r[2], r[3]
+	local n = c[2] == "%" and 2 or 1
+	local done = have >= need - 0.005
+	local over = math.floor(-rating + 0.001)
+	local what = done and color(GREEN, "Capped: " .. c[4]) .. (over >= 1 and color(GRAY, ", " .. num(over) .. " over") or "") or color(GRAY, num(have, n) .. c[2] .. " / " .. num(need, n) .. c[2] .. ", " .. num(math.ceil(rating - 0.001)) .. " more " .. c[3])
+	return what, need > 0 and math.max(0, math.min(1, have / need)) or 1, done
 end
-
------------------------------------------
--- the right column: every stat
-
-local COLUMNS = { 0, 0.42, 0.63, 0.86 }
+J.StatsCapText = capText -- tools/stats_test.lua
 
 local function statTooltip(row, r, v)
-	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetOwner(row, "ANCHOR_CURSOR")
 	GameTooltip:SetText(r.title and r.title(state.stats) or r.name, 1, 0.82, 0)
 	GameTooltip:AddLine(r.tip, 1, 1, 1, 1)
 	GameTooltip:AddDoubleLine("Total", SHOW[r.kind](r, v), 0.8, 0.8, 0.8, 1, 1, 1)
@@ -1056,37 +879,61 @@ local function statTooltip(row, r, v)
 	GameTooltip:Show()
 end
 
-local function buildList(host)
-	local choice = createChoice(host, { { key = "have", text = "Only What I Have" }, { key = "all", text = "Every Stat" } }, function (key)
-		saved().every = key == "all"
+-- The title bar's Filter: which stats and which sections. An entry is { stat, its values, its section }.
+local cats = {
+	{ key = "zero", text = "Stats you don't have", section = "Show", default = false, test = function (e) return not has(e.r, e.v) end, tip = "Every stat there is, also those you have nothing in." },
+	{ key = "stock", text = "Stats the game shows", section = "Show", test = function (e) return not e.r.hidden end },
+	{ key = "hidden", text = "Stats the game hides", section = "Show", test = function (e) return e.r.hidden end },
+}
+for i, g in ipairs(LIST) do table.insert(cats, { key = "group" .. i, text = g.group, section = "Sections", test = function (e) return e.group == g end }) end
+J.RegisterFilter("stats", cats)
+
+-- content: the frame the list stands on. Returns draw(width, top), which gives where the list ends.
+local function buildList(content)
+	local title = text(content, "GameFontNormalLarge")
+	title:SetText("All Stats")
+	local count = text(content, "GameFontDisableSmall")
+	count:SetPoint("LEFT", title, "RIGHT", 10, -1)
+	local search = J.CreateEditBox(content, 150)
+	search:SetScript("OnTextChanged", function () J.Debounce("tofu-stats-search", 0.15, function () if panel and panel:IsVisible() then renderAll() end end) end)
+	J.SetTooltip(search, "Search the stats by name.")
+	local function closed() return saved().closed end
+	local fold = J.CreateFoldButton(content, function () return next(closed()) == nil end, function (open)
+		saved().closed = {}
+		if not open then for _, g in ipairs(LIST) do saved().closed[g.group] = true end end
 		renderAll()
 	end)
-	choice[1]:SetPoint("TOPLEFT", host, "TOPLEFT", 8, -8)
-	local search = J.CreateEditBox(host, 120)
-	search:SetPoint("LEFT", choice[2], "RIGHT", 14, 0)
-	search:SetScript("OnTextChanged", function () J.Debounce("tofu-stats-search", 0.15, function () if host.Render and host:IsVisible() then host.Render() end end) end)
-	J.SetTooltip(search, "Search the stats by name.")
-	local count = text(host, "GameFontDisableSmall", "RIGHT")
-	count:SetPoint("TOPRIGHT", host, "TOPRIGHT", -10, -13)
 	local titles = {}
-	for i, label in ipairs({ "Stat", "Total", "Rating", "Other" }) do
-		titles[i] = text(host, "GameFontNormalSmall")
+	for i, label in ipairs({ "Stat", "Total", "Rating", "Other", "Cap" }) do
+		titles[i] = text(content, "GameFontNormalSmall")
 		titles[i]:SetText(label)
 	end
-	local legend = text(host, "GameFontDisableSmall")
-	legend:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 10, 8)
+	local legend = text(content, "GameFontDisableSmall")
 	legend:SetText(color(GOLD, "*") .. " not in the game's own character window. Hover a stat for where it comes from.")
 
-	local area = J.CreateScrollArea(host)
-	area:SetPoint("TOPLEFT", host, "TOPLEFT", 6, -52)
-	area:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -26, 24)
-	local content = area.content
-	local heads = J.CreatePool(function () return text(content, "GameFontNormal") end)
+	local heads = J.CreatePool(function ()
+		local b = CreateFrame("Button", nil, content)
+		b:SetHeight(22)
+		b.caret = b:CreateTexture(nil, "ARTWORK")
+		b.caret:SetSize(J.CARET_SIZE, J.CARET_SIZE)
+		b.caret:SetPoint("LEFT", b, "LEFT", 2, 0)
+		b.name = text(b, "GameFontNormal")
+		b.name:SetPoint("LEFT", b.caret, "RIGHT", 5, 0)
+		b.count = text(b, "GameFontDisableSmall")
+		b.count:SetPoint("LEFT", b.name, "RIGHT", 8, 0)
+		b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+		b:SetScript("OnClick", function (self)
+			PlaySound("igMainMenuOptionCheckBoxOn")
+			closed()[self.group] = not closed()[self.group] or nil
+			renderAll()
+		end)
+		return b
+	end)
 	local rows = J.CreatePool(function ()
 		local b = CreateFrame("Button", nil, content)
-		b:SetHeight(17)
 		b.cells = {}
-		for i = 1, 4 do b.cells[i] = text(b) end
+		for i = 1, 5 do b.cells[i] = text(b) end
+		b.bar = createBar(b)
 		b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
 		b:SetScript("OnEnter", function (self)
 			local r, v = self.r, self.v
@@ -1094,9 +941,7 @@ local function buildList(host)
 			if state.sources[r.key] == nil then
 				local sources = state.sources
 				sources[r.key] = false
-				local fields = { r.key }
-				if state.view == "T" then fields[2] = "T" end
-				J.Request("CSTH", fields, function (result)
+				J.Request("CSTH", { r.key }, function (result)
 					if not result then sources[r.key] = nil return end
 					sources[r.key] = result.rows
 					if state.sources == sources and self:IsVisible() and self.r == r and GameTooltip:IsOwned(self) then statTooltip(self, r, v) end
@@ -1107,60 +952,102 @@ local function buildList(host)
 		return b
 	end)
 
-	function host.Render()
-		local every = saved().every
-		choice.Set(every and "all" or "have")
+	-- One row: the stat's cells, and its cap when it has one. extra: a further cap of the stat above, with its own name.
+	local function drawRow(width, y, r, v, cap, extra)
+		local b = rows:Get()
+		b.r, b.v = r, v
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+		b:SetWidth(width)
+		local rated = not extra and r.rating and #v >= 4
+		local unit = r.points and "" or "%"
+		local name = r.title and r.title(state.stats) or r.name
+		local cells = { extra and color(GRAY, "    " .. extra) or name .. (r.hidden and color(GOLD, " *") or ""), not extra and SHOW[r.kind](r, v) or "", rated and num(v[2]) .. " = " .. num(v[3], 2) .. unit or "", rated and num(v[4], 2) .. unit or "" }
+		local bar = b.bar
+		J.SetShown(bar, cap ~= nil)
+		local tall = cap and 28 or 18
+		b:SetHeight(tall)
+		if cap then
+			local words, full, done = capText(cap[1], cap[2])
+			cells[5] = words
+			bar:ClearAllPoints()
+			bar:SetPoint("TOPLEFT", b, "TOPLEFT", 6 + COLUMNS[5] * width, -4)
+			bar:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+			bar:SetValue(full)
+			if done then bar:SetStatusBarColor(0.25, 0.75, 0.25) else bar:SetStatusBarColor(0.9, 0.7, 0.1) end
+		end
+		local lit = has(r, v)
+		for i, cell in ipairs(b.cells) do
+			cell:ClearAllPoints()
+			if i == 5 then cell:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6 + COLUMNS[5] * width, 2) else cell:SetPoint("LEFT", b, "LEFT", 6 + COLUMNS[i] * width, 0) end
+			cell:SetText(cells[i] or "")
+			if lit then cell:SetTextColor(1, 1, 1) else cell:SetTextColor(0.5, 0.5, 0.5) end
+		end
+		return y + tall
+	end
+
+	return function (width, y)
 		heads:Reset()
 		rows:Reset()
-		if not state.stats then
-			count:SetText("")
-			return
-		end
-		local width = math.max(200, content:GetWidth())
+		title:ClearAllPoints()
+		title:SetPoint("TOPLEFT", content, "TOPLEFT", 4, -(y + 5))
+		fold:ClearAllPoints()
+		fold:SetPoint("TOPRIGHT", content, "TOPRIGHT", -4, -y)
+		fold:Update()
+		search:ClearAllPoints()
+		search:SetPoint("RIGHT", fold, "LEFT", -8, 0)
+		y = y + 30
 		for i, t in ipairs(titles) do
 			t:ClearAllPoints()
-			t:SetPoint("TOPLEFT", host, "TOPLEFT", 12 + COLUMNS[i] * width, -36)
+			t:SetPoint("TOPLEFT", content, "TOPLEFT", 6 + COLUMNS[i] * width, -y)
 		end
-		local want = (search:GetText() or ""):lower()
-		local y, shown, total = 2, 0, 0
-		for _, g in ipairs(LIST) do
-			local started = false
-			for _, r in ipairs(g.rows) do
-				local v = state.stats[r.key]
-				if v and #v > 0 then
-					total = total + 1
-					local name = r.title and r.title(state.stats) or r.name
-					if (every or has(r, v)) and (want == "" or (name .. " " .. g.group):lower():find(want, 1, true)) then
-						if not started then
-							started = true
-							local h = heads:Get()
-							h:ClearAllPoints()
-							h:SetPoint("TOPLEFT", content, "TOPLEFT", 4, -(y + 6))
-							h:SetText(g.group)
-							y = y + 24
+		y = y + 16
+		local shown, total = 0, 0
+		if state.stats then
+			local want = (search:GetText() or ""):lower()
+			local passes = J.FilterTest("stats")
+			for _, g in ipairs(LIST) do
+				local found = {}
+				for _, r in ipairs(g.rows) do
+					local v = state.stats[r.key]
+					if v and #v > 0 then
+						total = total + 1
+						local name = r.title and r.title(state.stats) or r.name
+						if passes({ r = r, v = v, group = g }) and (want == "" or (name .. " " .. g.group):lower():find(want, 1, true)) then table.insert(found, { r = r, v = v }) end
+					end
+				end
+				if #found > 0 then
+					shown = shown + #found
+					-- A search looks into closed sections too.
+					local open = want ~= "" or not closed()[g.group]
+					local h = heads:Get()
+					h.group = g.group
+					h:ClearAllPoints()
+					h:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(y + 4))
+					h:SetWidth(width)
+					h.name:SetText(g.group)
+					h.count:SetText(open and "" or #found .. (#found == 1 and " stat" or " stats"))
+					J.SetCaret(h.caret, open)
+					y = y + 28
+					for _, f in ipairs(open and found or {}) do
+						local mine = {}
+						for _, c in ipairs(CAPS[f.r.key] or {}) do
+							local cap = state.target and state.target[c[1]]
+							-- Armor penetration and defense only for those who gather them.
+							if cap and (not c[6] or (f.v[2] or 0) > 0) then table.insert(mine, { c, cap }) end
 						end
-						local b = rows:Get()
-						b.r, b.v = r, v
-						b:ClearAllPoints()
-						b:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
-						b:SetWidth(width)
-						local rated = r.rating and #v >= 4
-						local unit = r.points and "" or "%"
-						local cells = { name .. (r.hidden and color(GOLD, " *") or ""), SHOW[r.kind](r, v), rated and num(v[2]) .. " = " .. num(v[3], 2) .. unit or "", rated and num(v[4], 2) .. unit or "" }
-						for i, cell in ipairs(b.cells) do
-							cell:ClearAllPoints()
-							cell:SetPoint("LEFT", b, "LEFT", 6 + COLUMNS[i] * width, 0)
-							cell:SetText(cells[i])
-							if has(r, v) then cell:SetTextColor(1, 1, 1) else cell:SetTextColor(0.5, 0.5, 0.5) end
-						end
-						y = y + 17
-						shown = shown + 1
+						local first = mine[1] and not mine[1][1][5] and table.remove(mine, 1) or nil
+						y = drawRow(width, y, f.r, f.v, first)
+						for _, cap in ipairs(mine) do y = drawRow(width, y, f.r, f.v, cap, cap[1][5]) end
 					end
 				end
 			end
 		end
-		count:SetText(shown .. " of " .. total)
-		area:SetContentHeight(y + 6)
+		count:SetText(state.stats and shown .. " of " .. total or "")
+		J.SetShown(legend, shown > 0)
+		legend:ClearAllPoints()
+		legend:SetPoint("TOPLEFT", content, "TOPLEFT", 6, -(y + 10))
+		return y + 28
 	end
 end
 
@@ -1175,47 +1062,52 @@ local function build(p)
 	status:SetPoint("CENTER", p, "CENTER", 0, 20)
 	status:SetWidth(560)
 
-	local views = createChoice(body, { { key = "M", text = "My Character" }, { key = "T", text = "My Target", tip = "The stats of the player or creature you have targeted, and a player's gear, talents, and glyphs. Enemies too." } }, function (key)
-		state.view, state.stats, state.who, state.inspect, state.failed = key, nil, nil, nil, nil
-		loadAll()
-		renderAll()
-	end)
-	views[1]:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -4)
 	local who = text(body, "GameFontHighlight")
-	who:SetPoint("LEFT", views[2], "RIGHT", 12, 0)
+	who:SetPoint("TOPLEFT", body, "TOPLEFT", 8, -8)
+	local gear = CreateFrame("Frame", nil, body)
+	gear:SetPoint("LEFT", who, "RIGHT", 14, 0)
+	gear:SetHeight(16)
+	gear:EnableMouse(true)
+	gear.text = text(gear)
+	gear.text:SetPoint("LEFT", gear, "LEFT", 0, 0)
+	J.SetTooltip(gear, J.GearScoreTooltip)
 
-	-- The second row: the target the left column is worked out against.
-	local bar = CreateFrame("Frame", nil, body)
-	bar:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -30)
-	bar:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -30)
-	bar:SetHeight(26)
-	local against = text(bar, "GameFontNormalSmall")
-	against:SetPoint("LEFT", bar, "LEFT", 8, 0)
-	against:SetText("Against")
 	local function changed()
 		loadTarget()
 		loadAbility("weapon")
 		loadAbility("spell")
 		renderAll()
 	end
-	local targets = createChoice(bar, TARGETS, function (key)
-		saved().target = key
-		changed()
+	-- What the cards and the caps are worked out against, and from which side.
+	local against = J.CreateDropdown(body, 240, function ()
+		local s = saved()
+		local items = { { text = "Against", isTitle = true, notCheckable = true } }
+		for _, t in ipairs(TARGETS) do
+			table.insert(items, { text = t.text, checked = s.target == t.key, tooltipTitle = t.text, tooltipText = t.tip, func = function ()
+				s.target = t.key
+				CloseDropDownMenus()
+				changed()
+			end })
+		end
+		table.insert(items, { text = "Attacking From", isTitle = true, notCheckable = true })
+		for _, side in ipairs({ { true, "Behind", "Nothing can parry or block, and players can't dodge." }, { false, "Front", "Creatures and players can also parry and block." } }) do
+			table.insert(items, { text = side[2], checked = s.behind == side[1], tooltipTitle = side[2], tooltipText = side[3], func = function ()
+				s.behind = side[1]
+				CloseDropDownMenus()
+				changed()
+			end })
+		end
+		return items
 	end)
-	targets[1]:SetPoint("LEFT", against, "RIGHT", 8, 0)
-	local sides = createChoice(bar, { { key = "B", text = "Behind", tip = "You attack from behind: nothing can parry or block, and players can't dodge." }, { key = "F", text = "Front", tip = "You attack from the front." } }, function (key)
-		saved().behind = key == "B"
-		changed()
-	end)
-	sides[1]:SetPoint("LEFT", targets[#targets], "RIGHT", 14, 0)
+	against:SetPoint("TOPRIGHT", body, "TOPRIGHT", -4, -4)
 	local boxes = {}
-	for i, spec in ipairs({ { "armor", "Armor", 60000 }, { "resilience", "Resilience", 3000 } }) do
-		local label = text(bar, "GameFontNormalSmall")
-		label:SetText(spec[2])
-		label:SetPoint("LEFT", i == 1 and sides[2] or boxes[1].box, "RIGHT", 12, 0)
-		local box = J.CreateEditBox(bar, 44, true)
+	for i, spec in ipairs({ { "resilience", "Resilience", 3000 }, { "armor", "Armor", 60000 } }) do
+		local box = J.CreateEditBox(body, 44, true)
 		box:SetMaxLetters(5)
-		box:SetPoint("LEFT", label, "RIGHT", 8, 0)
+		box:SetPoint("RIGHT", i == 1 and against or boxes[1].label, "LEFT", -10, 0)
+		local label = text(body, "GameFontNormalSmall")
+		label:SetText(spec[2])
+		label:SetPoint("RIGHT", box, "LEFT", -8, 0)
 		box:SetScript("OnTextChanged", function (self)
 			local value = math.min(spec[3], tonumber(self:GetText()) or 0)
 			if value == saved()[spec[1]] then return end
@@ -1225,25 +1117,13 @@ local function build(p)
 		boxes[i] = { label = label, box = box, key = spec[1] }
 	end
 
-	local left = J.CreateInset(body)
-	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -58)
-	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
-	left:SetWidth(LEFT_WIDTH)
-	local results = CreateFrame("Frame", nil, left)
-	results:SetAllPoints(left)
-	buildResults(results)
-	local inspect = CreateFrame("Frame", nil, left)
-	inspect:SetAllPoints(left)
-	buildInspect(inspect)
-	local empty = text(left, "GameFontHighlight", "CENTER")
-	empty:SetPoint("CENTER", left, "CENTER", 0, 0)
-	empty:SetWidth(320)
-	local right = J.CreateInset(body)
-	right:SetPoint("TOPLEFT", left, "TOPRIGHT", 6, 0)
-	right:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
-	local list = CreateFrame("Frame", nil, right)
-	list:SetAllPoints(right)
-	buildList(list)
+	local area = J.CreateScrollArea(body)
+	area:SetPoint("TOPLEFT", body, "TOPLEFT", 4, -34)
+	area:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -26, 4)
+	local content = area.content
+	local note = text(content, "GameFontHighlight")
+	note:SetPoint("TOPLEFT", content, "TOPLEFT", 8, -14)
+	local drawCards, drawList = buildCards(content), buildList(content)
 
 	renderAll = function ()
 		if not p:IsVisible() then return end
@@ -1255,33 +1135,30 @@ local function build(p)
 		end
 		status:Hide()
 		body:Show()
-		local s, mine = saved(), state.view == "M"
-		views.Set(state.view)
-		local w = state.who
-		if w then
-			who:SetText(w.name .. color(GRAY, "  Level " .. w.level .. " " .. (w.player and (J.RACE_NAME[w.race] or "") .. " " .. (J.ClassName(w.class) or "") or "creature")))
-		else
-			who:SetText(state.failed == "none" and color(GRAY, "Target a player or a creature you can see.") or state.failed and color(RED, "The stats couldn't be loaded. Try again in a moment.") or "")
-		end
-		J.SetShown(bar, mine)
-		targets.Set(s.target)
-		sides.Set(s.behind and "B" or "F")
+		local s = saved()
+		who:SetText((UnitPVPName and UnitPVPName("player") or UnitName("player")) or "")
+		gear.text:SetText(J.GearScoreText("player"))
+		gear:SetWidth(math.max(10, gear.text:GetStringWidth() or 10))
+		local name = ""
+		for _, t in ipairs(TARGETS) do if t.key == s.target then name = t.text end end
+		against:SetText("Against: " .. name .. ", " .. (s.behind and "Behind" or "Front"))
 		for _, b in ipairs(boxes) do
 			J.SetShown(b.label, s.target == "P")
 			J.SetShown(b.box, s.target == "P")
 			if not b.box:HasFocus() and tonumber(b.box:GetText()) ~= s[b.key] then b.box:SetText(tostring(s[b.key])) end
 		end
-		J.SetShown(results, mine)
-		J.SetShown(inspect, not mine)
-		empty:SetText(mine and not state.target and (state.noTarget and "Target a player or a creature you can see, or pick another target above." or "Loading...") or "")
-		if mine then results.Render() else inspect.Render() end
-		list.Render()
+		local width = math.max(300, content:GetWidth())
+		note:SetText(state.failed and color(RED, "The stats couldn't be loaded. Try again in a moment.") or not state.target and (state.noTarget and "Target a player or a creature you can see, or pick another target at the top right." or "Loading...") or "")
+		local y = drawCards(not state.failed and state.target or nil, width)
+		area:SetContentHeight(drawList(width, math.max(y, 34) + 10))
 	end
 
 	p.Open = function ()
 		loadAll()
 		renderAll()
 	end
+	J.On("FILTER_CHANGED", function (scope) if scope == "stats" and p:IsVisible() then renderAll() end end)
+	J.On("ITEM_INFO", function () if p:IsVisible() then J.Debounce("tofu-stats-items", 0.3, renderAll) end end)
 
 	-- Everything the numbers depend on, while the page is open.
 	local watch = CreateFrame("Frame", nil, p)
@@ -1289,11 +1166,10 @@ local function build(p)
 	watch:SetScript("OnEvent", function (_, event, unit)
 		if event == "SPELLS_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then state.abilities = nil end
 		if not p:IsVisible() or not J.serverReady then return end
-		local usesTarget = state.view == "T" or saved().target == "T"
+		local usesTarget = saved().target == "T"
 		if event == "PLAYER_TARGET_CHANGED" then
 			if not usesTarget then return end
-			if state.view == "T" then state.stats, state.who, state.inspect, state.failed = nil, nil, nil, nil end
-			state.target = saved().target ~= "T" and state.target or nil
+			state.target = nil
 		elseif event:find("^UNIT_") and unit ~= "player" and not (unit == "target" and usesTarget) then
 			return
 		end
@@ -1350,7 +1226,7 @@ end
 if PaperDollFrame and MagicResFrame5 then
 	windowButton("JournalStatsButton", PaperDollFrame, 28, "INV_Misc_Spyglass_02", "Character Stats", "Opens every stat of your character in the Journal, with caps, damage, and effective health.", "stats"):SetPoint("TOP", MagicResFrame5, "BOTTOM", 0, -14)
 end
-if PlayerTitleFrame and PlayerTitleFrameButton then
-	-- On the title dropdown, so it hides with it when the character has no title.
-	windowButton("JournalTitlesButton", PlayerTitleFrame, 16, "INV_Scroll_11", "Titles", "Opens the Titles page of the Journal.", "titles"):SetPoint("LEFT", PlayerTitleFrameButton, "RIGHT", 0, 0)
+if PlayerTitleFrame then
+	-- At the left end of the title dropdown (its art starts 16 pixels in), so it hides with it when the character has no title.
+	windowButton("JournalTitlesButton", PlayerTitleFrame, 16, "INV_Scroll_11", "Titles", "Opens the Titles page of the Journal.", "titles"):SetPoint("RIGHT", PlayerTitleFrame, "LEFT", 15, 9)
 end

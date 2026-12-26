@@ -1,17 +1,14 @@
 /*
  * mod-forever-journal, Tofu Worldview fork: the Character Stats tab, server side. Addon side: addon/Journal/TofuStats.lua.
  *
- * A snapshot of a character from the core's own numbers: every stat with its hidden parts, what they come to against a target, what one ability does, and the gear and talents of the player targeted. Nothing is stored and nothing is measured in a fight.
+ * A snapshot of a character from the core's own numbers: every stat with its hidden parts, what they come to against a target, what one ability does. It also answers the game's own inspect window for players the character can attack (InspectEnemies). Nothing is stored and nothing is measured in a fight.
  *
- *   CSTS:<req>[:T]          -> CSTSR:<req>:<rows>:<name>:<level>:<class>:<race>:<P or C>, CSTSD rows, CSTSE
- *       <key>,<total>[,<rating>,<percent from rating>,<percent from everything else>]    every stat of the character, or with T of its target (a player or a creature)
- *   CSTH:<req>:<key>[:T]    -> CSTHD rows <spell>,<amount>,<p for a percent that multiplies, else f>    the talents and buffs behind a stat
+ *   CSTS:<req>              -> CSTSR:<req>:<rows>, CSTSD rows, CSTSE
+ *       <key>,<total>[,<rating>,<percent from rating>,<percent from everything else>]    every stat of the character
+ *   CSTH:<req>:<key>        -> CSTHD rows <spell>,<amount>,<p for a percent that multiplies, else f>    the talents and buffs behind a stat
  *   CSTD:<req>:<target>:<behind 0 or 1>:<armor>:<resilience> -> CSTDD rows <key>,<value>[,<value>...]    caps, swings, and effective health against a target
  *   CSTL:<req>              -> CSTLD rows <spell>,<W or S>,<D, H, or U>    the abilities for the slots: W with a weapon, S a spell; D damage, H healing, U one that can't be worked out
  *   CSTB:<req>:<spell>:<D or H>:<target>:<behind>:<armor>:<resilience> -> CSTBD rows <key>,<value>    one ability against a target
- *   CSTI:<req>              -> CSTIR:<req>:<rows>:<name>:<level>:<class>:<race>, CSTID rows, CSTIE: the player targeted
- *       I,<slot 1 to 19>,<item>,<enchant>,<gem>,<gem>,<gem>,<random property>,<suffix factor>
- *       P,<tree 1 to 3>,<points>    T,<tree>,<row>,<column>,<spell>,<rank>,<ranks>    G,<1 major, 0 minor>,<spell>
  *
  * <target>: S a creature of the same level, D a dungeon boss (2 levels up), R a raid boss (3 levels up), P a player of the same level with the armor and resilience sent, T the character's target.
  *
@@ -20,18 +17,23 @@
  * Released under the MIT License.
  */
 
-#include "DBCStores.h"
+#include "ArenaTeam.h"
+#include "ArenaTeamMgr.h"
 #include "Item.h"
 #include "Journal.h"
 #include "JournalTofu.h"
 #include "JournalTofuStatsMath.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
+#include "Opcodes.h"
 #include "Player.h"
+#include "ScriptMgr.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "World.h"
+#include "WorldPacket.h"
+#include "WorldSession.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -78,11 +80,6 @@ namespace
         ObjectGuid const guid = player->GetTarget();
         Unit* unit = guid ? ObjectAccessor::GetUnit(*player, guid) : nullptr;
         return unit && unit->IsInWorld() && player->CanSeeOrDetect(unit) ? unit : nullptr;
-    }
-
-    std::string Who(Unit* unit)
-    {
-        return Escape(unit->GetName()) + ":" + std::to_string(unit->GetLevel()) + ":" + std::to_string(unit->getClass()) + ":" + std::to_string(unit->getRace());
     }
 
     // ---- every stat ----------------------------------------------------------------------------
@@ -334,163 +331,141 @@ namespace
         return std::max(0.1f, unit->GetFloatValue(static_cast<uint16>(UNIT_FIELD_BASEATTACKTIME) + type) / 1000.0f);
     }
 
-    std::vector<std::string> Collect(Unit* unit)
+    std::vector<std::string> Collect(Player* player)
     {
         std::vector<std::string> rows;
-        Player* player = unit->ToPlayer();
         auto add = [&rows](std::string const& key, double total) { rows.push_back(key + "," + Num(total)); };
         // A stat with a rating: the rating, what it is worth, and the rest.
         auto rated = [&](std::string const& key, double total, CombatRating rating)
         {
-            double const points = player ? player->GetUInt32Value(static_cast<uint16>(PLAYER_FIELD_COMBAT_RATING_1) + rating) : 0;
-            double const worth = player ? player->GetRatingBonusValue(rating) : 0;
+            double const points = player->GetUInt32Value(static_cast<uint16>(PLAYER_FIELD_COMBAT_RATING_1) + rating);
+            double const worth = player->GetRatingBonusValue(rating);
             rows.push_back(key + "," + Num(total) + "," + Num(points) + "," + Num(worth) + "," + Num(total - worth));
         };
 
         for (uint8 i = 0; i < MAX_STATS; ++i)
         {
-            add(STAT_KEY[i], unit->GetStat(Stats(i)));
-            add(std::string(STAT_KEY[i]) + "Pct", (unit->GetPctModifierValue(UnitMods(UNIT_MOD_STAT_START + i), BASE_PCT) * unit->GetPctModifierValue(UnitMods(UNIT_MOD_STAT_START + i), TOTAL_PCT) - 1.0f) * 100.0f);
+            add(STAT_KEY[i], player->GetStat(Stats(i)));
+            add(std::string(STAT_KEY[i]) + "Pct", (player->GetPctModifierValue(UnitMods(UNIT_MOD_STAT_START + i), BASE_PCT) * player->GetPctModifierValue(UnitMods(UNIT_MOD_STAT_START + i), TOTAL_PCT) - 1.0f) * 100.0f);
         }
-        add("hp", unit->GetMaxHealth());
-        add("power", unit->GetMaxPower(unit->getPowerType()) / (unit->getPowerType() == POWER_RAGE || unit->getPowerType() == POWER_RUNIC_POWER ? 10.0 : 1.0));
-        add("powerType", unit->getPowerType());
-        add("ap", unit->GetTotalAttackPowerValue(BASE_ATTACK));
-        add("rap", unit->GetTotalAttackPowerValue(RANGED_ATTACK));
+        add("hp", player->GetMaxHealth());
+        add("power", player->GetMaxPower(player->getPowerType()) / (player->getPowerType() == POWER_RAGE || player->getPowerType() == POWER_RUNIC_POWER ? 10.0 : 1.0));
+        add("powerType", player->getPowerType());
+        add("ap", player->GetTotalAttackPowerValue(BASE_ATTACK));
+        add("rap", player->GetTotalAttackPowerValue(RANGED_ATTACK));
 
         // Weapons.
         struct Hand { WeaponAttackType type; char const* key; };
         for (Hand const& hand : { Hand{ BASE_ATTACK, "mh" }, Hand{ OFF_ATTACK, "oh" }, Hand{ RANGED_ATTACK, "rw" } })
         {
-            bool const has = hand.type == BASE_ATTACK || (player ? HasWeapon(player, hand.type) : unit->HasWeaponForAttack(hand.type));
+            bool const has = hand.type == BASE_ATTACK || HasWeapon(player, hand.type);
             float least = 0.0f, most = 0.0f;
-            if (has && player)
+            if (has)
                 WeaponRange(player, hand.type, false, true, least, most);
-            else if (has)
-            {
-                least = unit->GetWeaponDamageRange(hand.type, MINDAMAGE);
-                most = unit->GetWeaponDamageRange(hand.type, MAXDAMAGE);
-            }
             rows.push_back(std::string(hand.key) + "Dmg," + Num(least) + "," + Num(most));
-            add(std::string(hand.key) + "Speed", has ? SwingSeconds(unit, hand.type) : 0);
-            if (player)
-                add(std::string(hand.key) + "Skill", has ? unit->GetWeaponSkillValue(hand.type) : 0);
+            add(std::string(hand.key) + "Speed", has ? SwingSeconds(player, hand.type) : 0);
+            add(std::string(hand.key) + "Skill", has ? player->GetWeaponSkillValue(hand.type) : 0);
         }
-        if (player)
-            add("ammo", player->GetAmmoDPS());
-        add("ohPenalty", player && HasWeapon(player, OFF_ATTACK) ? (0.5 * unit->GetTotalAuraMultiplier(SPELL_AURA_MOD_OFFHAND_DAMAGE_PCT) - 1.0) * 100.0 : 0);
+        add("ammo", player->GetAmmoDPS());
+        add("ohPenalty", HasWeapon(player, OFF_ATTACK) ? (0.5 * player->GetTotalAuraMultiplier(SPELL_AURA_MOD_OFFHAND_DAMAGE_PCT) - 1.0) * 100.0 : 0);
 
-        rated("mhit", unit->m_modMeleeHitChance, CR_HIT_MELEE);
-        rated("rhit", unit->m_modRangedHitChance, CR_HIT_RANGED);
-        rated("shit", unit->m_modSpellHitChance, CR_HIT_SPELL);
-        rated("mcrit", player ? player->GetFloatValue(PLAYER_CRIT_PERCENTAGE) : 5.0f, CR_CRIT_MELEE);
-        rated("rcrit", player ? player->GetFloatValue(PLAYER_RANGED_CRIT_PERCENTAGE) : 5.0f, CR_CRIT_RANGED);
-        rated("mhaste", (1.0f / std::max(0.01f, unit->m_modAttackSpeedPct[BASE_ATTACK]) - 1.0f) * 100.0f, CR_HASTE_MELEE);
-        rated("rhaste", (1.0f / std::max(0.01f, unit->m_modAttackSpeedPct[RANGED_ATTACK]) - 1.0f) * 100.0f, CR_HASTE_RANGED);
-        rated("shaste", (1.0f / std::max(0.01f, unit->GetFloatValue(UNIT_MOD_CAST_SPEED)) - 1.0f) * 100.0f, CR_HASTE_SPELL);
-        if (player)
-        {
-            rated("expMh", player->GetExpertiseDodgeOrParryReduction(BASE_ATTACK) * 4.0f, CR_EXPERTISE);
-            rated("expOh", HasWeapon(player, OFF_ATTACK) ? player->GetExpertiseDodgeOrParryReduction(OFF_ATTACK) * 4.0f : 0.0f, CR_EXPERTISE);
-            float const auras = PenetrationAuras(player, nullptr);
-            rated("arp", auras + player->GetRatingBonusValue(CR_ARMOR_PENETRATION), CR_ARMOR_PENETRATION);
-            add("spen", player->GetSpellPenetrationItemMod() - player->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_TARGET_RESISTANCE, SPELL_SCHOOL_MASK_MAGIC));
-            add("heal", player->SpellBaseHealingBonusDone(SPELL_SCHOOL_MASK_ALL));
-        }
+        rated("mhit", player->m_modMeleeHitChance, CR_HIT_MELEE);
+        rated("rhit", player->m_modRangedHitChance, CR_HIT_RANGED);
+        rated("shit", player->m_modSpellHitChance, CR_HIT_SPELL);
+        rated("mcrit", player->GetFloatValue(PLAYER_CRIT_PERCENTAGE), CR_CRIT_MELEE);
+        rated("rcrit", player->GetFloatValue(PLAYER_RANGED_CRIT_PERCENTAGE), CR_CRIT_RANGED);
+        rated("mhaste", (1.0f / std::max(0.01f, player->m_modAttackSpeedPct[BASE_ATTACK]) - 1.0f) * 100.0f, CR_HASTE_MELEE);
+        rated("rhaste", (1.0f / std::max(0.01f, player->m_modAttackSpeedPct[RANGED_ATTACK]) - 1.0f) * 100.0f, CR_HASTE_RANGED);
+        rated("shaste", (1.0f / std::max(0.01f, player->GetFloatValue(UNIT_MOD_CAST_SPEED)) - 1.0f) * 100.0f, CR_HASTE_SPELL);
+        rated("expMh", player->GetExpertiseDodgeOrParryReduction(BASE_ATTACK) * 4.0f, CR_EXPERTISE);
+        rated("expOh", HasWeapon(player, OFF_ATTACK) ? player->GetExpertiseDodgeOrParryReduction(OFF_ATTACK) * 4.0f : 0.0f, CR_EXPERTISE);
+        float const auras = PenetrationAuras(player, nullptr);
+        rated("arp", auras + player->GetRatingBonusValue(CR_ARMOR_PENETRATION), CR_ARMOR_PENETRATION);
+        add("spen", player->GetSpellPenetrationItemMod() - player->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_TARGET_RESISTANCE, SPELL_SCHOOL_MASK_MAGIC));
+        add("heal", player->SpellBaseHealingBonusDone(SPELL_SCHOOL_MASK_ALL));
         for (uint8 i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
         {
-            add(std::string("sp_") + SCHOOL_KEY[i], unit->SpellBaseDamageBonusDone(SpellSchoolMask(1 << i)));
-            if (player)
-                rated(std::string("scrit_") + SCHOOL_KEY[i], player->GetFloatValue(static_cast<uint16>(PLAYER_SPELL_CRIT_PERCENTAGE1) + i), CR_CRIT_SPELL);
-            add(std::string("res_") + SCHOOL_KEY[i], unit->GetResistance(SpellSchools(i)));
+            add(std::string("sp_") + SCHOOL_KEY[i], player->SpellBaseDamageBonusDone(SpellSchoolMask(1 << i)));
+            rated(std::string("scrit_") + SCHOOL_KEY[i], player->GetFloatValue(static_cast<uint16>(PLAYER_SPELL_CRIT_PERCENTAGE1) + i), CR_CRIT_SPELL);
+            add(std::string("res_") + SCHOOL_KEY[i], player->GetResistance(SpellSchools(i)));
         }
 
         // Not being hit. The base 5% every target has is left out of the miss chances.
-        rated("dodge", unit->GetUnitDodgeChance(), CR_DODGE);
-        rated("parry", player ? player->GetRealParry() : unit->GetUnitParryChance(), CR_PARRY);
-        rated("block", unit->GetUnitBlockChance(), CR_BLOCK);
-        add("blockValue", unit->GetShieldBlockValue());
-        add("missMelee", unit->GetUnitMissChance(BASE_ATTACK) - 5.0f);
-        add("missRanged", unit->GetUnitMissChance(RANGED_ATTACK) - 5.0f);
-        add("missSpell", -unit->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_HIT_CHANCE));
-        rated("defense", unit->GetDefenseSkillValue(), CR_DEFENSE_SKILL);
+        rated("dodge", player->GetUnitDodgeChance(), CR_DODGE);
+        rated("parry", player->GetRealParry(), CR_PARRY);
+        rated("block", player->GetUnitBlockChance(), CR_BLOCK);
+        add("blockValue", player->GetShieldBlockValue());
+        add("missMelee", player->GetUnitMissChance(BASE_ATTACK) - 5.0f);
+        add("missRanged", player->GetUnitMissChance(RANGED_ATTACK) - 5.0f);
+        add("missSpell", -player->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_HIT_CHANCE));
+        rated("defense", player->GetDefenseSkillValue(), CR_DEFENSE_SKILL);
 
         // Being hit.
-        add("armor", unit->GetArmor());
-        if (player)
-        {
-            add("resilience", player->GetUInt32Value(static_cast<uint16>(PLAYER_FIELD_COMBAT_RATING_1) + CR_CRIT_TAKEN_MELEE));
-            double const cut = player->GetRatingBonusValue(CR_CRIT_TAKEN_MELEE);
-            add("resilCut", std::min(cut * 2.0, 100.0));
-            add("resilCritCut", std::min(cut * 2.2, 33.0));
-        }
-        float const both = float(unit->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE));
-        add("critTakenMelee", both + unit->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_MELEE_CRIT_CHANCE) - unit->GetMeleeCritChanceReduction());
-        add("critTakenRanged", both + unit->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_RANGED_CRIT_CHANCE) - unit->GetMeleeCritChanceReduction());
-        add("critTakenSpell", both + unit->GetMaxNegativeAuraModifierByMiscMask(SPELL_AURA_MOD_ATTACKER_SPELL_CRIT_CHANCE, SPELL_SCHOOL_MASK_MAGIC) + unit->GetMaxPositiveAuraModifierByMiscMask(SPELL_AURA_MOD_ATTACKER_SPELL_CRIT_CHANCE, SPELL_SCHOOL_MASK_MAGIC) - unit->GetSpellCritChanceReduction());
+        add("armor", player->GetArmor());
+        add("resilience", player->GetUInt32Value(static_cast<uint16>(PLAYER_FIELD_COMBAT_RATING_1) + CR_CRIT_TAKEN_MELEE));
+        double const cut = player->GetRatingBonusValue(CR_CRIT_TAKEN_MELEE);
+        add("resilCut", std::min(cut * 2.0, 100.0));
+        add("resilCritCut", std::min(cut * 2.2, 33.0));
+        float const both = float(player->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE));
+        add("critTakenMelee", both + player->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_MELEE_CRIT_CHANCE) - player->GetMeleeCritChanceReduction());
+        add("critTakenRanged", both + player->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_RANGED_CRIT_CHANCE) - player->GetMeleeCritChanceReduction());
+        add("critTakenSpell", both + player->GetMaxNegativeAuraModifierByMiscMask(SPELL_AURA_MOD_ATTACKER_SPELL_CRIT_CHANCE, SPELL_SCHOOL_MASK_MAGIC) + player->GetMaxPositiveAuraModifierByMiscMask(SPELL_AURA_MOD_ATTACKER_SPELL_CRIT_CHANCE, SPELL_SCHOOL_MASK_MAGIC) - player->GetSpellCritChanceReduction());
         double absorb = 0.0;
-        for (AuraEffect const* effect : unit->GetAuraEffectsByType(SPELL_AURA_SCHOOL_ABSORB))
+        for (AuraEffect const* effect : player->GetAuraEffectsByType(SPELL_AURA_SCHOOL_ABSORB))
             absorb += std::max(0, effect->GetAmount());
         add("absorb", absorb);
         double thorns = 0.0;
-        for (AuraEffect const* effect : unit->GetAuraEffectsByType(SPELL_AURA_DAMAGE_SHIELD))
+        for (AuraEffect const* effect : player->GetAuraEffectsByType(SPELL_AURA_DAMAGE_SHIELD))
             thorns += std::max(0, effect->GetAmount());
         add("thorns", thorns);
 
         // Regeneration, per second (Player::RegenerateHealth runs every 2 seconds).
-        if (player)
-        {
-            double const boost = sWorld->getBoolConfig(CONFIG_LOW_LEVEL_REGEN_BOOST) && player->GetLevel() < 15 ? 2.066 - player->GetLevel() * 0.066 : 1.0;
-            double const spirit = player->OCTRegenHPPerSpirit() * sWorld->getRate(RATE_HEALTH) * boost * player->GetTotalAuraMultiplier(SPELL_AURA_MOD_HEALTH_REGEN_PERCENT);
-            // The core keeps the gear's health regeneration to itself, so it is read from the items (an enchant's is not counted).
-            int32 gear = 0;
-            for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
-                if (Item const* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
-                    for (uint32 i = 0; i < item->GetTemplate()->StatsCount && i < MAX_ITEM_PROTO_STATS; ++i)
-                        if (item->GetTemplate()->ItemStat[i].ItemStatType == ITEM_MOD_HEALTH_REGEN)
-                            gear += item->GetTemplate()->ItemStat[i].ItemStatValue;
-            double const always = player->GetTotalAuraModifier(SPELL_AURA_MOD_HEALTH_REGEN_IN_COMBAT) + gear / 2.5;
-            add("hpRegen", (spirit + player->GetTotalAuraModifier(SPELL_AURA_MOD_REGEN) * 0.4 + always) / 2.0);
-            add("hpRegenCombat", ((player->HasRegenDuringCombatAura() ? spirit * player->GetTotalAuraModifier(SPELL_AURA_MOD_REGEN_DURING_COMBAT) / 100.0 : 0.0) + always) / 2.0);
-            bool const mana = player->GetMaxPower(POWER_MANA) > 0;
-            add("mana5", mana ? player->GetFloatValue(static_cast<uint16>(UNIT_FIELD_POWER_REGEN_FLAT_MODIFIER) + POWER_MANA) * 5.0 : 0);
-            add("mana5c", mana ? player->GetFloatValue(static_cast<uint16>(UNIT_FIELD_POWER_REGEN_INTERRUPTED_FLAT_MODIFIER) + POWER_MANA) * 5.0 : 0);
-            add("energy", player->getPowerType() == POWER_ENERGY ? 10.0 + player->GetFloatValue(static_cast<uint16>(UNIT_FIELD_POWER_REGEN_FLAT_MODIFIER) + POWER_ENERGY) : 0);
-        }
+        double const boost = sWorld->getBoolConfig(CONFIG_LOW_LEVEL_REGEN_BOOST) && player->GetLevel() < 15 ? 2.066 - player->GetLevel() * 0.066 : 1.0;
+        double const spirit = player->OCTRegenHPPerSpirit() * sWorld->getRate(RATE_HEALTH) * boost * player->GetTotalAuraMultiplier(SPELL_AURA_MOD_HEALTH_REGEN_PERCENT);
+        // The core keeps the gear's health regeneration to itself, so it is read from the items (an enchant's is not counted).
+        int32 gear = 0;
+        for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+            if (Item const* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                for (uint32 i = 0; i < item->GetTemplate()->StatsCount && i < MAX_ITEM_PROTO_STATS; ++i)
+                    if (item->GetTemplate()->ItemStat[i].ItemStatType == ITEM_MOD_HEALTH_REGEN)
+                        gear += item->GetTemplate()->ItemStat[i].ItemStatValue;
+        double const always = player->GetTotalAuraModifier(SPELL_AURA_MOD_HEALTH_REGEN_IN_COMBAT) + gear / 2.5;
+        add("hpRegen", (spirit + player->GetTotalAuraModifier(SPELL_AURA_MOD_REGEN) * 0.4 + always) / 2.0);
+        add("hpRegenCombat", ((player->HasRegenDuringCombatAura() ? spirit * player->GetTotalAuraModifier(SPELL_AURA_MOD_REGEN_DURING_COMBAT) / 100.0 : 0.0) + always) / 2.0);
+        bool const mana = player->GetMaxPower(POWER_MANA) > 0;
+        add("mana5", mana ? player->GetFloatValue(static_cast<uint16>(UNIT_FIELD_POWER_REGEN_FLAT_MODIFIER) + POWER_MANA) * 5.0 : 0);
+        add("mana5c", mana ? player->GetFloatValue(static_cast<uint16>(UNIT_FIELD_POWER_REGEN_INTERRUPTED_FLAT_MODIFIER) + POWER_MANA) * 5.0 : 0);
+        add("energy", player->getPowerType() == POWER_ENERGY ? 10.0 + player->GetFloatValue(static_cast<uint16>(UNIT_FIELD_POWER_REGEN_FLAT_MODIFIER) + POWER_ENERGY) : 0);
 
         // Movement in yards a second, and how much of the game's stock speed that is.
         struct Move { UnitMoveType type; char const* key; double stock; };
         for (Move const& move : { Move{ MOVE_RUN, "run", 7.0 }, Move{ MOVE_SWIM, "swim", 4.722222 }, Move{ MOVE_FLIGHT, "fly", 7.0 } })
-            rows.push_back(std::string(move.key) + "," + Num(unit->GetSpeed(move.type)) + "," + Num(unit->GetSpeed(move.type) / move.stock * 100.0));
-        add("slow", unit->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED));
-        add("size", unit->GetObjectScale() * 100.0);
-        add("reach", unit->GetCombatReach());
+            rows.push_back(std::string(move.key) + "," + Num(player->GetSpeed(move.type)) + "," + Num(player->GetSpeed(move.type) / move.stock * 100.0));
+        add("slow", player->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED));
+        add("size", player->GetObjectScale() * 100.0);
+        add("reach", player->GetCombatReach());
 
         for (AuraStat const& stat : PureStats())
-            add(stat.key, PureTotal(unit, stat));
+            add(stat.key, PureTotal(player, stat));
         for (Lasting const& lasting : LASTING)
-            add(lasting.key, std::min(unit->GetTotalAuraModifierByMiscValue(lasting.adds, lasting.value), unit->GetMaxNegativeAuraModifierByMiscValue(lasting.alone, lasting.value)));
+            add(lasting.key, std::min(player->GetTotalAuraModifierByMiscValue(lasting.adds, lasting.value), player->GetMaxNegativeAuraModifierByMiscValue(lasting.alone, lasting.value)));
         return rows;
     }
 
-    void HandleStats(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    void HandleStats(Player* player, std::string const& req)
     {
-        Unit* unit = args.size() > 2 && args[2] == "T" ? TargetOf(player) : player;
-        if (!unit)
-            return SendError(player, req, "none");
-        Answer(player, "CSTS", req, Who(unit) + (unit->IsPlayer() ? ":P" : ":C"), Collect(unit));
+        Answer(player, "CSTS", req, "", Collect(player));
     }
 
     void HandleSources(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
-        Unit* unit = args.size() > 3 && args[3] == "T" ? TargetOf(player) : player;
-        if (!unit || args.size() < 3)
+        if (args.size() < 3)
             return SendError(player, req, "none");
         std::map<std::pair<uint32, bool>, int32> amounts;
         for (std::vector<AuraStat> const* list : { &PureStats(), &PartStats() })
             for (AuraStat const& stat : *list)
                 if (args[2] == stat.key)
-                    for (AuraEffect const* effect : unit->GetAuraEffectsByType(stat.type))
+                    for (AuraEffect const* effect : player->GetAuraEffectsByType(stat.type))
                         if (Counts(stat, effect) && effect->GetAmount())
                             amounts[{ effect->GetId(), stat.multiplies }] += effect->GetAmount();
         std::vector<std::string> rows;
@@ -1538,51 +1513,10 @@ namespace
         Answer(player, "CSTB", req, "", rows);
     }
 
-    // ---- inspecting ----------------------------------------------------------------------------
-
-    void HandleInspect(Player* player, std::string const& req)
-    {
-        Unit* unit = TargetOf(player);
-        Player* other = unit ? unit->ToPlayer() : nullptr;
-        if (!other)
-            return SendError(player, req, "none");
-        std::vector<std::string> rows;
-        for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
-        {
-            Item* item = other->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
-            if (!item)
-                continue;
-            rows.push_back("I," + std::to_string(slot + 1) + "," + std::to_string(item->GetEntry()) + "," + std::to_string(item->GetEnchantmentId(PERM_ENCHANTMENT_SLOT)) + "," + std::to_string(item->GetEnchantmentId(SOCK_ENCHANTMENT_SLOT)) + "," + std::to_string(item->GetEnchantmentId(SOCK_ENCHANTMENT_SLOT_2)) + "," + std::to_string(item->GetEnchantmentId(SOCK_ENCHANTMENT_SLOT_3)) + "," + std::to_string(item->GetItemRandomPropertyId()) + "," + std::to_string(item->GetItemSuffixFactor()));
-        }
-        std::array<uint32, MAX_TALENT_TABS> points = { };
-        for (auto const& known : other->GetTalentMap())
-        {
-            if (!known.second || known.second->State == PLAYERSPELL_REMOVED || !known.second->IsInSpec(other->GetActiveSpec()))
-                continue;
-            TalentSpellPos const* place = GetTalentSpellPos(known.first);
-            TalentEntry const* talent = place ? sTalentStore.LookupEntry(place->talent_id) : nullptr;
-            TalentTabEntry const* tab = talent ? sTalentTabStore.LookupEntry(talent->TalentTab) : nullptr;
-            if (!tab || tab->tabpage >= MAX_TALENT_TABS)
-                continue;
-            uint32 ranks = 0;
-            for (uint32 id : talent->RankID)
-                if (id)
-                    ++ranks;
-            points[tab->tabpage] += place->rank + 1;
-            rows.push_back("T," + std::to_string(tab->tabpage + 1) + "," + std::to_string(talent->Row + 1) + "," + std::to_string(talent->Col + 1) + "," + std::to_string(known.first) + "," + std::to_string(place->rank + 1) + "," + std::to_string(ranks));
-        }
-        for (uint8 i = 0; i < MAX_TALENT_TABS; ++i)
-            rows.push_back("P," + std::to_string(i + 1) + "," + std::to_string(points[i]));
-        for (uint8 i = 0; i < MAX_GLYPH_SLOT_INDEX; ++i)
-            if (GlyphPropertiesEntry const* glyph = sGlyphPropertiesStore.LookupEntry(other->GetGlyph(i)))
-                rows.push_back(std::string("G,") + (glyph->TypeFlags ? "0," : "1,") + std::to_string(glyph->SpellId));
-        Answer(player, "CSTI", req, Who(other), rows);
-    }
-
     void HandleCharacterStats(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
     {
         if (command == "CSTS")
-            HandleStats(player, req, args);
+            HandleStats(player, req);
         else if (command == "CSTH")
             HandleSources(player, req, args);
         else if (command == "CSTD")
@@ -1591,14 +1525,62 @@ namespace
             HandleList(player, req);
         else if (command == "CSTB")
             HandleAbility(player, req, args);
-        else if (command == "CSTI")
-            HandleInspect(player, req);
         else
             SendError(player, req, "unknown");
     }
+
+    // The game's inspect window for a player the character can attack: the core answers nothing for one (WorldSession::HandleInspectOpcode, HandleInspectHonorStatsOpcode, HandleInspectArenaTeamsOpcode), so the same answers are given here. Everyone else is left to the core. The client asks only with the launcher's Wow.exe change (claude/cj/info.md).
+    class InspectEnemies : public ServerScript
+    {
+    public:
+        InspectEnemies() : ServerScript("JournalTofuInspectEnemies", { SERVERHOOK_CAN_PACKET_RECEIVE }) { }
+
+        bool CanPacketReceive(WorldSession* session, WorldPacket const& packet) override
+        {
+            uint16 const opcode = packet.GetOpcode();
+            if (opcode != CMSG_INSPECT && opcode != MSG_INSPECT_HONOR_STATS && opcode != MSG_INSPECT_ARENA_TEAMS)
+                return true;
+            Player* viewer = session ? session->GetPlayer() : nullptr;
+            if (!viewer || !viewer->IsInWorld() || packet.size() < sizeof(uint64) || !GetConfig().enabled)
+                return true;
+            Player* other = ObjectAccessor::GetPlayer(*viewer, ObjectGuid(packet.read<uint64>(0)));
+            if (!other || !viewer->IsWithinDistInMap(other, INSPECT_DISTANCE, false) || !viewer->CanSeeOrDetect(other) || !viewer->IsValidAttackTarget(other))
+                return true;
+
+            if (opcode == CMSG_INSPECT)
+            {
+                WorldPacket data(SMSG_INSPECT_TALENT, other->GetPackGUID().size() + 4 + 0x47);
+                data << other->GetPackGUID();
+                if (sWorld->getBoolConfig(CONFIG_TALENTS_INSPECTING) || viewer->CanBeGameMaster())
+                    other->BuildPlayerTalentsInfoData(&data);
+                else
+                    data << uint32(0) << uint8(0) << uint8(0);
+                other->BuildEnchantmentsInfoData(&data);
+                session->SendPacket(&data);
+            }
+            else if (opcode == MSG_INSPECT_HONOR_STATS)
+            {
+                WorldPacket data(MSG_INSPECT_HONOR_STATS, 8 + 1 + 4 * 4);
+                data << other->GetGUID();
+                data << uint8(other->GetHonorPoints());
+                data << uint32(other->GetUInt32Value(PLAYER_FIELD_KILLS));
+                data << uint32(other->GetUInt32Value(PLAYER_FIELD_TODAY_CONTRIBUTION));
+                data << uint32(other->GetUInt32Value(PLAYER_FIELD_YESTERDAY_CONTRIBUTION));
+                data << uint32(other->GetUInt32Value(PLAYER_FIELD_LIFETIME_HONORABLE_KILLS));
+                session->SendPacket(&data);
+            }
+            else
+                for (uint8 i = 0; i < MAX_ARENA_SLOT; ++i)
+                    if (uint32 const id = other->GetArenaTeamId(i))
+                        if (ArenaTeam* team = sArenaTeamMgr->GetArenaTeamById(id))
+                            team->Inspect(session, other->GetGUID());
+            return false;
+        }
+    };
 }
 
 void AddJournalTofuStats()
 {
+    new InspectEnemies();
     Journal::RegisterCommand("CST", HandleCharacterStats, 1.0f);
 }
