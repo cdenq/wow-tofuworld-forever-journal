@@ -3149,7 +3149,7 @@ step("Accomplishments: REWARDS, the category tree, and Challenges and Progressio
 	tick(1)
 	wipe(tipLines)
 	GameTooltip:SetUnitAura("player", 1, "HELPFUL")
-	assert(tipLines[1] == "> Hardcore" and tipLines[2] == "> Progression: Molten Core (stage 0)", "Oathbound's list: " .. tostring(tipLines[1]))
+	assert(tipLines[1] == " " and tipLines[2] == "Hardcore" and tipLines[3] == "Progression: Molten Core (stage 0)", "Oathbound's list: " .. tostring(tipLines[2]))
 	UnitAura, UnitGUID = aura, guidOf
 
 	overhaul = nil
