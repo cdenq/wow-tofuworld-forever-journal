@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: World's Rares and Critters tab (key bounty, once named Bounty), server side (batch dec18-journal, T6). Addon side: addon/Journal/TofuBounty.lua.
+ * mod-forever-journal, Tofu Worldview fork: World's Rares, Critters, and World Bosses tabs (keys rares, critters, and bosses; one tab, Bounty and then Rares and Critters, until 2026-12-26), server side (batch dec18-journal, T6). Addon side: addon/Journal/TofuBounty.lua.
  *
  * Three lists, each a checklist for the character:
  *
@@ -13,14 +13,17 @@
  *
  * Kills are recorded from install in mod_forever_journal_tofu_bounty_kill (characters database) by OnPlayerCreatureKillCredit, for the credited player and every group member that gets the kill credit the way KillRewarder gives it (on the map, at group reward distance, alive or without a corpse). /love on a listed critter is recorded there too (first_love). Earlier kills and loves come from the achievement criteria that name the creature (Bloody Rare, Frostbitten, For the Horde, For the Alliance, the two squirrel /love achievements, and any other), read live from the character's achievements, never stored. Random and addclass bots are never recorded.
  *
- *   BTY:<req>                        -> BTYR:<req>:<groups>:<rares>:<rares killed>:0:0:<critters>:<critters loved>:<critters killed>:<world bosses>:<world bosses killed>, BTYD rows, BTYE (the two zeros were the faction leaders' counts; kept, so an addon of another version reads the rest right)
- *       row  G,<group>,<section>,<where>,<instance>,<era>,<total>,<killed>,<loved>,<label>,<parent>
+ * View: C the character (also when it is left out), A and H the account's characters of that faction, E the whole account (Journal::Account::View). Rares and critters count once for the account, a world boss once for each faction, so twice on E; a creature a faction can't attack is not in that faction's views (Chris, 2026-12-26).
+ *
+ *   BTY:<req>[:<view>]               -> BTYR:<req>:<groups>:<rares>:<rares killed>:0:0:<critters>:<critters loved>:<critters killed>:<world bosses>:<world bosses killed>, BTYD rows, BTYE (the two zeros were the faction leaders' counts; kept, so an addon of another version reads the rest right)
+ *       row  G,<group>,<section>,<where>,<instance or zone>,<era>,<total>,<killed>,<loved>,<label>,<parent>
  *            section  R rares, W world bosses, C critters
- *            where    O open world (label: zone, parent: continent), I instance (instance = journal instance id), S summoned with no known place
- *   BTYG:<req>:<group>               -> BTYGR:<req>:<group>:<rows>, BTYGD rows, BTYGE        the group's creatures
- *   BTYF:<req>:<text>                -> BTYFR:<req>:<rows>, BTYFD rows, BTYFE                search by name or entry, at most 100
- *       row  <group>,<entry>,<rank>,<min level>,<max level>,<era>,<state>,<kills>,<last kill>,<first love>,<spawns here>,<spawns>,<summoned>,<name>,<areas>
- *            state    0x1 killed (recorded), 0x2 killed (achievement), 0x4 loved (recorded), 0x8 loved (achievement)
+ *            where    O open world (label: zone, parent: continent), I instance (its journal instance id), S summoned with no known place
+ *   BTYG:<req>:<group>[:<view>]      -> BTYGR:<req>:<group>:<rows>, BTYGD rows, BTYGE        the group's creatures
+ *   BTYF:<req>:<text>[:<view>[:<section>]] -> BTYFR:<req>:<rows>, BTYFD rows, BTYFE          search by name or entry, at most 100, in one section or in all
+ *       row  <group>,<entry>,<rank>,<min level>,<max level>,<era>,<state>,<kills>,<last kill>,<first love>,<spawns here>,<spawns>,<summoned>,<name>,<areas>,<killed first by>,<when>,<loved first by>,<when>
+ *            state    0x1 killed (recorded), 0x2 killed (achievement), 0x4 loved (recorded), 0x8 loved (achievement), 0x10 an Alliance character killed it, 0x20 a Horde one did
+ *            kills, last kill, first love: the player's own character's; who was first ("-", 0 when unknown) is not sent for the view C
  *            summoned 1 when it has no spawn of its own in this group (it is summoned there)
  *            areas    the subzones it spawns in here, most spawns first, or how it is summoned
  *   BTYW:<req>:<entry>:<group>       -> BTYWR:<req>:<entry>:<rows>:<how it is summoned>, BTYWD rows, BTYWE    its spots in the group (0: all), at most 60
@@ -31,6 +34,7 @@
  */
 
 #include "Journal.h"
+#include "JournalAccount.h"
 #include "JournalSources.h"
 #include "JournalTofu.h"
 #include "JournalTofuPvpBosses.h"
@@ -53,6 +57,7 @@
 #include "World.h"
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <set>
@@ -83,6 +88,8 @@ namespace
     constexpr uint8 STATE_KILLED_ACH = 0x2;
     constexpr uint8 STATE_LOVED = 0x4;
     constexpr uint8 STATE_LOVED_ACH = 0x8;
+    constexpr uint8 STATE_KILLED_ALLIANCE = 0x10; // a character of that faction killed it, by its record or its achievements
+    constexpr uint8 STATE_KILLED_HORDE = 0x20;
 
     constexpr uint32 GM_ISLAND_ZONE = 876;
     constexpr std::size_t MAX_SPOTS_SENT = 60;
@@ -141,6 +148,8 @@ namespace
         uint8 rank = 0;
         uint8 minLevel = 0;
         uint8 maxLevel = 0;
+        bool alliance = true;           // each faction can attack it
+        bool horde = true;
         std::string name;
         std::vector<Spot> spots;        // its own spots on reachable maps
         std::vector<Spot> summonSpots;  // where its summoners are, when it has no spot of its own
@@ -177,6 +186,12 @@ namespace
         uint32 firstKill = 0;
         uint32 lastKill = 0;
         uint32 firstLove = 0;
+    };
+
+    struct First
+    {
+        std::string name;
+        uint32 date = 0;
     };
 
     std::mutex sRecordLock; // kill credit runs on map threads
@@ -757,6 +772,11 @@ namespace
             e.minLevel = t->minlevel;
             e.maxLevel = t->maxlevel;
             e.name = t->Name;
+            if (FactionTemplateEntry const* ft = sFactionTemplateStore.LookupEntry(t->faction))
+            {
+                e.alliance = !(ft->friendlyMask & FACTION_MASK_ALLIANCE);
+                e.horde = !(ft->friendlyMask & FACTION_MASK_HORDE);
+            }
             for (Spot const& s : c.spots)
                 if (Reachable(s) && (c.section != SECTION_WORLD_BOSS || IsOpenMap(s.map)))
                     e.spots.push_back(s);
@@ -839,7 +859,18 @@ namespace
 
     // ---- the character's state -----------------------------------------------------------------------
 
-    bool AnyDone(Player* player, std::vector<AchievementCriteriaEntry const*> const* criteria)
+    // Whether completing its achievement means that a criterion was done: not when the achievement asks for only some of its criteria (Medium Rare and Northern Exposure want one rare of about twenty).
+    bool Proves(AchievementCriteriaEntry const* c)
+    {
+        AchievementEntry const* ach = sAchievementStore.LookupEntry(c->referredAchievement);
+        if (!ach || (ach->flags & ACHIEVEMENT_FLAG_SUMM))
+            return false;
+        AchievementCriteriaEntryList const* all = sAchievementMgr->GetAchievementCriteriaByAchievement(ach->ID);
+        return !ach->count || (all && ach->count >= all->size());
+    }
+
+    // copies: the achievements Sync gave this character, which it never earned.
+    bool AnyDone(Player* player, std::vector<AchievementCriteriaEntry const*> const* criteria, std::unordered_set<uint32> const& copies)
     {
         if (!criteria)
             return false;
@@ -848,7 +879,7 @@ namespace
             return false;
         for (AchievementCriteriaEntry const* c : *criteria)
         {
-            if (mgr->HasAchieved(c->referredAchievement))
+            if (Proves(c) && mgr->HasAchieved(c->referredAchievement) && !copies.count(c->referredAchievement))
                 return true;
             if (CriteriaProgress* progress = mgr->GetCriteriaProgress(c))
                 if (progress->counter > 0)
@@ -857,15 +888,38 @@ namespace
         return false;
     }
 
+    // What a view (Account::View) says about every listed creature.
     struct View
     {
+        Account::View view = Account::View::CHARACTER;
         std::vector<uint8> state;                    // by entry index
-        std::unordered_map<uint32, Record> records;  // by creature entry
+        std::unordered_map<uint32, Record> records;  // by creature entry: the viewer's own
+        std::unordered_map<uint32, First> kills;     // who of the view killed it first, when that is known
+        std::unordered_map<uint32, First> loves;
     };
 
-    View ViewOf(Player* player)
+    bool AnyAchieved(Account::Snapshot const& snapshot, std::vector<AchievementCriteriaEntry const*> const* criteria, Account::View view)
+    {
+        if (criteria)
+            for (AchievementCriteriaEntry const* c : *criteria)
+                if (Proves(c))
+                    for (Account::Done const& d : snapshot.Who(Account::KIND_ACHIEVEMENT, c->referredAchievement, view))
+                        if (!d.copied)
+                            return true;
+        return false;
+    }
+
+    std::vector<AchievementCriteriaEntry const*> const* CriteriaOf(std::unordered_map<uint32, std::vector<AchievementCriteriaEntry const*>> const& all, uint32 entry)
+    {
+        auto itr = all.find(entry);
+        return itr == all.end() ? nullptr : &itr->second;
+    }
+
+    // snapshot: the account's kills, loves, and achievements; null in the character's own view. copies as in AnyDone.
+    View ViewOf(Player* player, Account::View view, Account::Snapshot const* snapshot, std::unordered_set<uint32> const& copies)
     {
         View v;
+        v.view = view;
         v.state.assign(sEntries.size(), 0);
         {
             std::lock_guard<std::mutex> lock(sRecordLock);
@@ -873,37 +927,111 @@ namespace
             if (itr != sRecords.end())
                 v.records = itr->second;
         }
+        bool const own = !snapshot;
+        bool const viewerCounts = own || snapshot->InView(player->GetGUID().GetCounter(), view);
+        uint8 const viewerSide = player->GetTeamId(true) == TEAM_HORDE ? STATE_KILLED_HORDE : STATE_KILLED_ALLIANCE;
         for (uint32 i = 0; i < sEntries.size(); ++i)
         {
             Entry const& e = sEntries[i];
             uint8 s = 0;
-            auto r = v.records.find(e.entry);
-            if (r != v.records.end())
+            if (viewerCounts)
             {
-                if (r->second.kills)
-                    s |= STATE_KILLED;
-                if (r->second.firstLove)
+                auto r = v.records.find(e.entry);
+                if (r != v.records.end())
+                {
+                    if (r->second.kills)
+                        s |= STATE_KILLED | viewerSide;
+                    if (r->second.firstLove)
+                        s |= STATE_LOVED;
+                }
+            }
+            auto const* killCriteria = CriteriaOf(sKillCriteria, e.entry);
+            auto const* loveCriteria = e.section == SECTION_CRITTER ? CriteriaOf(sLoveCriteria, e.entry) : nullptr;
+            if (!own)
+            {
+                for (Account::Done const& d : snapshot->Who(Account::KIND_KILL, e.entry, view))
+                {
+                    Account::Character const* c = snapshot->Find(d.guid);
+                    if (!c)
+                        continue;
+                    s |= STATE_KILLED | (c->team == TEAM_HORDE ? STATE_KILLED_HORDE : STATE_KILLED_ALLIANCE);
+                    v.kills.try_emplace(e.entry, First{ c->name, d.date });
+                }
+                for (Account::Done const& d : snapshot->Who(Account::KIND_LOVE, e.entry, view))
+                {
                     s |= STATE_LOVED;
-            }
-            if (!(s & STATE_KILLED))
-            {
-                auto k = sKillCriteria.find(e.entry);
-                if (k != sKillCriteria.end() && AnyDone(player, &k->second))
-                    s |= STATE_KILLED_ACH;
-            }
-            if (e.section == SECTION_CRITTER && !(s & STATE_LOVED))
-            {
-                auto l = sLoveCriteria.find(e.entry);
-                if (l != sLoveCriteria.end() && AnyDone(player, &l->second))
+                    if (Account::Character const* c = snapshot->Find(d.guid))
+                        v.loves.try_emplace(e.entry, First{ c->name, d.date });
+                }
+                for (auto const& [side, bit] : { std::pair{ Account::View::ALLIANCE, STATE_KILLED_ALLIANCE }, std::pair{ Account::View::HORDE, STATE_KILLED_HORDE } })
+                    if ((view == Account::View::ACCOUNT || view == side) && !(s & bit) && AnyAchieved(*snapshot, killCriteria, side))
+                        s |= bit | (s & STATE_KILLED ? 0 : STATE_KILLED_ACH);
+                if (!(s & STATE_LOVED) && AnyAchieved(*snapshot, loveCriteria, view))
                     s |= STATE_LOVED_ACH;
             }
+            if (viewerCounts && !(s & viewerSide) && AnyDone(player, killCriteria, copies))
+                s |= viewerSide | (s & STATE_KILLED ? 0 : STATE_KILLED_ACH);
+            if (viewerCounts && !(s & (STATE_LOVED | STATE_LOVED_ACH)) && AnyDone(player, loveCriteria, copies))
+                s |= STATE_LOVED_ACH;
             v.state[i] = s;
         }
         return v;
     }
 
-    bool Killed(uint8 s) { return s & (STATE_KILLED | STATE_KILLED_ACH); }
-    bool Loved(uint8 s) { return s & (STATE_LOVED | STATE_LOVED_ACH); }
+    // Works out the view a request asks for (its place in args; the character's own when there is none), and calls answer with it when the account's records are read.
+    void WithView(Player* player, std::vector<std::string_view> const& args, std::size_t at, std::function<void(Player*, View const&)> answer)
+    {
+        Account::View view = args.size() > at && !args[at].empty() ? Account::ViewFromLetter(args[at].front(), Account::View::CHARACTER) : Account::View::CHARACTER;
+        std::vector<uint32> achievements;
+        for (auto const* all : { &sKillCriteria, &sLoveCriteria })
+            for (auto const& [entry, criteria] : *all)
+                for (AchievementCriteriaEntry const* c : criteria)
+                    if (Proves(c))
+                        achievements.push_back(c->referredAchievement);
+        std::sort(achievements.begin(), achievements.end());
+        achievements.erase(std::unique(achievements.begin(), achievements.end()), achievements.end());
+        Account::Request request;
+        if (view != Account::View::CHARACTER)
+            request = { { Account::KIND_KILL, {} }, { Account::KIND_LOVE, {} } };
+        if (!achievements.empty())
+            request.emplace_back(Account::KIND_ACHIEVEMENT, achievements);
+        Account::Load(player, std::move(request), [view, achievements = std::move(achievements), answer = std::move(answer)](Player* viewer, Account::Snapshot const& snapshot)
+        {
+            if (!viewer)
+                return;
+            std::unordered_set<uint32> copies;
+            for (uint32 achievement : achievements)
+                for (Account::Done const& d : snapshot.Who(Account::KIND_ACHIEVEMENT, achievement, Account::View::ACCOUNT))
+                    if (d.copied && d.guid == viewer->GetGUID().GetCounter())
+                        copies.insert(achievement);
+            answer(viewer, ViewOf(viewer, view, view == Account::View::CHARACTER ? nullptr : &snapshot, copies));
+        });
+    }
+
+    // How often a creature counts in a view: not at all when the view's faction can't attack it, twice for a world boss on the whole account (once for each faction; Chris, 2026-12-26), else once.
+    uint32 Weight(View const& v, Player* player, Entry const& e)
+    {
+        if (e.section == SECTION_CRITTER)
+            return 1;
+        bool const horde = player->GetTeamId(true) == TEAM_HORDE;
+        switch (v.view)
+        {
+            case Account::View::ACCOUNT: return e.section == SECTION_WORLD_BOSS ? 2 : 1;
+            case Account::View::ALLIANCE: return e.alliance ? 1 : 0;
+            case Account::View::HORDE: return e.horde ? 1 : 0;
+            default: return (horde ? e.horde : e.alliance) ? 1 : 0;
+        }
+    }
+
+    uint32 KilledIn(View const& v, uint32 index)
+    {
+        uint8 s = v.state[index];
+        if (v.view == Account::View::ACCOUNT && sEntries[index].section == SECTION_WORLD_BOSS)
+            return (s & STATE_KILLED_ALLIANCE ? 1 : 0) + (s & STATE_KILLED_HORDE ? 1 : 0);
+        return s & (STATE_KILLED | STATE_KILLED_ACH) ? 1 : 0;
+    }
+
+    uint32 LovedIn(View const& v, uint32 index) { return v.state[index] & (STATE_LOVED | STATE_LOVED_ACH) ? 1 : 0; }
 
     // ---- requests ------------------------------------------------------------------------------------
 
@@ -920,36 +1048,42 @@ namespace
         auto itr = v.records.find(e.entry);
         if (itr != v.records.end())
             r = itr->second;
+        auto first = [](std::unordered_map<uint32, First> const& all, uint32 entry) -> std::string
+        {
+            auto f = all.find(entry);
+            return f == all.end() ? "-,0" : Escape(f->second.name, 14) + "," + std::to_string(f->second.date);
+        };
         GroupData const& g = sGroups[p.group - 1];
-        return Acore::StringFormat("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+        return Acore::StringFormat("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
             p.group, e.entry, uint32(e.rank), uint32(e.minLevel), uint32(e.maxLevel), uint32(g.era), uint32(v.state[index]),
             r.kills, r.lastKill, r.firstLove, uint32(p.summoned ? 0 : p.spots.size()), uint32(e.spots.size()), p.summoned ? 1 : 0,
-            Escape(e.name, 40), Escape(p.areas, 60));
+            Escape(e.name, 40), Escape(p.areas, 48), first(v.kills, e.entry), first(v.loves, e.entry));
     }
 
-    void HandleOverview(Player* player, std::string const& req)
+    void SendOverview(Player* player, std::string const& req, View const& v)
     {
-        View v = ViewOf(player);
         uint32 rares = 0, raresKilled = 0, critters = 0, crittersLoved = 0, crittersKilled = 0, bosses = 0, bossesKilled = 0;
         for (uint32 i = 0; i < sEntries.size(); ++i)
         {
             Entry const& e = sEntries[i];
-            uint8 s = v.state[i];
+            uint32 const weight = Weight(v, player, e);
+            if (!weight)
+                continue;
             if (e.section == SECTION_RARE)
             {
-                ++rares;
-                raresKilled += Killed(s) ? 1 : 0;
+                rares += weight;
+                raresKilled += KilledIn(v, i);
             }
             else if (e.section == SECTION_WORLD_BOSS)
             {
-                ++bosses;
-                bossesKilled += Killed(s) ? 1 : 0;
+                bosses += weight;
+                bossesKilled += KilledIn(v, i);
             }
             else if (e.section == SECTION_CRITTER)
             {
-                ++critters;
-                crittersLoved += Loved(s) ? 1 : 0;
-                crittersKilled += Killed(s) ? 1 : 0;
+                critters += weight;
+                crittersLoved += LovedIn(v, i);
+                crittersKilled += KilledIn(v, i);
             }
         }
 
@@ -957,19 +1091,27 @@ namespace
         rows.reserve(sGroups.size());
         for (GroupData const& g : sGroups)
         {
-            uint32 killed = 0, loved = 0;
+            uint32 total = 0, killed = 0, loved = 0;
             for (uint32 m : g.members)
-            {
-                killed += Killed(v.state[m]) ? 1 : 0;
-                loved += Loved(v.state[m]) ? 1 : 0;
-            }
-            rows.push_back(Acore::StringFormat("G,{},{},{},{},{},{},{},{},{},{}", g.id, g.section, g.where, g.instance, uint32(g.era),
-                g.members.size(), killed, loved, Escape(g.label, 40), Escape(g.parent, 30)));
+                if (uint32 weight = Weight(v, player, sEntries[m]))
+                {
+                    total += weight;
+                    killed += KilledIn(v, m);
+                    loved += LovedIn(v, m);
+                }
+            if (total)
+                rows.push_back(Acore::StringFormat("G,{},{},{},{},{},{},{},{},{},{}", g.id, g.section, g.where, g.where == WHERE_OPEN ? g.zone : g.instance, uint32(g.era),
+                    total, killed, loved, Escape(g.label, 40), Escape(g.parent, 30)));
         }
         Send(player, Acore::StringFormat("BTYR:{}:{}:{}:{}:0:0:{}:{}:{}:{}:{}", req, rows.size(), rares, raresKilled,
             critters, crittersLoved, crittersKilled, bosses, bossesKilled));
         SendRows(player, "BTYD:" + req, rows);
         Send(player, "BTYE:" + req);
+    }
+
+    void HandleOverview(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        WithView(player, args, 2, [req](Player* viewer, View const& v) { SendOverview(viewer, req, v); });
     }
 
     void HandleGroup(Player* player, std::string const& req, std::vector<std::string_view> const& args)
@@ -980,30 +1122,33 @@ namespace
             SendError(player, req, "bad group");
             return;
         }
-        View v = ViewOf(player);
-        std::vector<std::string> rows;
-        for (uint32 m : sGroups[group - 1].members)
-            for (Placement const& p : sEntries[m].placements)
-                if (p.group == group)
-                    rows.push_back(EntryRow(v, m, p));
-        Send(player, Acore::StringFormat("BTYGR:{}:{}:{}", req, group, rows.size()));
-        SendRows(player, "BTYGD:" + req, rows);
-        Send(player, "BTYGE:" + req);
+        WithView(player, args, 3, [req, group](Player* viewer, View const& v)
+        {
+            std::vector<std::string> rows;
+            for (uint32 m : sGroups[group - 1].members)
+                if (Weight(v, viewer, sEntries[m]))
+                    for (Placement const& p : sEntries[m].placements)
+                        if (p.group == group)
+                            rows.push_back(EntryRow(v, m, p));
+            Send(viewer, Acore::StringFormat("BTYGR:{}:{}:{}", req, group, rows.size()));
+            SendRows(viewer, "BTYGD:" + req, rows);
+            Send(viewer, "BTYGE:" + req);
+        });
     }
 
     void HandleSearch(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         std::string text = args.size() > 2 ? Lower(args[2]) : "";
-        std::vector<std::string> rows;
-        if (!text.empty())
+        char const section = args.size() > 4 && !args[4].empty() ? args[4].front() : 0; // R, C, or W: only that page's; without it all three
+        WithView(player, args, 3, [req, text, section](Player* viewer, View const& v)
         {
+            std::vector<std::string> rows;
             uint32 wantedEntry = 0;
             bool byEntry = ParseUInt(text, wantedEntry);
-            View v = ViewOf(player);
-            for (uint32 i = 0; i < sEntries.size() && rows.size() < MAX_SEARCH; ++i)
+            for (uint32 i = 0; !text.empty() && i < sEntries.size() && rows.size() < MAX_SEARCH; ++i)
             {
                 Entry const& e = sEntries[i];
-                if (e.section == SECTION_LEADER)
+                if (e.section == SECTION_LEADER || (section && e.section != section) || !Weight(v, viewer, e))
                     continue;
                 if (byEntry ? e.entry != wantedEntry : Lower(e.name).find(text) == std::string::npos)
                     continue;
@@ -1014,10 +1159,10 @@ namespace
                     rows.push_back(EntryRow(v, i, p));
                 }
             }
-        }
-        Send(player, Acore::StringFormat("BTYFR:{}:{}", req, rows.size()));
-        SendRows(player, "BTYFD:" + req, rows);
-        Send(player, "BTYFE:" + req);
+            Send(viewer, Acore::StringFormat("BTYFR:{}:{}", req, rows.size()));
+            SendRows(viewer, "BTYFD:" + req, rows);
+            Send(viewer, "BTYFE:" + req);
+        });
     }
 
     // The spots of an entry in a group (0: all of them), in the order BTYW lists them.
@@ -1136,7 +1281,7 @@ namespace
         }
         Ensure();
         if (command == "BTY")
-            HandleOverview(player, req);
+            HandleOverview(player, req, args);
         else if (command == "BTYG")
             HandleGroup(player, req, args);
         else if (command == "BTYF")

@@ -11,6 +11,8 @@
 -- in the faction's color, or in the class's when both factions can do it; the level keeps the
 -- difficulty color. Special quests have a tag (Group, Dungeon, Raid, PvP, ...). One that leaves for good
 -- at a later progression stage, or when the character passes its highest level, has a violet hourglass.
+-- Tofu: on the Account view a quest both factions can do counts once for each; done by one of them only
+-- (q.half), it says which faction still has it to do, and is not done.
 
 local J = Journal
 local Q = J.QUEST
@@ -53,7 +55,7 @@ end
 
 -- Tofu: a quest or breadcrumb that counts as done in its group.
 local function memberDone(m)
-	return m.state == Q.DONE or doneBefore(m)
+	return m.state == Q.DONE and not m.half or doneBefore(m)
 end
 J.QUEST_STATES = STATE
 
@@ -139,6 +141,7 @@ end
 
 -- A quest's icon, and whether it is drawn gray.
 local function iconOf(q)
+	if q.half and q.state == Q.DONE then return "Interface\\RaidFrame\\ReadyCheck-Waiting", false end
 	local st = STATE[q.state] or STATE[Q.LOCKED]
 	local open = q.state == Q.AVAILABLE or q.state == Q.LOW_LEVEL or q.state == Q.PREREQ or q.state == Q.LOCKED
 	if leaving(q) then
@@ -155,6 +158,7 @@ end
 local function statusOf(q, view)
 	local st = STATE[q.state] or STATE[Q.LOCKED]
 	local text, color = st.text, st.color
+	if q.half and q.state == Q.DONE then return "To do on " .. TEAM[q.half == "A" and "H" or "A"].name, { 1, 0.82, 0 } end
 	if q.state == Q.DONE then return text, color end
 	if has(q, 1) and q.state == Q.LOCKED then return needText(q, view), color end
 	if has(q, 2) then return "Missed here", color end
@@ -219,6 +223,7 @@ local function cardLines(q, view)
 	elseif has(q, 2) then
 		table.insert(lines, "This character missed it. Another one can still do it.")
 	end
+	if q.half then table.insert(lines, "Done on " .. TEAM[q.half].name .. ". Still to do on " .. TEAM[q.half == "A" and "H" or "A"].name .. ".") end
 	if has(q, 8) then table.insert(lines, "One of a rotation: not on offer today.") end
 	if view and view ~= "C" and q.doneBy then
 		add("Done by", q.doneBy .. ((q.doneCount or 0) > 1 and (" and " .. (q.doneCount - 1) .. " more") or ""))
@@ -819,7 +824,7 @@ function J.CreateQuestList(parent, lazyItems)
 			if not nextState then
 				for _, m in ipairs(members) do
 					local st = m.crumb and m.crumb.state or m.state
-					if st ~= Q.DONE and not (not m.crumb and doneBefore(m)) then nextState, nextMember = st, m break end
+					if (st ~= Q.DONE or m.half) and not (not m.crumb and doneBefore(m)) then nextState, nextMember = st, m break end
 				end
 			end
 			local g = groupRows:Get()

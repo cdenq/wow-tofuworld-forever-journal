@@ -52,7 +52,7 @@ local function report(headings)
 	for _, h in ipairs(headings.list) do
 		done, countable = done + h.done, countable + h.countable
 	end
-	Journal.SetTabProgress("quests", done, countable, "Quests done, in the view shown. Repeatable quests count once they've been turned in.")
+	Journal.SetTabProgress("quests", done, countable, "Quests done, in the view shown. On the Account view a quest both factions can do counts once for each. Repeatable quests count once they've been turned in.")
 	return done, countable
 end
 
@@ -82,7 +82,7 @@ local function progressOf(q)
 	if q.state == Q.ACTIVE or q.state == Q.COMPLETE then return "log" end
 	if q.state == Q.MISSED or band(q.bits or 0, 2) ~= 0 then return "missed" end
 	if band(q.flags or 0, 128) ~= 0 then return "again" end
-	if q.state == Q.DONE then return "done" end
+	if q.state == Q.DONE then return q.half and "half" or "done" end
 	if q.state == Q.AVAILABLE then return "now" end
 	return "later"
 end
@@ -107,6 +107,7 @@ J.RegisterFilter("quests", {
 	category("Progress", progressOf, "log", "In my quest log"),
 	category("Progress", progressOf, "later", "Not ready yet"),
 	category("Progress", progressOf, "done", "Done", nil, "Unticked, zones and other headings you've finished leave the sidebar too."),
+	category("Progress", progressOf, "half", "Done on one faction only", function () return viewNow() == "E" end, "On the Account view a quest both factions can do counts once for each."),
 	category("Progress", progressOf, "again", "Done before, repeatable"),
 	category("Progress", progressOf, "missed", "Missed"),
 	category("Progression", stageOf, "locked", "Locked by a later stage", byStage),
@@ -444,6 +445,14 @@ local function build(panel)
 				pick = out.byId[out.here]
 				db.lastHere = out.here
 			end
+			-- Tofu: a zone asked for (Exploration's Quests row).
+			if J.questHeading then
+				pick = out.byId[J.questHeading] or pick
+				lastText = ""
+				search:SetText("")
+				search:ClearFocus()
+			end
+			J.questHeading = nil
 			pick = pick or (state.selected and out.byId[state.selected.id]) or (db.heading and out.byId[db.heading])
 				or out.byId[out.here] or out.list[1]
 			-- Journal.OpenQuest: the quest's heading, the quest opened and marked.
@@ -509,6 +518,14 @@ J.AddSection({
 	build = function (panel) load = build(panel) end,
 	onShow = function () if load then load() end end,
 })
+
+-- Tofu: opens the tab on a zone, sorted by zone.
+function J.OpenQuestHeading(zone)
+	J.questHeading = zone
+	JournalCharDB.questTab = JournalCharDB.questTab or {}
+	JournalCharDB.questTab.order = "Z"
+	J.OpenSection("quests")
+end
 
 -- Opens the journal's Quests tab on a quest: its heading picked, the quest scrolled to, opened
 -- and marked, whatever the filters. Works for any quest the tab lists, one the character can't take

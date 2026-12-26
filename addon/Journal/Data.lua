@@ -480,7 +480,9 @@ end
 -- q.team ("A", "H", or nil), q.races and q.classes (masks, 0 for no limit of their own), q.endStage
 -- (the progression stage it goes away at), q.endLevel (the highest level it can be done at), q.type
 -- (the server's quest type; 1001 to 1003 for the Dungeon Finder's), q.bits (1 not for this character,
--- 2 missed by this character only, 4 a world event's, 8 not on offer today), q.doneBy, and q.doneCount.
+-- 2 missed by this character only, 4 a world event's, 8 not on offer today; on the Account view, 16 counts once
+-- for each faction, 32 done on Alliance, 64 done on Horde), q.half ("A" or "H": the one faction that has done a
+-- quest that counts for both), q.doneBy, and q.doneCount.
 local function parseQuests(rows)
 	local list, byId, headingOf, chainNames = {}, {}, {}, {}
 	local function items(text, into)
@@ -520,6 +522,8 @@ local function parseQuests(rows)
 			q.races, q.classes = tonumber(r[4]) or 0, tonumber(r[5]) or 0
 			q.endStage, q.endLevel = tonumber(r[6]) or 0, tonumber(r[7]) or 0
 			q.type, q.bits = tonumber(r[8]) or 0, tonumber(r[9]) or 0
+			local alliance, horde = bit.band(q.bits, 32) ~= 0, bit.band(q.bits, 64) ~= 0
+			if bit.band(q.bits, 16) ~= 0 and alliance ~= horde then q.half = alliance and "A" or "H" end
 			q.doneBy, q.doneCount = J.NonEmpty(Unescape(tostring(r[10] or "-"))), tonumber(r[11]) or 0
 		elseif r[1] == "T" and byId[r[2]] then
 			byId[r[2]].leadsTo = { id = r[3], name = Unescape(tostring(r[4])) }

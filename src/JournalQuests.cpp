@@ -31,7 +31,8 @@
  * progression stage it goes away at, 0 for never; highest level: 0 for no limit; type: QuestTypes,
  * or 1001 and 1002 for a random dungeon's first and later runs, 1003 for a holiday boss; bits: 1 this
  * character can't do it, 2 this character missed it but another can do it, 4 a world event's,
- * 8 not on offer today.
+ * 8 not on offer today. Tofu, in the whole account's view: 16 a quest both factions can do, which counts
+ * once for each; 32 an Alliance character did it, 64 a Horde one did.
  *
  * A quest that's part of a chain has an S row after its Q/R rows: where the chain starts (see
  * Index::HandleQuests).
@@ -59,6 +60,7 @@
  */
 
 #include "Journal.h"
+#include "JournalTofuWorld.h"
 #include "JournalAccount.h"
 #include "JournalTofuSpawnEras.h"
 #include "ConditionMgr.h"
@@ -1161,6 +1163,21 @@ namespace Journal::Quests
         constexpr uint32 BIT_MISSED_HERE = 2;
         constexpr uint32 BIT_WORLD_EVENT = 4;
         constexpr uint32 BIT_RESTS = 8;
+        // The whole account's view, a quest both factions can do: which of them has done it. It counts once for each (Chris, 2026-12-26).
+        constexpr uint32 BIT_TWICE = 16;
+        constexpr uint32 BIT_DONE_ALLIANCE = 32;
+        constexpr uint32 BIT_DONE_HORDE = 64;
+
+        // Whether a view counts a quest for each faction.
+        bool CountsTwice(Look const& look, Entry const& e)
+        {
+            return look.view == Account::View::ACCOUNT && e.team == -1;
+        }
+
+        bool DoneBy(Look const& look, uint32 questId, Account::View side)
+        {
+            return look.snapshot && look.snapshot->Has(Account::KIND_QUEST, questId, side);
+        }
 
         // A quest's state in a view, and what the player should know about it (bits).
         QuestState StateIn(Look const& look, Quest const* q, Entry const& e, uint32& bits)
@@ -1174,9 +1191,19 @@ namespace Journal::Quests
             QuestState own = can ? StateOf(look.player, q, e) : QSTATE_LOCKED;
             if (!can)
                 bits |= BIT_NOT_YOURS;
+            if (CountsTwice(look, e))
+            {
+                bits |= BIT_TWICE;
+                if (DoneBy(look, questId, Account::View::ALLIANCE))
+                    bits |= BIT_DONE_ALLIANCE;
+                if (DoneBy(look, questId, Account::View::HORDE))
+                    bits |= BIT_DONE_HORDE;
+            }
             if (own == QSTATE_COMPLETE || own == QSTATE_ACTIVE)
                 return own;
-            if (DoneIn(look, questId))
+            // Done by one faction only: what the player's own character still has of it, unless its own faction is the one.
+            uint32 const mine = look.player->GetTeamId(true) == TEAM_HORDE ? BIT_DONE_HORDE : BIT_DONE_ALLIANCE;
+            if (DoneIn(look, questId) && !((bits & BIT_TWICE) && !(bits & mine)))
                 return q->IsRepeatable() && own == QSTATE_AVAILABLE ? QSTATE_AVAILABLE : QSTATE_DONE;
             if (own == QSTATE_MISSED)
             {
@@ -1966,7 +1993,7 @@ namespace Journal::Quests
     }
 
     // How many quests of a heading a view lists, counts, and has done. In the character's own view a
-    // choice (ChoiceOf) and a quest with versions count once.
+    // choice (ChoiceOf) and a quest with versions count once; in the whole account's, a quest both factions can do counts once for each.
     struct HeadingCount
     {
         uint32 total = 0;
@@ -2033,6 +2060,12 @@ namespace Journal::Quests
             }
             else
                 ++c.total;
+            if (CountsTwice(look, e))
+            {
+                c.countable += 2;
+                c.done += (DoneBy(look, questId, Account::View::ALLIANCE) ? 1 : 0) + (DoneBy(look, questId, Account::View::HORDE) ? 1 : 0);
+                continue;
+            }
             ++c.countable;
             if (done)
                 ++c.done;
@@ -2219,6 +2252,66 @@ namespace Journal::Quests
         where = WhereOf(g.spot, nullptr);
         return true;
     }
+
+    // Tofu: for the Library. Where a quest is listed by zone, 0 when that is no zone; team as Entry's.
+    bool PlaceOf(uint32 questId, uint32& zone, int8& team)
+    {
+        auto itr = sData.entries.find(questId);
+        if (itr == sData.entries.end())
+            return false;
+        auto heading = sData.zoneById.find(itr->second.zoneHeading);
+        zone = heading != sData.zoneById.end() ? sData.zones[heading->second].zone : 0;
+        team = itr->second.team;
+        return true;
+    }
+
+    // Tofu: for the Exploration map. Who gives the quests a view lists in a zone and where they stand, with how many of theirs the view lists and has not done.
+    std::vector<GiverPin> GiversIn(Player* player, Account::View view, Account::Snapshot const& snapshot, uint32 zoneId)
+    {
+        std::vector<GiverPin> out;
+        Look look;
+        look.player = player;
+        look.view = view;
+        look.byZone = true;
+        if (!look.Own())
+            look.snapshot = &snapshot;
+        Heading const* h = look.Find(zoneId);
+        if (!h)
+            return out;
+        std::map<std::pair<char, uint32>, std::size_t> index;
+        for (uint32 questId : h->quests)
+        {
+            Quest const* q = sObjectMgr->GetQuestTemplate(questId);
+            Entry const& e = sData.entries[questId];
+            if (!ShowsRow(look, q, e))
+                continue;
+            GiverOption g = PickGiver(player, e);
+            if (!g.spot.placed || g.kind == '-')
+                continue;
+            AreaTableEntry const* top = g.spot.zone ? TopZone(g.spot.zone) : nullptr;
+            if (!top || top->ID != zoneId)
+                continue;
+            auto [itr, inserted] = index.emplace(std::make_pair(g.kind, g.entry), out.size());
+            if (inserted)
+            {
+                GiverPin pin;
+                pin.kind = g.kind;
+                pin.entry = g.entry;
+                pin.name = g.name;
+                pin.map = g.spot.map;
+                pin.x = g.spot.x;
+                pin.y = g.spot.y;
+                out.push_back(std::move(pin));
+            }
+            GiverPin& pin = out[itr->second];
+            ++pin.total;
+            bool done = CountsTwice(look, e) ? DoneBy(look, questId, Account::View::ALLIANCE) && DoneBy(look, questId, Account::View::HORDE) : DoneIn(look, questId);
+            if (!done)
+                ++pin.left;
+        }
+        return out;
+    }
+
     char GroupOfZone(uint32 zoneId)
     {
         AreaTableEntry const* zone = sAreaTableStore.LookupEntry(zoneId);
