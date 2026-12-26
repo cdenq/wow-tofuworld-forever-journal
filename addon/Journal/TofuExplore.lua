@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: World's Exploration tab (key explore), the summary of the PvE: World pages on a map. Server prefix EXP (src/JournalTofuExplore.cpp); the cells and their positions are WorldMapData.lua and Art\World, made by tools/build_world_map.py.
 --
--- Three pages: the world (its four continents), one continent, and one zone. On the first two each zone is a cell over the game's own painted map, muted so the colors read: gray unexplored, yellow in progress, green explored, and plum for lands nobody can enter. A zone's page is its painted map in full color with a cell for each place, the quest givers, inns, and flight masters, its progress on every World tab, and its lore; a place's lore opens once the place is found.
+-- Three pages: the world (its four continents), one continent, and one zone. On the first two each zone is a cell over the game's own painted map, muted so the colors read: blue unexplored, yellow in progress, green explored, and dark slate for lands nobody can enter. A zone's page is its painted map in full color with a cell for each place, the quest givers, inns, and flight masters, its progress on every World tab, and its lore; a place's lore opens once the place is found.
 --
 -- A zone is green when ONE character has explored every place of it (and so everything the game's own achievement asks for); it is green for places alone, whatever is left of its quests or rares (Chris, 2026-12-26). The other numbers are the other tabs' own: J.LoadQuestHeadings, J.LoadBounty, J.CountBooks, J.LoadLoreZones.
 --
@@ -18,10 +18,10 @@ local MAP_WIDTH, MAP_HEIGHT, TILE = 1002, 668, 256
 local UNEXPLORED, STARTED, EXPLORED, CLOSED = 0, 1, 2, 3
 -- cell: the tint of a cell; head: the top of the hover card, light enough for dark text
 local STATE = {
-	[UNEXPLORED] = { text = "Unexplored", cell = { 0.62, 0.62, 0.66 }, head = { 0.76, 0.75, 0.79 }, name = { 0.62, 0.62, 0.62 } },
+	[UNEXPLORED] = { text = "Unexplored", cell = { 0.2, 0.5, 1 }, head = { 0.62, 0.78, 0.96 }, name = { 0.5, 0.72, 1 } },
 	[STARTED] = { text = "In progress", cell = { 1, 0.82, 0.1 }, head = { 0.96, 0.86, 0.48 }, name = { 1, 0.82, 0 }, mark = "Interface\\RaidFrame\\ReadyCheck-Waiting" },
 	[EXPLORED] = { text = "Explored", cell = { 0.25, 0.85, 0.25 }, head = { 0.65, 0.89, 0.61 }, name = { 0.25, 1, 0.25 }, mark = "Interface\\RaidFrame\\ReadyCheck-Ready" },
-	[CLOSED] = { text = "Inaccessible", cell = { 0.5, 0.25, 0.38 }, head = { 0.81, 0.64, 0.7 }, name = { 0.7, 0.45, 0.55 }, mark = "Interface\\RaidFrame\\ReadyCheck-NotReady" },
+	[CLOSED] = { text = "Inaccessible", cell = { 0.16, 0.18, 0.25 }, head = { 0.6, 0.62, 0.68 }, name = { 0.6, 0.62, 0.68 }, mark = "Interface\\RaidFrame\\ReadyCheck-NotReady" },
 }
 local PINS = {
 	Q = { key = "givers", icon = "Interface\\GossipFrame\\AvailableQuestIcon", done = "Interface\\GossipFrame\\ActiveQuestIcon", text = "Quest giver" },
@@ -866,7 +866,7 @@ local function build(panel)
 			if p and showsState(s) then
 				local picked = state.pick and state.pick.area == place
 				local path, x, y, cw, ch, u1, u2, v1, v2 = placeCell(state.page, place)
-				map:Cell(path, picked and { 1, 0.95, 0.6 } or STATE[s].cell, s == UNEXPLORED and 0.8 or 1, x, y, cw, ch, u1, u2, v1, v2)
+				map:Cell(path, picked and { 1, 0.95, 0.6 } or STATE[s].cell, s == UNEXPLORED and 0.85 or 1, x, y, cw, ch, u1, u2, v1, v2)
 			end
 		end
 		for place, at in pairs(z.marks or {}) do
