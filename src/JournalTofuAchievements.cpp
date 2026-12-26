@@ -321,7 +321,7 @@ namespace
                 { CATEGORY_PVP, 'K', { { 238, 239 }, { 509, 509 }, { 512, 513 }, { 515, 516 }, { 869, 870 }, { 9330, 9336 } } },
                 { CATEGORY_PVP, 'A', { { 227, 227 }, { 229, 231 }, { 714, 714 }, { 907, 909 }, { 1175, 1175 }, { 9340, 9354 }, { Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H }, { Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } } },
                 { CATEGORY_PVP, 'Y', { { 388, 388 }, { 603, 604 }, { 610, 619 }, { 1006, 1006 }, { Goals::SHORT_CIRCUITED, Goals::HOLD_THE_GATES_H }, { Goals::NO_CROWN_A, Goals::NO_CROWN_H } } },
-                { CATEGORY_PVP, 'B', { { Goals::CLANKERS_DOZEN, Goals::BOUNTY_BOARD }, { Goals::FIRST_NEW_BOUNTY, Goals::LAST_NEW_BOUNTY } } },
+                { CATEGORY_PVP, 'B', { { Goals::CLANKERS_DOZEN, Goals::BOUNTY_BOARD }, { Goals::FIRST_NEW_BOUNTY, Goals::LAST_NEW_BOUNTY }, { Goals::FIRST_MORE_BOUNTY, Goals::LAST_MORE_BOUNTY } } },
                 { CATEGORY_PVP, 'N', { { Goals::NINETEEN_WINS, Goals::FULL_FLAGG }, { Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H }, { Goals::FIRST_HEALTH, Goals::TEN_WIN }, { Goals::STITCHED_FOR_OUTLAND, Goals::TEA_AND_TEMPER_H } } },
                 { CATEGORY_PVP, 'W', { { 245, 247 }, { 389, 389 }, { 396, 396 }, { 700, 701 }, { 727, 727 }, { 1005, 1005 }, { 1157, 1157 }, { 2016, 2017 }, { Goals::EVERY_BANNER_A, Goals::EVERY_BANNER_H }, { Goals::TEN_PACES_TURN, Goals::TEN_PACES_DRAW }, { Goals::HOUSE_ALWAYS_WINS, Goals::HOUSE_ALWAYS_WINS }, { Goals::META_DUEL, Goals::META_OBJECTIVES_H } } },
             };

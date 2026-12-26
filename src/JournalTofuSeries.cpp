@@ -42,10 +42,12 @@ namespace
         { 389, 396 },                              // Gurubashi Arena Master, Grand Master
         { 60342, 60024, 60343, 60025 },            // map gankers: 1, 12, 30, and all
         { 60344, 60345, 60346, 60026 },            // assassins: 1, 6, 12, and all
-        { 60347, 60348, 60349, 60027 },            // elites: 1, 5, 10, and all
+        { 60347, 60348, 60349, 60481, 60482, 60027 },   // elites: 1, 5, 10, 25, 50, and all
         { 60350, 60351, 60352, 60353, 60354 },     // the same map ganker 5 to 100 times
         { 60355, 60356, 60357, 60358, 60359 },     // the same assassin
         { 60360, 60361, 60362, 60363, 60364 },     // the same solo elite
+        { 60483, 60484, 60485, 60486 },            // elite squads: 1, 5, 10, and all
+        { 60487, 60488, 60489, 60490, 60491 },     // the same squad 5 to 100 times
         { 60322, 60323, 60324, 60325, 60326 },     // health at level 19
         { 60327, 60328 },                          // The Bigger They Are, The Harder They Fall
         { 60039, 60040 },                          // Ten Paces, Turn, and Ten Paces, Draw

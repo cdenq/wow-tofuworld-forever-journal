@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60480: PvP, fishing, Challenges and Progression by class, the level 19 bracket, bounties, the category metas, and GM Island. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
+ * mod-forever-journal, Tofu Worldview fork: the server's own achievements, 60018 to 60491: PvP, fishing, Challenges and Progression by class, the level 19 bracket, bounties, the category metas, and GM Island. This header is the ID table and its arithmetic, nothing else, so any file can include it; the rules, counters, and grants are in JournalTofuGoals.cpp.
  *
  * IDs:
  *   60000 to 60006   the challenge runs, one achievement each (mod-challenge-modes grants them): Hardcore, Self-Made, Threadbare, The Long Road, Wayfarer, Master of Challenges for all six, and Exiled
@@ -13,8 +13,9 @@
  *   60365 to 60394   a meta for each category that has a stock one and achievements of this server; the core completes them
  *   60395 to 60398   the level 19 bracket again: Inferno Robe, the Kalu'ak fishing pole, and the two class-locked consumables, one for each faction
  *   60399 to 60480   GM Island, Gizzlo, Asmongold, and the profession tomes and specializations: JournalTofuIsland.h has their table
+ *   60481 to 60491   more bounties: 25 and 50 different elites, and elite squads (duos and trios)
  *
- * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, 60300 to 60696 for the class goals, and 60697 to 60920 for 60322 and up, in the order of the achievements up to 60899 (60919 and 60920 are All Fronts'). A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
+ * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, 60300 to 60696 for the class goals, and 60697 to 60920 for 60322 and up, in the order of the achievements up to 60899 (60919 and 60920 are All Fronts'), and 61017 to 61027 for 60481 and up. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
  *
  * The rows are made from the same table in the internal repo; the startup check (JournalTofuGoals.cpp) logs every ID below that the server's data lacks or files differently, and tools/goals_test.cpp checks the arithmetic.
  *
@@ -70,6 +71,8 @@ namespace Journal::Goals
     constexpr uint32 FIRST_EXILED_CRITERION = 60657;
     constexpr uint32 FIRST_SECOND = 60322;    // the second set of 2026-12-25: level 19, bounties, and metas
     constexpr uint32 LAST_SECOND = 60398;
+    constexpr uint32 FIRST_MORE_BOUNTY = 60481;
+    constexpr uint32 LAST_MORE_BOUNTY = 60491;
 
     // Making the Impossible Possible, for mod-challenge-modes: one step of its made-up asset finishes it.
     constexpr uint32 FULL_RUN = 60299;
@@ -176,6 +179,7 @@ namespace Journal::Goals
     }
 
     constexpr bool IsSecond(uint32 achievement) { return achievement >= FIRST_SECOND && achievement <= LAST_SECOND; }
+    constexpr bool IsMoreBounties(uint32 achievement) { return achievement >= FIRST_MORE_BOUNTY && achievement <= LAST_MORE_BOUNTY; }
     constexpr bool IsPvp(uint32 achievement) { return achievement >= FIRST_PVP && achievement <= LAST_PVP; }
     constexpr bool IsFishing(uint32 achievement) { return achievement >= FIRST_FISHING && achievement <= LAST_FISHING; }
     // Challenges and Progression by class, and Making the Impossible Possible.
@@ -183,7 +187,7 @@ namespace Journal::Goals
     // Everything that says what one character did in a challenge or in Progression mode: never copied to another character.
     constexpr bool IsChallenge(uint32 achievement) { return (achievement >= FIRST_CHALLENGE && achievement <= LAST_CHALLENGE) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED); }
     // The achievements this module looks after.
-    constexpr bool IsOurs(uint32 achievement) { return IsPvp(achievement) || IsFishing(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED) || IsSecond(achievement) || Island::Is(achievement); }
+    constexpr bool IsOurs(uint32 achievement) { return IsPvp(achievement) || IsFishing(achievement) || (achievement >= FIRST_CLASS_GOAL && achievement <= LAST_EXILED) || IsSecond(achievement) || Island::Is(achievement) || IsMoreBounties(achievement); }
 
     // Raises a made-up criterion's progress to a number, never down, for a character that may progress in it. Map threads, or the world thread after the maps have updated.
     void RaiseTo(Player* player, uint32 criterion, uint32 to);
@@ -295,6 +299,8 @@ namespace Journal::Goals
         { 60347, BOUNTY_ELITE, 60723 },
         { 60348, BOUNTY_ELITE, 60724 },
         { 60349, BOUNTY_ELITE, 60725 },
+        { 60481, BOUNTY_ELITE, 61017 },
+        { 60482, BOUNTY_ELITE, 61018 },
     };
     // Every target of a kind at least once: complete when each living member of the guild is among the kills, whatever the guild's size; the criterion's number is only what the bar shows.
     constexpr BountyGoal ALL_BOUNTIES[] =
@@ -306,7 +312,15 @@ namespace Journal::Goals
     // One target killed 5, 10, 25, 50, and 100 times: achievement 60350 and criterion 60726, + 5 x kind + step.
     constexpr uint32 SAME_STEPS = 5;
     constexpr uint32 FIRST_SAME = 60350;
-    constexpr uint32 FIRST_SAME_CRITERION = 60726;
+    constexpr uint32 FIRST_SAME_CRITERION = 60726;   // of an elite only a solo one counts
+    // Elite squads, the units of two and three (mod-playerbots, TofuElites). One is beaten as often as its least killed member was killed.
+    constexpr uint32 SQUAD_STEPS = 3;                 // 1, 5, and 10 different squads
+    constexpr uint32 FIRST_SQUAD = 60483;
+    constexpr uint32 FIRST_SQUAD_CRITERION = 61019;
+    constexpr uint32 EVERY_SQUAD = 60486;             // whatever their number
+    constexpr uint32 EVERY_SQUAD_CRITERION = 61022;
+    constexpr uint32 FIRST_SAME_SQUAD = 60487;        // one squad 5, 10, 25, 50, and 100 times
+    constexpr uint32 FIRST_SAME_SQUAD_CRITERION = 61023;
 
     // World objectives of Every Banner on the Map, in criterion order, as mod_forever_journal_tofu_pvp_objectives names them; 0 stands for the Silithyst turn-in, whose area trigger is each faction's own.
     constexpr uint32 OBJECTIVES[] = { 182175, 182174, 182173, 182523, 182522, 183104, 183411, 183412, 183413, 183414, 182210, 182097, 181899, 182098, 182096, 0, 189310, 179697 };

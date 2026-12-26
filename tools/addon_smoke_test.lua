@@ -2345,15 +2345,9 @@ step("PvP cards that open and close, the bounty achievements, and the ladder's m
 	assert(textShown("Brannoc"), "ganker row missing")
 	assert(not textShown("^All Bounties$") and textShown("^Gankers$"), "the guilds' cards")
 	assert(#findAll(function (f) return f.__kind == "FontString" and f:IsVisible() and f.__text:find("Achievements %d / %d") end) == 1, "one achievement card for all bounties")
-	-- the to-do card: its notice comes back each time the sub-tab opens
-	local function okay() return find(function (f) return f.__kind == "Button" and f:IsVisible() and tostring(rawget(f, "__fs") and f.__fs.__text or f.__text or "") == "Okay" end) end
-	assert(textShown("^Still to Come$") and textShown("^Work in Progress$") and okay(), "the to-do card and its notice")
-	okay().__scripts.OnClick(okay())
-	tick(1)
-	assert(textShown("^Still to Come$") and not textShown("^Work in Progress$"), "Okay doesn't close the notice")
+	assert(not textShown("^Still to Come$") and not textShown("^Work in Progress$"), "a to-do card on Bounties")
 	J.SetMasterView("E")
 	tick(1)
-	assert(not textShown("^Work in Progress$"), "another view brings the notice back")
 	-- sorting: A to Z, Z to A, and the same order on the page
 	local function head(key) return find(function (f) return f.__kind == "Button" and rawget(f, "sort") == key and f:IsVisible() end) end
 	local function names()
@@ -2382,7 +2376,7 @@ step("PvP cards that open and close, the bounty achievements, and the ladder's m
 		end
 	end
 	J.SetMasterView("H")
-	for _, key in ipairs({ "pvpbg", "pvparena", "pvpworld", "pvpbounty" }) do
+	for _, key in ipairs({ "pvpbg", "pvparena", "pvpworld" }) do
 		J.OpenSection(key, true)
 		tick(2)
 		assert(not textShown("couldn't be"), key .. " wasn't drawn: " .. tostring((textShown("couldn't be") or {}).__text))

@@ -81,7 +81,7 @@ namespace Journal::PvpProgress
     char BountyTierOfGuild(uint32 guildId);
 
     // Every living member of the bounty guilds. Runs a query: world thread only, and not often.
-    struct BountyMember { uint32 guid = 0; uint8 race = 0; char tier = 0; };
+    struct BountyMember { uint32 guid = 0; uint8 race = 0; char tier = 0; uint32 squad = 0; };   // squad: the unit of an elite in a duo or trio (TofuElites), 0 for every other target
     std::vector<BountyMember> BountyMembers();
 
     // Whether a kill of this player, or a death to it, counts on Bounties: a random bot of the two ganker guilds (while gankers are on) or of the elite guild. Autonomous alts with the gank role are left out. Any thread.

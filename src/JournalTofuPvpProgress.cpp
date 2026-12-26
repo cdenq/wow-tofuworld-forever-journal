@@ -91,6 +91,10 @@
 #include "TofuPopulation.h"
 #define TOFU_PVPP_HAS_ELITES 1
 #endif
+#if defined(TOFU_PVPP_HAS_ELITES) && __has_include("TofuElites.h")
+#include "TofuElites.h"
+#define TOFU_PVPP_HAS_SQUADS 1
+#endif
 
 namespace
 {
@@ -160,7 +164,7 @@ namespace
         { "BOUNTIES", { Goals::BOUNTY_BOARD } },
         { "GANKERS", { 60342, Goals::CLANKERS_DOZEN, 60343, Goals::OUT_OF_ORDER, 60350, 60351, 60352, 60353, 60354 } },
         { "ASSASSINS", { 60344, 60345, 60346, Goals::BROTHERHOOD, 60355, 60356, 60357, 60358, 60359 } },
-        { "ELITES", { 60347, 60348, 60349, Goals::METHOD, 60360, 60361, 60362, 60363, 60364 } },
+        { "ELITES", { 60347, 60348, 60349, 60481, 60482, Goals::METHOD, 60360, 60361, 60362, 60363, 60364, 60483, 60484, 60485, Goals::EVERY_SQUAD, 60487, 60488, 60489, 60490, 60491 } },
         { "DUEL", { Goals::TEN_PACES_TURN, Goals::TEN_PACES_DRAW, Goals::META_DUEL } },
         { "WORLD", { Goals::EVERY_BANNER_A, Goals::EVERY_BANNER_H, Goals::META_OBJECTIVES_A, Goals::META_OBJECTIVES_H } },
     };
@@ -513,6 +517,38 @@ namespace
 #else
         (void)guilds;
 #endif
+        return out;
+    }
+
+    // The unit an elite plays in when it has mates, else 0.
+    uint32 SquadOf(uint32 guid)
+    {
+#ifdef TOFU_PVPP_HAS_SQUADS
+        if (uint32 const unit = TofuElites::UnitOf(guid))
+            if (auto itr = TofuElites::Units().find(unit); itr != TofuElites::Units().end() && itr->second.size() > 1)
+                return unit;
+#else
+        (void)guid;
+#endif
+        return 0;
+    }
+
+    // What Bounties calls the squads of a list of targets: Alpha, Bravo, and so on by their units' numbers, so a squad keeps its name while no squad before it goes.
+    std::unordered_map<uint32, std::string> SquadNames(std::vector<Ganker const*> const& targets)
+    {
+        static constexpr char const* NAMES[] = { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima", "Mike", "November", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor", "Whiskey", "X-ray", "Yankee", "Zulu" };
+        constexpr std::size_t COUNT = std::size(NAMES);
+        std::set<uint32> squads;
+        for (Ganker const* g : targets)
+            if (uint32 const squad = SquadOf(g->guid))
+                squads.insert(squad);
+        std::unordered_map<uint32, std::string> out;
+        std::size_t n = 0;
+        for (uint32 squad : squads)
+        {
+            out[squad] = std::string(NAMES[n % COUNT]) + (n < COUNT ? "" : " " + std::to_string(n / COUNT + 1));
+            ++n;
+        }
         return out;
     }
 
@@ -1006,7 +1042,7 @@ namespace Journal::PvpProgress
         std::vector<std::pair<char, std::string>> guilds;
         std::vector<BountyMember> out;
         for (Ganker const& g : LoadGankers(on, guilds))
-            out.push_back({ g.guid, g.race, g.tier });
+            out.push_back({ g.guid, g.race, g.tier, SquadOf(g.guid) });
         return out;
     }
 
@@ -1051,6 +1087,7 @@ namespace Journal::PvpProgress
                     } while (result->NextRow());
 
             std::unordered_map<uint32, uint32> levels = ItemLevels(enemies);
+            std::unordered_map<uint32, std::string> const squads = SquadNames(enemies);
             std::vector<std::string> rows;
             for (auto const& [tier, name] : guilds)
                 rows.push_back(std::string("N,") + tier + "," + Escape(name, 30));
@@ -1063,10 +1100,12 @@ namespace Journal::PvpProgress
                 hunting = online && TofuAutonomousAlt::IsHunting(bot);
 #endif
                 Record const& r = records[g->guid];
+                auto const squad = squads.find(SquadOf(g->guid));
                 rows.push_back(std::string("H,") + g->tier + "," + std::to_string(g->guid) + "," + std::to_string(online ? bot->GetLevel() : g->level) + "," + std::to_string(g->cls) + "," + std::to_string(g->race) + "," + std::to_string(g->gender)
                     + "," + (online ? "1" : "0") + "," + (hunting ? "1" : "0") + "," + std::to_string(r.kills) + "," + std::to_string(r.deaths) + "," + std::to_string(r.first)
                     + "," + std::to_string(levels[g->guid]) + "," + Escape(online ? Index::AreaName(bot->GetZoneId()) : std::string("-"), 30)
-                    + "," + Escape(r.firstBy ? NameOf(snap, r.firstBy) : std::string("-"), 16) + "," + Escape(g->name, 16) + "," + Escape(g->rank, 20) + ",-");
+                    + "," + Escape(r.firstBy ? NameOf(snap, r.firstBy) : std::string("-"), 16) + "," + Escape(g->name, 16) + "," + Escape(g->rank, 20)
+                    + "," + (squad != squads.end() ? squad->second : std::string("-")));
             }
             Send(viewer, "PVPBR:" + req + ":" + std::to_string(rows.size()) + ":" + (on ? "1" : "0") + ":" + TeamLetter(team));
             SendRows(viewer, "PVPBD:" + req, rows);

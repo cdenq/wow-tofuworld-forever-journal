@@ -13,6 +13,7 @@
  *   used items    each twink consumable used at level 19 or lower (KIND_TWINK_USED), for Time Is Money and Fell Off the Back of a Kodo. Rage Potion and Thistle Tea, which only some classes can use, don't count there.
  *   bought items  Rage Potion and Thistle Tea, for Tea and Temper: Bind on Pickup and sold to different classes, so the purchases of every character of the account and the same faction count (KIND_TWINK_BOUGHT)
  *   bigger        each different player at least BIGGER_LEVELS above the killer, killed at level 19 or lower (KIND_BIGGER_VICTIM)
+ *   squads        elite duos and trios, from the kills of their members now (PvpProgress::BountyMembers): beaten as often as the least killed member was killed
  *   same target   the most kills of one target of each kind, from mod_forever_journal_tofu_pvp_kills
  *   every target  the guilds' members are read again every ROSTER_SECONDS; the achievement completes when each living enemy member is among the kills, and until then its bar stays one short of its number
  *   states        health, enchants, buffs, paused experience, the Inferno Robe, the Kalu'ak fishing pole, and suffix rerolls are looked at every STATE_CHECK_MS on the world thread, after the maps have updated, for the online characters in sCounts. A reroll count is the day's, and a level only rises, so 10 rerolls seen at level 19 were all made at 19 or lower.
@@ -319,15 +320,23 @@ namespace
     constexpr uint32 ROSTER_SECONDS = 300;
     std::mutex sRosterLock;
     std::array<std::array<std::vector<uint32>, BOUNTY_KINDS>, 2> sRoster;
+    std::array<std::map<uint32, std::vector<uint32>>, 2> sSquads;   // unit -> members, by the team that hunts them
 
     void ReadRoster()
     {
         std::array<std::array<std::vector<uint32>, BOUNTY_KINDS>, 2> roster;
+        std::array<std::map<uint32, std::vector<uint32>>, 2> squads;
         for (PvpProgress::BountyMember const& m : PvpProgress::BountyMembers())
             if (Bounty const kind = BountyOf(m.tier); kind != BOUNTY_KINDS)
-                roster[Player::TeamIdForRace(m.race) == TEAM_ALLIANCE ? TEAM_HORDE : TEAM_ALLIANCE][kind].push_back(m.guid);
+            {
+                TeamId const hunters = Player::TeamIdForRace(m.race) == TEAM_ALLIANCE ? TEAM_HORDE : TEAM_ALLIANCE;
+                roster[hunters][kind].push_back(m.guid);
+                if (m.squad)
+                    squads[hunters][m.squad].push_back(m.guid);
+            }
         std::lock_guard<std::mutex> guard(sRosterLock);
         sRoster = std::move(roster);
+        sSquads = std::move(squads);
     }
 
     bool KilledEvery(TeamId team, Bounty kind, std::unordered_set<uint32> const& targets)
@@ -337,7 +346,60 @@ namespace
         return !members.empty() && std::all_of(members.begin(), members.end(), [&](uint32 guid) { return targets.count(TargetKey(guid, kind)) != 0; });
     }
 
-    // count: different targets of the kind; same: the most kills of one of them.
+    // The elite goals that go by the units of the elites now.
+    struct EliteCounts
+    {
+        uint32 sameSolo = 0;    // the most kills of one solo elite
+        uint32 squads = 0;      // different squads beaten
+        uint32 sameSquad = 0;   // the most times one was
+        bool everySquad = false;
+    };
+    EliteCounts CountElites(TeamId team, std::unordered_map<uint32, uint32> const& killsOf)
+    {
+        EliteCounts out;
+        auto kills = [&killsOf](uint32 guid) { auto itr = killsOf.find(guid); return itr == killsOf.end() ? 0u : itr->second; };
+        TeamId const own = team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE;
+        std::lock_guard<std::mutex> guard(sRosterLock);
+        std::unordered_set<uint32> mates;
+        for (auto const& [unit, members] : sSquads[own])
+        {
+            uint32 beaten = UINT32_MAX;
+            for (uint32 guid : members)
+            {
+                mates.insert(guid);
+                beaten = std::min(beaten, kills(guid));
+            }
+            out.squads += beaten ? 1 : 0;
+            out.sameSquad = std::max(out.sameSquad, beaten);
+        }
+        out.everySquad = !sSquads[own].empty() && out.squads == sSquads[own].size();
+        for (uint32 guid : sRoster[own][BOUNTY_ELITE])
+            if (!mates.count(guid))
+                out.sameSolo = std::max(out.sameSolo, kills(guid));
+        return out;
+    }
+
+    // To the number, or one short of it until every target there is was killed: how many there are changes, and the criterion's number is only what the bar shows.
+    void RaiseEvery(Player* player, uint32 criterion, uint32 count, bool every)
+    {
+        if (AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(criterion); c && c->kill_creature.creatureCount)
+            Raise(player, criterion, every ? c->kill_creature.creatureCount : std::min<uint32>(count, c->kill_creature.creatureCount - 1));
+    }
+
+    void RaiseElites(Player* player, std::unordered_map<uint32, uint32> const& killsOf)
+    {
+        EliteCounts const elites = CountElites(player->GetTeamId(true), killsOf);
+        for (uint32 step = 0; step < SAME_STEPS; ++step)
+        {
+            Raise(player, FIRST_SAME_CRITERION + SAME_STEPS * BOUNTY_ELITE + step, elites.sameSolo);
+            Raise(player, FIRST_SAME_SQUAD_CRITERION + step, elites.sameSquad);
+        }
+        for (uint32 step = 0; step < SQUAD_STEPS; ++step)
+            Raise(player, FIRST_SQUAD_CRITERION + step, elites.squads);
+        RaiseEvery(player, EVERY_SQUAD_CRITERION, elites.squads, elites.everySquad);
+    }
+
+    // count: different targets of the kind; same: the most kills of one of them, which RaiseElites counts for elites.
     void RaiseBounties(Player* player, Bounty kind, uint32 count, uint32 same, bool every)
     {
         for (BountyGoal const& goal : BOUNTIES)
@@ -345,9 +407,8 @@ namespace
                 Raise(player, goal.criterion, count);
         for (BountyGoal const& goal : ALL_BOUNTIES)
             if (goal.kind == kind)
-                if (AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(goal.criterion); c && c->kill_creature.creatureCount)
-                    Raise(player, goal.criterion, every ? c->kill_creature.creatureCount : std::min<uint32>(count, c->kill_creature.creatureCount - 1));
-        for (uint32 step = 0; step < SAME_STEPS; ++step)
+                RaiseEvery(player, goal.criterion, count, every);
+        for (uint32 step = 0; step < SAME_STEPS && kind != BOUNTY_ELITE; ++step)
             Raise(player, FIRST_SAME_CRITERION + SAME_STEPS * kind + step, same);
     }
 
@@ -419,6 +480,7 @@ namespace
         }
         for (uint8 kind = 0; kind < BOUNTY_KINDS; ++kind)
             RaiseBounties(player, Bounty(kind), counts.bounties[kind], counts.same[kind], KilledEvery(player->GetTeamId(true), Bounty(kind), counts.targets));
+        RaiseElites(player, counts.killsOf);
         RaiseUsedItems(player, counts.usedItems);
         RaiseBought(player, counts.bought);
         RaiseBigger(player, uint32(counts.bigger.size()));
@@ -751,6 +813,11 @@ namespace
             madeUp(goal.criterion, goal.achievement);
         for (uint32 n = 0; n < SAME_STEPS * BOUNTY_KINDS; ++n)
             madeUp(FIRST_SAME_CRITERION + n, FIRST_SAME + n);
+        for (uint32 n = 0; n < SQUAD_STEPS; ++n)
+            madeUp(FIRST_SQUAD_CRITERION + n, FIRST_SQUAD + n);
+        madeUp(EVERY_SQUAD_CRITERION, EVERY_SQUAD);
+        for (uint32 n = 0; n < SAME_STEPS; ++n)
+            madeUp(FIRST_SAME_SQUAD_CRITERION + n, FIRST_SAME_SQUAD + n);
         for (uint32 step = 0; step < HEALTH_STEP_COUNT; ++step)
             madeUp(FIRST_HEALTH_CRITERION + step, FIRST_HEALTH + step);
         for (uint32 id = BIGGER_ONE; id <= HOUSE_ALWAYS_WINS; ++id)
@@ -1121,6 +1188,7 @@ namespace Journal::Goals
         uint32 count = 0, same = 0;
         bool added = false;
         std::unordered_set<uint32> targets;
+        std::unordered_map<uint32, uint32> killsOf;
         {
             std::lock_guard<std::mutex> guard(sCountsLock);
             auto itr = sCounts.find(killer->GetGUID().GetCounter());
@@ -1135,10 +1203,14 @@ namespace Journal::Goals
             count = counts.bounties[kind];
             same = counts.same[kind] = std::max(counts.same[kind], ++counts.killsOf[target]);
             targets = counts.targets;
+            if (kind == BOUNTY_ELITE)
+                killsOf = counts.killsOf;
         }
         if (added)
             Account::Record(killer, Account::KIND_BOUNTY_TARGET, TargetKey(target, kind));
         RaiseBounties(killer, kind, count, same, KilledEvery(killer->GetTeamId(true), kind, targets));
+        if (kind == BOUNTY_ELITE)
+            RaiseElites(killer, killsOf);
     }
 
     void OnPlayerKill(Player* killer, Player* victim, bool honorable)

@@ -47,7 +47,7 @@ static void CheckTables(char const* achievements, char const* criteria)
         ach[uint32(std::stoul(r[0]))] = r;
     std::set<uint32> ours;
     for (uint32 id = 60000; id <= 60500; ++id)
-        if (IsPvp(id) || IsFishing(id) || IsSecond(id) || IsClassGoal(id) || Journal::Island::Is(id))
+        if (IsPvp(id) || IsFishing(id) || IsSecond(id) || IsClassGoal(id) || Journal::Island::Is(id) || IsMoreBounties(id))
             ours.insert(id);
     CHECK(ours.size() == ach.size());
     for (uint32 id : ours)
@@ -125,6 +125,11 @@ static void CheckTables(char const* achievements, char const* criteria)
             uint32 const n = id - FIRST_SAME_CRITERION;
             CHECK(n < SAME_STEPS * BOUNTY_KINDS && of == FIRST_SAME + n && "MAE"[n / SAME_STEPS] == goal.back());
         }
+        else if (starts("SQUAD"))
+        {
+            uint32 const n = goal == "SQUADS" ? id - FIRST_SQUAD_CRITERION : goal == "SQUAD_EVERY" ? id - EVERY_SQUAD_CRITERION : id - FIRST_SAME_SQUAD_CRITERION;
+            CHECK(IsMoreBounties(of) && asset == MadeUpAsset(id) && n < (goal == "SQUADS" ? SQUAD_STEPS : goal == "SQUAD_EVERY" ? 1 : SAME_STEPS) && of == (goal == "SQUADS" ? FIRST_SQUAD : goal == "SQUAD_EVERY" ? EVERY_SQUAD : FIRST_SAME_SQUAD) + n);
+        }
         else if (goal == "HEALTH")
         {
             uint32 const step = id - FIRST_HEALTH_CRITERION;
@@ -182,7 +187,7 @@ int main(int argc, char** argv)
 
     // The range tests.
     CHECK(IsChallenge(60000) && IsChallenge(60006) && !IsChallenge(60007) && !IsChallenge(60010) && !IsChallenge(60046) && IsChallenge(FULL_RUN) && IsChallenge(60300) && IsChallenge(60321) && !IsChallenge(60322) && !IsChallenge(9300));
-    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && IsOurs(60047) && IsOurs(60056) && !IsOurs(60057) && !IsOurs(60099) && !IsChallenge(60047) && IsOurs(FULL_RUN) && IsOurs(60321) && IsOurs(60322) && IsOurs(60398) && IsOurs(60399) && IsOurs(60480) && !IsOurs(60481) && !IsChallenge(60399));
+    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && IsOurs(60047) && IsOurs(60056) && !IsOurs(60057) && !IsOurs(60099) && !IsChallenge(60047) && IsOurs(FULL_RUN) && IsOurs(60321) && IsOurs(60322) && IsOurs(60398) && IsOurs(60399) && IsOurs(60480) && IsOurs(60481) && IsOurs(60491) && !IsOurs(60492) && !IsChallenge(60399));
     CHECK(!IsMadeUpAsset(7937) && !IsMadeUpAsset(900044) && IsMadeUpAsset(FULL_RUN_ASSET));
     CHECK(ObjectiveCriterion(SILITHYST_A, TEAM_ALLIANCE) == 60075 && ObjectiveCriterion(SILITHYST_H, TEAM_HORDE) == 60093 && ObjectiveCriterion(SILITHYST_H, TEAM_ALLIANCE) == 0 && ObjectiveCriterion(0, TEAM_HORDE) == 0);
     CHECK(FigureCriterion(2, TEAM_ALLIANCE) == 0 && FigureCriterion(5, TEAM_HORDE) == 0);

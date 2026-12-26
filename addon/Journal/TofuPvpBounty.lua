@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the PvP top tab's Bounties sub-tab (key pvpbounty; Chris, 2026-12-23; once named World Bounties, and before that the Bounty List). Shared code: TofuPvp.lua. Server: PVPB, by P.LoadBounty; PVPA (achievement boxes BOUNTIES, GANKERS, ASSASSINS, ELITES) and PVPY bounty (Sync).
 --
--- From the top: the Sync row; a card with every bounty achievement (Chris, 2026-12-25); then the bots that hunt players, a card per guild: Gankers (map gankers), Assassins, and Elites, each with its killed count and a table of its members, sorted by any column, that the arrow opens and closes; last, what is still to come (pg:WorkCard). A faction view lists that faction's enemies, the account view both factions' (every target is the enemy of one faction only, so its numbers never mix two). A target is done once killed. Killed rows have a green background; a hunting target's zone is orange.
+-- From the top: the Sync row; a card with every bounty achievement (Chris, 2026-12-25); then the bots that hunt players, a card per guild: Gankers (map gankers), Assassins, and Elites, each with its killed count and a table of its members, sorted by any column, that the arrow opens and closes. An elite that plays in a duo or trio has the squad's name in Team. A faction view lists that faction's enemies, the account view both factions' (every target is the enemy of one faction only, so its numbers never mix two). A target is done once killed. Killed rows have a green background; a hunting target's zone is orange.
 -- Under the Sync row: Hide Killed. The rest is in the Filter button of the title bar (J.RegisterFilter). Hide Killed is the menu's Killed entry turned around, so the two always agree.
 -- Kills are never synced; the Sync row copies the achievements.
 
@@ -203,10 +203,6 @@ local function build(panel)
 		pg:AchBox(KEY .. "-all", "Achievements", allEntries(), ach.view, 0, render)
 		if pg.y ~= start then pg:Box(start) end
 		for _, g in ipairs(GROUPS) do group(g, targets, guilds[g.tier]) end
-		pg:WorkCard("bounty", "Still to Come", "bounties", {
-			"Elite squads: elites that hunt in teams, listed apart from the solo ones.",
-			"Achievements for bringing down a squad, and for doing it 5, 10, 25, 50, and 100 times.",
-		}, "Elites only hunt alone for now. Squads, and the achievements for them, are still being built.")
 	end
 
 	-- The Sync row.
