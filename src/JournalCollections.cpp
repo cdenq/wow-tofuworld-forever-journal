@@ -44,8 +44,9 @@
  *
  * Messages (see Journal.cpp for the wire format):
  *   C:<req>:<M|P|T|K|A>   -> CR:<req>:<kind>:<entries>, CD rows, CE
- *       <id>,<creature>,<item>,<quality>,<flags>,<class mask>,<source bits>,<era state>
- *       id = the spell for mounts and pets, the item for toys
+ *       <id>,<creature>,<item>,<quality>,<flags>,<class mask>,<source bits>,<era state>,<category>
+ *       id = the spell for mounts and pets, the item for toys; category (Tofu): a key of
+ *       addon/Journal/CollectionTree.lua, "-" for none (mod_forever_journal_tofu_collections_category)
  *   W:<req>:<kind>:<id>   -> WR:<req>:<kind>:<id>:<sources>, WD rows (below), WE
  *   O:<req>               -> OR:<req>:<rows>, OD rows, OE              toys the account has, consumables used
  *       <item>,<state>[,<character>]   (states at HandleOwnedToys: 0 bank, 1 bags, 2 another
@@ -306,6 +307,7 @@ namespace Journal::Collections
             uint32 classMask = 0;
             uint32 sources = 0;
             uint8 reqState = 0;
+            std::string category;  // Tofu: its type in the page's sidebar, empty for Miscellaneous
             std::vector<Source> list;
             std::map<char, uint32> more; // kind -> sources left out
         };
@@ -799,6 +801,26 @@ namespace Journal::Collections
                         e.classMask = classes;
                     }
                 }
+        }
+
+        // Tofu: the category of each entry, for the page's sidebar.
+        void ReadCategories()
+        {
+            QueryResult result = WorldDatabase.Query("SELECT Kind, ID, Category FROM mod_forever_journal_tofu_collections_category");
+            if (!result)
+            {
+                LOG_ERROR("server.loading", "mod-forever-journal: mod_forever_journal_tofu_collections_category is empty or missing; the Collections pages list everything under Miscellaneous");
+                return;
+            }
+            do
+            {
+                Field* f = result->Fetch();
+                std::string const letter = f[0].Get<std::string>();
+                for (uint8 kind = 0; kind < KIND_COUNT; ++kind)
+                    if (IsCatalogKind(kind) && letter.size() == 1 && letter[0] == KIND_LETTERS[kind])
+                        if (Entry* e = Find(kind, f[1].Get<uint32>()))
+                            e->category = f[2].Get<std::string>();
+            } while (result->NextRow());
         }
 
         // ---- loot ids that can give catalog items -----------------------------------------------
@@ -2062,6 +2084,7 @@ namespace Journal::Collections
         for (Sources::Provider const& provider : Providers())
             provider(providedItems, providedSpells);
         BuildCatalog(providedItems, providedSpells);
+        ReadCategories();
         FindLoot(lootIds);
     }
 
@@ -2130,6 +2153,8 @@ namespace Journal::Collections
                 sData.byId[kind][e.id] = i;
                 h = Fnv(Fnv(Fnv(Fnv(Fnv(h, e.id), e.creature), e.flags), e.sources), e.reqState);
                 h = Fnv(Fnv(Fnv(h, e.quality), e.classMask), e.items.empty() ? 0 : e.items.front());
+                for (char c : e.category)
+                    h = Fnv(h, uint8(c));
                 for (Source const& s : e.list)
                     h = Fnv(Fnv(Fnv(h, uint32(s.kind)), s.id), s.a);
             }
@@ -2277,8 +2302,8 @@ namespace Journal::Collections
         std::vector<std::string> rows;
         rows.reserve(sData.entries[kind].size());
         for (Entry const& e : sData.entries[kind])
-            rows.push_back(Acore::StringFormat("{},{},{},{},{},{},{},{}", e.id, e.creature, e.items.empty() ? 0 : e.items.front(),
-                e.quality, e.flags, e.classMask, e.sources, e.reqState));
+            rows.push_back(Acore::StringFormat("{},{},{},{},{},{},{},{},{}", e.id, e.creature, e.items.empty() ? 0 : e.items.front(),
+                e.quality, e.flags, e.classMask, e.sources, e.reqState, e.category.empty() ? "-" : e.category));
         std::string const letter(1, KIND_LETTERS[kind]);
         Send(player, "CR:" + req + ":" + letter + ":" + std::to_string(rows.size()));
         SendRows(player, "CD:" + req, rows);
