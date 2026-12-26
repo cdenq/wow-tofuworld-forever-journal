@@ -104,7 +104,7 @@ J.RegisterFilter(KEY, {
 
 -- The sub-tab's label, and with it the window title: each achievement once, a PvP one both factions can earn once for each on the account view.
 local function report()
-	return A.ReportList(KEY, A.Counted(), J.ViewFor(KEY), "Achievements earned, each once however many characters have it. On the account view a PvP one counts once for each faction. Feats of Strength are not counted.")
+	return A.ReportList(KEY, A.Counted(), J.ViewFor(KEY), "Achievements earned, each once however many characters have it. On the account view a PvP one counts once for each faction. Feats of Strength count and give no points; Other is not counted.")
 end
 
 J.ProvideProgress(KEY, function ()
@@ -205,7 +205,7 @@ local function build(panel)
 	track:SetTexture(0, 0, 0, 0.6)
 	J.SetTooltip(points, function (tip)
 		tip:AddLine("Achievement points")
-		tip:AddLine("Unique achievements: one earned on two characters counts once. Viewing Account, a PvP one counts once for each faction. Feats of Strength and Other have no points and are not in the count.", 1, 1, 1, true)
+		tip:AddLine("Unique achievements: one earned on two characters counts once. Viewing Account, a PvP one counts once for each faction. Feats of Strength are in the count and give no points. Other is in neither.", 1, 1, 1, true)
 	end)
 
 	local recent = A.CreateRecent(body)
@@ -333,7 +333,7 @@ local function build(panel)
 		end
 		return {
 			name = inf.name, description = inf.description, icon = inf.icon, points = inf.points, state = st, line = line, amount = amount,
-			tag = v == "E" and e.faction and not e.same and FACTION_TEXT[e.faction] or nil, selected = state.selected == e.id,
+			tag = v == "E" and e.faction and not e.same and FACTION_TEXT[e.faction] or nil, marks = A.Marks(e), selected = state.selected == e.id,
 			click = function () if IsModifiedClick("CHATLINK") then link(e.id) else select_(e.id) end end,
 			tip = function (tip)
 				tip:AddLine(inf.name)
@@ -345,6 +345,7 @@ local function build(panel)
 					J.AddAccountLines(tip, e)
 				end
 				if A.Has(e.flags, A.FLAG_REALM_FIRST) then tip:AddLine(A.REALM_FIRST_NOTE, 0.7, 0.7, 0.7, true) end
+				A.AddNotes(tip, e)
 			end,
 		}
 	end
@@ -380,6 +381,7 @@ local function build(panel)
 				tip:AddLine(FACTION_TEXT[x.faction] .. "  " .. (firstIn(x, v) or progressText(x, v) or "Not started"), 1, 1, 1, true)
 			end
 			if J.StageLocked(lead.era) then tip:AddLine(J.LockLine(lead.era), J.LOCK_LINE_COLOR[1], J.LOCK_LINE_COLOR[2], J.LOCK_LINE_COLOR[3], true) end
+			A.AddNotes(tip, lead)
 		end
 		return { kind = "cell", id = lead.id, twin = other.id, spec = s, height = 62, gap = 4 }
 	end
@@ -728,8 +730,9 @@ local function build(panel)
 		if J.StageLocked(e.era) and not J.DoneIn(e, v) then table.insert(blocks, { kind = "text", text = J.LockLine(e.era), color = J.LOCK_LINE_COLOR }) end
 		local c, f = e, focus(e, v)
 		if v == "E" and e.same then c, f = ahead(e) end
-		local gone = state.howTo[c.id] and state.howTo[c.id].gone or 0
-		if gone > 0 and not J.DoneIn(e, v) then table.insert(blocks, { kind = "text", text = "Progression characters only, until stage " .. gone .. "/18.", color = J.LOCK_LINE_COLOR }) end
+		if A.Has(e.flags, A.FLAG_FEAT) then table.insert(blocks, { kind = "text", text = A.FEAT_NOTE, color = A.FEAT_COLOR }) end
+		if A.GoneNote(c) then table.insert(blocks, { kind = "text", text = A.GoneNote(c), color = A.PROGRESSION_COLOR }) end
+		if A.Has(e.flags, A.FLAG_SHARED_WORK) then table.insert(blocks, { kind = "text", text = "\n" .. A.SHARED_NOTE, color = A.SHARED_COLOR }) end
 		progressBlocks(e, v, blocks)
 		criteriaBlocks(c, f, blocks, v == "E" and not e.same and (f ~= v and f or e.twin and e.faction) or nil)
 		rewardBlocks(e, blocks)

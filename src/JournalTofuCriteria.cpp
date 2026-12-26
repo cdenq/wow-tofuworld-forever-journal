@@ -98,7 +98,7 @@ namespace
     };
 
     // Achievements only a Progression character can earn, and the stage at which even that ends (Chris, 2026-12-26).
-    std::map<uint32, uint8> const GONE_AT = { { 425, 13 }, { 430, 13 }, { 432, 18 }, { 533, 13 }, { 2019, 16 }, { 2079, 8 }, { 2116, 7 } };
+    std::map<uint32, uint8> const GONE_AT = { { 425, 13 }, { 430, 13 }, { 432, 18 }, { 533, 13 }, { 684, 13 }, { 879, 2 }, { 2019, 16 }, { 2079, 8 }, { 2116, 7 }, { 61600, 2 }, { 61601, 2 }, { 61659, 13 } };
 
     // Pairs that count as one although the five opposing champions have other names on each side: both Trials of the Champion.
     std::map<uint32, uint32> const SAME_BY_HAND = { { 4296, 3778 }, { 4298, 4297 } };

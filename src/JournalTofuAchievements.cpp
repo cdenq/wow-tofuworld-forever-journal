@@ -4,10 +4,11 @@
  * The client already knows every achievement it has in its Achievement.dbc (name, description, icon, points, criteria, the character's progress and dates) and every title in its CharTitles.dbc. What only the server knows is sent here:
  *
  *   ACH:<req>                   -> ACHR:<req>:<rows>, ACHD rows, ACHE   every achievement and statistic the server has
- *       row  <id>[-<last id>],<flags>,<faction>,<era>   (consecutive ids with the same values share a row)
- *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 challenge or progression (Journal::Goals::IsChallenge: 60000 to 60006 and 60100 to 60321), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799), 0x20 the other faction has the very same one (Journal::Criteria::IsSame)
+ *       row  <id>[-<last id>],<flags>,<faction>,<era>,<gone>   (consecutive ids with the same values share a row)
+ *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 challenge or progression (Journal::Goals::IsChallenge: 60000 to 60006 and 60100 to 60321), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799), 0x20 the other faction has the very same one (Journal::Criteria::IsSame), 0x40 several characters of the account can work on it together (IsSharedWork); every other one must be completed by one character
  *            faction A Alliance only, H Horde only, - both
  *            era     the mod-individual-progression state it can be earned at (Journal::Era::Achievement), 0 without era locks
+ *            gone    the progression stage at which it goes away for good (Journal::Criteria::GoneAt), 0 for never
  *   ACHP, ACHC, ACHL, ACHT: progress, what counts toward an achievement, and the pairs of the two factions' versions (JournalTofuProgress.cpp)
  *   ACHG:<req>: the page's category tree and what it lists where (JournalTofuCategories.cpp)
  *   ACHN:<req>: the achievement series (JournalTofuSeries.cpp)
@@ -104,6 +105,7 @@ namespace
         FLAG_TOFU        = 0x08,
         FLAG_RETAIL      = 0x10,
         FLAG_SAME        = 0x20,
+        FLAG_SHARED_WORK = 0x40,
     };
 
     // Flags of an ACHWD row.
@@ -290,12 +292,24 @@ namespace
         return '1';
     }
 
-    std::string IndexRow(uint32 first, uint32 last, uint32 flags, char faction, uint8 era)
+    // Counted over several characters of the account (Chris, 2026-12-26): the honor ranks, which look at a number the Journal keeps for the faction, the challenges and progression with every class, the quests and recipes that no single character can finish, and Tea and Temper. Everything else must be completed by one character, and Sync then copies it.
+    bool IsSharedWork(AchievementEntry const* ach)
+    {
+        uint32 const id = ach->ID;
+        if (Goals::PlaceOf(id).IsAllClasses() || ZoneQuests::IsShared(id) || ProfessionGoals::IsShared(id) || id == Goals::TEA_AND_TEMPER_A || id == Goals::TEA_AND_TEMPER_H)
+            return true;
+        if (ach->flags & ACHIEVEMENT_FLAG_COUNTER)
+            return false;
+        AchievementCriteriaEntryList const* criteria = CriteriaOf(ach);
+        return criteria && !criteria->empty() && criteria->front()->requiredType == ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK;
+    }
+
+    std::string IndexRow(uint32 first, uint32 last, uint32 flags, char faction, uint8 era, uint8 gone)
     {
         std::string row = std::to_string(first);
         if (last != first)
             row += "-" + std::to_string(last);
-        return row + "," + std::to_string(flags) + "," + faction + "," + std::to_string(era);
+        return row + "," + std::to_string(flags) + "," + faction + "," + std::to_string(era) + "," + std::to_string(gone);
     }
 
     void BuildIndex()
@@ -304,7 +318,7 @@ namespace
         bool open = false;
         uint32 first = 0, last = 0, flags = 0;
         char faction = '-';
-        uint8 era = 0;
+        uint8 era = 0, gone = 0;
         for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
         {
             AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
@@ -323,24 +337,28 @@ namespace
                 f |= FLAG_RETAIL;
             if (Criteria::IsSame(id))
                 f |= FLAG_SAME;
+            if (IsSharedWork(ach))
+                f |= FLAG_SHARED_WORK;
             // Achievement.dbc's faction: 0 Horde, 1 Alliance, -1 both (DBCStructure.h).
             char fac = ach->requiredFaction == 0 ? 'H' : ach->requiredFaction == 1 ? 'A' : '-';
             uint8 e = Era::On() ? Era::Achievement(id) : 0;
-            if (open && id == last + 1 && f == flags && fac == faction && e == era)
+            uint8 g = Era::On() ? Criteria::GoneAt(id) : 0;
+            if (open && id == last + 1 && f == flags && fac == faction && e == era && g == gone)
             {
                 last = id;
                 continue;
             }
             if (open)
-                sIndexRows.push_back(IndexRow(first, last, flags, faction, era));
+                sIndexRows.push_back(IndexRow(first, last, flags, faction, era, gone));
             open = true;
             first = last = id;
             flags = f;
             faction = fac;
             era = e;
+            gone = g;
         }
         if (open)
-            sIndexRows.push_back(IndexRow(first, last, flags, faction, era));
+            sIndexRows.push_back(IndexRow(first, last, flags, faction, era, gone));
     }
 
     char FactionOf(bool alliance, bool horde)

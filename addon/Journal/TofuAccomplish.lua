@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: what the sub-tabs of Accomplishments share (claude/cj/achievements.md): the account's achievements, whose records count (views), and the stock achievement window's look. Loads before TofuAchievements.lua, TofuStatistics.lua, TofuTitles.lua, and TofuChallenges.lua. Server: src/JournalTofuAchievements.cpp.
 --
 --   A.Load(done)                     the achievement list with who on the account has each; done(true) or done(false)
---   A.entries, A.byId                entries { id, flags, faction, scope, era, doneHere, first, by } for the shared done helpers (Widgets.lua); scope "faction": PvP, each faction's progress on its own
+--   A.entries, A.byId                entries { id, flags, faction, scope, era, gone, doneHere, first, by } for the shared done helpers (Widgets.lua); scope "faction": PvP, each faction's progress on its own
 --   A.Info(id)                       the client's name, points, description, icon, reward, category, completed, and date
 --   A.Count(list, view)              done, total
 --   A.DateIn(entry, view)            "MM/DD/YY" and a sortable number, for the view's first earner
@@ -27,7 +27,7 @@ local setShown = J.SetShown
 local A = {}
 J.Accomplish = A
 
-A.FLAG_STATISTIC, A.FLAG_REALM_FIRST, A.FLAG_FEAT, A.FLAG_TOFU, A.FLAG_RETAIL, A.FLAG_SAME = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
+A.FLAG_STATISTIC, A.FLAG_REALM_FIRST, A.FLAG_FEAT, A.FLAG_TOFU, A.FLAG_RETAIL, A.FLAG_SAME, A.FLAG_SHARED_WORK = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40
 A.TOP = 30 -- height of the row with the view buttons, search, and filter
 
 local ART = "Interface\\AchievementFrame\\"
@@ -81,19 +81,20 @@ end
 
 A.entries, A.byId = nil, nil
 
+local INDEX_FORM = 2 -- raised when a row gets another field: a list kept in the older form is asked for again
 local function loadIndex(done)
 	local cache = J.Cache()
-	if cache and cache.accomplishments then done(cache.accomplishments) return end
+	if cache and cache.accomplishments and cache.accomplishments.form == INDEX_FORM then done(cache.accomplishments) return end
 	J.Request("ACH", nil, function (result)
 		if not result then done(nil) return end
-		local idx = { list = {} }
+		local idx = { list = {}, form = INDEX_FORM }
 		for _, r in ipairs(result.rows) do
 			local first, last = tostring(r[1]):match("^(%d+)%-?(%d*)$")
 			first = tonumber(first)
 			last = tonumber(last) or first
 			if first then
 				for id = first, last do
-					table.insert(idx.list, { id = id, flags = tonumber(r[2]) or 0, faction = tostring(r[3] or "-"), era = tonumber(r[4]) or 0 })
+					table.insert(idx.list, { id = id, flags = tonumber(r[2]) or 0, faction = tostring(r[3] or "-"), era = tonumber(r[4]) or 0, gone = tonumber(r[5]) or 0 })
 				end
 			end
 		end
@@ -325,7 +326,7 @@ function A.Load(done)
 		if not A.entries then
 			A.entries, A.byId = {}, {}
 			for _, r in ipairs(idx.list) do
-				local e = { id = r.id, flags = r.flags, era = r.era, faction = r.faction ~= "-" and r.faction or nil }
+				local e = { id = r.id, flags = r.flags, era = r.era, gone = r.gone or 0, faction = r.faction ~= "-" and r.faction or nil }
 				table.insert(A.entries, e)
 				A.byId[e.id] = e
 			end
@@ -377,7 +378,7 @@ function A.ReportList(key, list, view, tip)
 	return done, total
 end
 
--- Feats of Strength and Other are listed and counted on their own, but not toward completion, as the stock window does with feats: many can no longer be earned. The tree says which categories count.
+-- What counts toward completion: every achievement in a category that the tree counts, Feats of Strength included, which only give no points (Chris, 2026-12-26). Other (unobtainable, arena seasons, admin) is listed and not counted. Without the tree (an older server) the feats stand in their own stock category and are left out.
 local function isCounted(e)
 	local c = categories and categories.byId[A.CategoryOf(e) or 0]
 	if c then return c.counted end
@@ -837,7 +838,9 @@ function A.CreateCell(parent)
 		local locked = spec.state == "locked"
 		self:Color()
 		self.name:SetText(spec.name or "")
-		if spec.tag and spec.tag ~= "" then self.name:SetText((spec.name or "") .. "  " .. spec.tag) end
+		for _, tag in ipairs({ spec.tag or "", spec.marks or "" }) do
+			if tag ~= "" then self.name:SetText(self.name:GetText() .. "  " .. tag) end
+		end
 		self.description:SetText(spec.description or "")
 		self.icon:SetTexture(spec.icon or QUESTION)
 		self.icon:SetDesaturated(not earned)
@@ -1262,6 +1265,35 @@ function A.Tree(stats, test)
 end
 
 -- Every Realm First's hover says so, on Achievements and Titles.
+-- What an achievement is besides its text: the marks after its name on a card, and the notes of its hover and its detail.
+A.FEAT_COLOR = { 0.9, 0.7, 0.35 }
+A.PROGRESSION_COLOR = { 0.76, 0.6, 1 } -- the violet of everything that goes away at a later progression stage, as on Quests
+A.SHARED_COLOR = { 0.35, 0.85, 0.85 }
+A.FEAT_NOTE = "Feat of Strength: it gives no achievement points."
+A.SHARED_NOTE = "Shared by your characters: more than one of them can work on this, and what they do is added up."
+
+function A.Marks(e)
+	local marks = {}
+	if A.Has(e.flags, A.FLAG_FEAT) then table.insert(marks, "|cffe6b359Feat|r") end
+	if (e.gone or 0) > 0 then table.insert(marks, "|cffc299ffProgression|r") end
+	return table.concat(marks, "  ")
+end
+
+function A.GoneNote(e)
+	return (e.gone or 0) > 0 and "Progression: only a Progression character can earn this, and only before stage " .. e.gone .. "/18." or nil
+end
+
+-- The notes of a hover, after everything else. One character must complete an achievement unless it says otherwise, so only the shared ones say something, in a paragraph of its own: it is no part of what the achievement asks for.
+function A.AddNotes(tip, e)
+	local function line(text, c) tip:AddLine(text, c[1], c[2], c[3], true) end
+	if A.Has(e.flags, A.FLAG_FEAT) then line(A.FEAT_NOTE, A.FEAT_COLOR) end
+	if A.GoneNote(e) then line(A.GoneNote(e), A.PROGRESSION_COLOR) end
+	if A.Has(e.flags, A.FLAG_SHARED_WORK) then
+		tip:AddLine(" ")
+		line(A.SHARED_NOTE, A.SHARED_COLOR)
+	end
+end
+
 A.REALM_FIRST_NOTE = "Every character that meets this earns it, not only the first on the realm, so that early players have no advantage."
 
 -- The place of every achievement in the client's own order: its categories' as listed, and within one the client's.

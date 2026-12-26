@@ -35,7 +35,7 @@ local HOW = {
 local MASKS = { [23] = 9, [31] = 9, [82] = 12, [72] = 0 }
 local HAVE = { [33] = 2 }
 CRIT = {
-	ACH = function () return nil, { "429,0,-,0", "432,0,-,0", "547,0,A,0", "621,0,-,0", "684,0,-,0", "1436,0,-,0", "1563,0,-,0", "1723,0,-,0", "4784,32,A,0", "4785,32,H,0" } end,
+	ACH = function () return nil, { "429,0,-,0", "432,4,-,0,18", "547,0,A,0", "621,0,-,0", "684,0,-,0", "1436,0,-,0", "1563,64,-,0,0", "1723,0,-,0", "4784,32,A,0", "4785,32,H,0" } end,
 	ACHA = function () return nil, OWNED or {} end,
 	ACHT = function () return nil, { "4784,4785" } end,
 	ACHG = function () return nil, {} end,
@@ -90,7 +90,31 @@ function CHECK(t)
 		open(1723)
 		shows("Kills from a vehicle or cannon in Wintergrasp") shows("37 / 100")
 		open(432)
-		shows("Progression characters only, until stage 18/18.") shows("Trial of the Naaru: Magtheridon")
+		shows("Progression: only a Progression character can earn this, and only before stage 18/18.") shows("Feat of Strength: it gives no achievement points.") shows("Trial of the Naaru: Magtheridon")
+	end)
+	t.step("marks and notes", function ()
+		local A = J.Accomplish
+		local function hover(id)
+			open(id)
+			local card = t.find(function (f) return f.__kind == "Button" and rawget(f, "spec") and f.spec.tip and f.spec.name == NAMES[id] and f:IsVisible() end)
+			assert(card, "no card of " .. id)
+			local lines = {}
+			card.spec.tip({ AddLine = function (_, text, r) table.insert(lines, { text, r }) end, AddDoubleLine = function () end })
+			return card, lines
+		end
+		local card, lines = hover(432)
+		assert(card.name:GetText():find("Feat|r  |cffc299ffProgression", 1, true), "the marks: " .. card.name:GetText())
+		assert(lines[#lines][1] == A.GoneNote(A.byId[432]) and lines[#lines][2] == A.PROGRESSION_COLOR[1] and lines[#lines - 1][1] == A.FEAT_NOTE, "the notes of a feat that goes away")
+		hides(A.SHARED_NOTE)
+		card, lines = hover(1563)
+		assert(card.name:GetText() == NAMES[1563], "a mark on a plain one")
+		assert(lines[#lines][1] == A.SHARED_NOTE and lines[#lines][2] == A.SHARED_COLOR[1] and lines[#lines - 1][1] == " ", "the shared note stands by itself")
+		shows(A.SHARED_NOTE)
+		card, lines = hover(684)
+		for _, l in ipairs(lines) do assert(l[1] ~= A.SHARED_NOTE and l[1] ~= A.FEAT_NOTE, "a note on a plain one") end
+		local function counted(id) for _, e in ipairs(A.Counted()) do if e.id == id then return true end end end
+		assert(counted(684), "684 counts")
+		hides(A.SHARED_NOTE)
 	end)
 	t.step("the same for both factions", function ()
 		local A = J.Accomplish
