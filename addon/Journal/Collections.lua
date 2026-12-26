@@ -1,17 +1,17 @@
--- The Mounts, Pets and Toys tabs, laid out like retail's Collections: a list on the left (search,
--- filters, collected count) and on the right the selected one's model, a Summon or Use button
+-- The Mounts, Pets, Toys, Consumables, and Tabards and Shirts tabs. Tofu: at the left a search box, the
+-- Organize button, and core's sidebar with the page's categories (CollectionTree.lua); in the middle the
+-- category's list with its count and order; at the right the selected one's model, a Summon or Use button,
 -- and where it comes from. Data from CollectionData.lua.
 
 local J = Journal
 local setShown = J.SetShown
 local band = bit.band
 
-local LIST_WIDTH = 300
+local RAIL_WIDTH = J.RAIL_WIDE
+local LIST_WIDTH = 256
 local ROW_HEIGHT = 40
-local ROWS = 11
--- With DragonUI: its Mounts window's 46px row plate (the height the art is cut at), so fewer rows.
+-- With DragonUI: its Mounts window's 46px row plate (the height the art is cut at).
 local DUI_ROW_HEIGHT = 46
-local DUI_ROWS = 10
 local DUI_ROW_ICON = 38
 local DUI_INFO_ICON = 40
 
@@ -275,8 +275,7 @@ local function buildTab(kind, panel)
 	local CO = dragonCollections()
 	-- Favourites are DragonUI's, per companion kind; toys have none.
 	local favKind = CO and info.companion
-	local rowHeight, rowCount = ROW_HEIGHT, ROWS
-	if CO then rowHeight, rowCount = DUI_ROW_HEIGHT, DUI_ROWS end
+	local rowHeight = CO and DUI_ROW_HEIGHT or ROW_HEIGHT
 
 	-- Keyed by the creature the client lists the companion with, as DragonUI's window does; only
 	-- one you own can be a favourite.
@@ -299,19 +298,57 @@ local function buildTab(kind, panel)
 	local body = CreateFrame("Frame", nil, panel)
 	body:SetAllPoints(panel)
 
-	-- left: search, order, count, list (the Filter button is in the title bar)
+	-- left: search, Organize, categories (the Filter button is in the title bar)
 
-	local left = CreateFrame("Frame", nil, body)
-	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
-	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
-	left:SetWidth(LIST_WIDTH)
+	local side = CreateFrame("Frame", nil, body)
+	side:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
+	side:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
+	side:SetWidth(RAIL_WIDTH)
 
-	local search = J.CreateEditBox(left, LIST_WIDTH - 104)
-	search:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -4)
+	local render, pickCategory
+	local choice = J.CollectionChoice(kind)
+
+	local search = J.CreateEditBox(side, RAIL_WIDTH - 110)
+	search:SetPoint("TOPLEFT", side, "TOPLEFT", 8, -4)
 	search.hint = search:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	search.hint:SetPoint("LEFT", search, "LEFT", 2, 0)
 	search.hint:SetText("Search " .. info.name:lower())
 	search.hint:SetTextColor(0.6, 0.6, 0.6)
+
+	local organize = J.CreateDropdown(side, 96, function ()
+		local items = {}
+		for _, o in ipairs(J.COLLECTION_ORDERS) do
+			if o.key ~= "E" or J.Has(J.HELLO_PROGRESSION) then
+				table.insert(items, { text = o.name, checked = J.CollectionOrder(kind) == o.key, tooltipTitle = o.name, tooltipText = o.tip,
+					func = function ()
+						CloseDropDownMenus()
+						if J.CollectionOrder(kind) == o.key then return end
+						choice.order = o.key
+						pickCategory(choice[o.key] or "all")
+					end })
+			end
+		end
+		return items
+	end)
+	organize:SetPoint("TOPRIGHT", side, "TOPRIGHT", 0, -3)
+	organize:SetText("Organize")
+	J.SetTooltip(organize, function (tip)
+		for _, o in ipairs(J.COLLECTION_ORDERS) do
+			if o.key == J.CollectionOrder(kind) then
+				tip:SetText("Organize: " .. o.name, 1, 0.82, 0)
+				tip:AddLine(o.tip, 1, 1, 1, true)
+			end
+		end
+	end)
+
+	local rail = J.CreateRail(side, function (id) pickCategory(id) end, { top = 30, width = RAIL_WIDTH, folders = true })
+
+	-- middle: count, order, list
+
+	local left = CreateFrame("Frame", nil, body)
+	left:SetPoint("TOPLEFT", side, "TOPRIGHT", 6, 0)
+	left:SetPoint("BOTTOMLEFT", side, "BOTTOMRIGHT", 6, 0)
+	left:SetWidth(LIST_WIDTH)
 
 	local SORTS = { { nil, "Name", "Name" }, { "newest", "Newest first", "Newest" }, { "oldest", "Oldest first", "Oldest" } }
 	local sortButton = J.CreateDropdown(left, 90, function ()
@@ -325,20 +362,22 @@ local function buildTab(kind, panel)
 		end
 		return items
 	end)
-	sortButton:SetPoint("LEFT", search, "RIGHT", 6, 0)
+	sortButton:SetPoint("TOPRIGHT", left, "TOPRIGHT", 0, -3)
 	J.SetTooltip(sortButton, "Sort by", "ANCHOR_BOTTOMRIGHT")
 
 	local count = left:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	count:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -30)
-	count:SetPoint("RIGHT", left, "RIGHT", -8, 0)
+	count:SetPoint("TOPLEFT", left, "TOPLEFT", 6, -9)
+	count:SetPoint("RIGHT", sortButton, "LEFT", -6, 0)
 	count:SetJustifyH("LEFT")
 
 	-- DragonUI's Random Favorite, from its window's top band: the same picker, and dragged it is
 	-- the same macro.
+	local listTop = 30
 	if favKind and CO.SummonRandomFavorite then
+		listTop = 52
 		local random = CreateFrame("Button", nil, left)
 		random:SetSize(20, 20)
-		random:SetPoint("TOPRIGHT", left, "TOPRIGHT", -6, -25)
+		random:SetPoint("TOPRIGHT", left, "TOPRIGHT", -6, -29)
 		local icon = random:CreateTexture(nil, "ARTWORK")
 		icon:SetAllPoints(random)
 		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -348,7 +387,6 @@ local function buildTab(kind, panel)
 		local caption = left:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		caption:SetPoint("RIGHT", random, "LEFT", -5, 0)
 		caption:SetText("Random favorite")
-		count:SetPoint("RIGHT", caption, "LEFT", -6, 0)
 		random:SetScript("OnClick", function ()
 			CO.SummonRandomFavorite(favKind)
 			J.Debounce("collection-companions", 0.5, function () J.Fire("COMPANIONS") end)
@@ -370,7 +408,7 @@ local function buildTab(kind, panel)
 	end
 
 	local listInset = J.CreateInset(left)
-	listInset:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -46)
+	listInset:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -listTop)
 	listInset:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", 0, 0)
 
 	local scrollName = J.UniqueName("CollectionScroll")
@@ -409,7 +447,6 @@ local function buildTab(kind, panel)
 	end
 
 	local rows = {}
-	local render
 
 	-- One the catalog leaves out but the character has sits in its extras (CollectionData.lua).
 	local function entryById(id)
@@ -424,7 +461,7 @@ local function buildTab(kind, panel)
 		render()
 	end
 
-	for i = 1, rowCount do
+	local function makeRow(i)
 		local b = CreateFrame("Button", nil, listInset)
 		b:SetHeight(rowHeight)
 		b:SetPoint("TOPLEFT", listInset, "TOPLEFT", 6, -6 - (i - 1) * rowHeight)
@@ -464,10 +501,12 @@ local function buildTab(kind, panel)
 		b.marks:SetPoint("RIGHT", b, "RIGHT", CO and -32 or -20, 0)
 		b.name:SetPoint("RIGHT", b.marks, "LEFT", -2, 0)
 		b.name:SetJustifyH("LEFT")
+		b.name:SetHeight(14) -- one line, ending in dots when it does not fit
 		b.sub = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
 		b.sub:SetPoint("RIGHT", b.marks, "LEFT", -2, 0)
 		b.sub:SetJustifyH("LEFT")
+		b.sub:SetHeight(12)
 		b.lock = b:CreateTexture(nil, "OVERLAY")
 		b.lock:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
 		b.lock:SetSize(16, 16)
@@ -512,7 +551,7 @@ local function buildTab(kind, panel)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
-		rows[i] = b
+		return b
 	end
 
 	local function summary(e)
@@ -524,7 +563,11 @@ local function buildTab(kind, panel)
 		return table.concat(parts, ", ")
 	end
 
-	local function renderList()
+	-- Tofu: as many rows as the pane holds, down to its bottom.
+	local rowCount = 0
+	local renderList
+	renderList = function ()
+		rowCount = J.FitRows(rows, listInset, rowHeight, makeRow, renderList)
 		local offset = FauxScrollFrame_GetOffset(scroll)
 		for i = 1, rowCount do
 			local b = rows[i]
@@ -1183,8 +1226,14 @@ local function buildTab(kind, panel)
 			return
 		end
 		body:Show()
+		-- Tofu: a search looks through every category, and one with nothing in the view gives way to all of them.
+		local order, searching = J.CollectionOrder(kind), (search:GetText() or "") ~= ""
+		local tree, byId = J.CollectionTree(kind, order, state.catalog)
+		local category = not searching and byId[choice[order] or "all"] or byId.all
+		rail:Set(tree, not searching and category.id or nil, state.revealCategory)
+		state.revealCategory = nil
 		local have, total
-		state.entries, have, total = J.FilteredEntries(kind, state.catalog, search:GetText())
+		state.entries, have, total = J.FilteredEntries(kind, state.catalog, search:GetText(), category.id)
 		if favKind and not J.CollectionSort(kind) then
 			-- Favourites first, the rest in the order they came: DragonUI's window sorts the same way.
 			-- Not when sorting by Newest / Oldest, which is asked for to see that order.
@@ -1196,7 +1245,7 @@ local function buildTab(kind, panel)
 		for _, o in ipairs(SORTS) do if o[1] == J.CollectionSort(kind) then sortButton:SetText(o[3]) end end
 		-- The trophy kinds count for the account; the rest is this character's in every view, and says so.
 		local label = (info.trophy or J.ViewFor(kind) == "C") and (info.have or "Collected") or "This character"
-		count:SetText(string.format("%s: |cffffffff%d|r / %d", label, have, total))
+		count:SetText(string.format("%s: |cffffffff%d|r / %d", label, category.done, category.total))
 		reportProgress(kind, have, total)
 		if not state.selected and JournalCharDB.collectionSelected then
 			state.selected = entryById(JournalCharDB.collectionSelected[kind] or -1)
@@ -1252,6 +1301,29 @@ local function buildTab(kind, panel)
 	end
 
 	local lastText = ""
+
+	-- Tofu: lists a category; a pick also ends the search.
+	pickCategory = function (id)
+		choice[J.CollectionOrder(kind)] = id
+		if (search:GetText() or "") ~= "" then
+			lastText = ""
+			search:SetText("")
+			search:ClearFocus()
+		end
+		FauxScrollFrame_SetOffset(scroll, 0)
+		local bar = _G[scrollName .. "ScrollBar"]
+		if bar then bar:SetValue(0) end
+		render()
+	end
+
+	-- Tofu: goes to a category that lists the entry, unless the one shown does.
+	local function showCategoryOf(e)
+		local order = J.CollectionOrder(kind)
+		if not e or J.InCategory(kind, choice[order], e) then return end
+		choice[order] = J.CategoryHome(kind, order, e)
+		state.revealCategory = true
+	end
+
 	search:SetScript("OnTextChanged", function (self)
 		local text = self:GetText() or ""
 		setShown(self.hint, text == "" and not self:HasFocus())
@@ -1297,6 +1369,7 @@ local function buildTab(kind, panel)
 		JournalCharDB.collectionSelected[kind] = id
 		state.selected = entryById(id)
 		state.reveal = true
+		showCategoryOf(state.selected)
 		-- Cleared without the search's debounce, which would scroll the list back to the top.
 		lastText = ""
 		if (search:GetText() or "") ~= "" then search:SetText("") end
@@ -1322,6 +1395,7 @@ local function buildTab(kind, panel)
 			local e = entryById(p.id)
 			if not e or e == state.selected then return end
 			state.reveal = true
+			showCategoryOf(e)
 			select(e)
 		end,
 	})

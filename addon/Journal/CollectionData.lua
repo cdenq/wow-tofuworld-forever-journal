@@ -56,7 +56,7 @@ local function buildCatalog(rows)
 	local list, byId, sourceBits = {}, {}, {}
 	for _, r in ipairs(rows) do
 		local e = { id = r[1], creature = r[2], item = r[3], quality = r[4] or 1, flags = r[5] or 0, classMask = r[6] or 0,
-			sources = r[7] or 0, reqState = r[8] or 0 }
+			sources = r[7] or 0, reqState = r[8] or 0, category = r[9] }
 		local a, h = band(e.flags, J.ENTRY.ALLIANCE) ~= 0, band(e.flags, J.ENTRY.HORDE) ~= 0
 		e.faction = a and not h and "A" or h and not a and "H" or nil
 		if band(e.flags, J.ENTRY.CLASS) == 0 then e.classMask = 0 end
@@ -597,24 +597,30 @@ local function onPage(kind, e, view, showUnobtainable)
 	return J.InView(e, view) or (view == "C" and mine), mine
 end
 
--- Collected and total as J.FilteredEntries counts them, without asking the client for the item names.
-function J.CollectionCount(kind, catalog)
+-- Tofu: runs fn(entry, mine) for every entry of the view, whatever the filters hide, without asking the client for the item names.
+function J.EachListed(kind, catalog, fn)
 	local view, showUnobtainable = J.ViewFor(kind), J.FilterShown(kind, "unobtainable")
-	local have, total = 0, 0
 	for _, e in ipairs(withOwned(kind, catalog)) do
 		local listed, mine = onPage(kind, e, view, showUnobtainable)
-		if listed and (J.KINDS[kind].item or J.EntryName(kind, e)) then
-			total = total + 1
-			if mine then have = have + 1 end
-		end
+		if listed and (J.KINDS[kind].item or J.EntryName(kind, e)) then fn(e, mine) end
 	end
+end
+
+-- Collected and total as J.FilteredEntries counts them.
+function J.CollectionCount(kind, catalog)
+	local have, total = 0, 0
+	J.EachListed(kind, catalog, function (_, mine)
+		total = total + 1
+		if mine then have = have + 1 end
+	end)
 	return have, total
 end
 
 -- The catalog's entries the view, the filters, and the search text let through, collected ones first,
 -- then by name (or by when they were first had, as the page's Sort button asks). Entries the
--- client can't name (spells it doesn't have) are left out.
-function J.FilteredEntries(kind, catalog, text)
+-- client can't name (spells it doesn't have) are left out. category (Tofu): only that one's (a row of
+-- J.CollectionTree); the counts are always of the whole view.
+function J.FilteredEntries(kind, catalog, text, category)
 	local view, passes = J.ViewFor(kind), J.FilterTest(kind)
 	local showUnobtainable = J.FilterShown(kind, "unobtainable")
 	local sort = J.CollectionSort(kind)
@@ -626,7 +632,7 @@ function J.FilteredEntries(kind, catalog, text)
 		if (name or J.KINDS[kind].item) and listed then
 			total = total + 1
 			if mine then have = have + 1 end
-			local ok = passes(e)
+			local ok = passes(e) and J.InCategory(kind, category, e)
 			-- A pet's own name (mod-companion-auras) is searched too, and is what it's listed by.
 			local custom = kind == "pets" and J.CompanionCustomName and J.CompanionCustomName(e)
 			if ok and text and not (name or ""):lower():find(text, 1, true)

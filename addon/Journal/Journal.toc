@@ -16,6 +16,7 @@ TofuAccount.lua
 TofuSync.lua
 Data.lua
 CollectionData.lua
+CollectionTree.lua
 Companions.lua
 Frame.lua
 TofuHistory.lua

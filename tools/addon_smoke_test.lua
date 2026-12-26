@@ -564,7 +564,7 @@ local function serve(msg)
 		list("F", req, "3", { "I,6", "B,6,6", "L,6,6,0,5191,1650,3" })
 	elseif cmd == "C" then
 		local rows = {
-			M = { "458,284,5656,1,1,0,1,0", "470,308,2411,1,1,0,1,0", "32244,22720,25475,3,6,0,1,8",
+			M = { "458,284,5656,1,1,0,1,0,horse", "470,308,2411,1,1,0,1,0,wolf", "32244,22720,25475,3,6,0,1,8,windrider",
 				"99999,1,1,1,0,0,1,0", -- 99999: a spell the client doesn't have
 				"90615,1,90615,4,20,0,0,0" }, -- nothing gives it (unobtainable): hidden unless asked for
 			P = { "10673,7385,8485,1,0,0,1,0", "10674,7384,8486,1,0,0,3,0" },
@@ -1620,6 +1620,36 @@ step("pets and toys tabs", function ()
 	tick(1)
 	assert(J.view.section == "appearance", "the Tabards and Shirts tab didn't open")
 	assert(textShown("Collected: |cffffffff0|r / 2"), "tabards and shirts count wrong")
+end)
+
+step("the Collections sidebar: a category's list and count, a link into another, Back, and by source", function ()
+	J.OpenSection("mounts", true)
+	tick(1)
+	local function listed()
+		return #findAll(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and rawget(f, "marks") and f:IsVisible() end)
+	end
+	local all = listed()
+	assert(railRow("all") and railRow("all").category.total == all, "All doesn't count what the list holds")
+	local horses = railRow("T:horse")
+	horses.__scripts.OnClick(horses)
+	tick(0.5)
+	assert(listed() == 1 and textShown("^Brown Horse$") and not textShown("^Blue Wind Rider$"), "Horses lists " .. listed())
+	assert(textShown("This character: |cffffffff0|r / 1"), "the category's count")
+	local tree = JournalCharDB.collectionTree.mounts
+	Journal.ShowCollection("mounts", 32244)
+	tick(0.5)
+	assert(textShown("^Blue Wind Rider$") and tree.T == "T:windrider", "a link didn't open its mount's category: " .. tostring(tree.T))
+	Journal.Back()
+	tick(0.5)
+	assert(textShown("^Brown Horse$") and tree.T == "T:horse", "Back didn't return to Horses: " .. tostring(tree.T))
+	tree.order = "S"
+	J.Fire("COLLECTION_OWNED", "mounts")
+	tick(0.2)
+	assert(railRow("S:1") and not railRow("T:horse") and listed() == all, "by source")
+	tree.order, tree.T = nil, nil
+	J.Fire("COLLECTION_OWNED", "mounts")
+	tick(0.2)
+	assert(listed() == all, "back to all")
 end)
 
 step("quests tab: headings, where you are, chains, era, search, filters", function ()
