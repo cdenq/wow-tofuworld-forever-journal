@@ -2569,8 +2569,12 @@ step("PvP Cities: both factions' targets, models, Map, and the sub-tab names", f
 	buttonsNamed("Info")[1].__scripts.OnClick(buttonsNamed("Info")[1])
 	assert(swords() == none + 1, "Info didn't show the auto attack")
 	buttonsNamed("Info")[2].__scripts.OnClick(buttonsNamed("Info")[2])
-	assert(swords() == none + 1, "two leaders' Info open at once")
-	buttonsNamed("Info")[2].__scripts.OnClick(buttonsNamed("Info")[2])
+	assert(swords() == none + 2, "a second leader's Info closed the first")
+	J.OpenSection("dungeons", true)
+	J.OpenSection("pvpbosses", true)
+	tick(1)
+	assert(swords() == none + 2, "Info didn't stay open")
+	for i = 1, 2 do buttonsNamed("Info")[i].__scripts.OnClick(buttonsNamed("Info")[i]) end
 	assert(swords() == none, "Info didn't close")
 	-- A model shows only while its card is wholly in the scroll area, and lies outside it.
 	local area = find(function (f) return f.__kind == "ScrollFrame" and f:IsVisible() and f.__parent == J.Pvp.bossesPanel end)

@@ -40,7 +40,8 @@ local function build(panel)
 	local pg = P.Page(panel)
 	local bosses, ach, loading = {}, nil, false   -- bosses[faction]: what it hunts (P.LoadBosses)
 	local render
-	local info   -- the entry of the leader whose Info is open
+	-- a leader's Info stays open until it is clicked again, each on its own (pg:IsOpened)
+	local function infoKey(b) return "boss-" .. b.entry end
 
 	local function view() return P.BoxView(KEY) end
 	local function factions() return view() == "E" and { "H", "A" } or { view() } end
@@ -158,9 +159,9 @@ local function build(panel)
 		local bw, by = math.floor((w - 20) / 2), top - HEAD_HEIGHT - MODEL_HEIGHT - 2
 		local melee = b.melee
 		pg:Button("Info", x + 8, by, bw, function ()
-			info = info ~= b.entry and b.entry or nil
+			pg:SetOpened(infoKey(b), not pg:IsOpened(infoKey(b)))
 			render()
-		end, melee and string.format("Level %d, %s health. Click to %s its abilities.", melee.level, J.Number(melee.health), info == b.entry and "hide" or "show") or "The server doesn't send this leader's abilities yet.", melee ~= nil)
+		end, melee and string.format("Level %d, %s health. Click to %s its abilities.", melee.level, J.Number(melee.health), pg:IsOpened(infoKey(b)) and "hide" or "show") or "The server doesn't send this leader's abilities yet.", melee ~= nil)
 		pg:Button("Map", x + w - 8 - bw, by, bw, function () J.FlagSpot(b.entry, b.name, 0, 0) end, "Flags " .. b.name .. " on your map, when you are on the same continent.")
 	end
 
@@ -185,7 +186,7 @@ local function build(panel)
 		end
 
 		local w = math.floor((pg.width - GAP * (PER_ROW - 1)) / PER_ROW)
-		local extra = 0   -- what the open Info adds under this row
+		local extra = 0   -- what the tallest open Info adds under this row
 		for i, b in ipairs(list) do
 			local column = (i - 1) % PER_ROW
 			if i > 1 and column == 0 then
@@ -194,7 +195,7 @@ local function build(panel)
 			end
 			local x = column * (w + GAP)
 			bossCell(b, x, pg.y, w)
-			if info == b.entry and b.melee then extra = abilities(b, x, pg.y - CARD_HEIGHT - 2, w) + 2 end
+			if b.melee and pg:IsOpened(infoKey(b)) then extra = math.max(extra, abilities(b, x, pg.y - CARD_HEIGHT - 2, w) + 2) end
 		end
 		pg.y = pg.y - CARD_HEIGHT - extra - 6
 
