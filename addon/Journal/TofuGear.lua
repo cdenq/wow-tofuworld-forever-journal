@@ -914,6 +914,24 @@ local function build(panel)
 		state.details = {}
 	end)
 
+	-- The Back button. The sets are asked for at each opening, and refresh finds the picked one again by its id.
+	J.RegisterPlace(KEY, {
+		get = function () return { group = db.group, tier = db.tiers[db.group], card = state.selected and state.selected.id, name = state.selected and state.selected.name or nil } end,
+		set = function (p)
+			if db.group == p.group and db.tiers[p.group] == p.tier and (state.selected and state.selected.id) == p.card then return end
+			db.group = p.group
+			db.tiers[p.group] = p.tier
+			state.search = nil
+			if searchBox:GetText() ~= "" then searchBox:SetText("") searchBox:ClearFocus() end
+			state.selected, state.detail, state.item = p.card and { id = p.card } or nil, nil, nil
+			if not catalog then return end
+			local c = p.card and catalog.byId[p.card]
+			state.selected = nil
+			renderAll()
+			if c then selectCard(c) end
+		end,
+	})
+
 	renderAll()
 end
 
@@ -931,6 +949,7 @@ local gearPanel = Journal.TofuTab("gear", {
 -- Opens the Gear tab on a group ("D", "R", "P", "L") and, optionally, a tier label.
 function Journal.OpenGear(group, tier)
 	if not gearPanel then return false end
+	J.RememberPlace("gear")
 	JournalCharDB.tofuGear = JournalCharDB.tofuGear or {}
 	local db = JournalCharDB.tofuGear
 	if group then db.group = group end

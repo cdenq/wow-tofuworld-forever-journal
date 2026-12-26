@@ -1188,6 +1188,15 @@ local function build(panel)
 	events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 	events:SetScript("OnEvent", again)
 
+	-- The Back button.
+	J.RegisterPlace(KEY, {
+		get = function () return { page = state.page, pick = state.pick, name = type(state.page) == "number" and J.WORLD_ZONES[state.page] and J.WORLD_ZONES[state.page].name or nil } end,
+		set = function (p)
+			if state.page == p.page and state.pick == p.pick then return end
+			if state.data.world then open(p.page, p.pick) else state.page, state.pick, db.page = p.page, p.pick, p.page end
+		end,
+	})
+
 	panel.Load = load
 	-- for tools/addon_smoke_test.lua
 	panel.Explore = { state = state, maps = maps, map = map, strip = strip, rows = rows, open = open, pins = pins, marks = marks, card = function () return card end, title = title, text = text }

@@ -475,6 +475,18 @@ local function build(panel)
 	local function shown() return panel:IsVisible() end
 	J.On("SECTION_SERVER", function () if shown() then load() end end)
 
+	-- Tofu: the Back button.
+	J.RegisterPlace("directory", {
+		get = function () return state.selected and { key = state.selected.key, name = state.selected.name } or nil end,
+		set = function (p)
+			local e = byKey[p.key]
+			if not e or e == state.selected then return end
+			selectEntry(e)
+			renderList()
+			renderRight()
+		end,
+	})
+
 	return {
 		load = load,
 		search = searchFor,

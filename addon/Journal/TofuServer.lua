@@ -361,7 +361,10 @@ local function build(panel)
 				b:SetPoint("TOPLEFT", pc, "TOPLEFT", 0, -y)
 				b:SetWidth(width)
 				b.text:SetText("|cffffd200>|r  " .. tree.nodes[to].name)
-				b:SetScript("OnClick", function () select(to) end)
+				b:SetScript("OnClick", function ()
+					J.RememberPlace("server")
+					select(to)
+				end)
 				y = y + 20
 			end
 		end
@@ -473,6 +476,23 @@ local function build(panel)
 			end)
 		end)
 	end)
+
+	-- The Back button. A page is kept by its place in the tree, because a reload of the files gives the ids to other pages.
+	J.RegisterPlace("server", {
+		get = function ()
+			local n = state.tree and state.tree.nodes[state.selected]
+			return n and { path = pathOf(state.tree, state.selected), name = n.name } or nil
+		end,
+		set = function (p)
+			local tree = state.tree
+			for _, id in ipairs(tree and tree.order or {}) do
+				if pathOf(tree, id) == p.path then
+					if id ~= state.selected then select(id) end
+					return
+				end
+			end
+		end,
+	})
 
 	-- The files can change with .reload config while the tab is closed, so each opening asks.
 	panel.Render = refresh

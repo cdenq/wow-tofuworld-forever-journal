@@ -563,8 +563,10 @@ local function build(panel)
 					local b = all.byId[target.book]
 					if b and read[b.id] then
 						state.book = b
-						state.shelf = b.places[1] or CARRIED
+						state.shelf = target.shelf or b.places[1] or CARRIED
 					end
+				elseif target and target.shelf then
+					state.shelf, state.book = target.shelf, nil
 				elseif target and target.place then
 					state.shelf, state.book = target.place, nil
 				end
@@ -600,12 +602,23 @@ local function build(panel)
 	J.On("MASTER_VIEW", function () if shown() then load() end end)
 	J.On("FILTER_CHANGED", function (scope) if scope == KEY and shown() and shelves and state.read then state.book = nil render(true) end end)
 
+	-- The Back button.
+	J.RegisterPlace(KEY, {
+		get = function () return { shelf = state.shelf, book = state.book and state.book.id, name = state.book and state.book.title or nil } end,
+		set = function (p)
+			if state.shelf == p.shelf and (state.book and state.book.id) == p.book then return end
+			J.libraryTarget = { shelf = p.shelf, book = p.book }
+			load()
+		end,
+	})
+
 	panel.Load = load
 	panel.Rows = rows -- for tools/addon_smoke_test.lua
 end
 
 -- Opens the Library on a place's shelf.
 function J.OpenShelf(place)
+	J.RememberPlace(KEY)
 	J.libraryTarget = { place = place }
 	J.OpenSection(KEY)
 	J.Fire("LIBRARY_TARGET")

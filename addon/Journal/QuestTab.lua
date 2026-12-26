@@ -136,6 +136,7 @@ end
 
 -- Journal.OpenQuest's quest, until the tab has picked its heading: { id, heading, name, done }.
 local pendingOpen
+local pendingBack -- Tofu: what the Back button reopens: { heading, clear = whether a search gives way }
 
 local function build(panel)
 	local db = JournalCharDB.questTab or {}
@@ -455,6 +456,17 @@ local function build(panel)
 			J.questHeading = nil
 			pick = pick or (state.selected and out.byId[state.selected.id]) or (db.heading and out.byId[db.heading])
 				or out.byId[out.here] or out.list[1]
+			-- Tofu: the Back button's heading, and the quest that was open there.
+			local back = pendingBack
+			pendingBack = nil
+			if back and out.byId[back.heading or 0] then
+				pick = out.byId[back.heading]
+				if back.clear and lastText ~= "" then
+					lastText = ""
+					search:SetText("")
+					search:ClearFocus()
+				end
+			end
 			-- Journal.OpenQuest: the quest's heading, the quest opened and marked.
 			local open = pendingOpen
 			pendingOpen = nil
@@ -498,6 +510,21 @@ local function build(panel)
 		self:ClearFocus()
 	end)
 
+	-- Tofu: the Back button. A quest is opened again as Journal.OpenQuest does, without its search by name when the filter hides it now.
+	J.RegisterPlace("quests", {
+		get = function ()
+			local h = state.selected
+			return h and { heading = h.id, quest = list.open or nil, name = h.name } or nil
+		end,
+		set = function (p)
+			-- Asked for even when it still stands: a list on its way may pick the zone the character is in now.
+			local stands = state.selected and state.selected.id == p.heading and (list.open or nil) == p.quest
+			pendingBack = { heading = p.heading, clear = not stands }
+			if p.quest and not stands then pendingOpen = { id = p.quest, heading = p.heading, name = "", done = function () end } end
+			load()
+		end,
+	})
+
 	local function shown() return panel:IsVisible() end
 	-- Quest log changes come often (every kill of a quest's creature): asked again a little later.
 	J.On("QUESTS_STALE", function () if shown() then J.Debounce("quest-tab", 5.0, function () if shown() then load() end end) end end)
@@ -521,6 +548,7 @@ J.AddSection({
 
 -- Tofu: opens the tab on a zone, sorted by zone.
 function J.OpenQuestHeading(zone)
+	J.RememberPlace("quests")
 	J.questHeading = zone
 	JournalCharDB.questTab = JournalCharDB.questTab or {}
 	JournalCharDB.questTab.order = "Z"
@@ -541,6 +569,7 @@ function Journal.OpenQuest(questId, done)
 		if not q then done(false) return end
 		-- q.id: the version of the quest the tab lists (one per faction, say).
 		pendingOpen = { id = q.id, heading = q.heading, name = q.name, done = done }
+		J.RememberPlace("quests")
 		local wasShown = Journal.IsTabShown("quests")
 		J.OpenSection("quests")
 		-- Already on the tab, its onShow doesn't run again.

@@ -114,13 +114,13 @@ J.ProvideProgress(KEY, function ()
 	if A.entries then report() else A.Load(function (ok) if ok and A.entries then report() end end) end
 end)
 
-local wanted, wantedFrom -- an achievement Journal.OpenAchievement asked for, and the section it came from
+local wanted -- an achievement Journal.OpenAchievement asked for
 
 local function build(panel)
 	local db = JournalCharDB.tofuAchievements or {}
 	JournalCharDB.tofuAchievements = db
 	J.RegisterViews(KEY, A.VIEWS)
-	local state = { howTo = {}, criteria = {}, eligible = {}, openSeries = {}, selected = nil, open = false, from = nil }
+	local state = { howTo = {}, criteria = {}, eligible = {}, openSeries = {}, selected = nil, open = false }
 	local function view() return J.ViewFor(KEY) end
 
 	local page = A.CreatePage(panel)
@@ -302,6 +302,12 @@ local function build(panel)
 		drawDetail()
 	end
 
+	-- From one achievement to another one it names: a step for the Back button.
+	local function follow(id)
+		J.RememberPlace(KEY)
+		select_(id)
+	end
+
 	local function link(id)
 		local ok, text = pcall(GetAchievementLink, id)
 		if ok and text then ChatEdit_InsertLink(text) end
@@ -324,7 +330,7 @@ local function build(panel)
 		return {
 			name = inf.name, description = inf.description, icon = inf.icon, points = inf.points, state = st, line = line, amount = amount,
 			tag = v == "E" and e.faction and not e.same and FACTION_TEXT[e.faction] or nil, selected = state.selected == e.id,
-			click = function () if IsModifiedClick("CHATLINK") then link(e.id) else state.from = nil select_(e.id) end end,
+			click = function () if IsModifiedClick("CHATLINK") then link(e.id) else select_(e.id) end end,
 			tip = function (tip)
 				tip:AddLine(inf.name)
 				tip:AddLine(inf.description, 1, 1, 1, true)
@@ -398,7 +404,6 @@ local function build(panel)
 		s.click = function ()
 			if IsModifiedClick("CHATLINK") then link(current.id) return end
 			state.openSeries[root] = not state.openSeries[root] or nil
-			state.from = nil
 			select_(current.id)
 		end
 		return { kind = "cell", id = current.id, root = root, spec = s, height = 74, gap = 4 }
@@ -476,7 +481,7 @@ local function build(panel)
 			label = label and (label .. "  ") or ""
 			local other = x ~= e
 			local sub = other and A.Info(x.id).name ~= A.Info(e.id).name and A.Info(x.id).name or nil
-			local click = other and function () select_(x.id) end or nil
+			local click = other and function () follow(x.id) end or nil
 			local tip = other and "Click to see what the " .. (side == "H" and "Horde" or "Alliance") .. " version asks for." or nil
 			local first = firstIn(x, side)
 			if first then return { kind = "row", text = label .. first, done = true, sub = sub, click = click, tip = tip } end
@@ -704,12 +709,6 @@ local function build(panel)
 		if mapped then table.insert(blocks, { kind = "button", text = "Map", click = function () pin(mapped) end }) end
 	end
 
-	local function backName(section)
-		local top = J.TopTabOf(section)
-		for _, t in ipairs(J.TOP_TABS) do if t.key == top then return t.name end end
-		return "the last page"
-	end
-
 	drawDetail = function (keepScroll)
 		local e = state.selected and A.byId and A.byId[state.selected]
 		if not e then
@@ -736,18 +735,11 @@ local function build(panel)
 			for _, step in ipairs(s.list) do
 				if select(2, J.CountIn(step, v)) > 0 then
 					table.insert(blocks, { kind = "row", text = (step == e and "|cffffd200" or "") .. A.Info(step.id).name .. (step == e and "|r" or ""), done = J.DoneIn(step, v),
-						sub = v == "E" and step.faction and (step.faction == "H" and "Horde" or "Alliance") or nil, click = step ~= e and function () select_(step.id) end or nil })
+						sub = v == "E" and step.faction and (step.faction == "H" and "Horde" or "Alliance") or nil, click = step ~= e and function () follow(step.id) end or nil })
 				end
 			end
 		end
 		if not J.DoneIn(e, v) then whereBlocks(c, f, blocks) end
-		if state.from then
-			local from = state.from
-			table.insert(blocks, { kind = "button", text = "Back to " .. backName(from), click = function ()
-				state.from = nil
-				J.OpenSection(from)
-			end })
-		end
 		detail:SetFooter(tostring(e.id), idTip(e.id))
 		detail:Show(blocks, keepScroll)
 
@@ -792,7 +784,7 @@ local function build(panel)
 		for i = 1, math.min(5, #dated) do
 			local e = dated[i].e
 			local inf = A.Info(e.id)
-			table.insert(latest, { name = inf.name, icon = inf.icon, who = firstIn(e, v), click = function () open(e.id) end, tip = function (tip)
+			table.insert(latest, { name = inf.name, icon = inf.icon, who = firstIn(e, v), click = function () J.RememberPlace(KEY) open(e.id) end, tip = function (tip)
 				tip:AddLine(inf.name)
 				tip:AddLine(inf.description, 1, 1, 1, true)
 			end })
@@ -829,12 +821,21 @@ local function build(panel)
 
 	choose = function (id)
 		db.category = id
-		state.selected, state.open, state.from = nil, false, nil
+		state.selected, state.open = nil, false
 		render()
 	end
 
-	-- Shows one achievement, whatever the category or filter was; from: the section that asked, for its Back button.
-	open = function (id, from)
+	-- Scrolls the list to an achievement: its card, or its series' card with the steps under it.
+	local function reveal(e)
+		local id, series = e.id, A.series[e.id]
+		local run = series and (series.root .. (e.faction or J.OwnFaction())) -- the faction run on the account view
+		if series then state.openSeries[series.root], state.openSeries[run] = true, true end
+		render()
+		list:ScrollTo(function (item) if series then return item.root == series.root or item.root == run end return item.id == id or item.twin == id end)
+	end
+
+	-- Shows one achievement, whatever the category or filter was.
+	open = function (id)
 		local e = A.byId and A.byId[id]
 		if not e then return end
 		if select(2, J.CountIn(e, view())) == 0 then J.SetMasterView("E", KEY) end
@@ -842,13 +843,20 @@ local function build(panel)
 		if #J.FilterEntries({ e }, KEY, nil, view()) == 0 then J.ShowAll(KEY) end
 		db.category = A.CategoryOf(e) or "lost"
 		if state.selected ~= id then state.open = false end
-		state.selected, state.from = id, from
-		local series = A.series[id]
-		local run = series and (series.root .. (e.faction or J.OwnFaction())) -- the faction run on the account view
-		if series then state.openSeries[series.root], state.openSeries[run] = true, true end
-		render()
-		list:ScrollTo(function (item) if series then return item.root == series.root or item.root == run end return item.id == id or item.twin == id end) -- a series from its card, its steps under it
+		state.selected = id
+		reveal(e)
 	end
+
+	-- The Back button: the category and the achievement open in it, without touching the view or the filter.
+	J.RegisterPlace(KEY, {
+		get = function () return { category = db.category, id = state.selected, name = state.selected and A.Info(state.selected).name or nil } end,
+		set = function (p)
+			if state.selected == p.id and db.category == p.category then return end
+			db.category, state.selected, state.open = p.category, p.id, false
+			local e = p.id and A.byId and A.byId[p.id]
+			if e then reveal(e) else render() end
+		end,
+	})
 
 	local function load()
 		if not J.serverReady then render() return end
@@ -862,9 +870,9 @@ local function build(panel)
 			if not panel:IsVisible() then return end
 			loadSync()
 			A.LoadRewards(function () if state.selected and panel:IsVisible() then drawDetail(true) end end)
-			local id, from = wanted, wantedFrom
-			wanted, wantedFrom = nil, nil
-			if id then open(id, from) else
+			local id = wanted
+			wanted = nil
+			if id then open(id) else
 				render(true)
 				drawDetail(true)
 			end
@@ -906,16 +914,15 @@ local panel = Journal.TofuTab(KEY, {
 	onShow = function (p) if p.Load then p.Load() end end,
 })
 
--- Journal.OpenAchievement(id): the journal on that achievement (every other tab links here). Kept until the list is loaded. Opened from another top tab, the detail panel gets a Back button to it.
+-- Journal.OpenAchievement(id): the journal on that achievement (every other tab links here). Kept until the list is loaded.
 function Journal.OpenAchievement(id)
 	if not panel then return false end
-	local section = J.view and J.view.section
-	local from = section and J.TopTabOf(section) ~= "achievements" and J.frame and J.frame:IsShown() and section or nil
-	wanted, wantedFrom = id, from
+	J.RememberPlace(KEY)
+	wanted = id
 	Journal.OpenTab(KEY)
 	if A.entries and panel.Open and wanted then
-		wanted, wantedFrom = nil, nil
-		panel.Open(id, from)
+		wanted = nil
+		panel.Open(id)
 	end
 	return true
 end

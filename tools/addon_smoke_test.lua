@@ -174,6 +174,8 @@ function GetItemIcon() return "Interface\\Icons\\X" end
 local cursorX, buttonsDown = 0, {}
 function GetCursorPosition() return cursorX, 0 end
 function IsMouseButtonDown(button) return buttonsDown[button] end
+local mouseFocus
+function GetMouseFocus() return mouseFocus end
 function time() return math.floor(now or 0) end
 function GetQuestDifficultyColor() return { r = 1, g = 1, b = 0 } end
 function PanelTemplates_TabResize() end
@@ -2804,7 +2806,7 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	assert(cell("Outland Hero").spec.state == "done" and cell("Outland Hero").fill:IsShown() and cell("Level 10") == nil, "card states: one character is enough outside PvP")
 	cell("Outland Hero").__scripts.OnClick(cell("Outland Hero"))
 	tick(1)
-	assert(textShown("^PROGRESS$") and not block(function (b) return b.text and b.text:find("^Back to") end), "Back after a click inside Achievements")
+	assert(textShown("^PROGRESS$"), "the details of the card clicked")
 
 	-- a PvP one both factions can earn: each faction's progress, and done on the account view only with both
 	assert(A.byId[166].scope == "faction" and A.byId[1786].scope == "faction" and not A.byId[900].scope and not A.byId[610].scope, "which ones are counted for each faction")
@@ -2870,14 +2872,13 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	Journal.OpenAchievement(900)
 	tick(1)
 	assert(cell("Outland Hero") and J.FilterShown("achievements", "earned"), "OpenAchievement didn't open a filtered one")
-	-- Back: only when another tab opened it
+	-- Back returns to the tab that opened it
 	J.OpenSection("pvp", true)
 	tick(1)
 	Journal.OpenAchievement(7)
 	tick(1)
-	local back = block(function (b) return b.text == "Back to PvP" end)
-	assert(back, "Back to PvP")
-	back.__scripts.OnClick(back)
+	assert(not block(function (b) return b.text and b.text:find("^Back to") end), "the detail panel has a Back button of its own")
+	J.backButton.__scripts.OnClick(J.backButton)
 	tick(1)
 	assert(J.view.section == "pvp", "Back didn't go back")
 
@@ -3499,6 +3500,143 @@ step("the redirected keys open one page each", function ()
 		assert(J.frame:IsShown() and J.view.section == page, key .. " with the journal closed")
 		tick(0.3)
 	end
+end)
+
+step("Back: links, tabs, pages of Dungeons and Raids, what was picked, and mouse button 4", function ()
+	local A = J.Accomplish
+	local steps = J.HistorySteps()
+	local function open(key) J.OpenSection(key, true) tick(1) end
+	local function back() assert(Journal.Back(), "nothing to go back to") tick(1) end
+	open("dungeons")
+	wipe(steps)
+	-- an achievement, a quest, another achievement: each comes back as it was
+	open("achievements")
+	Journal.OpenAchievement(900)
+	tick(1)
+	assert(#steps == 2, "steps after a link inside Achievements: " .. #steps)
+	Journal.OpenQuest(167)
+	tick(1)
+	assert(J.view.section == "quests" and #steps == 3, "the quest")
+	Journal.OpenAchievement(7)
+	tick(1)
+	assert(#steps == 4, "steps after two links: " .. #steps)
+	JournalCharDB.questTab.heading = 12
+	back()
+	assert(J.view.section == "quests" and JournalCharDB.questTab.heading == 40 and textShown("Part 2 of 2"), "the quest didn't come back")
+	J.backButton.__scripts.OnEnter(J.backButton)
+	assert(tipLines[2] == "Achievements: " .. A.Info(900).name, "the hover: " .. tostring(tipLines[2]))
+	J.backButton.__scripts.OnLeave(J.backButton)
+	back()
+	assert(J.view.section == "achievements" and textShown("^" .. A.Info(900).name .. "$"), "the achievement didn't come back")
+	-- a category or a filter is no step
+	local n = #steps
+	J.SetFilterShown("achievements", "earned", false)
+	J.ResetFilters("achievements")
+	local row = find(function (f) return f.__kind == "Button" and type(rawget(f, "category")) == "table" and f.category.id ~= JournalCharDB.tofuAchievements.category and f:IsVisible() end)
+	row.__scripts.OnClick(row)
+	tick(0.5)
+	assert(#steps == n, "a category or a filter became a step")
+	back() back()
+	assert(J.view.section == "dungeons" and #steps == 0 and not Journal.Back(), "the first page, and the end")
+	assert(not J.backButton.__enabled, "Back isn't gray at the end")
+	-- pages, instances, and bosses; the tabs of a boss are no steps
+	J.view.instance, J.view.boss = nil, nil
+	J.OpenInstance(6)
+	tick(1)
+	J.Show({ boss = 3 })
+	tick(0.5)
+	J.Show({ tab = "loot" })
+	tick(0.5)
+	assert(#steps == 2, "steps in an instance: " .. #steps)
+	open("mounts")
+	back()
+	assert(J.view.section == "dungeons" and J.view.instance == 6 and J.view.boss == 3 and J.view.tab == "loot", "the boss's loot")
+	back()
+	assert(J.view.page == "instance" and J.view.boss == nil, "the instance without a boss: " .. tostring(J.view.boss))
+	back()
+	assert(J.view.page == "home", "the list of instances")
+	-- every page: what is picked survives a look at another entry
+	local function picked(key)
+		local n = #steps
+		J.RememberPlace(key)
+		local p = steps[#steps].pick
+		if #steps > n then table.remove(steps) end
+		local out = {}
+		for k, v in pairs(p or {}) do table.insert(out, k .. "=" .. (type(v) == "table" and tostring(v.area or v.entry) or tostring(v))) end
+		table.sort(out)
+		return table.concat(out, " ")
+	end
+	local function roundTrip(key, first, second)
+		open(key)
+		first() tick(1.5)
+		local was = picked(key)
+		J.RememberPlace(key)
+		second() tick(1.5)
+		local now = picked(key)
+		assert(was ~= "" and now ~= was, key .. ": two picks alike: " .. was)
+		back() tick(1)
+		assert(picked(key) == was, key .. " inside the page: " .. picked(key) .. " instead of " .. was)
+		second() tick(1.5)
+		open("titles")
+		back() tick(1)
+		assert(J.view.section == key and picked(key) == now, key .. " from another page: " .. picked(key) .. " instead of " .. now)
+		-- another entry opened there in the meantime
+		local depth = #steps
+		open("titles")
+		open(key)
+		first() tick(1.5)
+		while #steps > depth do back() end
+		tick(1)
+		assert(J.view.section == key and picked(key) == now, key .. " after another pick: " .. picked(key) .. " instead of " .. now)
+	end
+	local function railOf(id, group) return function () if not railRow(id) then clickRail(group) end clickRail(id) end end
+	local function textClick(text) return function ()
+		local fs = assert(textShown("^" .. text .. "$"), text .. " isn't shown")
+		local b = fs.__parent
+		while b and not (b.__kind == "Button" and b.__scripts.OnClick) do b = b.__parent end
+		assert(b, text .. " can't be clicked").__scripts.OnClick(b, "LeftButton")
+	end end
+	J.SetMasterView("E")
+	for _, key in ipairs({ "quests", "gear", "rares", "mounts" }) do J.ResetFilters(key) end
+	roundTrip("quests", railOf(12, "ZE"), railOf(40, "ZE"))
+	roundTrip("quests", function () Journal.OpenQuest(167) end, railOf(12, "ZE"))
+	roundTrip("explore", function () J.OpenLore(12) end, function () J.OpenLore(40) end)
+	roundTrip("library", function () J.OpenLibrary(1001) end, railOf("all"))
+	roundTrip("gear", function () railOf("R:Tier 1", "R")() textClick("Battlegear of Might")() end, function () railOf("R:Tier 2", "R")() textClick("Battlegear of Wrath")() end)
+	roundTrip("rares", textClick("Slark"), textClick("Master Digger"))
+	roundTrip("directory", railOf("c7"), railOf("c" .. 1))
+	local function wikiCategory(n) return function ()
+		local rows = findAll(function (f) return f.__kind == "Button" and type(rawget(f, "category")) == "table" and f:IsVisible() end)
+		assert(rows[n], "the Wiki's row " .. n).__scripts.OnClick(rows[n])
+	end end
+	roundTrip("server", wikiCategory(1), wikiCategory(2))
+	roundTrip("mounts", function () Journal.ShowCollection("mounts", 458) end, function () Journal.ShowCollection("mounts", 23214) end)
+	wipe(steps)
+	-- the thumb button: only over the window, once per press
+	open("pvp")
+	open("titles")
+	open("pvp")
+	buttonsDown.Button4, mouseFocus = true, UIParent
+	tick(0.2)
+	assert(J.view.section == "pvp", "mouse button 4 away from the window")
+	mouseFocus = J.viewButton
+	tick(0.2)
+	assert(J.view.section == "pvp", "a press that began elsewhere")
+	buttonsDown.Button4 = nil
+	tick(0.1)
+	buttonsDown.Button4 = true
+	tick(0.5)
+	assert(J.view.section == "titles", "mouse button 4 over the window: " .. J.view.section)
+	buttonsDown.Button4, mouseFocus = nil, nil
+	tick(0.1)
+	-- closed and opened again, the steps are still there; never more than 50
+	J.frame:Hide()
+	assert(not Journal.Back(), "Back while closed")
+	open("pvp")
+	assert(#steps >= 2, "the steps went with the window")
+	for _ = 1, 40 do J.OpenSection("titles") J.OpenSection("pvp") end
+	assert(#steps == 50, "steps kept: " .. #steps)
+	open("dungeons")
 end)
 
 step("slash commands", function ()

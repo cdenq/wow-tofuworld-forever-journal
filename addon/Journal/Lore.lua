@@ -321,6 +321,7 @@ end)
 
 -- Opens the Library, on a book when one is given.
 function J.OpenLibrary(book)
+	J.RememberPlace("library")
 	J.libraryTarget = { book = book }
 	J.OpenSection("library")
 	J.Fire("LIBRARY_TARGET")
@@ -328,6 +329,7 @@ end
 
 -- Opens the Exploration tab on a zone, and an entry of its lore.
 function J.OpenLore(zone, entry)
+	J.RememberPlace("explore")
 	J.exploreTarget = { zone = zone, entry = entry }
 	J.OpenSection("explore")
 	J.Fire("EXPLORE_TARGET")

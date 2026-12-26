@@ -1327,6 +1327,17 @@ local function buildTab(kind, panel)
 		if shown() then render() end
 	end)
 
+	-- Tofu: the Back button.
+	J.RegisterPlace(kind, {
+		get = function () return state.selected and { id = state.selected.id, name = J.EntryName(kind, state.selected) } or nil end,
+		set = function (p)
+			local e = entryById(p.id)
+			if not e or e == state.selected then return end
+			state.reveal = true
+			select(e)
+		end,
+	})
+
 	return load
 end
 
@@ -1355,6 +1366,7 @@ local KIND_ALIASES = { MOUNT = "mounts", CRITTER = "pets" }
 function Journal.ShowCollection(kind, id)
 	kind = KIND_ALIASES[kind] or kind
 	if not J.KINDS[kind] or J.ServerStatus() or not J.Has(J.HELLO_COLLECTIONS) then return false end
+	J.RememberPlace(kind)
 	if not Journal.OpenTab(kind) then return false end
 	if id then J.Fire("COLLECTION_SELECT", kind, id) end
 	return true

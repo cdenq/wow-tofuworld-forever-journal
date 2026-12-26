@@ -18,6 +18,7 @@ Data.lua
 CollectionData.lua
 Companions.lua
 Frame.lua
+TofuHistory.lua
 InstanceList.lua
 Instance.lua
 Overview.lua

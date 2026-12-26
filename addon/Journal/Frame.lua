@@ -52,7 +52,7 @@ local dragon, contentTop = J.DressWindow(frame, {
 frame:SetTitleText("Journal")
 J.dragon = dragon
 
--- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The master view's button and the Filter button sit in it (below); a tab puts nothing of its own there. Stock and "Open with" sit at the right end (TofuRedirect.lua).
+-- Tofu (Shell, PvP silo build 1): a slot at the left end of the title bar. The Back button (TofuHistory.lua), the master view's button, and the Filter button sit in it; a tab puts nothing of its own there. Stock and "Open with" sit at the right end (TofuRedirect.lua).
 local titleLeft = CreateFrame("Frame", nil, frame.chrome or frame)
 titleLeft:SetSize(dragon and 330 or 280, 22)
 titleLeft:SetPoint("TOPLEFT", frame, "TOPLEFT", dragon and 8 or 14, dragon and -1 or -8)
@@ -352,6 +352,7 @@ end
 -- Fields left out keep their value, except that a new instance clears the boss and difficulty.
 function J.Show(changes)
 	local v = J.view
+	J.RecordStep(changes) -- Tofu: the Back button's history (TofuHistory.lua)
 	if changes.instance and changes.instance ~= v.instance then
 		v.boss = nil
 		v.variant = nil
@@ -718,6 +719,11 @@ local function groupOf(key)
 	return J.TOP_TAB_DEFAULT or "info", 1000
 end
 J.TopTabOf = function (key) return (groupOf(key)) end
+-- A section's name on its sub-tab, or nil while it has none (not registered, or turned off by the server).
+function J.SectionName(key)
+	local s = sections[key]
+	return s and s.listed and s.name or nil
+end
 
 local function sortSubs(list)
 	table.sort(list, function (a, b)

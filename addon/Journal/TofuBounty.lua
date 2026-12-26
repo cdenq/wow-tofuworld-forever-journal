@@ -201,6 +201,7 @@ local wanted = {}
 function J.OpenBounty(section, zone)
 	wanted[section] = zone
 	local key = SECTIONS[section].key
+	J.RememberPlace(key)
 	local wasShown = Journal.IsTabShown(key)
 	J.OpenSection(key)
 	if wasShown then J.Fire("BOUNTY_TARGET", section) end
@@ -231,6 +232,28 @@ local function build(panel, SECTION)
 	-- left: the search, and the places
 
 	local renderAll, renderGroups, renderList, renderDetail, selectGroup, refresh
+
+	local function pickEntry(e)
+		state.selected = e
+		state.where = nil
+		renderList()
+		renderDetail()
+		loadWhere(e.entry, e.group, function (where)
+			if state.selected ~= e then return end
+			state.where = where or { how = "", spots = {} }
+			renderDetail()
+		end)
+	end
+
+	-- The entry the Back button asked for, once its place's list is here.
+	local function pickBack()
+		local back = state.back
+		local list = back and back.group == state.selectedGroup and state.cache[back.group]
+		if not list then return end
+		state.back = nil
+		for _, e in ipairs(list) do if e.entry == back.entry then pickEntry(e) return end end
+	end
+
 	local left = CreateFrame("Frame", nil, body)
 	left:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
 	left:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
@@ -307,19 +330,7 @@ local function build(panel, SECTION)
 		hl:SetAllPoints(b)
 		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
 		hl:SetBlendMode("ADD")
-		b:SetScript("OnClick", function (self)
-			local e = self.entry
-			if not e then return end
-			state.selected = e
-			state.where = nil
-			renderList()
-			renderDetail()
-			loadWhere(e.entry, e.group, function (where)
-				if state.selected ~= e then return end
-				state.where = where or { how = "", spots = {} }
-				renderDetail()
-			end)
-		end)
+		b:SetScript("OnClick", function (self) if self.entry then pickEntry(self.entry) end end)
 		return b
 	end
 
@@ -586,7 +597,7 @@ local function build(panel, SECTION)
 		loadGroup(id, SECTION, view, function (entries)
 			if not state.overview or state.overview.view ~= view then return end
 			state.cache[id] = entries or {}
-			if state.selectedGroup == id then renderList() end
+			if state.selectedGroup == id then renderList() pickBack() end
 		end)
 	end
 
@@ -699,6 +710,17 @@ local function build(panel, SECTION)
 		state.overview = nil
 		state.cache = {}
 	end)
+
+	-- The Back button. Opening the page asks for its lists again and drops what was picked, so the entry waits in state.back.
+	J.RegisterPlace(KEY, {
+		get = function () return { group = state.selectedGroup, entry = state.selected and state.selected.entry, name = state.selected and state.selected.name or nil } end,
+		set = function (p)
+			state.back = p.entry and { group = p.group, entry = p.entry } or nil
+			if not state.overview then state.selectedGroup, db.group = p.group, p.group return end
+			if state.selectedGroup ~= p.group and p.group then selectGroup(p.group) end
+			pickBack()
+		end,
+	})
 
 	renderAll()
 end

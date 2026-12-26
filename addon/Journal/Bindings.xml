@@ -2,6 +2,9 @@
 	<Binding name="JOURNAL_TOGGLE" header="JOURNAL">
 		Journal.Toggle()
 	</Binding>
+	<Binding name="JOURNAL_BACK">
+		Journal.Back()
+	</Binding>
 	<Binding name="JOURNAL_SERVICES">
 		Journal.ToggleSection("services")
 	</Binding>
