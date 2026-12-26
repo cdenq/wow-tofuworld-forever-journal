@@ -22,6 +22,7 @@
 #include "JournalTofu.h"
 #include "JournalTofuAchievements.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuPathTime.h"
 #include "JournalTofuPvpProgress.h"
 #include "Log.h"
 #include "ObjectMgr.h"
@@ -72,10 +73,16 @@ namespace
         return false;
     }
 
+    // What says something about one character alone: a challenge or stage it did, or how fast it reached level 80. Grant refuses these from any caller.
+    bool IsPersonal(uint32 achievement)
+    {
+        return Goals::IsChallenge(achievement) || PathTime::Is(achievement);
+    }
+
     // Whether an achievement is ever copied, whoever asks.
     bool Copyable(AchievementEntry const* ach)
     {
-        if (!ach || Goals::IsChallenge(ach->ID) || (ach->flags & (ACHIEVEMENT_FLAG_COUNTER | ACHIEVEMENT_FLAG_HIDDEN | ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL)))
+        if (!ach || IsPersonal(ach->ID) || (ach->flags & (ACHIEVEMENT_FLAG_COUNTER | ACHIEVEMENT_FLAG_HIDDEN | ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL)))
             return false;
         if (AchievementCriteriaEntryList const* criteria = sAchievementMgr->GetAchievementCriteriaByAchievement(ach->refAchievement ? ach->refAchievement : ach->ID))
             for (AchievementCriteriaEntry const* c : *criteria)
@@ -292,7 +299,7 @@ bool Journal::Sync::IsGranting(Player* player)
 
 bool Journal::Sync::Grant(Player* player, AchievementEntry const* ach)
 {
-    if (!player || !ach || player->HasAchieved(ach->ID) || Goals::IsChallenge(ach->ID) || Closed(player))
+    if (!player || !ach || player->HasAchieved(ach->ID) || IsPersonal(ach->ID) || Closed(player))
         return false;
     sGranting = player->GetSession();
     player->CompletedAchievement(ach);
@@ -315,4 +322,5 @@ void AddJournalTofuSync()
     Journal::RegisterCommand("SYNC", HandleSync, 2.0f);
     new JournalTofuSyncServer();
     new JournalTofuSyncPlayer();
+    Journal::PathTime::AddScripts();
 }
