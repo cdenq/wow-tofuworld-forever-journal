@@ -15,7 +15,7 @@
  *   60399 to 60480   GM Island, Gizzlo, Asmongold, and the profession tomes and specializations: JournalTofuIsland.h has their table
  *   60481 to 60491   more bounties: 25 and 50 different elites, and elite squads (duos and trios)
  *
- * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, 60300 to 60696 for the class goals, and 60697 to 60920 for 60322 and up, in the order of the achievements up to 60899 (60919 and 60920 are All Fronts'), and 61017 to 61027 for 60481 and up. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
+ * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, 60300 to 60696 for the class goals, and 60697 to 60920 for 60322 and up, in the order of the achievements up to 60899 (60919 and 60920 are All Fronts'), 61017 to 61027 for 60481 and up, and 61100 to 61103 for every ganker, assassin, elite, and elite squad. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
  *
  * The rows are made from the same table in the internal repo; the startup check (JournalTofuGoals.cpp) logs every ID below that the server's data lacks or files differently, and tools/goals_test.cpp checks the arithmetic.
  *
@@ -302,12 +302,12 @@ namespace Journal::Goals
         { 60481, BOUNTY_ELITE, 61017 },
         { 60482, BOUNTY_ELITE, 61018 },
     };
-    // Every target of a kind at least once: complete when each living member of the guild is among the kills, whatever the guild's size; the criterion's number is only what the bar shows.
+    // Every target of a kind at least once: complete when each living member of the guild is among the kills. How many there are differs by faction and changes, so the criterion's number is 1 and the Journal's bar counts the targets there are now (EveryTargets).
     constexpr BountyGoal ALL_BOUNTIES[] =
     {
-        { OUT_OF_ORDER, BOUNTY_MAP, 60037 },
-        { BROTHERHOOD, BOUNTY_ASSASSIN, 60038 },
-        { METHOD, BOUNTY_ELITE, 60039 },
+        { OUT_OF_ORDER, BOUNTY_MAP, 61100 },
+        { BROTHERHOOD, BOUNTY_ASSASSIN, 61101 },
+        { METHOD, BOUNTY_ELITE, 61102 },
     };
     // One target killed 5, 10, 25, 50, and 100 times: achievement 60350 and criterion 60726, + 5 x kind + step.
     constexpr uint32 SAME_STEPS = 5;
@@ -318,7 +318,11 @@ namespace Journal::Goals
     constexpr uint32 FIRST_SQUAD = 60483;
     constexpr uint32 FIRST_SQUAD_CRITERION = 61019;
     constexpr uint32 EVERY_SQUAD = 60486;             // whatever their number
-    constexpr uint32 EVERY_SQUAD_CRITERION = 61022;
+    constexpr uint32 EVERY_SQUAD_CRITERION = 61103;
+    // Whether an achievement asks for every bounty target (or squad) there is.
+    constexpr bool IsEveryBounty(uint32 achievement) { return achievement == EVERY_SQUAD || achievement == OUT_OF_ORDER || achievement == BROTHERHOOD || achievement == METHOD; }
+    // A bounty target of a kind in the record table: Journal::Account::KIND_BOUNTY_TARGET's id. Character GUIDs stay far below the 2^30 this has room for.
+    constexpr uint32 TargetKey(uint32 guid, Bounty kind) { return guid * 4 + kind; }
     constexpr uint32 FIRST_SAME_SQUAD = 60487;        // one squad 5, 10, 25, 50, and 100 times
     constexpr uint32 FIRST_SAME_SQUAD_CRITERION = 61023;
 
@@ -391,6 +395,9 @@ namespace Journal::Goals
     constexpr uint32 FIRST_FISH_CRITERION = 60132;
     constexpr uint32 FISH_STEPS[] = { 2500, 5000, 10000, 15000, 25000, 35000, 50000, 75000, 100000 };
     constexpr uint32 FISH_STEP_COUNT = 9;
+
+    // What an IsEveryBounty achievement asks a character of a team for, as of the last look at the guilds (every 5 minutes): one list for each target or squad, done when the character has killed everything in it. The numbers are TargetKey's (KIND_BOUNTY_TARGET), or for EVERY_SQUAD characters (KIND_GANKER). Empty until the first look after a server start. Any thread.
+    std::vector<std::vector<uint32>> EveryTargets(uint32 achievement, TeamId team);
 
     // ---- what other files of the module report, right after they record it (JournalTofuGoals.cpp) ----
 

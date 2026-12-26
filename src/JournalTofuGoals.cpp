@@ -15,7 +15,7 @@
  *   bigger        each different player at least BIGGER_LEVELS above the killer, killed at level 19 or lower (KIND_BIGGER_VICTIM)
  *   squads        elite duos and trios, from the kills of their members now (PvpProgress::BountyMembers): beaten as often as the least killed member was killed
  *   same target   the most kills of one target of each kind, from mod_forever_journal_tofu_pvp_kills
- *   every target  the guilds' members are read again every ROSTER_SECONDS; the achievement completes when each living enemy member is among the kills, and until then its bar stays one short of its number
+ *   every target  the guilds' members are read again every ROSTER_SECONDS; the achievement completes when each living enemy member is among the kills, at the kill, at login, or when they are read again. Its criterion only says done or not; the Journal's bar counts the targets there are now, by faction (EveryTargets, JournalTofuProgress.cpp)
  *   states        health, enchants, buffs, paused experience, the Inferno Robe, the Kalu'ak fishing pole, and suffix rerolls are looked at every STATE_CHECK_MS on the world thread, after the maps have updated, for the online characters in sCounts. A reroll count is the day's, and a level only rises, so 10 rerolls seen at level 19 were all made at 19 or lower.
  *
  * One-shot: the first damage to a player at full health by a character of level 19 or lower opens a record of that victim; damage by anyone else (falls and fire count as the victim's own) spoils it, and the kill counts within ONE_SHOT_MS of the opening. A pet's damage is its owner's.
@@ -138,9 +138,6 @@ namespace
     constexpr uint32 KALUAK_POLE = 44050;
 
     // ---- counters ----
-
-    // A bounty target of a kind in the record table: KIND_BOUNTY_TARGET's id. Character GUIDs stay far below the 2^30 this has room for.
-    constexpr uint32 TargetKey(uint32 guid, Bounty kind) { return guid * 4 + kind; }
 
     Bounty BountyOf(char tier)
     {
@@ -379,13 +376,6 @@ namespace
         return out;
     }
 
-    // To the number, or one short of it until every target there is was killed: how many there are changes, and the criterion's number is only what the bar shows.
-    void RaiseEvery(Player* player, uint32 criterion, uint32 count, bool every)
-    {
-        if (AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(criterion); c && c->kill_creature.creatureCount)
-            Raise(player, criterion, every ? c->kill_creature.creatureCount : std::min<uint32>(count, c->kill_creature.creatureCount - 1));
-    }
-
     void RaiseElites(Player* player, std::unordered_map<uint32, uint32> const& killsOf)
     {
         EliteCounts const elites = CountElites(player->GetTeamId(true), killsOf);
@@ -396,7 +386,7 @@ namespace
         }
         for (uint32 step = 0; step < SQUAD_STEPS; ++step)
             Raise(player, FIRST_SQUAD_CRITERION + step, elites.squads);
-        RaiseEvery(player, EVERY_SQUAD_CRITERION, elites.squads, elites.everySquad);
+        Raise(player, EVERY_SQUAD_CRITERION, elites.everySquad ? 1 : 0);
     }
 
     // count: different targets of the kind; same: the most kills of one of them, which RaiseElites counts for elites.
@@ -407,9 +397,28 @@ namespace
                 Raise(player, goal.criterion, count);
         for (BountyGoal const& goal : ALL_BOUNTIES)
             if (goal.kind == kind)
-                RaiseEvery(player, goal.criterion, count, every);
+                Raise(player, goal.criterion, every ? 1 : 0);
         for (uint32 step = 0; step < SAME_STEPS && kind != BOUNTY_ELITE; ++step)
             Raise(player, FIRST_SAME_CRITERION + SAME_STEPS * kind + step, same);
+    }
+
+    // The achievements that ask for every target, after the guilds were read again: the last one missing may be gone.
+    void RaiseEveryBounty(Player* player)
+    {
+        std::unordered_set<uint32> targets;
+        std::unordered_map<uint32, uint32> killsOf;
+        {
+            std::lock_guard<std::mutex> guard(sCountsLock);
+            auto itr = sCounts.find(player->GetGUID().GetCounter());
+            if (itr == sCounts.end() || itr->second.targets.empty())
+                return;
+            targets = itr->second.targets;
+            killsOf = itr->second.killsOf;
+        }
+        TeamId const team = player->GetTeamId(true);
+        for (BountyGoal const& goal : ALL_BOUNTIES)
+            Raise(player, goal.criterion, KilledEvery(team, goal.kind, targets) ? 1 : 0);
+        Raise(player, EVERY_SQUAD_CRITERION, CountElites(team, killsOf).everySquad ? 1 : 0);
     }
 
     // Time Is Money and Fell Off the Back of a Kodo: the items used.
@@ -1135,14 +1144,19 @@ namespace
             }
             if (online.empty())
                 return;
-            if (_roster >= ROSTER_SECONDS * IN_MILLISECONDS)
+            bool const roster = _roster >= ROSTER_SECONDS * IN_MILLISECONDS;
+            if (roster)
             {
                 _roster = 0;
                 ReadRoster();
             }
             for (uint32 guid : online)
                 if (Player* player = ObjectAccessor::FindPlayerByLowGUID(guid); player && player->IsInWorld() && !player->IsBeingTeleported())
+                {
                     CheckStates(player);
+                    if (roster)
+                        RaiseEveryBounty(player);
+                }
         }
 
         void OnStartup() override
@@ -1175,6 +1189,21 @@ namespace Journal::Goals
         static std::vector<LetterItem> const none;
         auto const itr = sLetterItems.find(achievement);
         return itr == sLetterItems.end() ? none : itr->second;
+    }
+
+    std::vector<std::vector<uint32>> EveryTargets(uint32 achievement, TeamId team)
+    {
+        std::vector<std::vector<uint32>> out;
+        TeamId const own = team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE;
+        std::lock_guard<std::mutex> guard(sRosterLock);
+        if (achievement == EVERY_SQUAD)
+            for (auto const& [unit, members] : sSquads[own])
+                out.push_back(members);
+        for (BountyGoal const& goal : ALL_BOUNTIES)
+            if (goal.achievement == achievement)
+                for (uint32 guid : sRoster[own][goal.kind])
+                    out.push_back({ TargetKey(guid, goal.kind) });
+        return out;
     }
 
     void OnBountyKill(Player* killer, Player* victim)

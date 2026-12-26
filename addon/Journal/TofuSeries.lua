@@ -84,7 +84,7 @@ function S.Rows(entries, view)
 end
 
 -----------------------------------------
--- progress by view (src/JournalTofuProgress.cpp): { [achievement id] = { kind, need, of, best = { C, A, H, E }, who = { A, H, E } (guid of that best character), together = { C, A, H, E } } }. Best is the furthest single character, the only one that can complete it; together the union of what the view's characters have (mounts, quests, a list's criteria), a counter's best for a counter.
+-- progress by view (src/JournalTofuProgress.cpp): { [achievement id] = { kind, need, of, best = { C, A, H, E }, who = { A, H, E } (guid of that best character), together = { C, A, H, E }, needs = { A, H } } }. needs only where each faction is asked for another number (every bounty target there is now). Best is the furthest single character, the only one that can complete it; together the union of what the view's characters have (mounts, quests, a list's criteria), a counter's best for a counter.
 
 function S.LoadAmounts(done)
 	J.Request("ACHP", nil, function (result)
@@ -94,7 +94,8 @@ function S.LoadAmounts(done)
 				local n = function (i) return tonumber(r[i]) or 0 end
 				out[n(1)] = { kind = tostring(r[2] or "N"), need = math.max(1, n(3)), of = math.max(1, n(4)),
 					best = { C = n(5), A = n(6), H = n(8), E = n(10) }, who = { A = n(7), H = n(9), E = n(11) },
-					together = { C = n(5), A = n(12), H = n(13), E = n(14) } }
+					together = { C = n(5), A = n(12), H = n(13), E = n(14) },
+					needs = r[16] and { A = math.max(1, n(15)), H = math.max(1, n(16)) } or nil }
 			end
 			S.amounts = out
 			J.Fire("AMOUNTS")
@@ -116,7 +117,8 @@ function S.AmountIn(id, view)
 	local a = S.amounts[id]
 	if not a then return nil end
 	local who = view ~= "C" and a.who[view] or 0
-	return math.min(a.best[view] or 0, a.need), a.need, a.kind, a.of, who, a.together[view] or 0
+	local need = a.needs and a.needs[view == "C" and J.OwnFaction() or view] or a.need
+	return math.min(a.best[view] or 0, need), need, a.kind, a.of, who, a.together[view] or 0
 end
 
 -- On the account view, a last step only one faction has shows the other faction's way to it.

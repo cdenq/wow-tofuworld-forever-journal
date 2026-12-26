@@ -1,6 +1,8 @@
 // The counting rules of achievement progress (src/JournalTofuProgressRules.h). Run: g++ -std=c++20 -Wall -Wextra -Isrc tools/progress_rules_test.cpp -o /tmp/progress_rules_test && /tmp/progress_rules_test
 #include "JournalTofuProgressRules.h"
 #include <cstdio>
+#include <set>
+#include <vector>
 
 using namespace Journal::Progress::Rules;
 
@@ -30,6 +32,12 @@ int main()
 
     // It's Over Nine Thousand! has no number in the data.
     CHECK(Need(false, true, 0) == 9000 && Need(true, false, 6) == 450 && Need(false, false, 0) == 1 && Need(false, false, 130) == 130);
+
+    // Every bounty target: a squad counts only once each of its members was killed, and an empty one never.
+    std::vector<std::vector<std::uint32_t>> const lists = { { 4 }, { 8 }, { 12, 16 }, { 20, 24, 28 }, {} };
+    std::set<std::uint32_t> const killed = { 4, 12, 20, 24, 28 };
+    CHECK(ListsDone(lists, [&](std::uint32_t id) { return killed.count(id) != 0; }) == 2);
+    CHECK(ListsDone(lists, [](std::uint32_t) { return true; }) == 4 && ListsDone(lists, [](std::uint32_t) { return false; }) == 0);
 
     std::printf(failed ? "%d check(s) failed\n" : "progress rules test OK\n", failed);
     return failed ? 1 : 0;

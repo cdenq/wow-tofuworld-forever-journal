@@ -2,8 +2,9 @@
  * mod-forever-journal, Tofu Worldview fork: progress toward achievements by character, faction, and account (JournalTofuProgress.h, claude/cj/achievements.md).
  *
  *   ACHP:<req>                -> ACHPR:<req>:<rows>, ACHPD rows, ACHPE   every achievement that asks for more than one of something
- *       row  <id>,<kind>,<need>,<of>,<own>,<best Alliance>,<its guid>,<best Horde>,<its guid>,<best account>,<its guid>,<Alliance>,<Horde>,<account>
+ *       row  <id>,<kind>,<need>,<of>,<own>,<best Alliance>,<its guid>,<best Horde>,<its guid>,<best account>,<its guid>,<Alliance>,<Horde>,<account>[,<need Alliance>,<need Horde>]
  *            kind  N a number, G copper; need: how many it asks for; of: how many criteria it has (more than need: any of them count, as the 74 tabards of Ten Tabards)
+ *            need Alliance, need Horde: only where the factions' numbers may differ (every bounty target there is now, Goals::EveryTargets); need is then that of the account's furthest character
  *            best: the furthest single character of that view and its guid (0 when none has any); the last three: the view's characters together
  *   ACHC:<req>:<achievement>  -> ACHCR:<req>:<achievement>:<rows>, ACHCD rows, ACHCE   each criterion of one achievement
  *       row  <criterion>,<done>,<own>,<Alliance>,<Horde>,<account>
@@ -24,6 +25,7 @@
 #include "Journal.h"
 #include "JournalAccount.h"
 #include "JournalTofuCounters.h"
+#include "JournalTofuGoals.h"
 #include "JournalTofuProgressRules.h"
 #include "AchievementMgr.h"
 #include "DBCStores.h"
@@ -91,7 +93,7 @@ namespace
     struct Data
     {
         Counters::Table counters;
-        Account::Snapshot snap;                      // KIND_ACHIEVEMENT, KIND_SPELL, and KIND_QUEST
+        Account::Snapshot snap;                      // KIND_ACHIEVEMENT, KIND_SPELL, KIND_QUEST, KIND_BOUNTY_TARGET, and KIND_GANKER
         std::map<uint32, std::set<uint32>> spells;   // by skill line
         std::map<uint32, Values> known;              // unique spells known, by skill line
         std::map<uint32, Values> zones;              // unique quests done, by zone
@@ -201,10 +203,12 @@ namespace
     {
         auto data = std::make_shared<Data>();
         bool quests = false;
+        bool bounties = false;
         auto collect = [&](AchievementEntry const* ach)
         {
             if (!Listed(ach))
                 return;
+            bounties = bounties || Goals::IsEveryBounty(ach->ID);
             if (AchievementCriteriaEntryList const* criteria = CriteriaOf(ach))
                 for (AchievementCriteriaEntry const* c : *criteria)
                 {
@@ -235,6 +239,11 @@ namespace
             request.push_back({ Account::KIND_SPELL, std::vector<uint32>(ids.begin(), ids.end()) });
         if (quests)
             request.push_back({ Account::KIND_QUEST, {} });
+        if (bounties)
+        {
+            request.push_back({ Account::KIND_BOUNTY_TARGET, {} });
+            request.push_back({ Account::KIND_GANKER, {} });
+        }
 
         Account::Load(player, request, [data, callback](Player* viewer, Account::Snapshot const& snap)
         {
@@ -262,6 +271,46 @@ namespace
                 callback(current, *data);
             });
         });
+    }
+
+    // Every bounty target or squad there is now: how many a team is asked for, how many each character has, and how many the characters of a side have together. A side's need is its team's; the viewer's own side goes by the viewer's team, and the account's by its furthest character's.
+    bool BountyProgress(Data const& data, AchievementEntry const* ach, Values& needs, Values& values, PerCharacter& each)
+    {
+        Account::Kind const kind = ach->ID == Goals::EVERY_SQUAD ? Account::KIND_GANKER : Account::KIND_BOUNTY_TARGET;
+        std::array<std::vector<std::vector<uint32>>, 2> const targets = { Goals::EveryTargets(ach->ID, TEAM_ALLIANCE), Goals::EveryTargets(ach->ID, TEAM_HORDE) };
+        if (targets[TEAM_ALLIANCE].empty() && targets[TEAM_HORDE].empty())
+            return false;
+        auto teamOf = [](Account::Character const& ch) { return ch.team == TEAM_HORDE ? TEAM_HORDE : TEAM_ALLIANCE; };
+        each.clear();
+        for (Account::Character const& ch : data.snap.characters)
+            each[ch.guid] = Progress::Rules::ListsDone(targets[teamOf(ch)], [&](uint32 id)
+            {
+                std::vector<Account::Done> const* who = data.snap.Who(kind, id);
+                return who && std::any_of(who->begin(), who->end(), [&](Account::Done const& d) { return d.guid == ch.guid; });
+            });
+        needs = {};
+        needs[Counters::SIDE_ALLIANCE] = targets[TEAM_ALLIANCE].size();
+        needs[Counters::SIDE_HORDE] = targets[TEAM_HORDE].size();
+        if (std::vector<Account::Done> const* who = data.snap.Who(Account::KIND_ACHIEVEMENT, ach->ID))
+            for (Account::Done const& d : *who)
+                if (Account::Character const* ch = data.snap.Find(d.guid))
+                    each[d.guid] = targets[teamOf(*ch)].size();
+        TeamId ahead = ViewerIsHorde(data.snap) ? TEAM_HORDE : TEAM_ALLIANCE;
+        needs[Counters::SIDE_OWN] = targets[ahead].size();
+        if (Account::Character const* best = data.snap.Find(BestOf(data.snap, each).guid[Counters::SIDE_ALL]))
+            ahead = teamOf(*best);
+        needs[Counters::SIDE_ALL] = targets[ahead].size();
+        values = {};
+        for (TeamId team : { TEAM_ALLIANCE, TEAM_HORDE })
+        {
+            uint8 const side = team == TEAM_HORDE ? Counters::SIDE_HORDE : Counters::SIDE_ALLIANCE;
+            values[side] = Progress::Rules::ListsDone(targets[team], [&](uint32 id) { return data.snap.Has(kind, id, VIEWS[side]); });
+            if (data.snap.Has(Account::KIND_ACHIEVEMENT, ach->ID, VIEWS[side]))
+                values[side] = needs[side];
+        }
+        values[Counters::SIDE_OWN] = each[data.snap.viewer];
+        values[Counters::SIDE_ALL] = values[ahead == TEAM_HORDE ? Counters::SIDE_HORDE : Counters::SIDE_ALLIANCE];
+        return true;
     }
 
     // An achievement's progress as one number per side; false when it asks for only one thing.
@@ -352,12 +401,22 @@ namespace Journal::Progress
                 uint32 need = 0, of = 0;
                 Values v;
                 PerCharacter each;
-                if (!Listed(ach) || !ProgressOf(data, ach, need, of, v, each))
+                std::string sides;
+                if (Listed(ach) && Goals::IsEveryBounty(id))
+                {
+                    Values needs = {};
+                    if (!BountyProgress(data, ach, needs, v, each))
+                        continue;
+                    need = uint32(needs[Counters::SIDE_ALL]);
+                    of = 1;
+                    sides = Acore::StringFormat(",{},{}", needs[Counters::SIDE_ALLIANCE], needs[Counters::SIDE_HORDE]);
+                }
+                else if (!Listed(ach) || !ProgressOf(data, ach, need, of, v, each))
                     continue;
                 Best const b = BestOf(data.snap, each);
                 rows.push_back(Acore::StringFormat("{},{},{},{},{},{},{},{},{},{},{},{},{},{}", id, IsMoney(ach) ? 'G' : 'N', need, of,
                     b.value[Counters::SIDE_OWN], b.value[Counters::SIDE_ALLIANCE], b.guid[Counters::SIDE_ALLIANCE], b.value[Counters::SIDE_HORDE], b.guid[Counters::SIDE_HORDE],
-                    b.value[Counters::SIDE_ALL], b.guid[Counters::SIDE_ALL], v[Counters::SIDE_ALLIANCE], v[Counters::SIDE_HORDE], v[Counters::SIDE_ALL]));
+                    b.value[Counters::SIDE_ALL], b.guid[Counters::SIDE_ALL], v[Counters::SIDE_ALLIANCE], v[Counters::SIDE_HORDE], v[Counters::SIDE_ALL]) + sides);
             }
             Send(viewer, "ACHPR:" + req + ":" + std::to_string(rows.size()));
             SendRows(viewer, "ACHPD:" + req, rows);

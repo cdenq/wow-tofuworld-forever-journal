@@ -54,6 +54,13 @@ namespace Journal::Progress::Rules
                 values[side] = std::max(values[side], need);
     }
 
+    // How many of the lists have every one of their things done (Goals::EveryTargets: a bounty target alone, or a squad's members).
+    template <typename Lists, typename IsDone>
+    std::uint32_t ListsDone(Lists const& lists, IsDone isDone)
+    {
+        return std::uint32_t(std::count_if(lists.begin(), lists.end(), [&](auto const& list) { return !list.empty() && std::all_of(list.begin(), list.end(), isDone); }));
+    }
+
     // Whether earning an achievement means every criterion is done; not when some of them are enough (10 of 74 tabards).
     inline bool EarnedNeedsAll(std::uint32_t count, std::uint32_t criteria)
     {

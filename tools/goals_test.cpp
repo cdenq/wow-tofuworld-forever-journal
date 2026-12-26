@@ -103,7 +103,7 @@ static void CheckTables(char const* achievements, char const* criteria)
             bool found = false;
             for (BountyGoal const& b : ALL_BOUNTIES)
                 found |= b.criterion == id && b.achievement == of && "MAE"[b.kind] == goal.back();
-            CHECK(found);
+            CHECK(found && IsEveryBounty(of) && std::stoul(r[4]) == 1);
         }
         else if (goal == "ISLAND")
         {
@@ -128,7 +128,7 @@ static void CheckTables(char const* achievements, char const* criteria)
         else if (starts("SQUAD"))
         {
             uint32 const n = goal == "SQUADS" ? id - FIRST_SQUAD_CRITERION : goal == "SQUAD_EVERY" ? id - EVERY_SQUAD_CRITERION : id - FIRST_SAME_SQUAD_CRITERION;
-            CHECK(IsMoreBounties(of) && asset == MadeUpAsset(id) && n < (goal == "SQUADS" ? SQUAD_STEPS : goal == "SQUAD_EVERY" ? 1 : SAME_STEPS) && of == (goal == "SQUADS" ? FIRST_SQUAD : goal == "SQUAD_EVERY" ? EVERY_SQUAD : FIRST_SAME_SQUAD) + n);
+            CHECK(IsMoreBounties(of) && asset == MadeUpAsset(id) && IsEveryBounty(of) == (goal == "SQUAD_EVERY") && (goal != "SQUAD_EVERY" || std::stoul(r[4]) == 1) && n < (goal == "SQUADS" ? SQUAD_STEPS : goal == "SQUAD_EVERY" ? 1 : SAME_STEPS) && of == (goal == "SQUADS" ? FIRST_SQUAD : goal == "SQUAD_EVERY" ? EVERY_SQUAD : FIRST_SAME_SQUAD) + n);
         }
         else if (goal == "HEALTH")
         {
