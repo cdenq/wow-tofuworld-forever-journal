@@ -884,7 +884,7 @@ namespace Journal::Quests
             }
         }
 
-        // Tofu: instances whose entrance Map.dbc doesn't have (none, or 0, 0, a spot in the Alterac Mountains), and the zone each is in.
+        // Tofu: instances whose entrance Map.dbc doesn't have (none, or 0, 0, a spot in the Alterac Mountains) or has in a neighboring zone, and the zone each is in.
         struct Entrance
         {
             uint32 map;
@@ -902,6 +902,11 @@ namespace Journal::Quests
             { 533, 65 },   // Naxxramas, Dragonblight
             { 550, 3523 }, { 552, 3523 }, { 553, 3523 }, { 554, 3523 }, // Tempest Keep and its dungeons, Netherstorm
             { 724, 65 },   // the Ruby Sanctum, Dragonblight
+            // Map.dbc's own spot is across the border, in Darkshore, Loch Modan, Zul'Drak, and Crystalsong Forest.
+            { 48, 331 },   // Blackfathom Deeps, Ashenvale
+            { 70, 3 },     // Uldaman, Badlands
+            { 600, 394 },  // Drak'Tharon Keep, Grizzly Hills
+            { 608, 4395 }, // the Violet Hold, Dalaran
         };
 
         // Tofu: the zone an instance's entrance is in, 0 when it has none (battlegrounds). Only for
