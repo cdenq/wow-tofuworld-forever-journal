@@ -10,6 +10,7 @@
 
 #include "JournalTofu.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuGoalsProfessions.h"
 #include "JournalTofuGoalsQuests.h"
 #include "JournalTofuIsland.h"
 #include "JournalTofuPvpRank.h"
@@ -38,6 +39,8 @@ void Addmod_forever_journalScripts()
     AddJournalTofuIsland();
     // Tofu: every quest of a zone, over the account (JournalTofuGoalsQuests.h). After AddJournalScripts, whose startup builds the quest index.
     AddJournalTofuGoalsQuests();
+    // Tofu: the profession achievements (JournalTofuGoalsProfessions.h). After AddJournalTofuProfessions, whose startup lists the recipes.
+    AddJournalTofuGoalsProfessions();
     AddJournalTofuRedirect();
     AddJournalTofuServer();
     AddJournalTofuPatches();

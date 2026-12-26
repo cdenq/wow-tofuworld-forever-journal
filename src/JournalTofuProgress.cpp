@@ -16,7 +16,7 @@
  *
  * Only one character's own progress can complete an achievement, so the bars show the furthest single character of the view (best). "Together" is the union of what the view's characters have: mounts, pets, recipes, quests, and the criteria of a list (Call to Arms!) count once however many characters have them; a counter (kills, honor, gold) is not a set, so together is the best character's too. Together can reach the number before any single character has; the addon says so and does not count it as earned.
  *
- * The zone quest achievements (JournalTofuGoalsQuests.h) are the exception: the account's characters of a faction complete them together, so best is together, with guid 0.
+ * The zone quest achievements (JournalTofuGoalsQuests.h) are the exception: the account's characters of a faction complete them together, so best is together, with guid 0. So are the recipe ones of the professions (JournalTofuGoalsProfessions.h), over both factions.
  *
  * Two things the counters alone get wrong (JournalTofuProgressRules.h): the core deletes an achievement's progress once it is earned, so a character that has it counts as having the whole number; and an achievement of one faction counts only that faction's characters.
  *
@@ -28,7 +28,9 @@
 #include "JournalAccount.h"
 #include "JournalTofuCounters.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuGoalsProfessions.h"
 #include "JournalTofuGoalsQuests.h"
+#include "JournalTofuProfessions.h"
 #include "JournalTofuProgressRules.h"
 #include "AchievementMgr.h"
 #include "DBCStores.h"
@@ -52,7 +54,7 @@ namespace
 {
     using namespace Journal;
 
-    constexpr std::size_t MAX_ELIGIBLE = 400;
+    constexpr std::size_t MAX_ELIGIBLE = 600; // the longest list is a profession's recipes, 542
 
     using Values = Progress::Rules::Values;
     static_assert(uint8(Progress::Rules::OWN) == Counters::SIDE_OWN && uint8(Progress::Rules::ALLIANCE) == Counters::SIDE_ALLIANCE && uint8(Progress::Rules::HORDE) == Counters::SIDE_HORDE && uint8(Progress::Rules::ALL) == Counters::SIDE_ALL && uint8(Progress::Rules::SIDES) == Counters::SIDES);
@@ -207,12 +209,15 @@ namespace
         auto data = std::make_shared<Data>();
         bool quests = false;
         bool bounties = false;
+        std::set<uint32> ids;
         auto collect = [&](AchievementEntry const* ach)
         {
             if (!Listed(ach))
                 return;
             bounties = bounties || Goals::IsEveryBounty(ach->ID);
             quests = quests || ZoneQuests::IsEvery(ach->ID);
+            for (uint32 spell : ProfessionGoals::RecipesOf(ach->ID))
+                ids.insert(spell);
             if (AchievementCriteriaEntryList const* criteria = CriteriaOf(ach))
                 for (AchievementCriteriaEntry const* c : *criteria)
                 {
@@ -227,7 +232,6 @@ namespace
             for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
                 collect(sAchievementStore.LookupEntry(id));
 
-        std::set<uint32> ids;
         if (!data->spells.empty())
             for (uint32 i = 0; i < sSkillLineAbilityStore.GetNumRows(); ++i)
                 if (SkillLineAbilityEntry const* sla = sSkillLineAbilityStore.LookupEntry(i))
@@ -339,6 +343,21 @@ namespace
         return true;
     }
 
+    // Recipes that the account's characters know together, both factions': how many are asked for and how many each side has.
+    bool RecipeProgress(Data const& data, AchievementEntry const* ach, uint32& need, Values& values)
+    {
+        need = ProfessionGoals::NeedOf(ach->ID);
+        if (!need)
+            return false;
+        values = {};
+        for (uint32 spell : ProfessionGoals::RecipesOf(ach->ID))
+            AddTo(values, data.snap, Account::KIND_SPELL, spell);
+        for (uint64& value : values)
+            value = std::min<uint64>(value, need);
+        Progress::Rules::MarkEarned(values, DoneMask(data.snap, Account::KIND_ACHIEVEMENT, ach->ID), need);
+        return true;
+    }
+
     // An achievement's progress as one number per side; false when it asks for only one thing.
     bool ProgressOf(Data const& data, AchievementEntry const* ach, uint32& need, uint32& of, Values& values, PerCharacter& each)
     {
@@ -429,9 +448,9 @@ namespace Journal::Progress
                 PerCharacter each;
                 std::string sides;
                 // No one character is ahead: the bar is what they have together.
-                if (Listed(ach) && ZoneQuests::IsShared(id))
+                if (Listed(ach) && (ZoneQuests::IsShared(id) || ProfessionGoals::IsShared(id)))
                 {
-                    if (SharedProgress(data, ach, need, v))
+                    if (ProfessionGoals::IsShared(id) ? RecipeProgress(data, ach, need, v) : SharedProgress(data, ach, need, v))
                         rows.push_back(Acore::StringFormat("{},N,{},1,{},{},0,{},0,{},0,{},{},{}", id, need, v[Counters::SIDE_OWN], v[Counters::SIDE_ALLIANCE], v[Counters::SIDE_HORDE], v[Counters::SIDE_ALL], v[Counters::SIDE_ALLIANCE], v[Counters::SIDE_HORDE], v[Counters::SIDE_ALL]));
                     continue;
                 }
@@ -530,6 +549,17 @@ namespace Journal::Progress
                 for (uint32 id : ZoneQuests::QuestsOf(achievement))
                     if (Quest const* quest = sObjectMgr->GetQuestTemplate(id))
                         found.emplace_back(quest->GetTitle(), Acore::StringFormat("Q,{},{},{},{}", id, done(Account::KIND_QUEST, id), QuestFaction(quest), Escape(quest->GetTitle(), 60)));
+            }
+            else if (ProfessionGoals::IsShared(achievement))
+            {
+                for (uint32 spell : ProfessionGoals::RecipesOf(achievement))
+                    if (SpellInfo const* info = sSpellMgr->GetSpellInfo(spell))
+                    {
+                        Recipes::Recipe const* r = Recipes::Find(spell);
+                        char const side = !r || r->team == Recipes::BOTH_TEAMS ? '-' : r->team == TEAM_HORDE ? 'H' : 'A';
+                        std::string const name = DbcString(info->SpellName);
+                        found.emplace_back(name, Acore::StringFormat("S,{},{},{},{}", spell, done(Account::KIND_SPELL, spell), side, Escape(name, 60)));
+                    }
             }
             else if (uint32 skill = SkillLineOf(c))
             {

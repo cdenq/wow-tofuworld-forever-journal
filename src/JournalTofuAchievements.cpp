@@ -52,6 +52,7 @@
 #include "JournalTofuCategories.h"
 #include "JournalTofuCriteria.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuGoalsProfessions.h"
 #include "JournalTofuGoalsQuests.h"
 #include "JournalTofuProgress.h"
 #include "JournalTofuPvpRank.h"
@@ -880,6 +881,14 @@ namespace
                     type = ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUESTS_IN_ZONE;
                     kind = 'Z';
                     id = ZoneQuests::ZoneOf(ach->ID).id;
+                }
+                // Recipes over the account (JournalTofuGoalsProfessions.h): listed the same way, as a criterion that counts a profession's recipes.
+                else if (uint32 const need = ProfessionGoals::NeedOf(ach->ID))
+                {
+                    type = ACHIEVEMENT_CRITERIA_TYPE_LEARN_SKILLLINE_SPELLS;
+                    kind = 'K';
+                    id = ProfessionGoals::Of(ach->ID).skill;
+                    count = need;
                 }
                 if (id == 0)
                     kind = '-';

@@ -1,6 +1,7 @@
 // The ID table of the server's own achievements (src/JournalTofuGoals.h). Only the core's headers are needed. Run, with CORE the core's folder: g++ -std=c++20 -Wall -Wextra -Isrc -I$CORE/src/common -I$CORE/src/common/Utilities -I$CORE/src/server/shared -I$CORE/src/server/shared/DataStores tools/goals_test.cpp -o /tmp/goals_test && /tmp/goals_test
 // With the generated tables as arguments (achievements.tsv, criteria.tsv: id, achievement, type, asset, quantity, description, flags, data, goal), it also checks every ID against them.
 #include "JournalTofuGoals.h"
+#include "JournalTofuGoalsProfessions.h"
 #include "JournalTofuGoalsQuests.h"
 #include <cstdio>
 #include <fstream>
@@ -48,7 +49,7 @@ static void CheckTables(char const* achievements, char const* criteria)
         ach[uint32(std::stoul(r[0]))] = r;
     std::set<uint32> ours;
     for (uint32 id = 60000; id <= 61599; ++id)
-        if (IsPvp(id) || IsFishing(id) || IsSecond(id) || IsClassGoal(id) || Journal::Island::Is(id) || IsMoreBounties(id) || Journal::ZoneQuests::Is(id))
+        if (IsPvp(id) || IsFishing(id) || IsSecond(id) || IsClassGoal(id) || Journal::Island::Is(id) || IsMoreBounties(id) || Journal::ZoneQuests::Is(id) || Journal::ProfessionGoals::Is(id))
             ours.insert(id);
     CHECK(ours.size() == ach.size());
     for (uint32 id : ours)
@@ -122,6 +123,19 @@ static void CheckTables(char const* achievements, char const* criteria)
                 ++n;
             }
         }
+        else if (Journal::ProfessionGoals::Is(of))
+        {
+            using namespace Journal::ProfessionGoals;
+            Journal::ProfessionGoals::Goal const& g = Of(of);
+            uint32 const quantity = uint32(std::stoul(r[4])), n = id - Journal::ProfessionGoals::FIRST_FISH_CRITERION;
+            CHECK(ach[of][2] == "-");
+            if (g.what == Journal::ProfessionGoals::FISH)
+                CHECK(type == 42 && n < FISH_COUNT && asset && next[of]++ == n);
+            else if (g.what == FLYING)
+                CHECK(type == 34 && asset == 54197 && id == Journal::ProfessionGoals::CriterionOf(of));
+            else
+                CHECK(goal == "PROF" && type == 0 && id == Journal::ProfessionGoals::CriterionOf(of) && asset == MadeUpAsset(id) && r[7] == "0" && quantity == (IsRecipes(g.what) ? 1 : g.count));
+        }
         else if (of == Journal::Island::LICENSES)
         {
             uint32 const n = id - Journal::Island::FIRST_LICENSE_PART_CRITERION;
@@ -173,6 +187,16 @@ static void CheckTables(char const* achievements, char const* criteria)
     }
     for (uint32 id = Journal::ZoneQuests::FIRST_META; id <= Journal::ZoneQuests::LAST_META; ++id)
         CHECK(next[id] == Journal::ZoneQuests::PartsOf(id).size());
+    // A fixed number of recipes stands in the text; the ones worked out at each start name none.
+    for (uint32 id = Journal::ProfessionGoals::FIRST; id <= Journal::ProfessionGoals::LAST; ++id)
+    {
+        Journal::ProfessionGoals::Goal const& g = Journal::ProfessionGoals::Of(id);
+        std::string const& text = ach[id][10];
+        if (g.what == Journal::ProfessionGoals::STEP || g.what == Journal::ProfessionGoals::BOOK)
+            CHECK(text.find(std::to_string(g.count)) != std::string::npos);
+        else if (Journal::ProfessionGoals::IsRecipes(g.what) && !g.count)
+            CHECK(text.find_first_of("0123456789") == std::string::npos);
+    }
     std::printf("%zu achievements and %zu criteria checked\n", ach.size(), seen);
 }
 
