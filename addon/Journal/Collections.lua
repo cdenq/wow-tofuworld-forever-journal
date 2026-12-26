@@ -665,23 +665,11 @@ local function buildTab(kind, panel)
 		auraLine:Hide()
 	end
 
-	local model = CreateFrame("PlayerModel", nil, right)
+	-- DragonUI's backdrop already runs behind the whole pane. The kinds without a model show their icon on it.
+	local model = J.CreateModelView(right, { backdrop = not CO, keepBackdrop = true })
 	-- Below the gold ornament's flourishes with DragonUI (and below the pets' aura line).
 	model:SetPoint("TOPLEFT", right, "TOPLEFT", 8, CO and -86 or (kind == "pets" and -76 or -60))
 	model:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -8, SOURCES_HEIGHT + 8)
-	model:SetScript("OnHide", function (self) self.shownEntry = nil end)
-	ModelViewLib.Wire(model, 0.5)
-	-- DragonUI's backdrop already runs behind the whole pane.
-	if not CO then
-		local modelBg = right:CreateTexture(nil, "BACKGROUND", nil, 1)
-		modelBg:SetPoint("TOPLEFT", model, "TOPLEFT")
-		modelBg:SetPoint("BOTTOMRIGHT", model, "BOTTOMRIGHT")
-		modelBg:SetTexture("Interface\\LFGFrame\\UI-LFG-BACKGROUND-QUESTPAPER")
-		modelBg:SetTexCoord(0, 0.6, 0, 0.55)
-		modelBg:SetVertexColor(0.35, 0.32, 0.3)
-	end
-	-- Stops short of the Summon button and its Auto-summon check.
-	ModelViewLib.AddHint(model, 250)
 
 	-- Toys have no model: their icon and what using them does.
 	local toyIcon = right:CreateTexture(nil, "ARTWORK")
@@ -820,7 +808,7 @@ local function buildTab(kind, panel)
 	end
 	if kind == "pets" then
 		rename = J.CreateButton(right, "Rename", 80, 22)
-		-- Top left of the model: the bottom holds the turn hint, Auto-summon and Summon.
+		-- Top left of the model: the bottom holds the turn and zoom buttons, Auto-summon, and Summon.
 		rename:SetPoint("TOPLEFT", model, "TOPLEFT", 6, -6)
 		rename:SetScript("OnClick", function ()
 			local e = state.selected

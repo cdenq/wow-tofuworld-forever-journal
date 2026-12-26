@@ -14,6 +14,8 @@ date = os.date
 function CHECK(t)
 	local J = Journal
 	local over = true
+	local focus
+	function GetMouseFocus() return focus end
 	function t.methods:IsMouseOver() return over end
 	local getModel = t.methods.GetModel
 	function t.methods:GetModel() return rawget(self, "__creature") == 999999 and "" or getModel(self) end
@@ -25,16 +27,18 @@ function CHECK(t)
 	t.step("a creature: loading, buttons, and its own view", function ()
 		local m = J.CreateModelView(host)
 		assert(m.__kind == "DressUpModel", "a PlayerModel draws race-built creatures white")
+		focus = m
+		J.SetTooltip(m, "a page's own hover")
 		J.ShowCreature(m, 999999)
 		assert(m.status:GetText() == "Loading...", "no loading line")
-		run(m, "OnEnter")
+		run(m.over, "OnUpdate", 0.1)
 		assert(not m.bar:IsShown(), "buttons with nothing to turn")
 		for _ = 1, 40 do t.tick(0.4) end
 		assert(m.status:GetText() == "No preview available", "no line for a creature that never came: " .. tostring(m.status:GetText()))
 		J.ShowCreature(m, 308)
 		t.tick(1)
 		assert(m.status:GetText() == "", "the line stayed over a drawn creature")
-		run(m, "OnEnter")
+		run(m.over, "OnUpdate", 0.1)
 		assert(m.bar:IsShown(), "no buttons under the mouse")
 		assert(m.over:GetFrameLevel() > m:GetFrameLevel(), "buttons under the model")
 		local b = m.bar.buttons
@@ -85,6 +89,19 @@ function CHECK(t)
 		assert(m:GetFrameLevel() == host:GetFrameLevel() + 21 and m.backdrop:GetFrameLevel() == host:GetFrameLevel() + 20, "raise")
 		run(m, "OnHide")
 		assert(not m.backdrop:IsShown() and not m.over:IsShown(), "its backdrop or buttons stay when it hides")
+	end)
+
+	t.step("no page makes a model frame of its own", function ()
+		for line in io.lines(dir .. "/Journal.toc") do
+			local name = line:match("^(%S+%.lua)")
+			if name then
+				local f = assert(io.open(dir .. "/" .. name))
+				local text = f:read("*a")
+				f:close()
+				assert(not text:find('CreateFrame("PlayerModel"', 1, true), name .. " makes a PlayerModel")
+				assert(name == "Widgets.lua" or not text:find('CreateFrame("DressUpModel"', 1, true), name .. " makes a model frame without J.CreateModelView")
+			end
+		end
 	end)
 
 	assert(t.errors() == 0, t.errors() .. " error(s)")

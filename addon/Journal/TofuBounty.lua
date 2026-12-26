@@ -341,12 +341,10 @@ local function build(panel, SECTION)
 	right:SetPoint("TOPLEFT", middle, "TOPRIGHT", 6, 0)
 	right:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
 
-	local model = CreateFrame("PlayerModel", nil, right)
+	local model = J.CreateModelView(right)
 	model:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -8)
 	model:SetPoint("TOPRIGHT", right, "TOPRIGHT", -8, -8)
 	model:SetHeight(170)
-	model:SetScript("OnHide", function (self) self.shownEntry = nil end)
-	ModelViewLib.Wire(model, 0.5)
 
 	local detail = J.CreateScrollArea(right)
 	detail:SetPoint("TOPLEFT", model, "BOTTOMLEFT", 0, -6)

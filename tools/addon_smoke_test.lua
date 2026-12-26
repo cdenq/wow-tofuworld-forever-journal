@@ -1260,7 +1260,7 @@ step("mounts: summon, filters, search", function ()
 	assert(summon:GetFrameLevel() > summon:GetParent():GetFrameLevel() + 1, "Summon button not above the model")
 	summon.__scripts.OnClick(summon)
 	assert(called == "MOUNT:1", "CallCompanion not called")
-	local model = find(function (f) return f.__kind == "PlayerModel" and f:IsVisible() and f.__creature == 308 end)
+	local model = find(function (f) return f.__kind == "DressUpModel" and f:IsVisible() and f.__creature == 308 end)
 	assert(model and model:GetModel() ~= "", "collected mount has no model")
 	assert(not (model.lockLayer and model.lockLayer:IsVisible()), "a collected mount shows the padlock")
 	-- One you haven't collected: still previewed, dimmed and locked, once the client has the creature.

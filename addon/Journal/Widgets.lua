@@ -1668,7 +1668,7 @@ end
 
 -- The one model viewer of the Journal: every page that shows a 3D model makes it here, places it itself, and fills it with J.ShowCreature or J.ShowPlayer. A DressUpModel, because the 3.3.5 client draws a creature built from a player race's body white in a PlayerModel.
 -- Drag turns, right-drag moves, the wheel zooms, a middle click resets (ModelView.lua); the same as buttons at the bottom left while the mouse is over it; the view is kept per creature. Never put one inside a scroll frame: the client draws it in the wrong place.
--- opts: wheel = false leaves the wheel to the page; backdrop = false for a page with a background of its own; raise = n puts it n levels above parent, with its backdrop, for a model that lies over cards.
+-- opts: wheel = false leaves the wheel to the page; backdrop = false for a page with a background of its own; keepBackdrop = true leaves it up while the model is hidden, for a page that shows something else there; raise = n puts it n levels above parent, with its backdrop, for a model that lies over cards.
 local VIEW_FACING = 0.5
 local VIEW_TURN = 2.5 -- radians a second, while a turn button is held
 local VIEW_BUTTON = 20
@@ -1724,7 +1724,7 @@ function J.CreateModelView(parent, opts)
 	model:SetScript("OnHide", function (self)
 		self.shownEntry = nil
 		self.over:Hide()
-		if self.backdrop then self.backdrop:Hide() end
+		if self.backdrop and not opts.keepBackdrop then self.backdrop:Hide() end
 	end)
 	ModelViewLib.Wire(model, VIEW_FACING)
 	if opts.wheel == false then model:EnableMouseWheel(false) end
@@ -1754,9 +1754,11 @@ function J.CreateModelView(parent, opts)
 	model.status:SetPoint("CENTER", over, "CENTER", 0, 0)
 	model.bar = viewButtons(model, over)
 
-	model:SetScript("OnEnter", function (self)
-		self.over:SetFrameLevel(self:GetFrameLevel() + 1)
-		if self.mvEntry then self.bar:Show() end
+	-- Asked, not told by OnEnter, which a page may use for a tooltip of its own.
+	over:SetScript("OnUpdate", function (self)
+		if model.bar:IsShown() or not model.mvEntry or GetMouseFocus() ~= model then return end
+		self:SetFrameLevel(model:GetFrameLevel() + 1)
+		model.bar:Show()
 	end)
 	model:SetScript("OnShow", function (self)
 		self.over:Show()

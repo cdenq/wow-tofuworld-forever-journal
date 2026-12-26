@@ -364,24 +364,10 @@ local function build(panel)
 	right:SetPoint("TOPLEFT", middle, "TOPRIGHT", 6, 0)
 	right:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
 
-	local model = CreateFrame("DressUpModel", nil, right)
+	local model = J.CreateModelView(right)
 	model:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -8)
 	model:SetPoint("TOPRIGHT", right, "TOPRIGHT", -8, -8)
 	model:SetHeight(180)
-	model:EnableMouse(true)
-	model.facing = 0
-	model:SetScript("OnMouseDown", function (self) self.dragX = GetCursorPosition() end)
-	model:SetScript("OnMouseUp", function (self) self.dragX = nil end)
-	model:SetScript("OnUpdate", function (self)
-		if not self.dragX then return end
-		local x = GetCursorPosition()
-		self.facing = self.facing + (x - self.dragX) * 0.02
-		self.dragX = x
-		self:SetFacing(self.facing)
-	end)
-	local modelHint = right:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	modelHint:SetPoint("BOTTOMRIGHT", model, "BOTTOMRIGHT", -2, 2)
-	modelHint:SetText("Drag to turn")
 
 	local detail = J.CreateScrollArea(right)
 	detail:SetPoint("TOPLEFT", model, "BOTTOMLEFT", 0, -6)
@@ -608,10 +594,8 @@ local function build(panel)
 	-----------------------------------------
 	-- detail
 
-	local function dressModel()
-		model:SetUnit("player")
+	local function wearSet()
 		model:Undress()
-		model:SetFacing(model.facing)
 		local d, v = state.detail, state.detail and state.detail.variants[state.variant]
 		if not v then return end
 		for _, slot in ipairs(v.slots) do
@@ -630,12 +614,10 @@ local function build(panel)
 		local c = state.selected
 		if not c then
 			model:Hide()
-			modelHint:Hide()
 			detail:SetContentHeight(1)
 			return
 		end
 		model:Show()
-		modelHint:Show()
 
 		local width = math.max(200, dc:GetWidth() - 4)
 		local y = 0
@@ -667,7 +649,7 @@ local function build(panel)
 		local v = d.variants[state.variant]
 		if model.dressed ~= c or model.variant ~= state.variant then
 			model.variant = state.variant
-			dressModel()
+			J.ShowPlayer(model, "gear", wearSet)
 		end
 
 		-- the versions
