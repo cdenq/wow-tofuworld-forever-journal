@@ -2974,7 +2974,7 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	assert(pick("Hardcore").status:GetText() == "Level 34" and not pick("Hardcore").box:IsVisible() and pick("Self-Made").box:IsVisible() and pick("Exiled").box:IsVisible() and pick("Progression").box:IsVisible(), "the boxes")
 	assert(pick("Hardcore").text:GetText() == "If you die, this character is dead for good." and pick("Hardcore").rewards:GetText():find("^%+7 talents, the Unfallen, .*Lil Phylactery$"), "a row's lines: " .. tostring(pick("Hardcore").rewards:GetText()))
 	tip = hover(pick("Exiled"))
-	assert(tip:find("No portal will take you there.", 1, true) and tip:find("+1 talent point\nTitle: Tester the Unwelcome", 1, true) and tip:find("Tick the box", 1, true), "a choice's hover: " .. tip)
+	assert(tip:find("No portal will take you there.", 1, true) and tip:find("+1 talent point\nTitle: Tester the Unwelcome", 1, true) and tip:find("Click to tick or untick it.\nClick the icon", 1, true), "a choice's hover: " .. tip)
 	local function tickBox(name)
 		local box = pick(name).box
 		box:SetChecked(true)
@@ -2983,7 +2983,11 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	local take = find(function (f) return f.__kind == "Button" and f.__text == "Take" and f:IsVisible() end)
 	assert(not take:IsEnabled(), "Take without a tick")
 	tickBox("Exiled")
-	tickBox("Progression")
+	press(pick("Progression")) -- the card ticks its box, and unticks it
+	assert(pick("Progression").box:GetChecked() and pick("Progression").back:IsShown() and J.view.section == "challenges", "a click on a card ticks it")
+	press(pick("Progression"))
+	assert(not pick("Progression").box:GetChecked() and not pick("Progression").back:IsShown() and take.__text == "Take 1", "a second click unticks it")
+	press(pick("Progression"))
 	assert(take.__text == "Take 2" and take:IsEnabled(), "Take counts the ticks")
 	local ask = function () return find(function (f) return rawget(f, "accept") and rawget(f, "cancel") and f:IsVisible() end) end
 	take.__scripts.OnClick(take)
@@ -3007,6 +3011,11 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	press(cellOf(2, "Hardcore"))
 	tick(1)
 	assert(J.view.section == "achievements", "a cell doesn't open its achievement")
+	J.OpenSection("challenges", true)
+	tick(1)
+	press(pick("Hardcore").open)
+	tick(1)
+	assert(J.view.section == "achievements", "a choice's icon doesn't open its achievement")
 	J.OpenSection("challenges", true)
 	tick(1)
 	press(pick("Hardcore"))

@@ -1,8 +1,8 @@
 -- Tofu Worldview fork: the Challenges and Progression sub-tab of Accomplishments (key challenges; claude/cj/achievements.md): one board for mod-challenge-modes' challenges and the progression mode. Shared parts: TofuAccomplish.lua. Server prefix CHL (src/JournalTofuChallenges.cpp).
 --
 -- Left: a table, a row per class. Its columns are the challenges, Lord of Azeroth (every challenge on one character), and the expansions of progression, so each cell is one achievement: green with a check when done, else the level, count, or tier of the furthest character, X for one that died. Under it the classes done with the achievement for all of them, a row per faction in the view, and Making the Impossible Possible.
--- Right: this character. While it may still choose (the server says so) each goal it does not hold has a check box; Take asks once for all that are ticked (CHLT, one after another). The Shrine of Challenge only points here, so the hovers hold the full rules and every reward.
--- Everything lights up under the mouse and opens its achievement.
+-- Right: this character. While it may still choose (the server says so) each goal it does not hold has a check box; a click on its card ticks it, one on its icon opens its achievement, and Take asks once for all that are ticked (CHLT, one after another). The Shrine of Challenge only points here, so the hovers hold the full rules and every reward.
+-- Everything else lights up under the mouse and opens its achievement.
 -- Also here: the lists under the status buffs Oathbound and Oathkeeper (CHLB).
 -- A challenge done on a paladin counts for the paladin's set only. Names, rules, rewards, and tier names are the server's, and the table takes as many challenges as it sends.
 
@@ -786,16 +786,26 @@ local function build(panel)
 		line:SetHeight(1)
 		line:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
 		line:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+		b.back = b:CreateTexture(nil, "BACKGROUND")
+		b.back:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -1)
+		b.back:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+		b.back:SetTexture(1, 0.82, 0, 0.16)
 		b.box = J.CreateCheck(b, "")
 		b.box:SetPoint("LEFT", b, "LEFT", 2, 0)
-		b.box:SetScript("OnClick", function (self)
-			ticked[b.pick.index] = self:GetChecked() and true or nil
+		function b:SetTicked(on)
+			ticked[self.pick.index] = on or nil
+			self.box:SetChecked(on)
+			J.SetShown(self.back, on)
 			panel.UpdateTake()
-		end)
+		end
+		b.box:SetScript("OnClick", function (self) b:SetTicked(self:GetChecked() and true or false) end)
 		-- The box has the row's hover, so its rules show there too.
 		J.SetTooltip(b.box, function (tip) b.tip(tip) end)
-		b.icon = addIcon(b, 34)
-		b.icon:SetPoint("LEFT", b, "LEFT", 30, 0)
+		b.open = createSpot(b)
+		b.open:SetSize(40, 40)
+		b.open:SetPoint("LEFT", b, "LEFT", 27, 0)
+		b.icon = addIcon(b.open, 34)
+		b.icon:SetPoint("CENTER", b.open, "CENTER", 0, 0)
 		b.status = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		b.status:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -6)
 		b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -852,7 +862,7 @@ local function build(panel)
 			b:SetPoint("RIGHT", right, "RIGHT", -8, 0)
 			b:SetHeight(rowHeight)
 			J.SetShown(b.box, open)
-			b.box:SetChecked(ticked[c.index] and true or false)
+			b:SetTicked(ticked[c.index] and true or false)
 			setIcon(b.icon, run and ICONS .. "Achievement_Boss_LichKing" or challengeIcon(c), open or state ~= "none")
 			b.name:SetText(c.name)
 			local color = COLORS[state]
@@ -862,8 +872,9 @@ local function build(panel)
 			b.text:SetText(now and (me.tier < data.lastTier and ("Next: " .. now.next .. ".") or now.name .. ".") or firstSentence(c.rules))
 			b.rewards:SetText(run and "Rewards at the end of each expansion" or shortRewards(c))
 			local id = col and achievementOf(col, me.class, me.team)
-			b.click = opener(id)
-			b.tip = function (tip)
+			b.open.click = opener(id)
+			b.click = open and function () b:SetTicked(not ticked[c.index]) end or b.open.click
+			local function describe(tip)
 				tip:AddLine(c.name, 1, 0.82, 0)
 				tip:AddLine(c.rules, 1, 1, 1, true)
 				addRewards(tip, run and "Rewards at the end of each expansion" or atLevel(c), rewardsFor(c, me))
@@ -883,10 +894,18 @@ local function build(panel)
 				if s then
 					tip:AddLine(UnitName("player") .. ": " .. (stateText(s)), color[1], color[2], color[3])
 				elseif open then
-					tip:AddLine("Tick the box and press Take to start it, for good.", 1, 0.85, 0.3, true)
+					tip:AddLine("Tick it and press Take to start it, for good.", 1, 0.85, 0.3, true)
 				else
 					tip:AddLine(UnitName("player") .. " did not take it, and can't any more.", 0.7, 0.7, 0.7, true)
 				end
+			end
+			b.tip = function (tip)
+				describe(tip)
+				if open then tip:AddLine("Click to tick or untick it.", 0.4, 1, 0.4) end
+				if id then tip:AddLine(open and "Click the icon to open its achievement." or OPENS, 0.4, 1, 0.4) end
+			end
+			b.open.tip = function (tip)
+				describe(tip)
 				if id then tip:AddLine(OPENS, 0.4, 1, 0.4) end
 			end
 		end
