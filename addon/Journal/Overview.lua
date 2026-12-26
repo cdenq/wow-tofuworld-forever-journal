@@ -174,27 +174,15 @@ end
 
 -- It sits above the scroll area, not in it: the 3.3.5 client draws a model inside a scroll
 -- frame in the wrong place, on top of the boss list and the text.
--- A DressUpModel, not a PlayerModel: the 3.3.5 client only skins a character-model creature (a
--- humanoid boss built from a race model) in a DressUpModel; a PlayerModel draws it white.
 local MODEL_HEIGHT = 250
-local model = CreateFrame("DressUpModel", nil, pane)
+local model = J.CreateModelView(pane)
 model:SetPoint("TOPLEFT", pane, "TOPLEFT", 4, -4)
 model:SetPoint("TOPRIGHT", pane, "TOPRIGHT", -26, -4)
 model:SetHeight(MODEL_HEIGHT)
-model:SetScript("OnHide", function (self) self.shownEntry = nil end)
-ModelViewLib.Wire(model, 0.4)
-local modelBg = pane:CreateTexture(nil, "BACKGROUND")
-modelBg:SetPoint("TOPLEFT", model, "TOPLEFT")
-modelBg:SetPoint("BOTTOMRIGHT", model, "BOTTOMRIGHT")
-modelBg:SetTexture("Interface\\LFGFrame\\UI-LFG-BACKGROUND-QUESTPAPER")
-modelBg:SetTexCoord(0, 0.6, 0, 0.55)
-modelBg:SetVertexColor(0.35, 0.32, 0.3)
-ModelViewLib.AddHint(model)
 
 -- Shows or hides the model; the scroll area starts below it while it shows.
 local function setModelShown(shown)
 	setShown(model, shown)
-	setShown(modelBg, shown)
 	scroll:ClearAllPoints()
 	scroll:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, shown and -(MODEL_HEIGHT + 10) or 0)
 	scroll:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -22, 0)

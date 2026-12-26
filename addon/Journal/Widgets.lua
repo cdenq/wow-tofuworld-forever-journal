@@ -1608,9 +1608,15 @@ local function askRecord(entry)
 	J.Request("R", { tostring(entry) })
 end
 
+-- The line in the middle of a viewer that has nothing to draw yet; nil clears it. Only viewers of J.CreateModelView have one.
+local function setStatus(model, text)
+	if model.status then model.status:SetText(text or "") end
+end
+
 local function frameCreature(model)
 	ModelViewLib.Frame(model, model.shownEntry)
 	if model.SetLight then model:SetLight(unpack(model.locked and MODEL_DIM or MODEL_LIGHT)) end
+	setStatus(model, nil)
 end
 
 local modelLoader = CreateFrame("Frame")
@@ -1631,6 +1637,7 @@ modelLoader:SetScript("OnUpdate", function (self, elapsed)
 			model.tries = model.tries + 1
 			if model.tries > MODEL_TRIES then
 				self.pending[model] = nil
+				setStatus(model, "No preview available")
 			else
 				model:SetCreature(model.shownEntry)
 			end
@@ -1659,7 +1666,119 @@ local function modelLock(model)
 	return layer
 end
 
--- Shows a creature in a model frame; locked dims it and adds the padlock. Entry nil or 0 clears it.
+-- The one model viewer of the Journal: every page that shows a 3D model makes it here, places it itself, and fills it with J.ShowCreature or J.ShowPlayer. A DressUpModel, because the 3.3.5 client draws a creature built from a player race's body white in a PlayerModel.
+-- Drag turns, right-drag moves, the wheel zooms, a middle click resets (ModelView.lua); the same as buttons at the bottom left while the mouse is over it; the view is kept per creature. Never put one inside a scroll frame: the client draws it in the wrong place.
+-- opts: wheel = false leaves the wheel to the page; backdrop = false for a page with a background of its own; raise = n puts it n levels above parent, with its backdrop, for a model that lies over cards.
+local VIEW_FACING = 0.5
+local VIEW_TURN = 2.5 -- radians a second, while a turn button is held
+local VIEW_BUTTON = 20
+local VIEW_BUTTONS = {
+	{ tip = "Turn left", up = "Interface\\Buttons\\UI-RotationLeft-Button-Up", down = "Interface\\Buttons\\UI-RotationLeft-Button-Down", turn = -1 },
+	{ tip = "Turn right", up = "Interface\\Buttons\\UI-RotationRight-Button-Up", down = "Interface\\Buttons\\UI-RotationRight-Button-Down", turn = 1 },
+	{ tip = "Zoom out", up = "Interface\\Buttons\\UI-MinusButton-Up", down = "Interface\\Buttons\\UI-MinusButton-Down", zoom = -1 },
+	{ tip = "Zoom in", up = "Interface\\Buttons\\UI-PlusButton-Up", down = "Interface\\Buttons\\UI-PlusButton-Down", zoom = 1 },
+	{ tip = "Reset", up = "Interface\\PaperDollInfoFrame\\UI-GearManager-Undo", down = "Interface\\PaperDollInfoFrame\\UI-GearManager-Undo", reset = true },
+}
+
+local function viewButtons(model, over)
+	local bar = CreateFrame("Frame", nil, over)
+	bar:SetSize(#VIEW_BUTTONS * (VIEW_BUTTON + 2), VIEW_BUTTON)
+	bar:SetPoint("BOTTOMLEFT", over, "BOTTOMLEFT", 5, 5)
+	bar:Hide()
+	bar.buttons = {}
+	for i, spec in ipairs(VIEW_BUTTONS) do
+		local b = CreateFrame("Button", nil, bar)
+		b:SetSize(VIEW_BUTTON, VIEW_BUTTON)
+		b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (VIEW_BUTTON + 2), 0)
+		b:SetNormalTexture(spec.up)
+		b:SetPushedTexture(spec.down)
+		b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+		J.SetTooltip(b, spec.reset and ("Reset\n" .. ModelViewLib.HINT) or spec.tip)
+		if spec.turn then
+			b:SetScript("OnMouseDown", function () bar.turning = spec.turn end)
+			b:SetScript("OnMouseUp", function () bar.turning = nil end)
+		else
+			b:SetScript("OnClick", function ()
+				if spec.reset then ModelViewLib.Reset(model) else ModelViewLib.Zoom(model, spec.zoom) end
+			end)
+		end
+		bar.buttons[i] = b
+	end
+	-- Asked every frame, because the buttons lie over the model and take its OnLeave.
+	bar:SetScript("OnUpdate", function (self, elapsed)
+		if self.turning and IsMouseButtonDown("LeftButton") then
+			ModelViewLib.Turn(model, self.turning * VIEW_TURN * elapsed)
+			return
+		end
+		self.turning = nil
+		if not model:IsMouseOver() then self:Hide() end
+	end)
+	bar:SetScript("OnHide", function (self) self.turning = nil end)
+	return bar
+end
+
+function J.CreateModelView(parent, opts)
+	opts = opts or {}
+	local model = CreateFrame("DressUpModel", nil, parent)
+	if opts.raise then model:SetFrameLevel(parent:GetFrameLevel() + opts.raise + 1) end
+	model:SetScript("OnHide", function (self)
+		self.shownEntry = nil
+		self.over:Hide()
+		if self.backdrop then self.backdrop:Hide() end
+	end)
+	ModelViewLib.Wire(model, VIEW_FACING)
+	if opts.wheel == false then model:EnableMouseWheel(false) end
+
+	if opts.backdrop ~= false then
+		local host = parent
+		if opts.raise then
+			host = CreateFrame("Frame", nil, parent)
+			host:SetAllPoints(model)
+			host:SetFrameLevel(parent:GetFrameLevel() + opts.raise)
+		end
+		local bg = host:CreateTexture(nil, "BACKGROUND", nil, 1)
+		bg:SetAllPoints(model)
+		bg:SetTexture("Interface\\LFGFrame\\UI-LFG-BACKGROUND-QUESTPAPER")
+		bg:SetTexCoord(0, 0.6, 0, 0.55)
+		bg:SetVertexColor(0.35, 0.32, 0.3)
+		model.backdrop = opts.raise and host or bg
+	end
+
+	-- A sibling a level above the model, which draws over its own children.
+	local over = CreateFrame("Frame", nil, parent)
+	over:SetAllPoints(model)
+	over:EnableMouse(false)
+	over:SetFrameLevel(model:GetFrameLevel() + 1)
+	model.over = over
+	model.status = over:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	model.status:SetPoint("CENTER", over, "CENTER", 0, 0)
+	model.bar = viewButtons(model, over)
+
+	model:SetScript("OnEnter", function (self)
+		self.over:SetFrameLevel(self:GetFrameLevel() + 1)
+		if self.mvEntry then self.bar:Show() end
+	end)
+	model:SetScript("OnShow", function (self)
+		self.over:Show()
+		if self.backdrop then self.backdrop:Show() end
+		if self.playerKey then J.ShowPlayer(self, self.playerKey, self.dress) end
+	end)
+	return model
+end
+
+-- Shows the player's own character. key names the view kept for this use of it; dress(model), when given, changes what it wears after each load.
+function J.ShowPlayer(model, key, dress)
+	model.playerKey, model.dress = key, dress
+	-- A hidden one loads when it shows (OnShow).
+	if not model:IsVisible() then return end
+	ModelViewLib.BeforeLoad(model)
+	model:SetUnit("player")
+	if dress then dress(model) end
+	model:SetLight(unpack(MODEL_LIGHT))
+	ModelViewLib.Frame(model, key)
+end
+
+-- Shows a creature in a model viewer (J.CreateModelView); locked dims it and adds the padlock. Entry nil or 0 clears it.
 function J.ShowCreature(model, entry, locked)
 	-- Events refresh a page whose window is closed. The frame's OnShow comes back for it.
 	if not model:IsVisible() then
@@ -1672,6 +1791,7 @@ function J.ShowCreature(model, entry, locked)
 	if not entry or entry == 0 then
 		ModelViewLib.BeforeLoad(model)
 		model:ClearModel()
+		setStatus(model, nil)
 		model.shownEntry = nil
 		modelLoader.pending[model] = nil
 		return
@@ -1691,6 +1811,7 @@ function J.ShowCreature(model, entry, locked)
 		frameCreature(model)
 	else
 		askRecord(entry)
+		setStatus(model, "Loading...")
 		modelLoader.pending[model] = true
 		modelLoader:Show()
 	end

@@ -9,7 +9,8 @@
 --   ModelViewLib.Wire(model, facing)      once, after the model's own OnHide is set
 --   ModelViewLib.AddHint(model, inset)    the line that says how, inset leaving room on the right
 --   ModelViewLib.BeforeLoad(model)        before SetCreature or ClearModel
---   ModelViewLib.Frame(model, entry)      once the creature has drawn
+--   ModelViewLib.Frame(model, entry)      once the creature has drawn; entry is the key its view is kept under
+--   ModelViewLib.Turn(model, radians), .Zoom(model, steps), .Reset(model)      the same view changes, for buttons
 --
 -- Based on DragonUI's core/modelview.lua, Copyright (c) 2026 NeticSoul, MIT License. What it measured
 -- on the 3.3.5a client is why this works the way it does:
@@ -24,7 +25,7 @@
 -- If a remembered zoom comes back too small, the fold is later than that: holdSeconds keeps the
 -- model neutral a moment longer, at the price of the view popping in. /run ModelViewLib.holdSeconds=0.3
 
-local VERSION = 1
+local VERSION = 2
 
 local M = _G.ModelViewLib
 if M and M.version >= VERSION then return end
@@ -114,6 +115,27 @@ local function dragger(model, button, step)
 	return drag
 end
 
+function M.Turn(model, radians)
+	local view = editable(model)
+	if not view then return end
+	view.facing = view.facing + radians
+	apply(model)
+end
+
+function M.Zoom(model, steps)
+	local view = editable(model)
+	if not view then return end
+	view.zoom = clamp(view.zoom * ZOOM_STEP ^ steps, ZOOM_MIN, ZOOM_MAX)
+	clampMove(view)
+	apply(model)
+end
+
+function M.Reset(model)
+	if not model.mvEntry then return end
+	M.views[model.mvEntry] = nil
+	apply(model)
+end
+
 function M.Wire(model, facing)
 	if model.mvWired then return end
 	model.mvWired = true
@@ -147,23 +169,15 @@ function M.Wire(model, facing)
 		elseif button == "RightButton" then
 			mover.x, mover.y = cursor(self)
 			mover:Show()
-		elseif button == "MiddleButton" and self.mvEntry then
-			M.views[self.mvEntry] = nil
-			apply(self)
+		elseif button == "MiddleButton" then
+			M.Reset(self)
 		end
 	end)
 	model:SetScript("OnMouseUp", function (_, button)
 		if button == "LeftButton" then turner:Hide() end
 		if button == "RightButton" then mover:Hide() end
 	end)
-	model:SetScript("OnMouseWheel", function (self, delta)
-		local view = editable(self)
-		if view then
-			view.zoom = clamp(view.zoom * ZOOM_STEP ^ delta, ZOOM_MIN, ZOOM_MAX)
-			clampMove(view)
-			apply(self)
-		end
-	end)
+	model:SetScript("OnMouseWheel", M.Zoom)
 	-- A hidden model is loaded again when it next shows, and has to be neutral for that.
 	model:HookScript("OnHide", function (self)
 		turner:Hide()

@@ -363,21 +363,9 @@ local function buildRail(p)
 	local path = DressUpTexturePath and DressUpTexturePath() or "Interface\\DressUpFrame\\DressUpBackground-Orc"
 	for i = 1, 4 do pieces[i]:SetTexture(path .. i) end
 
-	local model = CreateFrame("PlayerModel", nil, who)
+	local model = J.CreateModelView(who, { backdrop = false })
 	model:SetPoint("TOPLEFT", who, "TOPLEFT", 6, -6)
 	model:SetPoint("BOTTOMRIGHT", who, "BOTTOMRIGHT", -6, 62)
-	model:EnableMouse(true)
-	model.facing = 0.3
-	model:SetScript("OnMouseDown", function (self) self.from = GetCursorPosition() end)
-	model:SetScript("OnMouseUp", function (self) self.from = nil end)
-	model:SetScript("OnUpdate", function (self)
-		if not self.from then return end
-		local x = GetCursorPosition()
-		self.facing = self.facing + (x - self.from) / 80
-		self.from = x
-		self:SetFacing(self.facing)
-	end)
-	model:SetScript("OnHide", function (self) self.from = nil end)
 	rail.model = model
 
 	local strip = CreateFrame("Frame", nil, who)
@@ -455,8 +443,7 @@ local function buildRail(p)
 	end
 
 	function rail.ShowModel()
-		model:SetUnit("player")
-		model:SetFacing(model.facing)
+		J.ShowPlayer(model, "player")
 	end
 	return rail
 end

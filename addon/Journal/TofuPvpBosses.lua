@@ -47,16 +47,12 @@ local function build(panel)
 	local function factions() return view() == "E" and { "H", "A" } or { view() } end
 
 	-----------------------------------------
-	-- The models lie on the panel, not in the scroll area, where the 3.3.5a client draws a model in the wrong place (Overview.lua). Each is pinned to its card and hidden while its card is not wholly in sight. DressUpModel, because a PlayerModel draws a boss built from a race's model white.
+	-- The models lie on the panel, not in the scroll area, where the 3.3.5a client draws a model in the wrong place (Overview.lua). Each is pinned to its card and hidden while its card is not wholly in sight.
 
 	local shown = {}   -- the models of this draw: { model, x, top, w, boss }
 	local models = J.CreatePool(function ()
-		local m = CreateFrame("DressUpModel", nil, panel)
-		m:SetScript("OnHide", function (self) self.shownEntry = nil end)
-		ModelViewLib.Wire(m, 0.4)
 		-- the wheel scrolls the page, not the model
-		m:EnableMouseWheel(false)
-		return m
+		return J.CreateModelView(panel, { wheel = false, raise = 20 })
 	end)
 
 	local function placeModels()
