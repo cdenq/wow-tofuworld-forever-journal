@@ -952,6 +952,14 @@ local function build(panel)
 			y = y + high
 			return b
 		end
+		-- A name of more than one line makes its row higher, so the next row starts below it.
+		local function fit(b)
+			local more = math.ceil(b.name:GetStringHeight()) + 7 - b:GetHeight()
+			if more > 0 then
+				b:SetHeight(b:GetHeight() + more)
+				y = y + more
+			end
+		end
 		local function head(str, note)
 			y = y + 6
 			local b = row(19)
@@ -1026,6 +1034,7 @@ local function build(panel)
 				b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 18, -3)
 				b.name:SetWidth(width - 20)
 				b.name:SetText(p.name)
+				fit(b)
 				if p.found then b.name:SetTextColor(1, 1, 1) else b.name:SetTextColor(0.55, 0.55, 0.55) end
 				b.icon:SetTexture(ART .. "icons")
 				b.icon:SetTexCoord(iconCoords(DOT))
@@ -1052,6 +1061,7 @@ local function build(panel)
 					b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 6, -3)
 					b.name:SetWidth(width - 40)
 					b.name:SetText(e.title)
+					fit(b)
 					if e.state == LORE.UNKNOWN then b.name:SetTextColor(0.55, 0.55, 0.55) end
 					b.right:SetText(J.LoreIsNew(e) and "|cff40ff40New|r" or "")
 					setShown(b.chosen, state.pick ~= nil and state.pick.entry == e.id)
