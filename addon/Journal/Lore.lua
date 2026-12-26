@@ -1,6 +1,6 @@
 -- Lore: the codex's data from the server, what you've read, the Library of books you've read in
 -- the world, and the banner that shows when you discover an entry or shelve a book while playing.
--- The tab itself is LoreTab.lua.
+-- Tofu: the pages are TofuExplore.lua (the lore of each zone and place, on its map) and TofuLibrary.lua.
 
 local J = Journal
 local Unescape = J.Unescape
@@ -28,12 +28,14 @@ end
 -----------------------------------------
 -- server data
 
+-- Tofu: whose lore counts is the view's ("C", "E", "A", or "H"); answers are kept per view.
 -- Every zone with lore: { list = { { id, group, known, total, era, name } }, byId, known, total, here }.
-local zones, zonesAt
-function J.LoadLoreZones(done, force)
+local zones, zonesAt = {}, {}
+function J.LoadLoreZones(done, view, force)
 	if not J.Has(J.HELLO_LORE) then done(nil) return end
-	if not force and zones and GetTime() - zonesAt < 5 then done(zones) return end
-	J.Fetch("Y", "Y", nil, function (result)
+	view = view or "C"
+	if not force and zones[view] and GetTime() - zonesAt[view] < 5 then done(zones[view]) return end
+	J.Fetch("Y" .. view, "Y", { view }, function (result)
 		local out = { list = {}, byId = {}, known = tonumber(result.meta[1]) or 0, total = tonumber(result.meta[2]) or 0,
 			here = tonumber(result.meta[3]) or 0 }
 		for _, r in ipairs(result.rows) do
@@ -46,27 +48,31 @@ function J.LoadLoreZones(done, force)
 		end
 		return out
 	end, function (out)
-		if out then zones, zonesAt = out, GetTime() end
+		if out then zones[view], zonesAt[view] = out, GetTime() end
 		done(out)
 	end)
 end
 
--- A zone's entries: { { id, kind, state, era, title, hint } }, by kind and the zone's own order.
+-- A zone's entries: { { id, kind, state, era, title, hint, areas } }, by kind and the zone's own order; areas: the places it is about, by area ID.
 local zoneEntries, zoneEntriesAt = {}, {}
-function J.LoadLoreZone(id, done, force)
+function J.LoadLoreZone(id, done, view, force)
 	if not J.Has(J.HELLO_LORE) then done(nil) return end
-	if not force and zoneEntries[id] and GetTime() - zoneEntriesAt[id] < 5 then done(zoneEntries[id]) return end
-	J.Fetch("U" .. id, "U", { tostring(id) }, function (result)
+	view = view or "C"
+	local key = id .. view
+	if not force and zoneEntries[key] and GetTime() - zoneEntriesAt[key] < 5 then done(zoneEntries[key]) return end
+	J.Fetch("U" .. key, "U", { tostring(id), view }, function (result)
 		local list = { known = tonumber(result.meta[2]) or 0, total = tonumber(result.meta[3]) or 0 }
 		for _, r in ipairs(result.rows) do
 			if r[1] == "E" then
-				table.insert(list, { id = r[2], kind = r[3], state = r[4], era = r[5], zone = id,
-					title = Unescape(tostring(r[6] or "-")), hint = J.NonEmpty(Unescape(tostring(r[7] or "-"))) })
+				local e = { id = r[2], kind = r[3], state = r[4], era = r[5], zone = id, areas = {},
+					title = Unescape(tostring(r[6] or "-")), hint = J.NonEmpty(Unescape(tostring(r[7] or "-"))) }
+				for area in tostring(r[8] or "-"):gmatch("%d+") do table.insert(e.areas, tonumber(area)) end
+				table.insert(list, e)
 			end
 		end
 		return list
 	end, function (list)
-		if list then zoneEntries[id], zoneEntriesAt[id] = list, GetTime() end
+		if list then zoneEntries[key], zoneEntriesAt[key] = list, GetTime() end
 		done(list)
 	end)
 end
@@ -90,34 +96,14 @@ function J.LoadLoreEntry(id, done)
 end
 
 J.On("LORE_FOUND", function ()
-	zonesAt = 0
+	for k in pairs(zonesAt) do zonesAt[k] = 0 end
 	for k in pairs(zoneEntriesAt) do zoneEntriesAt[k] = 0 end
 end)
 
 -----------------------------------------
 -- the Library
 
--- The books you've read: { { id, time, title, where } }, by title.
-local library, libraryAt
-function J.LoadLibrary(done, force)
-	if not J.Has(J.HELLO_LIBRARY) then done(nil) return end
-	if not force and library and GetTime() - libraryAt < 5 then done(library) return end
-	J.Fetch("J", "J", nil, function (result)
-		local list = {}
-		for _, r in ipairs(result.rows) do
-			if r[1] == "B" then
-				table.insert(list, { id = r[2], time = tonumber(r[3]) or 0, title = Unescape(tostring(r[4] or "-")),
-					where = J.NonEmpty(Unescape(tostring(r[5] or "-"))) })
-			end
-		end
-		table.sort(list, function (a, b) return a.title:lower() < b.title:lower() end)
-		return list
-	end, function (list)
-		if list then library, libraryAt = list, GetTime() end
-		done(list)
-	end)
-end
-
+-- Tofu: the shelves (which books there are, which are read) are TofuLibrary.lua's; the texts are here.
 -- A book's pages: { id, title, pages = { "text", ... } }. Kept for the session.
 local books = {}
 function J.LoadBook(id, done)
@@ -140,8 +126,6 @@ function J.LoadBook(id, done)
 		done(book, err)
 	end, true)
 end
-
-J.On("BOOK_FOUND", function () libraryAt = 0 end)
 
 -----------------------------------------
 -- the discovery banner
@@ -335,21 +319,23 @@ J.On("BOOK_FOUND", function (book, title)
 	if not banner:IsShown() then showNext() end
 end)
 
--- Opens the Lore tab's Library on a book.
+-- Opens the Library, on a book when one is given.
 function J.OpenLibrary(book)
-	J.OpenLore("library", book)
+	J.libraryTarget = { book = book }
+	J.OpenSection("library")
+	J.Fire("LIBRARY_TARGET")
 end
 
--- Opens the Lore tab on a zone, and an entry in it.
+-- Opens the Exploration tab on a zone, and an entry of its lore.
 function J.OpenLore(zone, entry)
-	J.loreTarget = { zone = zone, entry = entry }
-	J.OpenSection("lore")
-	J.Fire("LORE_TARGET")
+	J.exploreTarget = { zone = zone, entry = entry }
+	J.OpenSection("explore")
+	J.Fire("EXPLORE_TARGET")
 end
 
 -----------------------------------------
 
-local HELP = "|cffffd200/lore|r opens the Lore tab, |cffffd200/lore library|r its Library of the books you've read. "
+local HELP = "|cffffd200/lore|r opens the Exploration map with each zone's lore, |cffffd200/lore library|r the Library. "
 	.. "|cffffd200/lore banner|r turns the discovery banner on or off, |cffffd200/lore sound|r its sound."
 
 SLASH_JOURNALLORE1 = "/lore"
@@ -366,6 +352,6 @@ SlashCmdList.JOURNALLORE = function (msg)
 	elseif msg == "library" or msg == "books" then
 		J.OpenLibrary()
 	else
-		J.ToggleSection("lore")
+		J.ToggleSection("explore")
 	end
 end

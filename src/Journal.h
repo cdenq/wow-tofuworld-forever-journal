@@ -468,8 +468,8 @@ namespace Journal
         // Turned on and read.
         bool Ready();
 
-        // Y:<req> -> YR, YD rows, YE: every zone with lore, with the character's counts.
-        void HandleZones(Player* player, std::string const& req);
+        // Y:<req>[:<view>] -> YR, YD rows, YE: every zone with lore, with the view's counts.
+        void HandleZones(Player* player, std::string const& req, std::vector<std::string_view> const& args);
         // U:<req>:<zone> -> UR, UD rows, UE: a zone's entries.
         void HandleZone(Player* player, std::string const& req, std::vector<std::string_view> const& args);
         // V:<req>:<entry> -> VR, VD rows, VE: a discovered entry's text.

@@ -30,10 +30,12 @@
  * .journal lore reload on the world thread. Only the list of characters waiting to land is shared
  * between map threads, under a mutex.
  *
- *   Y:<req>          -> YR:<req>:<known>:<total>:<zone you're in>, YD rows, YE
+ * Tofu: Y and U end with a view: C the character (also when it is left out), A and H the account's characters of that faction, E the whole account.
+ *
+ *   Y:<req>[:<view>] -> YR:<req>:<known>:<total>:<zone you're in>, YD rows, YE
  *                       Z,<zone>,<group>,<known>,<total>,<era>,<name>
- *   U:<req>:<zone>   -> UR:<req>:<zone>:<known>:<total>, UD rows, UE
- *                       E,<entry>,<kind>,<state>,<era>,<title>,<hint>
+ *   U:<req>:<zone>[:<view>] -> UR:<req>:<zone>:<known>:<total>, UD rows, UE
+ *                       E,<entry>,<kind>,<state>,<era>,<title>,<hint>,<a and the areas that unlock it, by dots, or ->
  *                       state 0 undiscovered, 1 known (credited at login), 2 discovered while
  *                       playing; hint (undiscovered only) says how it is found
  *   V:<req>:<entry>  -> VR:<req>:<entry>:<zone>:<kind>:<title>, VD rows (the text, in pieces), VE
@@ -56,6 +58,8 @@
  */
 
 #include "Journal.h"
+#include "JournalAccount.h"
+#include "JournalTofuWorld.h"
 #include "Chat.h"
 #include "ChatCommand.h"
 #include "Config.h"
@@ -81,6 +85,7 @@
 #include <algorithm>
 #include <cstring>
 #include <ctime>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <tuple>
@@ -392,18 +397,6 @@ namespace Journal::Lore
             CharacterDatabase.Execute("INSERT IGNORE INTO `mod_forever_journal_book_read` (`guid`, `book`, `zone`, `time`) VALUES ({}, {}, {}, {})",
                 player->GetGUID().GetCounter(), page, zone, now);
             Send(player, Acore::StringFormat("BN:0:{}:{}", page, Fit(book->second, 120)));
-        }
-
-        // The page text a book object shows, 0 for objects that aren't read.
-        uint32 PageOf(GameObjectTemplate const* info)
-        {
-            if (!info)
-                return 0;
-            if (info->type == GAMEOBJECT_TYPE_TEXT)
-                return info->text.pageID;
-            if (info->type == GAMEOBJECT_TYPE_GOOBER)
-                return info->goober.pageId;
-            return 0;
         }
 
         // Letters and plaques written as HTML (<HTML><BODY><H1>..</H1><P>..</P>) as plain text: the
@@ -818,6 +811,18 @@ namespace Journal::Lore
         }
     }
 
+    // The page text a book object shows, 0 for objects that aren't read.
+    uint32 PageOf(GameObjectTemplate const* info)
+    {
+        if (!info)
+            return 0;
+        if (info->type == GAMEOBJECT_TYPE_TEXT)
+            return info->text.pageID;
+        if (info->type == GAMEOBJECT_TYPE_GOOBER)
+            return info->goober.pageId;
+        return 0;
+    }
+
     bool Ready()
     {
         return sEnabled && sData.ready;
@@ -837,32 +842,109 @@ namespace Journal::Lore
 
     // ---- requests -------------------------------------------------------------------------------
 
-    void HandleZones(Player* player, std::string const& req)
+    // Tofu: whose discoveries a request looks at. known: the entries the view has found, with when the player's own character found them while playing (0 for the rest).
+    struct Look
     {
-        KnownState& state = StateOf(player);
-        uint32 knownAll = 0, totalAll = 0;
-        std::vector<std::string> rows;
-        for (Zone const& z : sData.zones)
+        Player* player = nullptr;
+        Account::View view = Account::View::CHARACTER;
+        std::unordered_map<uint32, uint32> known;
+    };
+
+    // Whether a team's characters can find an entry, whatever their race and class (Visible is the same for one character).
+    bool VisibleTo(uint32 team, Entry const& e)
+    {
+        bool const horde = team == TEAM_HORDE;
+        if (e.faction == (horde ? FACTION_ALLIANCE : FACTION_HORDE))
+            return false;
+        uint32 const races = horde ? 690 : 1101; // the playable races of each faction
+        if (e.races && !(e.races & races))
+            return false;
+        uint32 const mask = horde ? FACTION_MASK_HORDE : FACTION_MASK_ALLIANCE;
+        for (Trigger const& t : e.triggers)
         {
-            uint32 known = 0, total = 0;
-            for (std::size_t i : z.entries)
+            if (t.type == TRIGGER_AREA)
+                return true;
+            if (t.type == TRIGGER_TALK || t.type == TRIGGER_KILL)
             {
-                Entry const& e = sData.entries[i];
-                if (!Visible(player, e))
-                    continue;
-                ++total;
-                if (state.known.count(e.id))
-                    ++known;
-            }
-            if (!total)
+                FactionTemplateEntry const* theirs = sFactionTemplateStore.LookupEntry(t.faction);
+                if (!theirs || (t.type == TRIGGER_TALK ? !(theirs->hostileMask & (mask | FACTION_MASK_PLAYER)) : !(theirs->friendlyMask & mask)))
+                    return true;
                 continue;
-            knownAll += known;
-            totalAll += total;
-            rows.push_back(Acore::StringFormat("Z,{},{},{},{},{},{}", z.id, z.group, known, total, z.era, Fit(z.name, 100)));
+            }
+            Quest const* quest = sObjectMgr->GetQuestTemplate(t.value);
+            if (quest && (!quest->GetAllowableRaces() || (quest->GetAllowableRaces() & races)))
+                return true;
         }
-        Send(player, Acore::StringFormat("YR:{}:{}:{}:{}", req, knownAll, totalAll, ZoneHere(player)));
-        SendRows(player, "YD:" + req, rows);
-        Send(player, "YE:" + req);
+        return false;
+    }
+
+    bool VisibleIn(Look const& look, Entry const& e)
+    {
+        switch (look.view)
+        {
+            case Account::View::ALLIANCE: return VisibleTo(TEAM_ALLIANCE, e);
+            case Account::View::HORDE: return VisibleTo(TEAM_HORDE, e);
+            case Account::View::ACCOUNT: return VisibleTo(TEAM_ALLIANCE, e) || VisibleTo(TEAM_HORDE, e);
+            default: return Visible(look.player, e);
+        }
+    }
+
+    // Reads the view from a request (its place in args; the character's own when there is none) and calls answer: at once for the character's own, else when the account's discoveries are read.
+    void WithLook(Player* player, std::vector<std::string_view> const& args, std::size_t at, std::function<void(Look const&)> answer)
+    {
+        Look look;
+        look.player = player;
+        if (args.size() > at && !args[at].empty())
+            look.view = Account::ViewFromLetter(args[at].front(), Account::View::CHARACTER);
+        if (look.view == Account::View::CHARACTER)
+        {
+            look.known = StateOf(player).known;
+            answer(look);
+            return;
+        }
+        Account::Load(player, { { Account::KIND_LORE, {} } }, [look, answer = std::move(answer)](Player* viewer, Account::Snapshot const& snapshot) mutable
+        {
+            if (!viewer)
+                return;
+            look.player = viewer;
+            for (auto const& [entry, who] : snapshot.done[Account::KIND_LORE])
+                if (snapshot.Has(Account::KIND_LORE, entry, look.view))
+                    look.known.emplace(entry, 0);
+            if (snapshot.InView(viewer->GetGUID().GetCounter(), look.view))
+                for (auto const& [entry, time] : StateOf(viewer).known)
+                    look.known[entry] = time;
+            answer(look);
+        });
+    }
+
+    void HandleZones(Player* player, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        WithLook(player, args, 2, [req](Look const& look)
+        {
+            uint32 knownAll = 0, totalAll = 0;
+            std::vector<std::string> rows;
+            for (Zone const& z : sData.zones)
+            {
+                uint32 known = 0, total = 0;
+                for (std::size_t i : z.entries)
+                {
+                    Entry const& e = sData.entries[i];
+                    if (!VisibleIn(look, e))
+                        continue;
+                    ++total;
+                    if (look.known.count(e.id))
+                        ++known;
+                }
+                if (!total)
+                    continue;
+                knownAll += known;
+                totalAll += total;
+                rows.push_back(Acore::StringFormat("Z,{},{},{},{},{},{}", z.id, z.group, known, total, z.era, Fit(z.name, 100)));
+            }
+            Send(look.player, Acore::StringFormat("YR:{}:{}:{}:{}", req, knownAll, totalAll, ZoneHere(look.player)));
+            SendRows(look.player, "YD:" + req, rows);
+            Send(look.player, "YE:" + req);
+        });
     }
 
     void HandleZone(Player* player, std::string const& req, std::vector<std::string_view> const& args)
@@ -873,34 +955,50 @@ namespace Journal::Lore
             SendError(player, req, "bad");
             return;
         }
-        auto zoneItr = sData.zoneById.find(zoneId);
-        if (zoneItr == sData.zoneById.end())
+        WithLook(player, args, 3, [req, zoneId](Look const& look)
         {
-            SendError(player, req, "none");
-            return;
-        }
-
-        KnownState& state = StateOf(player);
-        uint32 known = 0, total = 0;
-        std::vector<std::string> rows;
-        for (std::size_t i : sData.zones[zoneItr->second].entries)
-        {
-            Entry const& e = sData.entries[i];
-            if (!Visible(player, e))
-                continue;
-            ++total;
-            uint8 entryState = STATE_UNKNOWN;
-            if (auto knownItr = state.known.find(e.id); knownItr != state.known.end())
+            auto zoneItr = sData.zoneById.find(zoneId);
+            if (zoneItr == sData.zoneById.end())
             {
-                entryState = knownItr->second ? STATE_FOUND : STATE_KNOWN;
-                ++known;
+                SendError(look.player, req, "none");
+                return;
             }
-            rows.push_back(Acore::StringFormat("E,{},{},{},{},{},{}", e.id, e.kind, entryState, e.era, Fit(e.title, 80),
-                entryState == STATE_UNKNOWN ? Fit(e.hint, 100) : std::string("-")));
-        }
-        Send(player, Acore::StringFormat("UR:{}:{}:{}:{}", req, zoneId, known, total));
-        SendRows(player, "UD:" + req, rows);
-        Send(player, "UE:" + req);
+            uint32 known = 0, total = 0;
+            std::vector<std::string> rows;
+            for (std::size_t i : sData.zones[zoneItr->second].entries)
+            {
+                Entry const& e = sData.entries[i];
+                if (!VisibleIn(look, e))
+                    continue;
+                ++total;
+                uint8 entryState = STATE_UNKNOWN;
+                if (auto knownItr = look.known.find(e.id); knownItr != look.known.end())
+                {
+                    entryState = knownItr->second ? STATE_FOUND : STATE_KNOWN;
+                    ++known;
+                }
+                // Tofu: the areas that unlock it, for the map ("-" for none).
+                std::string areas;
+                uint32 sent = 0;
+                for (Trigger const& t : e.triggers)
+                    if (t.type == TRIGGER_AREA && sent < 4)
+                    {
+                        areas += (sent++ ? "." : "") + std::to_string(t.value);
+                    }
+                rows.push_back(Acore::StringFormat("E,{},{},{},{},{},{},{}", e.id, e.kind, entryState, e.era, Fit(e.title, 80),
+                    entryState == STATE_UNKNOWN ? Fit(e.hint, 80) : std::string("-"), areas.empty() ? "-" : "a" + areas));
+            }
+            Send(look.player, Acore::StringFormat("UR:{}:{}:{}:{}", req, zoneId, known, total));
+            SendRows(look.player, "UD:" + req, rows);
+            Send(look.player, "UE:" + req);
+        });
+    }
+
+    void SendEntry(Player* player, std::string const& req, Entry const& e)
+    {
+        Send(player, Acore::StringFormat("VR:{}:{}:{}:{}:{}", req, e.id, e.zone, e.kind, Fit(e.title, 120)));
+        SendRows(player, "VD:" + req, Pieces(e.body));
+        Send(player, "VE:" + req);
     }
 
     void HandleEntry(Player* player, std::string const& req, std::vector<std::string_view> const& args)
@@ -917,17 +1015,22 @@ namespace Journal::Lore
             SendError(player, req, "none");
             return;
         }
-        Entry const& e = sData.entries[itr->second];
-        // Undiscovered text stays on the server, except for game masters.
-        if (!StateOf(player).known.count(e.id) && !player->IsGameMaster())
+        // Undiscovered text stays on the server, except for game masters. Tofu: what any character of the account found, all of them may read.
+        if (StateOf(player).known.count(id) || player->IsGameMaster())
         {
-            SendError(player, req, "locked");
+            SendEntry(player, req, sData.entries[itr->second]);
             return;
         }
-
-        Send(player, Acore::StringFormat("VR:{}:{}:{}:{}:{}", req, e.id, e.zone, e.kind, Fit(e.title, 120)));
-        SendRows(player, "VD:" + req, Pieces(e.body));
-        Send(player, "VE:" + req);
+        Account::Load(player, { { Account::KIND_LORE, { id } } }, [req, id](Player* viewer, Account::Snapshot const& snapshot)
+        {
+            if (!viewer)
+                return;
+            auto found = sData.byId.find(id);
+            if (found == sData.byId.end() || !snapshot.Has(Account::KIND_LORE, id))
+                SendError(viewer, req, "locked");
+            else
+                SendEntry(viewer, req, sData.entries[found->second]);
+        });
     }
 
     void HandleLibrary(Player* player, std::string const& req)
@@ -947,6 +1050,25 @@ namespace Journal::Lore
         Send(player, "JE:" + req);
     }
 
+    void SendBook(Player* player, std::string const& req, uint32 page, std::string const& title)
+    {
+        std::vector<std::string> rows;
+        std::unordered_set<uint32> seen;
+        uint32 count = 0;
+        for (uint32 id = page; id && count < MAX_PAGES && seen.insert(id).second; ++count)
+        {
+            PageText const* text = sObjectMgr->GetPageText(id);
+            if (!text)
+                break;
+            for (std::string const& piece : Pieces(PlainPage(text->Text)))
+                rows.push_back(Acore::StringFormat("{}.{}", count + 1, piece));
+            id = text->NextPage;
+        }
+        Send(player, Acore::StringFormat("PR:{}:{}:{}:{}", req, page, count, Fit(title, 120)));
+        SendRows(player, "PD:" + req, rows);
+        Send(player, "PE:" + req);
+    }
+
     void HandleBook(Player* player, std::string const& req, std::vector<std::string_view> const& args)
     {
         uint32 page = 0;
@@ -961,28 +1083,22 @@ namespace Journal::Lore
             SendError(player, req, "none");
             return;
         }
-        // Books not read yet stay on the server, except for game masters.
-        if (!StateOf(player).books.count(page) && !player->IsGameMaster())
+        // Books not read yet stay on the server, except for game masters. Tofu: what any character of the account read, all of them may read again.
+        if (StateOf(player).books.count(page) || player->IsGameMaster())
         {
-            SendError(player, req, "locked");
+            SendBook(player, req, page, book->second);
             return;
         }
-
-        std::vector<std::string> rows;
-        std::unordered_set<uint32> seen;
-        uint32 count = 0;
-        for (uint32 id = page; id && count < MAX_PAGES && seen.insert(id).second; ++count)
+        Account::Load(player, { { Account::KIND_BOOK, { page } } }, [req, page](Player* viewer, Account::Snapshot const& snapshot)
         {
-            PageText const* text = sObjectMgr->GetPageText(id);
-            if (!text)
-                break;
-            for (std::string const& piece : Pieces(PlainPage(text->Text)))
-                rows.push_back(Acore::StringFormat("{}.{}", count + 1, piece));
-            id = text->NextPage;
-        }
-        Send(player, Acore::StringFormat("PR:{}:{}:{}:{}", req, page, count, Fit(book->second, 120)));
-        SendRows(player, "PD:" + req, rows);
-        Send(player, "PE:" + req);
+            if (!viewer)
+                return;
+            auto found = sData.books.find(page);
+            if (found == sData.books.end() || !snapshot.Has(Account::KIND_BOOK, page))
+                SendError(viewer, req, "locked");
+            else
+                SendBook(viewer, req, page, found->second);
+        });
     }
 
     // ---- hooks ----------------------------------------------------------------------------------

@@ -14,6 +14,7 @@
 #include "JournalTofuGoalsQuests.h"
 #include "JournalTofuIsland.h"
 #include "JournalTofuPvpRank.h"
+#include "JournalTofuWorld.h"
 
 void AddJournalScripts();
 
@@ -29,6 +30,9 @@ void Addmod_forever_journalScripts()
     AddJournalTofuChallenges();
     AddJournalTofuGear();
     AddJournalTofuProfessions();
+    // Tofu: World's Exploration map, Library, and Rares, Critters, and World Bosses. After AddJournalScripts, whose startup builds the index, the sources, and the quests.
+    AddJournalTofuExplore();
+    AddJournalTofuLibrary();
     AddJournalTofuBounty();
     AddJournalTofuPvp();
     // Tofu: the vanilla PvP rank award (PvP silo V7, JournalTofuPvpRank.h).

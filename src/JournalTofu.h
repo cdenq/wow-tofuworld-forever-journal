@@ -14,6 +14,8 @@
  *   GEAR      JournalTofuGear.cpp           tier sets and legendaries
  *   PROF      JournalTofuProfessions.cpp    professions and recipes
  *   BTY       JournalTofuBounty.cpp         rares, world bosses, and critters
+ *   EXP       JournalTofuExplore.cpp        the Exploration map
+ *   LIB       JournalTofuLibrary.cpp        the Library
  *   PVP       JournalTofuPvp.cpp            PvP
  *   LFD       JournalTofuRedirect.cpp       Dungeon Finder
  *   SRV       JournalTofuServer.cpp         the Server tab

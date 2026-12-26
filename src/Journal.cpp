@@ -546,7 +546,7 @@ namespace Journal
             else if (command == "N" && Directory::Ready())
                 Directory::HandleList(player, req, args);
             else if (command == "Y" && Lore::Ready())
-                Lore::HandleZones(player, req);
+                Lore::HandleZones(player, req, args);
             else if (command == "U" && Lore::Ready())
                 Lore::HandleZone(player, req, args);
             else if (command == "V" && Lore::Ready())

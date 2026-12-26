@@ -19,7 +19,7 @@ local J = Journal
 -- notice: the text of the Work in Progress notice that covers the page each time one of the top tab's sub-tabs opens (Chris, 2026-12-25; showNotice in Frame.lua). A finished tab loses it.
 J.TOP_TABS = {
 	{ key = "achievements", name = "Accomplishments", subs = { "achievements", "titles", "challenges", "progression", "statistics" } },
-	{ key = "world", name = "PvE: World", subs = { "quests", "lore", "bounty" } },
+	{ key = "world", name = "PvE: World", subs = { "explore", "quests", "rares", "critters", "bosses", "library" } },
 	{ key = "pve", name = "PvE: Dungeons & Raids", subs = { "dungeons", "raids", "lfd" }, notice = "Dungeons & Raids is still being built. You can look around and use it, but some things may be missing or wrong." },
 	{ key = "pvp", name = "PvP", subs = { "pvpcombat", "pvpbg", "pvparena", "pvp", "pvpworld", "pvpbounty", "pvpbosses" } },
 	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "appearance", "gear" }, notice = "Collections is still being built. You can look around and use it, but some things may be missing or wrong." },
@@ -42,7 +42,11 @@ J.TOFU_TABS = {
 	progression = { name = "Progression", order = 64, prefixes = {}, file = "TofuProgression.lua" }, -- shares CHL
 	gear = { name = "Gear", order = 65, prefixes = { "GEAR" }, file = "TofuGear.lua" },
 	professions = { name = "Professions", order = 70, prefixes = { "PROF" }, file = "TofuProfessions.lua" },
-	bounty = { name = "Rares and Critters", order = 75, prefixes = { "BTY" }, file = "TofuBounty.lua" },
+	explore = { name = "Exploration", order = 72, prefixes = { "EXP" }, file = "TofuExplore.lua" },
+	rares = { name = "Rares", order = 75, prefixes = { "BTY" }, file = "TofuBounty.lua" },
+	critters = { name = "Critters", order = 76, prefixes = {}, file = "TofuBounty.lua" }, -- shares BTY
+	bosses = { name = "World Bosses", order = 77, prefixes = {}, file = "TofuBounty.lua" }, -- shares BTY
+	library = { name = "Library", order = 78, prefixes = { "LIB" }, file = "TofuLibrary.lua" },
 	pvp = { name = "Honor Rank", order = 80, prefixes = { "PVP" }, file = "TofuPvpRank.lua" }, -- the PvP top tab's sub-tabs share the server prefix PVP; shared code: TofuPvp.lua
 	pvpbg = { name = "Battlegrounds", order = 81, prefixes = {}, file = "TofuPvpBattlegrounds.lua" },
 	pvparena = { name = "Arena", order = 82, prefixes = {}, file = "TofuPvpArena.lua" },

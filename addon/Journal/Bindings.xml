@@ -12,7 +12,7 @@
 		Journal.ToggleSection("directory")
 	</Binding>
 	<Binding name="JOURNAL_LORE">
-		Journal.ToggleSection("lore")
+		Journal.ToggleSection("explore")
 	</Binding>
 	<Binding name="JOURNAL_MOUNTS">
 		Journal.ToggleSection("mounts")

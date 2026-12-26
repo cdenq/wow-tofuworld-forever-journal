@@ -657,8 +657,8 @@ local function serve(msg)
 	elseif cmd == "U" then
 		if args[3] == "12" then
 			list("U", req, "12:3:6", {
-				"E,12000,0,1,0,Elwynn Forest,-", "E,12001,1,2,0,Goldshire,-", "E,12002,1,0,0,Fargodeep Mine,Explore Fargodeep Mine",
-				"E,12010,2,2,0,Marshal Dughan,-", "E,12011,2,0,0,Hogger,Defeat Hogger", "E,12020,3,1,0,The Defias Brotherhood,-",
+				"E,12000,0,1,0,Elwynn Forest,-,-", "E,12001,1,2,0,Goldshire,-,a87", "E,12002,1,0,0,Fargodeep Mine,Explore Fargodeep Mine,a57.62",
+				"E,12010,2,2,0,Marshal Dughan,-,-", "E,12011,2,0,0,Hogger,Defeat Hogger,-", "E,12020,3,1,0,The Defias Brotherhood,-,-",
 			})
 		else
 			list("U", req, args[3] .. ":0:1", { "E,14000,0,0,0,Durotar,Explore Durotar" })
@@ -672,11 +672,27 @@ local function serve(msg)
 		else
 			list("V", req, args[3] .. ":12:0:Elwynn Forest", { "Green hills%2C old forest." })
 		end
-	elseif cmd == "J" then
-		if emptyLibrary then
-			list("J", req, "0", {})
+	elseif cmd == "LIB" then
+		-- Tofu: the shelves: a book in two zones, a letter no place gives, a gravestone, one only the Horde's quests give, one in a dungeon.
+		list("LIB", req, "8", { "Z,1519,E,Stormwind City", "Z,12,E,Elwynn Forest", "Z,200036,D,The Deadmines", "B,1001,O,0,2,0,0,The Kaldorei and the Well of Eternity,p1519.12", "B,2002,I,777,1,0,0,A Letter,-",
+			"B,3003,O,0,1,0,0,Old Gravestone,p12", "B,4004,I,778,1,2,0,Horde Orders,p12", "B,5005,O,0,3,0,0,Mine Ledger,p200036" })
+	elseif cmd == "LIBS" then
+		list("LIBS", req, "2", emptyLibrary and {} or { "1001,1700000000,Tester", "2002,1700000100,Altchar" })
+	elseif cmd == "LIBM" then
+		reply("LIBMR:" .. req .. ":ok:Elwynn Forest (40%2C 55)")
+		reply("LIBME:" .. req)
+	elseif cmd == "EXP" then
+		-- Tofu: Elwynn half done by one character and all of it between two, Durotar done, the rest untouched; zones 1 to 4742 are J.WORLD_ZONES'.
+		local rows = {}
+		for id in pairs(Journal.WORLD_ZONES) do
+			table.insert(rows, id == 12 and "12,3,2,3,2,1,776,1,0,Tester" or id == 14 and "14,2,2,2,2,2,728,2,0,Altchar" or id .. ",4,0,0,4,0,0,0," .. (id == 3483 and 8 or 0) .. ",-")
+		end
+		list("EXP", req, #rows .. ":1:12", rows)
+	elseif cmd == "EXPZ" then
+		if args[3] == "12" then
+			list("EXPZ", req, "12:6", { "P,57,0,0,1,Fargodeep Mine", "P,87,1,1,1,Goldshire", "P,60,1,0,0,Forest's Edge", "N,Q,240,421,659,2,3,Marshal Dughan", "N,Q,241,300,600,0,1,Remy", "N,I,295,437,658,0,0,Innkeeper Farley" })
 		else
-			list("J", req, "2", { "B,1001,1700000000,The Kaldorei and the Well of Eternity,Stormwind City", "B,2002,1700000100,A Letter,-" })
+			list("EXPZ", req, args[3] .. ":1", { "P," .. args[3] .. ",0,0,0,Somewhere" })
 		end
 	elseif cmd == "P" then
 		-- Two pages; the second's text comes in two pieces, one of them looking like a number.
@@ -834,9 +850,10 @@ local function serve(msg)
 	elseif cmd == "GEARC" then
 		list("GEARC", req, args[3] .. ":1", { "V,0,66,4,-", "P,0,1,16866,1,0,2,1,-" })
 	elseif cmd == "BTY" then
-		list("BTY", req, "2:2:1:0:0:2:1:1:0:0", { "G,1,R,O,0,0,2,1,0,Westfall,Eastern Kingdoms", "G,2,C,O,0,0,2,1,1,Elwynn Forest,Eastern Kingdoms" })
+		list("BTY", req, "3:2:1:0:0:2:1:1:4:1", { "G,1,R,O,40,0,2,1,0,Westfall,Eastern Kingdoms", "G,2,C,O,12,0,2,1,1,Elwynn Forest,Eastern Kingdoms", "G,3,W,O,16,0,4,1,0,Azshara,Kalimdor" })
 	elseif cmd == "BTYG" then
-		list("BTYG", req, args[3], args[3] == "1" and { "1,519,4,15,15,0,1,3,1766200000,0,1,1,0,Slark,-", "1,1424,4,15,15,9,0,0,0,0,1,1,0,Master Digger,-" } or { "2,721,0,1,1,0,5,1,1766200000,1766200000,9,9,0,Rabbit,-", "2,883,0,1,1,0,0,0,0,0,9,9,0,Deer,-" })
+		list("BTYG", req, args[3], args[3] == "1" and { "1,519,4,15,15,0,1,3,1766200000,0,1,1,0,Slark,-,Altchar,1766100000,-,0", "1,1424,4,15,15,9,0,0,0,0,1,1,0,Master Digger,-,-,0,-,0" }
+			or args[3] == "3" and { "3,6109,3,60,60,0,33,0,0,0,1,1,0,Azuregos,-,Hordechar,1766100000,-,0", "3,6110,3,60,60,0,49,0,0,0,1,1,0,Twice Slain,-,Hordechar,1766100000,-,0" } or { "2,721,0,1,1,0,5,1,1766200000,1766200000,9,9,0,Rabbit,-", "2,883,0,1,1,0,0,0,0,0,9,9,0,Deer,-" })
 	elseif cmd == "PROF" then
 		list("PROF", req, "1:3", { "S,171,120,150,3,1,Alchemy" })
 	elseif cmd == "PROFL" then
@@ -2048,31 +2065,71 @@ step("patch notes: the tab, and the pop-up once per client", function ()
 	InCombatLockdown, TOFU_CLIENT_ID, patchNews = was, nil, {}
 end)
 
-step("lore tab: zones, entries, reading, discovery banner", function ()
+-- Tofu: World's Exploration map: the cells, the hover card, a zone's page with its lore, and the banner that opens it.
+local function explore() return JournalFrame and J.content and find(function (f) return rawget(f, "Explore") end).Explore end
+step("exploration: the world, a zone, lore, the discovery banner", function ()
+	JournalCharDB.tofuExplore = nil
 	SlashCmdList.JOURNALLORE()
+	tick(2)
+	assert(J.view.section == "explore", "/lore didn't open Exploration")
+	local x = explore()
+	assert(railRow("world").category.total > 100 and railRow("ek") and railRow("kal"), "the sidebar")
+	-- the lookup finds each zone at the spot its name goes to, and nothing at sea
+	for id, z in pairs(J.WORLD_ZONES) do
+		if z.cell then
+			local c = x.maps[z.continent].continent
+			assert(J.WorldCell(c.look, z.at[1], z.at[2]) == id, z.name .. " isn't where its name is")
+		end
+		for place, q in pairs(z.places) do assert(q[1] > -400 and q[2] > -400 and q[3] > 0 and q[6] <= 1 and q[8] <= 1, z.name .. "'s place " .. place) end
+	end
+	assert(J.WorldCell(x.maps.ek.continent.look, 5, 5) == nil, "land at sea")
+	-- hover: the card tells the state and the tabs' numbers; a closed land says so; a click opens the zone
+	local at = J.WORLD_ZONES[12].at
+	x.maps.ek.over(at[1], at[2])
+	assert(x.card():IsShown() and textShown("^In progress$") and textShown("^Level 1%-10, Alliance$") and textShown("^2 / 3$") and textShown("^Critters loved$") and textShown("find them all"), "Elwynn's card")
+	assert(x.maps.ek.glow:IsShown(), "the cell under the mouse isn't lit")
+	local gil
+	for _, n in ipairs(x.maps.ek.continent.closed) do if n.name == "Gilneas" then gil = n end end
+	x.maps.ek.over(gil.at[1], gil.at[2])
+	assert(textShown("^Gilneas$") and textShown("^Inaccessible$"), "Gilneas' card")
+	x.maps.ek.over(nil)
+	assert(not x.card():IsShown(), "the card stayed")
+	J.SetFilterShown("explore", "closed", false)
+	x.maps.ek.over(gil.at[1], gil.at[2])
+	assert(not x.card():IsShown(), "Inaccessible unticked still shows Gilneas")
+	J.ResetFilters("explore")
+	clickRail("ek")
+	assert(x.maps.ek:IsVisible() and not x.maps.kal:IsVisible() and buttonShown("Back to the world"), "a continent alone")
+	x.maps.ek.click(at[1], at[2])
 	tick(1)
-	assert(J.view.section == "lore", "/lore didn't open the Lore tab")
-	assert(railRow("library") and railRow(12).category.total > 0, "the Library or a zone's count missing")
-	assert(textShown("^Elwynn Forest$") and textShown("^Goldshire$"), "zone or its entries missing")
-	assert(textShown("^Places$") and textShown("^People$"), "kind headings missing")
-	assert(sent[#sent]:match("^V:%d+:12000$"), "zone overview not opened first: " .. sent[#sent])
-	assert(textShown("^Green hills, old forest%.$"), "overview text not shown")
-	-- an undiscovered entry says how it's found and never asks for its text
+	assert(x.state.page == 12 and textShown("^Goldshire$") and textShown("^Places$") and textShown("^People$"), "Elwynn's page")
+	assert(textShown("^Green hills, old forest%.$"), "the zone's overview isn't shown")
+	assert(textShown("^2 / 3$"), "the places found")
+	local shownPins = #findAll(function (f) return rawget(f, "pin") and f:IsVisible() end)
+	assert(shownPins == 3, shownPins .. " pins")
+	J.SetFilterShown("explore", "inns", false)
+	assert(#findAll(function (f) return rawget(f, "pin") and f:IsVisible() end) == 2, "Inns unticked")
+	J.ResetFilters("explore")
+	-- an unfound place says how it is found and never asks for its text
+	local function pickPlace(area) local b = find(function (f) return rawget(f, "area") == area and rawget(f, "click") and f:IsVisible() end) b.__scripts.OnClick(b) tick(0.5) end
 	local before = counts.V or 0
-	local fargodeep = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.entry
-		and f.entry.entry.id == 12002 and f:IsVisible() end)
-	fargodeep.__scripts.OnClick(fargodeep)
-	tick(0.5)
-	assert((counts.V or 0) == before, "undiscovered entry's text asked for")
-	assert(textShown("Explore Fargodeep Mine to learn more"), "hint not shown")
-	-- a new entry: marked New until read
-	assert(textShown("New"), "a found entry isn't marked New")
-	local goldshire = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.entry
-		and f.entry.entry.id == 12001 and f:IsVisible() end)
-	goldshire.__scripts.OnClick(goldshire)
-	tick(0.5)
+	pickPlace(57)
+	assert((counts.V or 0) == before and textShown("Explore Fargodeep Mine to read about it"), "an unfound place's hint")
+	pickPlace(87)
 	assert(textShown("^The town at the crossroads, with an inn%.\n\nLion's Pride1066 1066%.$"), "pieces not joined and unescaped, or read as numbers")
 	assert(JournalCharDB.loreRead[12001], "reading it didn't mark it read")
+	pickPlace(60)
+	assert(textShown("^Nothing is written about this place%.$"), "a place without an entry")
+	-- the rows open the other tabs on the zone
+	local function row(text) return find(function (f) return f.__kind == "Button" and rawget(f, "click") and rawget(f, "name") and f.name.__text == text and f:IsVisible() end) end
+	row("Critters loved").__scripts.OnClick(row("Critters loved"))
+	tick(1)
+	assert(J.view.section == "critters" and textShown("^Rabbit$"), "Critters didn't open on Elwynn")
+	J.OpenSection("explore", true)
+	tick(1)
+	row("Books read").__scripts.OnClick(row("Books read"))
+	tick(1)
+	assert(J.view.section == "library" and textShown("^Elwynn Forest$"), "the Library didn't open on Elwynn's shelf")
 	-- a discovery while playing: the banner, which opens the entry
 	J.OpenSection("dungeons", true)
 	tick(0.5)
@@ -2087,15 +2144,15 @@ step("lore tab: zones, entries, reading, discovery banner", function ()
 	end
 	JournalLoreBanner.__scripts.OnClick(JournalLoreBanner, "LeftButton")
 	tick(1)
-	assert(J.view.section == "lore", "the banner didn't open the Lore tab")
-	assert(sent[#sent]:match("^V:%d+:12010$"), "the banner's entry not opened: " .. sent[#sent])
+	assert(J.view.section == "explore" and x.state.page == 12 and x.title.__text == "Marshal Dughan", "the banner didn't open its entry")
+	assert((counts.V or 0) > before, "the banner's entry wasn't asked for")
 	-- banners queue, and go away by themselves
 	reply("LN:0:12011:12:2:Hogger")
 	reply("LN:0:14000:14:0:Durotar")
 	tick(0.2)
 	assert(textShown("^Hogger$"), "first queued banner not shown")
 	tick(6)
-	assert(textShown("^Durotar$"), "second queued banner not shown")
+	assert(JournalLoreBanner.title.__text == "Durotar" and JournalLoreBanner:IsShown(), "second queued banner not shown")
 	tick(6)
 	assert(not JournalLoreBanner:IsShown(), "banner didn't go away")
 	SlashCmdList.JOURNALLORE("banner")
@@ -2103,33 +2160,51 @@ step("lore tab: zones, entries, reading, discovery banner", function ()
 	tick(0.2)
 	assert(not JournalLoreBanner:IsShown(), "/lore banner didn't turn it off")
 	SlashCmdList.JOURNALLORE("banner")
-	-- the Library: the books you've read, pages joined, read again
+	-- every zone's page draws
+	for id in pairs(J.WORLD_ZONES) do x.open(id) end
+	tick(3)
+	x.open("world")
+	J.OpenSection("dungeons", true)
+	tick(0.5)
+end)
+
+step("library: the shelves, reading, the banner", function ()
+	JournalCharDB.tofuLibrary = nil
 	SlashCmdList.JOURNALLORE("library")
 	tick(1)
-	assert(J.view.section == "lore", "/lore library didn't open the Lore tab")
-	assert(textShown("Library$"), "Library row missing")
-	assert(sent[#sent]:match("^P:%d+:2002$") or sent[#sent]:match("^P:%d+:1001$"), "no book opened: " .. sent[#sent])
-	local kaldorei = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.book
-		and f.entry.book.id == 1001 and f:IsVisible() end)
-	assert(kaldorei, "book missing from the shelf")
-	kaldorei.__scripts.OnClick(kaldorei)
+	assert(J.view.section == "library", "/lore library didn't open the Library")
+	clickRail("all")
+	assert(railRow("all").category.done == 2 and railRow("all").category.total == 5 and railRow("carried").category.total == 1, "a book in two zones counts once")
+	local function spine(id) return find(function (f) local b = rawget(f, "book") return type(b) == "table" and b.id == id and f:IsVisible() end) end
+	assert(spine(1001) and spine(1001).title:IsShown() and spine(3003) and not spine(3003).title:IsShown(), "a read book has its title, an unread one is a gap")
+	spine(3003).__scripts.OnEnter(spine(3003))
+	-- an unread one flags its place and never opens
+	local pages = counts.P or 0
+	spine(3003).__scripts.OnClick(spine(3003))
 	tick(0.5)
-	assert(textShown("^|cffffd200Page 1|r\n\nLong ago, the night elves%.\n\nHello Tester%.\n\n|cffffd200Page 2|r\n\nIt fell in 10000%.$"),
-		"pages not joined in order, placeholders not filled in, or read as numbers")
-	assert(textShown("^Read in Stormwind City$"), "where it was read missing")
+	assert((counts.P or 0) == pages and sent[#sent]:match("^LIBM:%d+:3003$"), "an unread book: " .. sent[#sent])
+	spine(1001).__scripts.OnClick(spine(1001))
+	tick(0.5)
+	assert(textShown("^|cffffd200Page 1|r\n\nLong ago, the night elves%.\n\nHello Tester%.\n\n|cffffd200Page 2|r\n\nIt fell in 10000%.$"), "pages not joined in order, placeholders not filled in, or read as numbers")
 	assert(JournalCharDB.loreRead.b1001, "reading a book didn't mark it read")
-	-- an empty Library, then back to a zone: the zone's entry shows again
-	clickRail(12)
-	local function loreText() return textShown("^The town at the crossroads") or textShown("^Green hills, old forest%.$") end
-	assert(loreText(), "Elwynn's entry not reopened")
-	emptyLibrary = true
-	tick(6) -- past the shelf's few seconds of grace
-	clickRail("library")
-	tick(1.5)
-	assert(textShown("^Your library is empty"), "empty Library message missing")
-	emptyLibrary = false
-	clickRail(12)
-	assert(loreText() and not textShown("^Your library is empty"), "the reader stayed blank after the empty Library")
+	buttonShown("Back to the shelf").__scripts.OnClick()
+	assert(spine(1001), "back to the shelf")
+	-- the filter, the search, and a faction's own books
+	J.SetFilterShown("library", "read", false)
+	assert(not spine(1001) and spine(3003), "Read unticked")
+	J.ResetFilters("library")
+	J.SetMasterView("A")
+	tick(1)
+	assert(not spine(4004) and railRow("all").category.total == 4, "the Horde's own book on Alliance")
+	J.SetMasterView("E")
+	tick(1)
+	assert(spine(4004), "the Horde's own book on Account")
+	local box = find(function (f) return f.__kind == "EditBox" and rawget(f, "hint") and f.hint.__text == "Search titles" end)
+	box:SetText("ledger")
+	tick(0.5)
+	assert(spine(5005) and not spine(1001), "the search")
+	box:SetText("")
+	tick(0.5)
 	-- a book read while playing: its banner opens it
 	J.OpenSection("dungeons", true)
 	tick(0.5)
@@ -2138,8 +2213,7 @@ step("lore tab: zones, entries, reading, discovery banner", function ()
 	assert(textShown("^Added to your library$") and textShown("^A Letter$"), "book banner not shown")
 	JournalLoreBanner.__scripts.OnClick(JournalLoreBanner, "LeftButton")
 	tick(1)
-	-- (its pages were read before and kept: no second request)
-	assert(J.view.section == "lore" and JournalCharDB.loreTab.book == 2002, "the banner's book not opened")
+	assert(J.view.section == "library" and buttonShown("Back to the shelf"), "the banner's book not opened")
 	J.OpenSection("dungeons", true)
 	tick(0.5)
 end)
@@ -3081,10 +3155,11 @@ step("sub-tab labels and averaged titles fill in when a top tab opens", function
 	J.Fire("CACHE_RESET")
 	J.OpenSection("dungeons", true)
 	tick(1)
-	J.OpenSection("lore", true)
+	J.OpenSection("explore", true)
 	tick(4)
-	assert(subLabel("Lore"):find("^Lore %(%d+/%d+, %d+%%%)$"), "Lore's own label: " .. subLabel("Lore"))
-	assert(subLabel("Quests"):find("^Quests %(%d+%%%)$") and subLabel("Rares and Critters"):find("^Rares and Critters %(50%%%)$"), "World's other labels: " .. subLabel("Quests") .. "; " .. subLabel("Rares and Critters"))
+	assert(subLabel("Exploration"):find("^Exploration %(4/%d+, %d+%%%)$"), "Exploration's own label: " .. subLabel("Exploration"))
+	assert(subLabel("Quests"):find("^Quests %(%d+%%%)$") and subLabel("Rares"):find("^Rares %(50%%%)$") and subLabel("Critters"):find("^Critters %(50%%%)$") and subLabel("World Bosses"):find("^World Bosses %(25%%%)$") and subLabel("Library"):find("^Library %(40%%%)$"),
+		"World's other labels: " .. table.concat({ subLabel("Quests"), subLabel("Rares"), subLabel("Critters"), subLabel("World Bosses"), subLabel("Library") }, "; "))
 	assert(JournalFrame.title:GetText():find("^PvE: World %(%d+%.%d%%%)$"), "World's title: " .. tostring(JournalFrame.title:GetText()))
 	J.OpenSection("mounts", true)
 	tick(4)
@@ -3133,7 +3208,7 @@ step("two-level tabs", function ()
 	for _, t in ipairs(J.TopTabs()) do tops[t.key] = t end
 	assert(tops.pve and tops.pve.shown and tops.pve.subs[1] == "dungeons" and tops.pve.subs[2] == "raids", "PvE doesn't hold Dungeons then Raids")
 	assert(tops.achievements and tops.achievements.name == "Accomplishments" and table.concat(tops.achievements.subs, ",") == "achievements,titles,challenges,statistics", "Accomplishments' sub-tabs")
-	assert(tops.world and tops.world.subs[1] == "quests" and tops.world.subs[2] == "lore", "World doesn't hold Quests then Lore")
+	assert(tops.world and table.concat(tops.world.subs, ",") == "explore,quests,rares,critters,bosses,library", "World's sub-tabs")
 	assert(tops.collections and tops.collections.subs[1] == "mounts" and tops.collections.subs[3] == "toys", "Collections doesn't hold Mounts, Pets, Toys")
 	local infoSubs = table.concat(tops.info and tops.info.subs or {}, ",")
 	assert(infoSubs:match("directory,beasts$"), "an unmapped tab didn't land last under Info: " .. infoSubs)
@@ -3235,7 +3310,7 @@ step("the Filter button: one spot, each page's own menu, views, and restriction 
 	assert(not J.filterMenu:IsShown(), "a grayed Filter opened")
 	J.OpenSection("quests", true)
 	tick(0.5)
-	for _, key in ipairs({ "quests", "mounts", "pets", "toys", "consumables", "appearance", "gear", "professions", "bounty", "pvpbounty" }) do
+	for _, key in ipairs({ "quests", "mounts", "pets", "toys", "consumables", "appearance", "gear", "professions", "explore", "rares", "critters", "bosses", "library", "pvpbounty" }) do
 		J.OpenSection(key, true)
 		tick(0.5)
 		assert(fb:IsVisible() and fb:IsEnabled() and fb:GetText() == "Filter", "no Filter on " .. key)
@@ -3291,28 +3366,35 @@ step("the Filter button: one spot, each page's own menu, views, and restriction 
 	J.SetFilterShown("gear", "locked", false)
 	assert(not textShown("^Tier 5$"), "Gear's Locked")
 	J.ResetFilters("gear")
-	-- Bounty: Loved and Not loved only on Critters.
-	J.OpenSection("bounty", true)
+	-- Rares, Critters, World Bosses: a page each, from the continents; Loved and Not loved only on Critters; a world boss once per faction.
+	J.OpenSection("rares", true)
 	tick(0.5)
 	fb.__scripts.OnClick(fb)
 	assert(check("Killed") and not check("Loved"), "love filters outside Critters")
 	J.filterMenu:Hide()
-	assert(railRow("R").category.total == 2 and railRow("W") and railRow("C") and railRow(1) and not railRow(2), "Rares, World Bosses, and Critters in the sidebar, and the first group picked")
-	assert(textShown("^Slark$") and textShown("^Master Digger$"), "Bounty's list")
-	J.SetFilterShown("bounty", "killed", false)
-	assert(not textShown("^Slark$") and textShown("^Master Digger$"), "Bounty's Killed")
-	J.ResetFilters("bounty")
-	J.SetFilterShown("bounty", "locked", false)
-	assert(textShown("^Slark$") and not textShown("^Master Digger$"), "Bounty's Locked")
-	J.ResetFilters("bounty")
-	J.SetFilterShown("bounty", "loved", false) -- unticked for Critters: no effect here
-	assert(fb:GetText() == "Filter" and textShown("^Slark$"), "a love filter acts on Rares")
-	clickRail("C")
-	clickRail("C:Eastern Kingdoms")
-	clickRail(2)
-	assert(fb:GetText():find("on"), "the label didn't follow the section")
-	assert(not textShown("^Rabbit$") and textShown("^Deer$"), "Bounty's Loved")
-	J.ResetFilters("bounty")
+	assert(railRow("R:Eastern Kingdoms").category.total == 2 and railRow(1) and not railRow(2) and not railRow("R:Kalimdor"), "Rares' sidebar, and the first group picked")
+	assert(textShown("^Slark$") and textShown("^Master Digger$"), "Rares' list")
+	J.SetFilterShown("rares", "killed", false)
+	assert(not textShown("^Slark$") and textShown("^Master Digger$"), "Rares' Killed")
+	J.ResetFilters("rares")
+	J.SetFilterShown("rares", "locked", false)
+	assert(textShown("^Slark$") and not textShown("^Master Digger$"), "Rares' Locked")
+	J.ResetFilters("rares")
+	J.OpenSection("critters", true)
+	tick(0.5)
+	J.SetFilterShown("critters", "loved", false)
+	assert(fb:GetText():find("on") and not textShown("^Rabbit$") and textShown("^Deer$"), "Critters' Loved")
+	J.ResetFilters("critters")
+	J.OpenSection("bosses", true)
+	tick(0.5)
+	assert(railRow("W:Kalimdor").category.done == 1 and railRow("W:Kalimdor").category.total == 4, "World Bosses count once per faction")
+	J.SetFilterShown("bosses", "killed", false)
+	assert(textShown("^Azuregos$") and not textShown("^Twice Slain$"), "a boss killed by one faction isn't Killed")
+	J.ResetFilters("bosses")
+	local azuregos = find(function (f) return type(rawget(f, "entry")) == "table" and f.entry.name == "Azuregos" and f:IsVisible() end)
+	azuregos.__scripts.OnClick(azuregos)
+	tick(0.5)
+	assert(textShown("Killed on Horde") and textShown("^Still to kill on Alliance$"), "a half-done boss's page")
 	-- Professions: a recipe from several sources shows while one is ticked; a locked one has no filter.
 	local spellInfo = GetSpellInfo
 	GetSpellInfo = function (id) local names = { [2330] = "Minor Healing", [2337] = "Lesser Healing", [28590] = "Fel Mana" } if names[id] then return names[id], "", "Interface\\Icons\\X" end return spellInfo(id) end
