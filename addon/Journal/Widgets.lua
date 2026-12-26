@@ -1819,6 +1819,28 @@ local RAIL_ROW = 30
 local RAIL_ART = "Interface\\AchievementFrame\\"
 local RAIL_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 local RAIL_CROP = { 0.07, 0.93, 0.07, 0.93 }
+-- The stock button's plate is 18 high in art of 32, too low for an icon over a bar. So the art is drawn in three slices, its top and bottom edges at their own height and the middle stretched: the plate then reaches from 1 below the row's top to 3 above its bottom, and everything in a row stays inside it.
+local RAIL_SLICES = { { 0, 10 }, { 10, 19 }, { 19, 32 } } -- top and bottom of each in the art
+local RAIL_OVER = 4 -- how far the art's shadow reaches above the row
+local RAIL_ART_HEIGHT = 41
+
+-- The three slices of a stock category texture on a row, as a list.
+local function railArt(b, layer, file, blend)
+	local parts, y = {}, RAIL_OVER
+	for i, s in ipairs(RAIL_SLICES) do
+		local t = b:CreateTexture(nil, layer)
+		t:SetTexture(RAIL_ART .. file)
+		t:SetTexCoord(0, 0.6640625, s[1] / 32, s[2] / 32)
+		if blend then t:SetBlendMode(blend) end
+		local height = i == 2 and RAIL_ART_HEIGHT - RAIL_SLICES[1][2] - (32 - RAIL_SLICES[3][1]) or s[2] - s[1]
+		t:SetPoint("TOPLEFT", b, "TOPLEFT", 0, y)
+		t:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, y)
+		t:SetHeight(height)
+		y = y - height
+		parts[i] = t
+	end
+	return parts
+end
 
 function J.CreateRail(parent, onSelect, opts)
 	opts = opts or {}
@@ -1845,39 +1867,24 @@ function J.CreateRail(parent, onSelect, opts)
 		b.progress = CreateFrame("StatusBar", nil, b)
 		b.progress:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
 		b.progress:SetStatusBarColor(0.1, 0.6, 0.1)
-		b.progress:SetHeight(4)
-		b.progress:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 4)
-		b.progress:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 4)
+		b.progress:SetHeight(3)
+		b.progress:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 5)
+		b.progress:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -12, 5)
 		local track = b.progress:CreateTexture(nil, "BACKGROUND")
 		track:SetAllPoints(b.progress)
-		track:SetTexture(0, 0, 0, 0.6)
-		b.bg = b:CreateTexture(nil, "BACKGROUND")
-		b.bg:SetTexture(RAIL_ART .. "UI-Achievement-Category-Background")
-		b.bg:SetTexCoord(0, 0.6640625, 0, 1)
-		b.bg:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-		b.bg:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
-		b.bg:SetHeight(32)
+		track:SetTexture(0.2, 0.165, 0.125, 1) -- light enough to show an empty bar on the dark plate
+		b.bg = railArt(b, "BACKGROUND", "UI-Achievement-Category-Background")
 		b.caret = b:CreateTexture(nil, "OVERLAY")
 		b.caret:SetSize(J.CARET_SIZE, J.CARET_SIZE)
 		b.icon = b:CreateTexture(nil, "ARTWORK")
-		b.icon:SetSize(16, 16)
+		b.icon:SetSize(15, 15)
 		b.note = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 		b.note:SetJustifyH("RIGHT")
 		b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		b.label:SetHeight(14) -- one line; a name that does not fit ends in dots, and the hover has all of it
 		b.label:SetJustifyH("LEFT")
-		local hl = b:CreateTexture(nil, "HIGHLIGHT")
-		hl:SetTexture(RAIL_ART .. "UI-Achievement-Category-Highlight")
-		hl:SetTexCoord(0, 0.6640625, 0, 1)
-		hl:SetBlendMode("ADD")
-		hl:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-		hl:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, -7)
-		b.chosen = b:CreateTexture(nil, "ARTWORK")
-		b.chosen:SetTexture(RAIL_ART .. "UI-Achievement-Category-Highlight")
-		b.chosen:SetTexCoord(0, 0.6640625, 0, 1)
-		b.chosen:SetBlendMode("ADD")
-		b.chosen:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-		b.chosen:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, -7)
+		railArt(b, "HIGHLIGHT", "UI-Achievement-Category-Highlight", "ADD")
+		b.chosen = railArt(b, "BORDER", "UI-Achievement-Category-Highlight", "ADD") -- over the plate, under the icon
 		b:SetScript("OnClick", function (self)
 			PlaySound("igMainMenuOptionCheckBoxOn")
 			click(self)
@@ -1910,7 +1917,7 @@ function J.CreateRail(parent, onSelect, opts)
 		local y, chosenAt = 0, nil
 		local function add(list, key, depth, parentRow)
 			local gutter = 0
-			for _, c in ipairs(list) do if hasChildren(c) then gutter = 14 end end
+			for _, c in ipairs(list) do if hasChildren(c) then gutter = 16 end end
 			for _, c in ipairs(list) do
 				local b = rows:Get()
 				b.category, b.parentKey = c, key
@@ -1920,28 +1927,28 @@ function J.CreateRail(parent, onSelect, opts)
 				if c.id == rail.selected then chosenAt = y end
 				y = y + RAIL_ROW
 				local shade = depth > 0 and 0.6 or 1
-				b.bg:SetVertexColor(shade, shade, shade)
+				for _, t in ipairs(b.bg) do t:SetVertexColor(shade, shade, shade) end
 				local counted = (c.total or 0) > 0
-				local lift = counted and 3 or -1
+				local lift = counted and 2 or 0 -- over the bar, or in the middle of the plate
 				local open = hasChildren(c) and opened[key] == c.id
 				J.SetShown(b.caret, hasChildren(c))
 				if hasChildren(c) then
 					J.SetCaret(b.caret, open)
 					b.caret:ClearAllPoints()
-					b.caret:SetPoint("LEFT", b, "LEFT", 8, lift)
+					b.caret:SetPoint("LEFT", b, "LEFT", 12, lift)
 				end
 				b.icon:ClearAllPoints()
-				b.icon:SetPoint("LEFT", b, "LEFT", 9 + gutter, lift)
+				b.icon:SetPoint("LEFT", b, "LEFT", 13 + gutter, lift)
 				b.note:ClearAllPoints()
-				b.note:SetPoint("RIGHT", b, "RIGHT", -10, lift)
+				b.note:SetPoint("RIGHT", b, "RIGHT", -12, lift)
 				b.note:SetText(c.note or "")
-				J.SetLocked(b, c.locked, { size = 12, point = { "CENTER", b.icon, "BOTTOMRIGHT", -1, 3 } })
+				J.SetLocked(b, c.locked, { size = 12, point = { "CENTER", b.icon, "BOTTOMRIGHT", -2, 5 } })
 				b.label:SetFontObject(depth > 0 and GameFontHighlight or GameFontNormal)
 				local color = c.locked and { r = 0.6, g = 0.6, b = 0.6 } or c.color or depth > 0 and { r = 1, g = 1, b = 1 } or { r = 1, g = 0.82, b = 0 }
 				b.label:SetTextColor(color.r, color.g, color.b)
 				b.label:ClearAllPoints()
-				b.label:SetPoint("LEFT", b, "LEFT", 29 + gutter, lift)
-				if c.note and c.note ~= "" then b.label:SetPoint("RIGHT", b.note, "LEFT", -4, 0) else b.label:SetPoint("RIGHT", b, "RIGHT", -9, lift) end
+				b.label:SetPoint("LEFT", b, "LEFT", 33 + gutter, lift)
+				if c.note and c.note ~= "" then b.label:SetPoint("RIGHT", b.note, "LEFT", -4, 0) else b.label:SetPoint("RIGHT", b, "RIGHT", -12, lift) end
 				b.label:SetText(c.name)
 				b.progress:SetMinMaxValues(0, math.max(1, c.total or 0))
 				b.progress:SetValue(c.done or 0)
@@ -1954,7 +1961,7 @@ function J.CreateRail(parent, onSelect, opts)
 				end
 				b.icon:SetTexture(b.shownIcon)
 				b.icon:SetTexCoord(b.shownCoords[1], b.shownCoords[2], b.shownCoords[3], b.shownCoords[4])
-				J.SetShown(b.chosen, rail.selected ~= nil and c.id == rail.selected)
+				for _, t in ipairs(b.chosen) do J.SetShown(t, rail.selected ~= nil and c.id == rail.selected) end
 				if open then add(c.children, c.id, depth + 1, b) end
 			end
 		end
