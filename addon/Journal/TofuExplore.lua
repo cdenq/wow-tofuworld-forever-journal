@@ -851,7 +851,46 @@ local function build(panel)
 	backButton:SetPoint("TOPLEFT", map, "TOPLEFT", 8, -8)
 	backButton:SetScript("OnClick", function () open(J.WORLD_ZONES[state.page].continent) end)
 
+	-- Over the map at the right: a button for each kind of pin that shows or hides it. The choices are the Filter menu's own.
+	local pinButtons = {}
+	for i, k in ipairs({ "F", "Q", "I" }) do -- from the right edge
+		local info = PINS[k]
+		local b = CreateFrame("Button", nil, map.top)
+		b:SetSize(26, 26)
+		b:SetPoint("TOPRIGHT", map, "TOPRIGHT", -8 - (i - 1) * 29, -8)
+		b:SetFrameLevel(map.top:GetFrameLevel() + 5) -- over the pins
+		b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+		b:SetBackdropColor(0.05, 0.04, 0.03, 0.85)
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetSize(18, 18)
+		b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
+		b.icon:SetTexture(info.icon)
+		local function tip()
+			GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
+			GameTooltip:SetText(info.text .. "s", 1, 0.82, 0)
+			GameTooltip:AddLine(J.FilterShown(KEY, info.key) and "Click to hide them on the map." or "Click to show them on the map.", 1, 1, 1)
+			GameTooltip:Show()
+		end
+		b:SetScript("OnEnter", tip)
+		b:SetScript("OnLeave", function () GameTooltip:Hide() end)
+		b:SetScript("OnClick", function ()
+			J.SetFilterShown(KEY, info.key, not J.FilterShown(KEY, info.key))
+			tip()
+		end)
+		b.pinKind = k
+		pinButtons[k] = b
+	end
+	local function drawPinButtons()
+		for k, b in pairs(pinButtons) do
+			local on = J.FilterShown(KEY, PINS[k].key)
+			b.icon:SetDesaturated(not on)
+			b.icon:SetAlpha(on and 1 or 0.35)
+			if on then b:SetBackdropBorderColor(1, 0.82, 0, 1) else b:SetBackdropBorderColor(0.4, 0.4, 0.4, 1) end
+		end
+	end
+
 	local function renderMap(w, h)
+		drawPinButtons()
 		local z = J.WORLD_ZONES[state.page]
 		map.width, map.height = w, h
 		map:Begin({ folder = z.map, tile = z.tile, x = 0, y = 0, w = MAP_WIDTH, overlays = z.overlays })

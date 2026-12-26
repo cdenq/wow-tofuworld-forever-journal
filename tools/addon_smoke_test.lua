@@ -2147,6 +2147,12 @@ step("exploration: the world, a zone, lore, the discovery banner", function ()
 	J.SetFilterShown("explore", "inns", false)
 	assert(#findAll(function (f) return rawget(f, "pin") and f:IsVisible() end) == 2, "Inns unticked")
 	J.ResetFilters("explore")
+	-- the buttons on the map are the Filter menu's choices
+	local quests = find(function (f) return rawget(f, "pinKind") == "Q" and f:IsVisible() end)
+	quests.__scripts.OnClick(quests)
+	assert(not J.FilterShown("explore", "givers") and #findAll(function (f) return type(rawget(f, "pin")) == "table" and f.pin.kind == "Q" and f:IsVisible() end) == 0, "the quest button didn't hide the quest givers")
+	quests.__scripts.OnClick(quests)
+	assert(J.FilterShown("explore", "givers") and #findAll(function (f) return rawget(f, "pin") and f:IsVisible() end) == 3, "the quest button didn't bring them back")
 	-- an unfound place says how it is found and never asks for its text
 	local function pickPlace(area) local b = find(function (f) return rawget(f, "area") == area and rawget(f, "click") and f:IsVisible() end) b.__scripts.OnClick(b) tick(0.5) end
 	local before = counts.V or 0
