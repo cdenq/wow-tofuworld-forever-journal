@@ -8,6 +8,8 @@
  * account's characters can take it back out if the item's class, race and faction allow it, with
  * room in its bags. A toy, tabard or shirt is collected while it is in its slot.
  *
+ * The item moves are shared with the Compendium's slots (JournalTofuSlots.h, JournalTofuCompendium.cpp), which have a table of their own.
+ *
  * Not allowed: bots of any kind (random, addclass, altbots, self-bots), and taking an item out on a
  * character with an active challenge other than Progression (mod-challenge-modes); putting items in
  * is allowed for them. Items come from the bags, the bank, or worn slots; items in a trade window,
@@ -33,6 +35,7 @@
 
 #include "Journal.h"
 #include "JournalTofu.h"
+#include "JournalTofuSlots.h"
 #include "Bag.h"
 #include "DatabaseEnv.h"
 #include "Item.h"
@@ -44,6 +47,7 @@
 #include "ScriptMgr.h"
 #include "StringFormat.h"
 #include "WorldSession.h"
+#include <algorithm>
 #include <ctime>
 #include <map>
 #include <mutex>
@@ -69,36 +73,27 @@ namespace Journal::Collections
 namespace
 {
     using namespace Journal;
+    using namespace Journal::Slots;
 
-    struct Trophy
+    Store sTrophies{ "mod_forever_journal_tofu_collections_trophy", Collections::TofuIsTrophyItem, "trophy slot" };
+
+    // The account's slots, read from the table the first time (under the store's lock).
+    std::map<uint32, Kept>& AccountSlots(Store& store, uint32 account)
     {
-        uint32 itemGuid = 0;
-        uint32 depositor = 0;
-        std::string name;
-        uint32 at = 0;
-    };
-
-    std::mutex sLock;
-    std::unordered_map<uint32, std::map<uint32, Trophy>> sAccounts; // account -> item -> trophy
-
-    // The account's slots, read from the table the first time (under sLock).
-    std::map<uint32, Trophy>& AccountTrophies(uint32 account)
-    {
-        auto itr = sAccounts.find(account);
-        if (itr != sAccounts.end())
+        auto itr = store.accounts.find(account);
+        if (itr != store.accounts.end())
             return itr->second;
-        std::map<uint32, Trophy>& list = sAccounts[account];
-        if (QueryResult result = CharacterDatabase.Query("SELECT item, item_guid, depositor, depositor_name, deposited "
-            "FROM mod_forever_journal_tofu_collections_trophy WHERE account = {}", account))
+        std::map<uint32, Kept>& list = store.accounts[account];
+        if (QueryResult result = CharacterDatabase.Query("SELECT item, item_guid, depositor, depositor_name, deposited FROM {} WHERE account = {}", store.table, account))
             do
             {
                 Field* f = result->Fetch();
-                Trophy t;
-                t.itemGuid = f[1].Get<uint32>();
-                t.depositor = f[2].Get<uint32>();
-                t.name = f[3].Get<std::string>();
-                t.at = f[4].Get<uint32>();
-                list[f[0].Get<uint32>()] = std::move(t);
+                Kept k;
+                k.itemGuid = f[1].Get<uint32>();
+                k.depositor = f[2].Get<uint32>();
+                k.name = f[3].Get<std::string>();
+                k.at = f[4].Get<uint32>();
+                list[f[0].Get<uint32>()] = std::move(k);
             } while (result->NextRow());
         return list;
     }
@@ -113,33 +108,54 @@ namespace
 #endif
     }
 
-    // The challenges that stop this character taking items out: every active one but Progression.
-    std::string BlockingChallenges(Player* player)
+    // Not in a trade window, being looted, or a bag with something in it.
+    bool CanMove(Item* item)
     {
-        std::string names;
-#ifdef TOFU_TROPHY_HAS_CHALLENGES
-        for (uint8 i = 0; i < CHALLENGE_MODE_COUNT; ++i)
-        {
-            ChallengeModeSettings const setting = ChallengeModeSettings(i);
-            if (setting == HARDCORE_DEAD || setting == SETTING_PROGRESSION)
-                continue;
-            if (!sChallengeModes->challengeEnabledForPlayer(setting, player))
-                continue;
-            if (!names.empty())
-                names += ", ";
-            names += sChallengeModes->getDisplayName(setting);
-        }
-#else
-        (void)player;
-#endif
-        return names;
+        return !item->IsInTrade() && !item->m_lootGenerated && !item->IsNotEmptyBag();
     }
 
-    void Reply(Player* player, std::string_view command, std::string const& req, bool ok, std::string const& message)
+    // Puts one of the item in its slot, under the store's lock, as part of the transaction; false when it can't be. The caller saves the inventory and commits.
+    bool Keep(Player* player, Store& store, std::map<uint32, Kept>& list, Place const& place, CharacterDatabaseTransaction trans)
     {
-        std::string const cmd(command);
-        Send(player, cmd + "R:" + req + ":0:" + (ok ? "ok" : "err") + ":" + Escape(message, 160));
-        Send(player, cmd + "E:" + req);
+        Item* item = place.item;
+        uint32 const entry = item->GetEntry();
+        uint32 const account = player->GetSession()->GetAccountId();
+        Item* stored = nullptr;
+        if (item->GetCount() > 1)
+        {
+            // One off a stack: a new item, and the stack goes down by one.
+            stored = item->CloneItem(1, player);
+            if (!stored)
+                return false;
+            stored->RemoveFromUpdateQueueOf(player); // it is saved here, never with the character
+            uint32 one = 1;
+            player->DestroyItemCount(item, one, true);
+        }
+        else
+        {
+            if (item->IsBOPTradable())
+                item->ClearSoulboundTradeable(player);
+            item->SetNotRefundable(player);
+            player->MoveItemFromInventory(place.bag, place.slot, true);
+            item->DeleteFromInventoryDB(trans);
+            stored = item;
+        }
+        if (stored->GetState() == ITEM_UNCHANGED)
+            stored->FSetState(ITEM_CHANGED);
+        stored->SetOwnerGUID(ObjectGuid::Empty);
+        stored->SaveToDB(trans); // not in an inventory, saved on its own (as the mail does)
+
+        Kept k;
+        k.itemGuid = stored->GetGUID().GetCounter();
+        k.depositor = player->GetGUID().GetCounter();
+        k.name = player->GetName();
+        k.at = uint32(std::time(nullptr));
+        trans->Append(Acore::StringFormat("INSERT INTO {} (account, item, item_guid, depositor, depositor_name, deposited) VALUES ({}, {}, {}, {}, '{}', {})",
+            store.table, account, entry, k.itemGuid, k.depositor, k.name, k.at));
+        delete stored;
+        LOG_INFO("module", "mod-forever-journal: {} (account {}) put item {} (guid {}) in its {}", player->GetName(), account, entry, k.itemGuid, store.slotName);
+        list[entry] = std::move(k);
+        return true;
     }
 
     void HandleList(Player* player, std::string const& req)
@@ -148,8 +164,8 @@ namespace
         uint32 const me = player->GetGUID().GetCounter();
         std::vector<std::string> rows;
         {
-            std::lock_guard<std::mutex> guard(sLock);
-            for (auto const& [item, t] : AccountTrophies(account))
+            std::lock_guard<std::mutex> guard(sTrophies.lock);
+            for (auto const& [item, t] : AccountSlots(sTrophies, account))
                 rows.push_back(Acore::StringFormat("{},{},{},{},{}", item, t.depositor, Escape(t.name, 24), t.at, t.depositor == me ? 1 : 0));
         }
         std::string const challenges = BlockingChallenges(player);
@@ -228,7 +244,7 @@ namespace
             Reply(player, command, req, false, "That item isn't where it was picked up from. Try again.");
             return;
         }
-        if (item->IsInTrade() || item->m_lootGenerated || item->IsNotEmptyBag())
+        if (!CanMove(item))
         {
             Reply(player, command, req, false, "That item can't be put in right now.");
             return;
@@ -245,58 +261,21 @@ namespace
             }
         }
 
-        uint32 const account = player->GetSession()->GetAccountId();
-        uint32 const me = player->GetGUID().GetCounter();
-        std::lock_guard<std::mutex> guard(sLock);
-        std::map<uint32, Trophy>& list = AccountTrophies(account);
+        std::lock_guard<std::mutex> guard(sTrophies.lock);
+        std::map<uint32, Kept>& list = AccountSlots(sTrophies, player->GetSession()->GetAccountId());
         if (list.count(entry))
         {
             Reply(player, command, req, false, "Its slot already holds one.");
             return;
         }
-
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-        Item* stored = nullptr;
-        if (item->GetCount() > 1)
+        if (!Keep(player, sTrophies, list, { b, s, item }, trans))
         {
-            // One off a stack: a new item, and the stack goes down by one.
-            stored = item->CloneItem(1, player);
-            if (!stored)
-            {
-                Reply(player, command, req, false, "That item can't be put in right now.");
-                return;
-            }
-            uint32 one = 1;
-            player->DestroyItemCount(item, one, true);
+            Reply(player, command, req, false, "That item can't be put in right now.");
+            return;
         }
-        else
-        {
-            if (item->IsBOPTradable())
-                item->ClearSoulboundTradeable(player);
-            item->SetNotRefundable(player);
-            player->MoveItemFromInventory(b, s, true);
-            item->DeleteFromInventoryDB(trans);
-            stored = item;
-        }
-        if (stored->GetState() == ITEM_UNCHANGED)
-            stored->FSetState(ITEM_CHANGED);
-        stored->SetOwnerGUID(ObjectGuid::Empty);
-        stored->SaveToDB(trans); // not in an inventory, saved on its own (as the mail does)
-
-        Trophy t;
-        t.itemGuid = stored->GetGUID().GetCounter();
-        t.depositor = me;
-        t.name = player->GetName();
-        t.at = uint32(std::time(nullptr));
-        trans->Append(Acore::StringFormat("INSERT INTO mod_forever_journal_tofu_collections_trophy "
-            "(account, item, item_guid, depositor, depositor_name, deposited) VALUES ({}, {}, {}, {}, '{}', {})",
-            account, entry, t.itemGuid, t.depositor, t.name, t.at));
         player->SaveInventoryAndGoldToDB(trans);
         CharacterDatabase.CommitTransaction(trans);
-        delete stored;
-
-        list[entry] = std::move(t);
-        LOG_INFO("module", "mod-forever-journal: {} (account {}) put item {} (guid {}) in its trophy slot", player->GetName(), account, entry, list[entry].itemGuid);
         Reply(player, command, req, true, "");
     }
 
@@ -304,13 +283,130 @@ namespace
     {
         uint32 entry = 0;
         if (args.size() < 3 || !ParseUInt(args[2], entry))
-        {
             SendError(player, req, "bad");
-            return;
+        else
+            TakeOut(player, sTrophies, command, req, entry);
+    }
+
+    void HandleTrophy(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
+    {
+        if (command == "TRPL")
+            HandleList(player, req);
+        else if (command == "TRPD")
+            HandleDeposit(player, command, req, args);
+        else if (command == "TRPW")
+            HandleWithdraw(player, command, req, args);
+        else
+            SendError(player, req, "unknown");
+    }
+
+    class JournalTofuCollectTrophyWorld : public WorldScript
+    {
+    public:
+        JournalTofuCollectTrophyWorld() : WorldScript("JournalTofuCollectTrophyWorld", { WORLDHOOK_ON_STARTUP }) { }
+
+        // Slots whose item is gone or owned by a character again are dropped.
+        void OnStartup() override
+        {
+            LOG_INFO("server.loading", ">> mod-forever-journal: {} items in trophy slots", Purge(sTrophies));
         }
+    };
+}
+
+namespace Journal::Slots
+{
+    // The challenges that stop this character taking items out: every active one but Progression.
+    std::string BlockingChallenges(Player* player)
+    {
+        std::string names;
+#ifdef TOFU_TROPHY_HAS_CHALLENGES
+        for (uint8 i = 0; i < CHALLENGE_MODE_COUNT; ++i)
+        {
+            ChallengeModeSettings const setting = ChallengeModeSettings(i);
+            if (setting == HARDCORE_DEAD || setting == SETTING_PROGRESSION)
+                continue;
+            if (!sChallengeModes->challengeEnabledForPlayer(setting, player))
+                continue;
+            if (!names.empty())
+                names += ", ";
+            names += sChallengeModes->getDisplayName(setting);
+        }
+#else
+        (void)player;
+#endif
+        return names;
+    }
+
+    void Reply(Player* player, std::string_view command, std::string const& req, bool ok, std::string const& message)
+    {
+        std::string const cmd(command);
+        Send(player, cmd + "R:" + req + ":0:" + (ok ? "ok" : "err") + ":" + Escape(message, 160));
+        Send(player, cmd + "E:" + req);
+    }
+
+    std::map<uint32, Kept> Filled(Store& store, uint32 account)
+    {
+        std::lock_guard<std::mutex> guard(store.lock);
+        return AccountSlots(store, account);
+    }
+
+    std::map<uint32, Place> Missing(Player* player, Store& store)
+    {
+        std::map<uint32, Kept> const filled = Filled(store, player->GetSession()->GetAccountId());
+        std::map<uint32, Place> out;
+        std::map<uint32, uint32> size;      // the stack picked so far
+        auto look = [&](uint8 bag, uint8 slot)
+        {
+            Item* item = player->GetItemByPos(bag, slot);
+            if (!item || !store.accepts(item->GetEntry()) || filled.count(item->GetEntry()) || !CanMove(item))
+                return;
+            auto const [itr, added] = size.try_emplace(item->GetEntry(), item->GetCount());
+            if (!added && item->GetCount() >= itr->second)
+                return;
+            itr->second = item->GetCount();
+            out[item->GetEntry()] = { bag, slot, item };
+        };
+        auto lookIn = [&](uint8 from, uint8 to, uint8 bagFrom, uint8 bagTo)
+        {
+            std::map<uint32, Place> const before = out;
+            for (uint8 slot = from; slot < to; ++slot)
+                look(INVENTORY_SLOT_BAG_0, slot);
+            for (uint8 bag = bagFrom; bag < bagTo; ++bag)
+                if (Bag* container = player->GetBagByPos(bag))
+                    for (uint32 slot = 0; slot < container->GetBagSize(); ++slot)
+                        look(bag, uint8(slot));
+            for (auto const& [entry, place] : before)   // what the bags have stays theirs
+                out[entry] = place;
+        };
+        lookIn(INVENTORY_SLOT_ITEM_START, INVENTORY_SLOT_ITEM_END, INVENTORY_SLOT_BAG_START, INVENTORY_SLOT_BAG_END);
+        lookIn(BANK_SLOT_ITEM_START, BANK_SLOT_ITEM_END, BANK_SLOT_BAG_START, BANK_SLOT_BAG_END);
+        return out;
+    }
+
+    std::vector<uint32> PutIn(Player* player, Store& store, std::vector<uint32> const& items)
+    {
+        std::vector<uint32> done;
+        if (IsBot(player))
+            return done;
+        std::map<uint32, Place> const places = Missing(player, store);
+        std::lock_guard<std::mutex> guard(store.lock);
+        std::map<uint32, Kept>& list = AccountSlots(store, player->GetSession()->GetAccountId());
+        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        for (uint32 entry : items)
+            if (auto const itr = places.find(entry); itr != places.end() && !list.count(entry) && Keep(player, store, list, itr->second, trans))
+                done.push_back(entry);
+        if (done.empty())
+            return done;
+        player->SaveInventoryAndGoldToDB(trans);
+        CharacterDatabase.CommitTransaction(trans);
+        return done;
+    }
+
+    void TakeOut(Player* player, Store& store, std::string_view command, std::string const& req, uint32 entry)
+    {
         if (IsBot(player))
         {
-            Reply(player, command, req, false, "Bots can't use trophy slots.");
+            Reply(player, command, req, false, "Bots can't use these slots.");
             return;
         }
         std::string const challenges = BlockingChallenges(player);
@@ -339,24 +435,24 @@ namespace
         }
 
         uint32 const account = player->GetSession()->GetAccountId();
-        std::lock_guard<std::mutex> guard(sLock);
-        std::map<uint32, Trophy>& list = AccountTrophies(account);
+        std::lock_guard<std::mutex> guard(store.lock);
+        std::map<uint32, Kept>& list = AccountSlots(store, account);
         auto itr = list.find(entry);
         if (itr == list.end())
         {
             Reply(player, command, req, false, "Its slot is empty.");
             return;
         }
-        Trophy const t = itr->second;
+        Kept const t = itr->second;
 
         QueryResult result = CharacterDatabase.Query("SELECT creatorGuid, giftCreatorGuid, count, duration, charges, flags, enchantments, "
             "randomPropertyId, durability, playedTime, text, owner_guid FROM item_instance WHERE guid = {}", t.itemGuid);
         if (!result || result->Fetch()[11].Get<uint32>() != 0)
         {
             // Gone, or a character's again: the slot was stale.
-            CharacterDatabase.Execute("DELETE FROM mod_forever_journal_tofu_collections_trophy WHERE account = {} AND item = {}", account, entry);
+            CharacterDatabase.Execute("DELETE FROM {} WHERE account = {} AND item = {}", store.table, account, entry);
             list.erase(itr);
-            LOG_ERROR("module", "mod-forever-journal: trophy slot of item {} on account {} pointed at item guid {}, which is missing or owned; slot cleared", entry, account, t.itemGuid);
+            LOG_ERROR("module", "mod-forever-journal: {} of item {} on account {} pointed at item guid {}, which is missing or owned; slot cleared", store.slotName, entry, account, t.itemGuid);
             Reply(player, command, req, false, "That item is missing. Its slot was cleared.");
             return;
         }
@@ -380,42 +476,20 @@ namespace
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
         item->SetState(ITEM_UNCHANGED);
         player->MoveItemToInventory(dest, item, true);
-        trans->Append(Acore::StringFormat("DELETE FROM mod_forever_journal_tofu_collections_trophy WHERE account = {} AND item = {}", account, entry));
+        trans->Append(Acore::StringFormat("DELETE FROM {} WHERE account = {} AND item = {}", store.table, account, entry));
         player->SaveInventoryAndGoldToDB(trans);
         CharacterDatabase.CommitTransaction(trans);
         list.erase(itr);
-        LOG_INFO("module", "mod-forever-journal: {} (account {}) took item {} (guid {}) out of its trophy slot", player->GetName(), account, entry, t.itemGuid);
+        LOG_INFO("module", "mod-forever-journal: {} (account {}) took item {} (guid {}) out of its {}", player->GetName(), account, entry, t.itemGuid, store.slotName);
         Reply(player, command, req, true, "");
     }
 
-    void HandleTrophy(Player* player, std::string_view command, std::string const& req, std::vector<std::string_view> const& args)
+    uint64 Purge(Store const& store)
     {
-        if (command == "TRPL")
-            HandleList(player, req);
-        else if (command == "TRPD")
-            HandleDeposit(player, command, req, args);
-        else if (command == "TRPW")
-            HandleWithdraw(player, command, req, args);
-        else
-            SendError(player, req, "unknown");
+        CharacterDatabase.DirectExecute("DELETE t FROM {} t LEFT JOIN item_instance ii ON ii.guid = t.item_guid WHERE ii.guid IS NULL OR ii.owner_guid <> 0", store.table);
+        QueryResult result = CharacterDatabase.Query("SELECT COUNT(*) FROM {}", store.table);
+        return result ? result->Fetch()[0].Get<uint64>() : 0;
     }
-
-    class JournalTofuCollectTrophyWorld : public WorldScript
-    {
-    public:
-        JournalTofuCollectTrophyWorld() : WorldScript("JournalTofuCollectTrophyWorld", { WORLDHOOK_ON_STARTUP }) { }
-
-        // Slots whose item is gone or owned by a character again are dropped.
-        void OnStartup() override
-        {
-            CharacterDatabase.DirectExecute("DELETE t FROM mod_forever_journal_tofu_collections_trophy t "
-                "LEFT JOIN item_instance ii ON ii.guid = t.item_guid WHERE ii.guid IS NULL OR ii.owner_guid <> 0");
-            uint64 count = 0;
-            if (QueryResult result = CharacterDatabase.Query("SELECT COUNT(*) FROM mod_forever_journal_tofu_collections_trophy"))
-                count = result->Fetch()[0].Get<uint64>();
-            LOG_INFO("server.loading", ">> mod-forever-journal: {} items in trophy slots", count);
-        }
-    };
 }
 
 void AddJournalTofuCollectTrophy()

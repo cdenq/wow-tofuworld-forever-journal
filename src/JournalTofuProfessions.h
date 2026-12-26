@@ -110,4 +110,7 @@ namespace Journal::Recipes
     Recipe const* Find(uint32 spell);
 }
 
+// The Compendium, the tab's fourth subtab (JournalTofuCompendium.cpp); AddJournalTofuProfessions calls it.
+void AddJournalTofuCompendium();
+
 #endif

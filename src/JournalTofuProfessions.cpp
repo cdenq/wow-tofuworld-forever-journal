@@ -720,4 +720,5 @@ void AddJournalTofuProfessions()
     });
     Journal::RegisterCommand("PROF", HandleProfessions, 3.0f);
     new JournalTofuProfessionsWorld();
+    AddJournalTofuCompendium();     // after this one: its startup reads the recipes
 }
