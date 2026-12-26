@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's first sub-tab, World (key pvpcombat; once named World Combat, then Combat; Chris, 2026-12-25). Shared code: TofuPvp.lua. Server: PVPG (figures, by P.LoadFigures), PVPV (honor vendors), PVPA (achievement boxes COMBAT and DUEL), PVPY combat (Sync).
 --
 -- Views (the master view), all four: Character this character's own figures, Horde and Alliance the faction's characters added up, Account both factions added up (P.Figure). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each neutral achievement once per faction.
--- From the top: the Sync row (core's J.CreateSyncBar); this character's honor points with Where to Spend (pg:PointsCard); Combat, with PvP kills and honor gained (Account or faction, Character, Today, Yesterday), kills of and deaths to Players and NPCs, and the PvP kill achievements; then Duels. Figures of one battleground or arena are on their own pages.
+-- From the top: the Sync row (core's J.CreateSyncBar); this character's honor points with Honor Vendors (pg:PointsCard); Combat, with PvP kills and honor gained (Account or faction, Character, Today, Yesterday), kills of and deaths to Players and NPCs, and the PvP kill achievements; then Duels. Figures of one battleground or arena are on their own pages.
 -- PvP kills are every kill of the enemy faction, NPCs too; honorable kills, which the ranks count, are on Honor Rank. A bot counts as a player: it plays a character.
 -- Honor from duels, and the figures of P.OWN, are counted from the day the server began to: the game keeps no total of them.
 
@@ -151,7 +151,7 @@ local function build(panel)
 	local function draw()
 		local v = view()
 		-- this character's honor, in every view (Chris, 2026-12-25), then Combat above Duels
-		pg:PointsCard({ kind = "H", icon = "honor", label = "Honor Points", value = figures.honor, cap = figures.honorCap, redraw = render })
+		pg:PointsCard({ kind = "H", icon = "honor", label = "Honor Points", value = figures.honor, cap = figures.honorCap, vendors = "Honor Vendors", screens = { P.WINTERGRASP_SCREEN }, redraw = render })
 		combat(v)
 		duels(v)
 	end

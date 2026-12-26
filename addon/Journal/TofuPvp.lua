@@ -662,8 +662,9 @@ local WHITE, BORDER = "Interface\\Buttons\\WHITE8X8", "Interface\\Tooltips\\UI-T
 local GOLD, GRAY, GREEN = { 0.75, 0.62, 0.35 }, { 0.42, 0.4, 0.36 }, { 0.25, 0.75, 0.25 }
 
 -- The part of a loading screen that fills w x h without stretching it: texture coordinates { left, right, top, bottom }. A loading screen file holds a 4:3 picture; its top and bottom are left out (the logo and the loading bar, as on Character Services).
+P.SCREEN_BOTTOM = 0.78
 function P.ScreenCrop(w, h)
-	local TOP, BOTTOM, SHAPE = 0.2, 0.78, 4 / 3
+	local TOP, BOTTOM, SHAPE = 0.2, P.SCREEN_BOTTOM, 4 / 3
 	local wide, high = 1, SHAPE * h / w
 	if high > BOTTOM - TOP then
 		high = BOTTOM - TOP
@@ -1052,16 +1053,26 @@ function P.Page(panel)
 	end
 
 	-- Puts loading screens behind the text of a card (pg:Box's or pg:Card's frame), side by side in equal parts when there are several, each cut to its part's shape (P.ScreenCrop). bright: the pictures' brightness (SCREEN_BRIGHT); a shade over them darkens toward the bottom, as on Character Services.
-	local SCREEN_BRIGHT = 0.72
-	function pg:Screens(card, paths, bright)
-		bright = bright or SCREEN_BRIGHT
+	-- closed: the height the card has while closed, for one that opened. Its pictures keep the place and size they have on the closed card, are darker (OPEN_BRIGHT), go on downward as far as the picture reaches, and fade out there (Chris, 2026-12-26: opening a card must not change its picture).
+	local SCREEN_BRIGHT, OPEN_BRIGHT = 0.72, 0.3
+	function pg:Screens(card, paths, bright, closed)
+		bright = bright or closed and OPEN_BRIGHT or SCREEN_BRIGHT
 		card.strip = card.strip or J.CreatePool(function () return card:CreateTexture(nil, "BORDER") end)
 		card.strip:Reset()
 		card.shade:SetGradientAlpha("VERTICAL", 0, 0, 0, 0.86, 0, 0, 0, 0.42)
 		card.shade:Show()
 		local w, h = card.wide - 8, math.max(1, card.high - 8)
 		local part = w / #paths
-		local coords = P.ScreenCrop(part, h)
+		local coords = P.ScreenCrop(part, closed and math.max(1, closed - 8) or h)
+		local fades = false
+		if closed then
+			-- texture height per unit of the closed card's
+			local step = (coords[4] - coords[3]) / math.max(1, closed - 8)
+			local reach = (P.SCREEN_BOTTOM - coords[3]) / step
+			fades = h > reach
+			h = math.min(h, reach)
+			coords[4] = coords[3] + h * step
+		end
 		for i, path in ipairs(paths) do
 			local t = card.strip:Get()
 			t:ClearAllPoints()
@@ -1069,7 +1080,9 @@ function P.Page(panel)
 			t:SetSize(part, h)
 			t:SetTexture(path)
 			t:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-			t:SetVertexColor(bright, bright, bright)
+			-- also takes back the fade of a texture used before
+			t:SetVertexColor(bright, bright, bright, 1)
+			if fades then t:SetGradientAlpha("VERTICAL", bright, bright, bright, 0, bright, bright, bright, 1) end
 		end
 	end
 
@@ -1277,8 +1290,8 @@ function P.Page(panel)
 		return open
 	end
 
-	-- The card of a currency this character holds (Chris, 2026-12-25): its icon, amount, and cap, with no picture behind it, any buttons, and a button that opens the list of vendors who take it, each with a Map button.
-	-- spec: kind (H honor, P arena points), icon, label, value, cap, redraw, buttons ({ text, width, onClick, tip }, left of the vendors' one), and note() for lines under the amount.
+	-- The card of a currency this character holds (Chris, 2026-12-25): its icon, amount, and cap over a picture, any buttons, and a button that opens the list of vendors who take it, each with a Map button.
+	-- spec: kind (H honor, P arena points), icon, label, value, cap, vendors (the button's name), screens (the picture, pg:Screens), redraw, buttons ({ text, width, onClick, tip }, left of the vendors' one), and note() for lines under the amount.
 	local SPEND_WIDTH, POINTS_HEIGHT = 150, 60
 	local spend = {}
 	function pg:PointsCard(spec)
@@ -1295,7 +1308,7 @@ function P.Page(panel)
 		spend[spec.kind] = s
 		local what = spec.label:lower()
 		local right = self.width - 4 - SPEND_WIDTH
-		local b = self:Button(s.open and "Hide Vendors" or "Where to Spend", right, start - 16, SPEND_WIDTH, function ()
+		local b = self:Button(s.open and "Hide Vendors" or spec.vendors, right, start - 16, SPEND_WIDTH, function ()
 			s.open = not s.open
 			if s.open then
 				-- asked each time it opens: the arena seasons' vendors come and go
@@ -1314,6 +1327,7 @@ function P.Page(panel)
 		end
 		self.y = start - POINTS_HEIGHT
 		if spec.note then spec.note() end
+		local closed = start - self.y + CARD_TOP + CARD_BOTTOM
 		if s.open then
 			if not s.list then
 				self:Line(s.failed and "The vendors couldn't be loaded. Close the list and open it again." or "Loading the vendors...", GameFontHighlightSmall, 12, 0.8, 0.8, 0.8)
@@ -1349,7 +1363,7 @@ function P.Page(panel)
 				end
 			end
 		end
-		self:Box(start)
+		self:Screens(self:Box(start), spec.screens, nil, s.open and closed or nil)
 	end
 
 	-- A button placed at an exact spot.
