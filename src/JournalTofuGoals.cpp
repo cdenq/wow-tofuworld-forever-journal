@@ -1,5 +1,5 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the rules, counters, and grants of the server's own achievements, 60018 to 60398, and the guard of all of them to 60480 (IDs: JournalTofuGoals.h; the counters of 60399 and up: JournalTofuIsland.cpp).
+ * mod-forever-journal, Tofu Worldview fork: the rules, counters, and grants of the server's own achievements, 60018 to 60398, and the guard of all of them (IDs: JournalTofuGoals.h; the counters of 60399 and up: JournalTofuIsland.cpp).
  *
  * Guard (CanCheckCriteria): they progress only for characters whose progress is recorded (Journal::Account::Tracked: altbots count, random and addclass bots never), the level 19 ones only at level 19 or lower, and a class's only on that class. A Warsong Gulch win goes by the level the character entered the game at (EntryLevel), because the honor of the winning game pays experience before the win counts. mod-retail-achievements asks through the same hook at each login and holds back every other module's criteria of the type it goes through, nested completions included; the login check here runs after it (LOGIN_CHECK_DELAY), so what it held back is counted then.
  *

@@ -12,7 +12,7 @@
  *   60342 to 60364   bounties: different targets, and the same target again and again
  *   60365 to 60394   a meta for each category that has a stock one and achievements of this server; the core completes them
  *   60395 to 60398   the level 19 bracket again: Inferno Robe, the Kalu'ak fishing pole, and the two class-locked consumables, one for each faction
- *   60399 to 60480   GM Island, Gizzlo, Asmongold, and the profession tomes and specializations: JournalTofuIsland.h has their table
+ *   60399 to 60480   (and 60492 to 60502) GM Island, Gizzlo, Asmongold, and the profession tomes and specializations: JournalTofuIsland.h has their table
  *   60481 to 60491   more bounties: 25 and 50 different elites, and elite squads (duos and trios)
  *
  * Criteria: 60018 to 60131 for PvP, 60132 to 60150 for fishing, 60300 to 60696 for the class goals, and 60697 to 60920 for 60322 and up, in the order of the achievements up to 60899 (60919 and 60920 are All Fronts'), 61017 to 61027 for 60481 and up, and 61100 to 61103 for every ganker, assassin, elite, and elite squad. A count that the game has no criterion for is a kill criterion (type 0) on a creature that does not exist, MADE_UP_ASSET + the criterion's ID, which only module code advances: Player::UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, MadeUpAsset(criterion), amount).
