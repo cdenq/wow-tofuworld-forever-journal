@@ -607,7 +607,7 @@ local function build(panel)
 		if showsState(CLOSED) and not painted then
 			for _, n in ipairs(c.closed) do if n.name then m:Label(n.name, n.at[1], n.at[2], n.at[3], 9, 1.3) end end
 		end
-		m.title:SetText(state.page == c.key and "Back to the world" or c.name)
+		m.title:SetText(state.page == c.key and "Back to Azeroth" or c.name)
 		m:Show()
 	end
 
@@ -667,7 +667,7 @@ local function build(panel)
 			drawContinent(maps.out, left + west + 4, top + mid * north + 5, mid, mid * south, 24)
 			drawContinent(maps.ek, left + west + mid + 8, top, east, tall, 24)
 			local world = state.data.world
-			headline:SetText("The World: " .. world.explored .. " of " .. world.total .. " zones explored")
+			headline:SetText("Azeroth: " .. world.explored .. " of " .. world.total .. " zones explored")
 		else
 			drawContinent(maps[state.page], 0, 0, w, high - 3, 34)
 		end
@@ -1116,7 +1116,7 @@ local function build(panel)
 
 	local function buildTree()
 		local world = state.data.world
-		local top = { id = "world", name = "The world", icon = "Interface\\Icons\\INV_Misc_Map02", done = 0, total = 0, tip = "Places explored, by the character who has explored the most of each zone" }
+		local top = { id = "world", name = "Azeroth", icon = "Interface\\Icons\\INV_Misc_Map02", done = 0, total = 0, tip = "Places explored, by the character who has explored the most of each zone" }
 		local tree = { top }
 		for _, c in ipairs({ CONTINENT.ek, CONTINENT.kal, CONTINENT.out, CONTINENT.nor }) do
 			local row = { id = c.key, name = c.name, icon = J.NameIcon(c.name), done = 0, total = 0, tip = "Places explored", children = {} }
