@@ -2,10 +2,11 @@
  * mod-forever-journal, Tofu Worldview fork: where to spend honor and arena points, server side (Chris, 2026-12-25). Addon side: pg:PointsCard and P.LoadVendors (addon/Journal/TofuPvp.lua), used by World (honor) and Arena (arena points).
  *
  *   PVPV:<req>:<H|P>          -> PVPVR:<req>:<rows>, PVPVD rows, PVPVE: the vendors whose goods cost honor (H) or arena points (P)
- *       V,<vendor>,<goods that cost it>,<stage locked 0/1>,<stage>,<zone>,<name>,<title>       sorted by zone, then name
- *   PVPV:<req>:<H|P>:<vendor> -> PVPVR:<req>:<ok|none>:<where>, PVPVE: flags the vendor on the world map, the nearest one when it stands in several places
+ *       V,<vendor>,<goods that cost it>,<stage locked 0/1>,<stage>,<zone>,<name>,<title>       sorted by zone, then name; one row for vendors of one zone with the same name and title, the goods those of all of them
+ *   PVPV:<req>:<H|P>:<vendor> -> PVPVR:<req>:<ok|none>:<where>, PVPVE: flags the vendor on the world map, the nearest one when it, or another of its row, stands in several places
  *
  * Listed: vendors spawned in the world now (a game event's only while it runs: the arena seasons have their own), not of the enemy faction or hostile to the character. The core's vendor lists are read, so the database decides, not this file.
+ * A spawn mod-individual-progression hides is left out when the character is past its stages or its arena season is not the live one, and is listed as locked when its stage is still to come: the arena seasons' vendors all stand on one spot, and only the season of IndividualProgression.WotLK.ArenaSeason (or TBC.ArenaSeason) shows.
  * GM Island's two twink vendors that take honor (mod-tofu-buff-vendor) keep their goods in vendor lists of their own numbers, which only that module opens; those are read as theirs (TWINK_VENDORS).
  *
  * Released under the MIT License.
@@ -13,6 +14,7 @@
 
 #include "JournalTofuPvpSpend.h"
 
+#include "Config.h"
 #include "Creature.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
@@ -20,12 +22,15 @@
 #include "Journal.h"
 #include "JournalSources.h"
 #include "JournalTofuPvpWire.h"
+#include "JournalTofuSpawnEras.h"
 #include "MapMgr.h"
 #include "ObjectMgr.h"
 #include "Player.h"
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <optional>
+#include <set>
 #include <tuple>
 #include <unordered_map>
 
@@ -49,32 +54,32 @@ namespace
         uint32 zone;
         float x;
         float y;
+        uint32 script;  // the spawn's script, else its template's
         int32 event;    // the game event that spawns it, negative when the event takes it away, 0 for none
     };
 
-    // The goods of a vendor list that cost honor, or arena points.
-    uint32 CountIn(uint32 list, bool arena)
+    // Adds the goods of a vendor list that cost honor, or arena points.
+    void AddGoods(uint32 list, bool arena, std::set<uint32>& out)
     {
-        uint32 count = 0;
         if (VendorItemData const* goods = sObjectMgr->GetNpcVendorItemList(list))
             for (VendorItem const* item : goods->m_items)
                 if (ItemExtendedCostEntry const* cost = item && item->ExtendedCost ? sItemExtendedCostStore.LookupEntry(item->ExtendedCost) : nullptr)
                     if (arena ? cost->reqarenapoints : cost->reqhonorpoints)
-                        ++count;
-        return count;
+                        out.insert(item->item);
     }
 
-    uint32 Goods(uint32 entry, bool arena)
+    std::set<uint32> Goods(uint32 entry, bool arena)
     {
+        std::set<uint32> out;
         for (TwinkVendor const& v : TWINK_VENDORS)
             if (v.entry == entry)
             {
-                uint32 count = 0;
                 for (uint32 list = v.firstList; list <= v.lastList; ++list)
-                    count += CountIn(list, arena);
-                return count;
+                    AddGoods(list, arena, out);
+                return out;
             }
-        return CountIn(entry, arena);
+        AddGoods(entry, arena, out);
+        return out;
     }
 
     // Every spawn of a vendor that takes honor or arena points. World thread only; built once, as spawns and prices change only with the database.
@@ -95,11 +100,14 @@ namespace
             {
                 auto const [itr, added] = takes.try_emplace(data.id, false);
                 if (added)
-                    itr->second = std::any_of(std::begin(TWINK_VENDORS), std::end(TWINK_VENDORS), [&](TwinkVendor const& v) { return v.entry == data.id; }) || Goods(data.id, false) || Goods(data.id, true);
+                    itr->second = std::any_of(std::begin(TWINK_VENDORS), std::end(TWINK_VENDORS), [&](TwinkVendor const& v) { return v.entry == data.id; }) || !Goods(data.id, false).empty() || !Goods(data.id, true).empty();
                 if (!itr->second)
                     continue;
+                CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(data.id);
+                if (!t)
+                    continue;
                 auto const event = events.find(uint32(spawn));
-                out.push_back({ data.id, data.mapid, data.phaseMask, sMapMgr->GetZoneId(data.phaseMask, data.mapid, data.posX, data.posY, data.posZ), data.posX, data.posY, event == events.end() ? 0 : event->second });
+                out.push_back({ data.id, data.mapid, data.phaseMask, sMapMgr->GetZoneId(data.phaseMask, data.mapid, data.posX, data.posY, data.posZ), data.posX, data.posY, data.ScriptId ? data.ScriptId : t->ScriptID, event == events.end() ? 0 : event->second });
             }
             return out;
         }();
@@ -120,16 +128,61 @@ namespace
         return !faction || (faction->ourMask & (FACTION_MASK_ALLIANCE | FACTION_MASK_HORDE)) != enemy;
     }
 
-    void Flag(Player* player, std::string const& req, uint32 entry)
+    // mod-individual-progression's era phases (IndividualProgressionEras.cpp): one bit each for vanilla, TBC, and Wrath. A spawn of some eras only has just their bits, and every player has one.
+    constexpr uint32 ERA_BIT_TBC = 1u << 23;
+    constexpr uint32 ERA_BIT_WRATH = 1u << 24;
+    constexpr uint32 ERA_BITS = (1u << 22) | ERA_BIT_TBC | ERA_BIT_WRATH;
+
+    // The arena season a spawn's script belongs to is the live one; true for every other script.
+    bool InSeason(uint32 script)
     {
-        // One on the character's own map comes before any other.
+        std::string const& name = sObjectMgr->GetScriptName(script);
+        for (auto const& [prefix, key, standard] : { std::tuple{ "npc_ipp_tbc_S", "IndividualProgression.TBC.ArenaSeason", 1u }, std::tuple{ "npc_ipp_wotlk_S", "IndividualProgression.WotLK.ArenaSeason", 5u } })
+            if (name.starts_with(prefix))
+                return name == prefix + std::to_string(sConfigMgr->GetOption<uint32>(key, standard, false));
+        return true;
+    }
+
+    // The stage the character sees a spot from, its zone's and its script's: past the character's own when it is still to come. None when the character never sees it, now or later.
+    std::optional<uint8> StageOf(Player* player, Spot const& s)
+    {
+        if (!Open(player, s) || !InSeason(s.script))
+            return std::nullopt;
+        auto const [from, until] = Quests::SpawnEras(s.script);
+        if (until != 255 && Era::State(player) >= until)
+            return std::nullopt;
+        uint8 stage = std::max(Era::Zone(s.map, s.zone), from);
+        uint32 const own = player->GetPhaseMask() & ERA_BITS;
+        if (own && !(s.phaseMask & ~ERA_BITS) && !(s.phaseMask & own))
+        {
+            // of other eras only: gone when they are all before the character's
+            if (s.phaseMask < own)
+                return std::nullopt;
+            stage = std::max(stage, own < ERA_BIT_TBC && (s.phaseMask & ERA_BIT_TBC) ? Era::TBC : Era::WOTLK);
+        }
+        return stage;
+    }
+
+    void Flag(Player* player, std::string const& req, uint32 entry, bool arena)
+    {
+        // The vendor's row: every one of its name and title in a zone it stands in.
+        CreatureTemplate const* asked = sObjectMgr->GetCreatureTemplate(entry);
+        std::set<uint32> zones;
+        for (Spot const& s : Spots())
+            if (asked && s.entry == entry && StageOf(player, s))
+                zones.insert(s.zone);
+        // One the character can see now comes before a locked one, then one on its own map before any other.
         Spot const* best = nullptr;
         float bestDistance = 0.0f;
         for (Spot const& s : Spots())
         {
-            if (s.entry != entry || !Open(player, s))
+            CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(s.entry);
+            if (!zones.count(s.zone) || t->Name != asked->Name || t->SubName != asked->SubName || (s.entry != entry && Goods(s.entry, arena).empty()))
                 continue;
-            float const distance = s.map == player->GetMapId() ? player->GetExactDist2d(s.x, s.y) : 1000000.0f;
+            std::optional<uint8> const stage = StageOf(player, s);
+            if (!stage)
+                continue;
+            float const distance = (s.map == player->GetMapId() ? player->GetExactDist2d(s.x, s.y) : 1000000.0f) + (Era::Locked(player, *stage) ? 10000000.0f : 0.0f);
             if (!best || distance < bestDistance)
             {
                 best = &s;
@@ -162,28 +215,39 @@ namespace Journal::PvpSpend
         {
             if (!ParseUInt(field, vendor))
                 vendor = 0;
-            Flag(player, req, vendor);
+            Flag(player, req, vendor, kind == 'P');
             return;
         }
 
-        // By zone, name, and vendor, so one that stands twice in a zone is listed once.
-        std::map<std::tuple<std::string, std::string, uint32>, std::string> sorted;
+        // By zone, name, and title, so vendors a player can't tell apart are one row.
+        struct Row { uint32 vendor; uint8 stage; std::set<uint32> goods; };
+        std::map<std::tuple<std::string, std::string, std::string>, Row> sorted;
         for (Spot const& s : Spots())
         {
-            if (!Open(player, s))
+            std::optional<uint8> const stage = StageOf(player, s);
+            if (!stage)
                 continue;
-            uint32 const goods = Goods(s.entry, kind == 'P');
-            if (!goods)
+            std::set<uint32> goods = Goods(s.entry, kind == 'P');
+            if (goods.empty())
                 continue;
             CreatureTemplate const* t = sObjectMgr->GetCreatureTemplate(s.entry);
-            std::string const zone = s.zone ? Index::AreaName(s.zone) : Index::MapName(s.map);
-            uint8 const stage = Era::Zone(s.map, s.zone);
-            sorted.try_emplace({ zone, t->Name, s.entry }, "V," + std::to_string(s.entry) + "," + std::to_string(goods) + "," + (Era::Locked(player, stage) ? "1" : "0") + "," + std::to_string(stage)
-                + "," + Escape(zone, 40) + "," + Escape(t->Name, 40) + "," + Escape(t->SubName.empty() ? std::string("-") : t->SubName, 40));
+            auto const [itr, added] = sorted.try_emplace({ s.zone ? Index::AreaName(s.zone) : Index::MapName(s.map), t->Name, t->SubName }, Row{ s.entry, *stage, {} });
+            Row& row = itr->second;
+            // the row is open as soon as one of its vendors is
+            if (*stage < row.stage)
+            {
+                row.vendor = s.entry;
+                row.stage = *stage;
+            }
+            row.goods.merge(goods);
         }
         std::vector<std::string> rows;
         for (auto const& [key, row] : sorted)
-            rows.push_back(row);
+        {
+            auto const& [zone, name, title] = key;
+            rows.push_back("V," + std::to_string(row.vendor) + "," + std::to_string(row.goods.size()) + "," + (Era::Locked(player, row.stage) ? "1" : "0") + "," + std::to_string(row.stage)
+                + "," + Escape(zone, 40) + "," + Escape(name, 40) + "," + Escape(title.empty() ? std::string("-") : title, 40));
+        }
         Send(player, "PVPVR:" + req + ":" + std::to_string(rows.size()));
         SendRows(player, "PVPVD:" + req, rows);
         Send(player, "PVPVE:" + req);

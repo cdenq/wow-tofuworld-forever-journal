@@ -60,6 +60,7 @@
 
 #include "Journal.h"
 #include "JournalAccount.h"
+#include "JournalTofuSpawnEras.h"
 #include "ConditionMgr.h"
 #include "Config.h"
 #include "CreatureData.h"
@@ -1750,6 +1751,12 @@ namespace Journal::Quests
         Look look;
         look.player = player;
         AppendRowsIn(look, q, giverKind, giverEntry, giver, where, rows);
+    }
+
+    // Tofu: JournalTofuSpawnEras.h.
+    std::pair<uint8, uint8> SpawnEras(uint32 scriptId)
+    {
+        return EraWindow(scriptId);
     }
 
     namespace
