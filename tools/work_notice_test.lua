@@ -4,6 +4,12 @@ arg = { dir }
 local file = assert(io.open("tools/addon_smoke_test.lua"))
 local source = file:read("*a")
 file:close()
+-- One profession of the character's own on Primary, so that the page has its Open button.
+do
+	local a = assert(source:find('\n\telseif cmd == "PROF" then', 1, true), "addon_smoke_test.lua no longer answers PROF")
+	local b = assert(source:find('\n\telseif cmd == "PROFL" then', a, true), "addon_smoke_test.lua no longer answers PROFL")
+	source = source:sub(1, a) .. '\telseif cmd == "PROF" then\n\t\tlist("PROF", req, "2:3", { "S,171,1,120,150,Alchemy", "V,171,E,1,3,0,0,0,0" })' .. source:sub(b)
+end
 -- The login and the opening of the window stay; this test's own steps replace the rest.
 local first = assert(source:find('\nstep("raids tab', 1, true), "addon_smoke_test.lua no longer has its raids step")
 source = source:sub(1, first) .. [==[
