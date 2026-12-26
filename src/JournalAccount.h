@@ -64,6 +64,7 @@ namespace Journal::Account
         KIND_BIGGER_VICTIM = 21, // player at least 10 levels above, killed at level 19 or lower, by its character (JournalTofuGoals.cpp); date: the kill
         KIND_TWINK_BOUGHT = 22,  // Rage Potion or Thistle Tea bought at level 19 or lower, by item (JournalTofuGoals.cpp); date: the first purchase
         KIND_GOLD_LOST = 23,     // gold lost to Asmongold, id 0, count in silver (JournalTofuIsland.cpp); date: the first loss
+        KIND_LOAN_REPAID = 24,   // gold paid back to Blackwater Lending, the fee included, id 0, count in copper (JournalTofuIsland.cpp); date: the first payment
         KIND_COUNT
     };
 
@@ -180,7 +181,7 @@ namespace Journal::Account
     char ViewLetter(View view);
     View ViewFromLetter(char letter, View fallback);
 
-    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V Y I X Z J F), and back; KIND_COUNT for an unknown letter.
+    // The wire letter of a kind (A Q T S K L G U H N B P O M W R D V Y I X Z J F C), and back; KIND_COUNT for an unknown letter.
     char KindLetter(Kind kind);
     Kind KindFromLetter(char letter);
 }

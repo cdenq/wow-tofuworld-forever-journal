@@ -1,11 +1,13 @@
 /*
- * mod-forever-journal, Tofu Worldview fork: the counters of the achievements 60399 to 60480 (IDs: JournalTofuIsland.h). Who may progress and how a made-up criterion is raised is JournalTofuGoals.cpp's.
+ * mod-forever-journal, Tofu Worldview fork: the counters of the achievements 60399 to 60480 and 60492 to 60502 (IDs: JournalTofuIsland.h). Who may progress and how a made-up criterion is raised is JournalTofuGoals.cpp's.
  *
  * Reported: what another module sees happen (the On... functions). A report that comes before the character's client is ready, such as a bond that ended while it was offline, waits in its session until READY_DELAY after the login, and one from the logout itself waits for the next login.
  *
- * Looked at every CHECK_MS on the world thread, after the maps have updated, for ready characters: Portable Dimensions, the face value of the bonds held, licenses held, food and drink, the Hearthstone's place, weeks paid to Gizzlo, an open loan, and specializations. So what a character already has counts at its next login.
+ * Looked at every CHECK_MS on the world thread, after the maps have updated, for ready characters: Portable Dimensions, the face value of the bonds and of the doubloons held, licenses held, gold paid back to Blackwater Lending, food and drink, the Hearthstone's place, weeks paid to Gizzlo, an open loan, and specializations. So what a character already has counts at its next login.
  *
- * Gold lost to Asmongold is the sum of every bet lost, never reduced by a win. It is kept in the record table (KIND_GOLD_LOST, in silver) and in memory while online.
+ * Gold lost to Asmongold is the sum of every bet lost, never reduced by a win. It is kept in the record table (KIND_GOLD_LOST, in silver) and in memory while online. Gold paid back to Blackwater Lending is kept the same way (KIND_LOAN_REPAID, in copper, because income pays a loan a few copper at a time). A payment only adds to it: the achievements follow in the next look, never inside Player::ModifyMoney.
+ *
+ * A character with a later step of the doubloon or loan series gets the earlier ones at login: the steps asked for something else until 2026-12-26 (buying one coin, paying back one loan of a size).
  *
  * Streaks live in the session only: a loss, a tie at Rock-Paper-Scissors, or a logout ends them.
  *
@@ -57,7 +59,8 @@ namespace
 
     constexpr uint32 PORTABLE_DIMENSION = 900010;
     constexpr uint32 HUSHJIN = 900086;
-    constexpr uint32 FIRST_DOUBLOON_ITEM = 900149;
+    constexpr uint32 FIRST_DOUBLOON_ITEM = 900149;  // their BuyPrice is the face value
+    constexpr uint32 DOUBLOON_SIZES = 5;
     constexpr uint32 GORDOS_DAILY = 900030;     // the food and drink auras
     constexpr uint32 RAMSEES_SPECIAL = 900031;
     constexpr uint32 VENTURE_CO = 2;
@@ -77,6 +80,7 @@ namespace
     {
         bool ready = false;
         uint32 silverLost = 0;
+        uint32 copperRepaid = 0;
         uint32 rpsWins = 0;                                 // in a row
         uint32 deathrollWins = 0;
         std::vector<std::pair<uint32, uint32>> waiting;     // criterion, amount
@@ -122,6 +126,32 @@ namespace
             Raise(player, first + step, to);
     }
 
+    template <std::size_t N>
+    void RaiseSteps(Player* player, uint32 const (&steps)[N], uint64 to)
+    {
+        for (uint32 step : steps)
+            Raise(player, step, uint32(std::min<uint64>(to, 0xFFFFFFFF)));
+    }
+
+    // Finishes every step before the last one the character has.
+    template <std::size_t N>
+    void FinishEarlier(Player* player, uint32 const (&steps)[N])
+    {
+        bool later = false;
+        for (std::size_t n = N; n-- > 0;)
+            if (player->HasAchieved(steps[n]))
+                later = true;
+            else if (later)
+                Raise(player, steps[n], 0xFFFFFFFF);
+    }
+
+    // A record of the character with id 0. Waited for: altbots' sessions answer no asynchronous query.
+    uint32 ReadRecord(Player* player, Account::Kind kind)
+    {
+        QueryResult result = CharacterDatabase.Query("SELECT `count` FROM `mod_forever_journal_tofu_account_record` WHERE `guid` = {} AND `kind` = {} AND `id` = 0", player->GetGUID().GetCounter(), uint32(kind));
+        return result ? result->Fetch()[0].Get<uint32>() : 0;
+    }
+
     void Lose(Player* player, uint32 copper)
     {
         uint32 const silver = copper / COPPER_PER_SILVER;
@@ -153,7 +183,8 @@ namespace
         uint32 dimensions = 0;
         uint32 inBagSlots = 0;
         uint32 inBankSlots = 0;
-        uint64 faceValue = 0;       // gold
+        uint64 faceValue = 0;       // of bonds, in gold
+        uint64 doubloons = 0;       // gold
         uint32 licenses = 0;        // bits
     };
 
@@ -166,6 +197,8 @@ namespace
             held.dimensions += item->GetCount();
         else if (IsRunningBond(entry))
             held.faceValue += uint64(item->GetTemplate()->BuyPrice / GOLD) * item->GetCount();
+        else if (entry >= FIRST_DOUBLOON_ITEM && entry < FIRST_DOUBLOON_ITEM + DOUBLOON_SIZES)
+            held.doubloons += uint64(item->GetTemplate()->BuyPrice / GOLD) * item->GetCount();
         else if (entry >= FIRST_LICENSE && entry < FIRST_LICENSE + LICENSE_COUNT)
             held.licenses |= 1 << (entry - FIRST_LICENSE);
     }
@@ -196,17 +229,22 @@ namespace
 
     void Check(Player* player)
     {
-        if (!player->HasAchieved(DIMENSION_ALL) || !player->HasAchieved(FIRST_FACE_VALUE + FACE_STEPS - 1) || !player->HasAchieved(LICENSES))
+        Held const held = LookThrough(player);
+        Raise(player, DIMENSION_ONE, held.dimensions);
+        Raise(player, DIMENSION_BAGS, held.inBagSlots);
+        Raise(player, DIMENSION_ALL, held.inBagSlots + held.inBankSlots);
+        RaiseSteps(player, FACE_STEPS, held.faceValue);
+        RaiseSteps(player, DOUBLOON_STEPS, held.doubloons);
+        for (uint32 n = 0; n < LICENSE_COUNT; ++n)
+            if (held.licenses & (1 << n))
+                Raise(player, FIRST_LICENSE_BOUGHT + n, 1);
+        uint32 repaid = 0;
         {
-            Held const held = LookThrough(player);
-            Raise(player, DIMENSION_ONE, held.dimensions);
-            Raise(player, DIMENSION_BAGS, held.inBagSlots);
-            Raise(player, DIMENSION_ALL, held.inBagSlots + held.inBankSlots);
-            RaiseSteps(player, FIRST_FACE_VALUE, FACE_STEPS, uint32(std::min<uint64>(held.faceValue, 0xFFFFFFFF)));
-            for (uint32 n = 0; n < LICENSE_COUNT; ++n)
-                if (held.licenses & (1 << n))
-                    Goals::RaiseTo(player, FIRST_LICENSE_CRITERION + n, 1);
+            std::lock_guard<std::mutex> guard(sLock);
+            if (auto itr = sSessions.find(player->GetGUID().GetCounter()); itr != sSessions.end())
+                repaid = itr->second.copperRepaid;
         }
+        RaiseSteps(player, LOAN_STEPS, repaid / GOLD);
         if (player->HasAura(GORDOS_DAILY) && player->HasAura(RAMSEES_SPECIAL))
             Raise(player, DINNER_AND_DRINK, 1);
         if (IsOnGmIsland(player->m_homebindMapId, player->m_homebindX, player->m_homebindY))
@@ -233,20 +271,29 @@ namespace
     void MakeReady(Player* player)
     {
         std::vector<std::pair<uint32, uint32>> waiting;
-        uint32 silver = 0;
-        // Waited for: altbots' sessions answer no asynchronous query.
-        if (QueryResult result = CharacterDatabase.Query("SELECT `count` FROM `mod_forever_journal_tofu_account_record` WHERE `guid` = {} AND `kind` = {} AND `id` = 0", player->GetGUID().GetCounter(), uint32(Account::KIND_GOLD_LOST)))
-            silver = result->Fetch()[0].Get<uint32>();
+        uint32 const silver = ReadRecord(player, Account::KIND_GOLD_LOST);
+        uint32 const repaid = ReadRecord(player, Account::KIND_LOAN_REPAID);
         {
             std::lock_guard<std::mutex> guard(sLock);
             Session& session = sSessions[player->GetGUID().GetCounter()];
             session.ready = true;
             session.silverLost = silver;
+            session.copperRepaid = repaid;
             waiting.swap(session.waiting);
         }
         for (auto const& [criterion, amount] : waiting)
             Advance(player, criterion, amount);
         RaiseSteps(player, FIRST_GOLD_LOST, LOST_STEPS, silver / SILVER_PER_GOLD);
+        FinishEarlier(player, DOUBLOON_STEPS);
+        FinishEarlier(player, LOAN_STEPS);
+        // A license bought before each had an achievement: its criterion is full already, or License to Do Nothing, which had all three, is done.
+        for (uint32 n = 0; n < LICENSE_COUNT; ++n)
+        {
+            AchievementCriteriaEntry const* c = sAchievementCriteriaStore.LookupEntry(FIRST_LICENSE_CRITERION + n);
+            CriteriaProgress const* progress = c ? player->GetAchievementMgr()->GetCriteriaProgress(c) : nullptr;
+            if (player->HasAchieved(LICENSES) || (progress && progress->counter))
+                Raise(player, FIRST_LICENSE_BOUGHT + n, 1);
+        }
         for (uint32 spell : SPECIALTIES)
             if (player->HasSpell(spell))
                 player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_LEARN_SPELL, spell);
@@ -286,19 +333,14 @@ namespace
                 sSessions.erase(itr);
         }
 
-        // A purchase from a vendor.
+        // A purchase from a vendor: a license counts even when it is thrown away at once.
         void OnPlayerAfterStoreOrEquipNewItem(Player* player, uint32 /*vendorslot*/, Item* /*item*/, uint8 /*count*/, uint8 /*bag*/, uint8 /*slot*/, ItemTemplate const* proto, Creature* /*vendor*/, VendorItem const* /*vendorItem*/, bool /*store*/) override
         {
             if (!proto)
                 return;
-            uint32 const doubloon = proto->ItemId - FIRST_DOUBLOON_ITEM;    // far too large below the first
-            uint32 const license = proto->ItemId - FIRST_LICENSE;
-            if ((doubloon >= DOUBLOONS && license >= LICENSE_COUNT) || !Counts(player))
-                return;
-            if (doubloon < DOUBLOONS)
-                Raise(player, FIRST_DOUBLOON + doubloon, 1);
-            else
-                Goals::RaiseTo(player, FIRST_LICENSE_CRITERION + license, 1);
+            uint32 const license = proto->ItemId - FIRST_LICENSE;   // far too large below the first
+            if (license < LICENSE_COUNT && Counts(player))
+                Raise(player, FIRST_LICENSE_BOUGHT + license, 1);
         }
     };
 
@@ -347,7 +389,7 @@ namespace
                 if (!sAchievementStore.LookupEntry(achievement) || !c || c->referredAchievement != achievement || c->requiredType != type || c->kill_creature.creatureID != asset || (type == ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE && !sAchievementMgr->GetCriteriaDataSet(c)))
                     wrong += (wrong.empty() ? "" : ", ") + std::to_string(achievement) + " (criterion " + std::to_string(criterion) + ")";
             };
-            for (uint32 id = FIRST; id <= LAST; ++id)
+            for (uint32 id = FIRST; id <= LAST_LATER; ++id)
                 if (id >= FIRST_SPECIALTY && id < FIRST_SPECIALTY + SPECIALTY_COUNT)
                     need(CriterionOf(id), id, ACHIEVEMENT_CRITERIA_TYPE_LEARN_SPELL, SPECIALTIES[id - FIRST_SPECIALTY]);
                 else if (uint32 const criterion = CriterionOf(id))
@@ -355,9 +397,9 @@ namespace
             for (uint32 n = 0; n < TOME_SKILL_COUNT; ++n)
                 need(FIRST_TOME_CRITERION + n, FOUR_TOMES, ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, Goals::MadeUpAsset(FIRST_TOME_CRITERION + n));
             for (uint32 n = 0; n < LICENSE_COUNT; ++n)
-                need(FIRST_LICENSE_CRITERION + n, LICENSES, ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE, Goals::MadeUpAsset(FIRST_LICENSE_CRITERION + n));
+                need(FIRST_LICENSE_PART_CRITERION + n, LICENSES, ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_ACHIEVEMENT, FIRST_LICENSE_BOUGHT + n);
             if (!wrong.empty())
-                LOG_ERROR("module", "mod-forever-journal: achievements 60399 to 60480: missing or not the ones expected: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
+                LOG_ERROR("module", "mod-forever-journal: achievements 60399 to 60480 and 60492 to 60502: missing or not the ones expected: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
         }
 
     private:
@@ -373,13 +415,14 @@ namespace Journal::Island
             Raise(player, LOAN_TAKEN, 1);
     }
 
-    void OnLoanRepaid(Player* player, uint32 principalCopper)
+    void OnLoanPayment(Player* player, uint32 copper)
     {
-        if (!Counts(player))
+        if (!Counts(player) || !Account::Record(player, Account::KIND_LOAN_REPAID, 0, copper))
             return;
-        for (uint32 n = 0; n < LOANS; ++n)
-            if (uint64(LOAN_GOLD[n]) * GOLD == principalCopper)
-                Report(player, CriterionOf(FIRST_LOAN_REPAID + n));
+        std::lock_guard<std::mutex> guard(sLock);
+        auto itr = sSessions.find(player->GetGUID().GetCounter());
+        if (itr != sSessions.end() && itr->second.ready)
+            itr->second.copperRepaid += copper;     // else the login reads the record
     }
 
     void OnBondEnded(Player* player, uint32 term, uint32 amount, BondResult result)
