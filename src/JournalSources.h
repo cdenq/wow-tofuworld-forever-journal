@@ -64,6 +64,13 @@ namespace Journal::Sources
     // The WD rows the W command sends for it, in the same order (each row's index is the one
     // M:<req>:S:<kind>:<id>:<index> flags). Empty when it isn't in the lookup.
     std::vector<std::string> Rows(Kind kind, uint32 id);
+
+    // Where its sources are: the zone of each, or for one inside an instance its map plus INSTANCE_PLACE. Each place once, the first source's first.
+    constexpr uint32 INSTANCE_PLACE = 200000;
+    std::vector<uint32> Places(Kind kind, uint32 id);
+
+    // The faction whose quests alone give it: 1 Alliance, 2 Horde, 0 when both can get it.
+    uint8 TeamOf(Kind kind, uint32 id);
 }
 
 namespace Journal::Era

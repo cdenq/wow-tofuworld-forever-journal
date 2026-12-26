@@ -79,6 +79,7 @@
 
 #include "Journal.h"
 #include "JournalSources.h"
+#include "JournalTofuWorld.h"
 #include "JournalTofuGoalsProfessions.h"
 #include "JournalTofuGoalsQuests.h"
 #include "JournalTofuGoals.h"
@@ -2599,6 +2600,48 @@ namespace Journal::Sources
     {
         Entry const* e = uint8(kind) < uint8(KIND_COUNT) ? Find(kind, id) : nullptr;
         return e ? EntryRows(*e) : std::vector<std::string>();
+    }
+
+    std::vector<uint32> Places(Kind kind, uint32 id)
+    {
+        std::vector<uint32> out;
+        Entry const* e = uint8(kind) < uint8(KIND_COUNT) ? Find(kind, id) : nullptr;
+        if (!e)
+            return out;
+        for (Source const& s : e->list)
+        {
+            uint32 place = 0;
+            if (s.kind == 'F')
+                place = s.id;
+            else if (s.spot.placed)
+            {
+                MapEntry const* map = sMapStore.LookupEntry(s.spot.map);
+                place = map && map->Instanceable() ? INSTANCE_PLACE + s.spot.map : s.spot.zone;
+            }
+            if (place && std::find(out.begin(), out.end(), place) == out.end())
+                out.push_back(place);
+        }
+        return out;
+    }
+
+    uint8 TeamOf(Kind kind, uint32 id)
+    {
+        Entry const* e = uint8(kind) < uint8(KIND_COUNT) ? Find(kind, id) : nullptr;
+        if (!e || e->list.empty())
+            return 0;
+        uint8 team = 0;
+        for (Source const& s : e->list)
+        {
+            // A quest that names no races can still be one faction's by who gives it, which Quests knows.
+            uint32 side = s.b, zone = 0;
+            int8 listed = -1;
+            if (s.kind == 'Q' && Journal::Quests::PlaceOf(s.id, zone, listed) && listed != -1)
+                side = listed == TEAM_ALLIANCE ? 1 : 2;
+            if (s.kind != 'Q' || !side || (team && team != side))
+                return 0;
+            team = uint8(side);
+        }
+        return team;
     }
 }
 
