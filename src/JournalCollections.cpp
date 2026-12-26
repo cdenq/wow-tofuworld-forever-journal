@@ -2649,6 +2649,18 @@ namespace Journal::Sources
         return out;
     }
 
+    std::vector<SourceSpot> Spots(Kind kind, uint32 id)
+    {
+        std::vector<SourceSpot> out;
+        Entry const* e = uint8(kind) < uint8(KIND_COUNT) ? Find(kind, id) : nullptr;
+        if (!e)
+            return out;
+        for (std::size_t i = 0; i < e->list.size(); ++i)
+            if (Spot const& spot = e->list[i].spot; spot.placed && spot.zone)
+                out.push_back({ uint32(i), spot.map, spot.zone, spot.x, spot.y });
+        return out;
+    }
+
     uint8 TeamOf(Kind kind, uint32 id)
     {
         Entry const* e = uint8(kind) < uint8(KIND_COUNT) ? Find(kind, id) : nullptr;

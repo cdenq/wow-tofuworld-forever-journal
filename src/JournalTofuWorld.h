@@ -44,6 +44,8 @@ namespace Journal::Lore
 
 // Exploration (JournalTofuExplore.cpp) and the Library (JournalTofuLibrary.cpp); the loader calls them.
 void AddJournalTofuExplore();
+// Quests' sources for the page's right side, command QST (JournalQuests.cpp).
+void AddJournalTofuQuests();
 void AddJournalTofuLibrary();
 
 #endif

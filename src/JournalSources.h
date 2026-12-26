@@ -69,6 +69,17 @@ namespace Journal::Sources
     constexpr uint32 INSTANCE_PLACE = 200000;
     std::vector<uint32> Places(Kind kind, uint32 id);
 
+    // Where each of its sources stands, for the ones on an open map; index as in Rows.
+    struct SourceSpot
+    {
+        uint32 index = 0;
+        uint32 map = 0;
+        uint32 zone = 0;
+        float x = 0.0f;
+        float y = 0.0f;
+    };
+    std::vector<SourceSpot> Spots(Kind kind, uint32 id);
+
     // The faction whose quests alone give it: 1 Alliance, 2 Horde, 0 when both can get it.
     uint8 TeamOf(Kind kind, uint32 id);
 }

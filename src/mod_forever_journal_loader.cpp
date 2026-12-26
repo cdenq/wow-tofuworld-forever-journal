@@ -32,6 +32,7 @@ void Addmod_forever_journalScripts()
     AddJournalTofuProfessions();
     // Tofu: World's Exploration map, Library, and Rares, Critters, and World Bosses. After AddJournalScripts, whose startup builds the index, the sources, and the quests.
     AddJournalTofuExplore();
+    AddJournalTofuQuests();
     AddJournalTofuLibrary();
     AddJournalTofuBounty();
     AddJournalTofuPvp();
