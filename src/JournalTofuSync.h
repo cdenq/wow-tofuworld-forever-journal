@@ -20,6 +20,9 @@ namespace Journal::Sync
     // Gives a character an achievement the account already has: the core's own grant (title, reward mail, and the achievements made of it), without the chat lines to the guild and to everyone near, and recorded as a copy (Account::KIND_SYNCED_ACHIEVEMENT), so the character that earned it stays first; an achievement made of copies that completes with it is recorded the same way, and a Realm First never does. The player's own client still learns of it, so its pop-ups are the addon's to mute. False when the core refuses (GM mode, a bot), the character has it, or it is one that is never copied (Journal::Goals::IsChallenge).
     bool Grant(Player* player, AchievementEntry const* ach);
 
+    // Whether this character gets nothing from the account: one that is Oathfallen (mod-challenge-modes: it died on Hardcore). Grant and Honor Rank's Sync ask it.
+    bool Closed(Player* player);
+
     // Whether Grant is giving this character something right now, on this thread.
     bool IsGranting(Player* player);
 

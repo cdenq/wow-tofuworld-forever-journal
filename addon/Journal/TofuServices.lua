@@ -221,7 +221,7 @@ local function loadRoster()
 		if not result then return end
 		state.roster = {}
 		for _, row in ipairs(result.rows) do
-			table.insert(state.roster, { guid = num(row[1]), name = tostring(J.Unescape(row[2])), level = num(row[3]), race = num(row[4]), gender = num(row[5]), class = num(row[6]), shelf = num(row[7]) == 1, me = num(row[8]) == 1, auto = num(row[9]) == 1 })
+			table.insert(state.roster, { guid = num(row[1]), name = tostring(J.Unescape(row[2])), level = num(row[3]), race = num(row[4]), gender = num(row[5]), class = num(row[6]), shelf = num(row[7]) == 1, me = num(row[8]) == 1, auto = num(row[9]) == 1, fallen = num(row[10]) == 1 })
 		end
 		renderAll()
 	end)
@@ -750,8 +750,10 @@ end
 -----------------------------------------
 -- My Characters
 
+local function fallenMark(c) return c.fallen and "   |cffff6659Dead (Oathfallen)|r" or "" end
+
 local function characterLine(c)
-	return "Level " .. c.level .. " " .. (RACES[c.race] or "") .. " " .. className(c.class)
+	return "Level " .. c.level .. " " .. (RACES[c.race] or "") .. " " .. className(c.class) .. fallenMark(c)
 end
 
 local function portrait(c, size)
@@ -918,7 +920,7 @@ local function buildCharacters(v)
 			r:SetPoint("TOPLEFT", shelfArea.content, "TOPLEFT", 0, -(i - 1) * 44)
 			r:SetWidth(width)
 			r.name:SetText(colored(c.name, c.class))
-			r.line:SetText("Level " .. c.level .. " " .. className(c.class))
+			r.line:SetText("Level " .. c.level .. " " .. className(c.class) .. fallenMark(c))
 			r.action:SetText(full and "Swap" or "Take")
 			J.SetEnabled(r.action, offered)
 			r.action:SetScript("OnClick", function ()

@@ -13,6 +13,7 @@
 
 #include "JournalTofuSync.h"
 #include "AchievementMgr.h"
+#include "Chat.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "Journal.h"
@@ -33,6 +34,11 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+
+#if __has_include("ChallengeModes.h")
+#include "ChallengeModes.h"
+#define TOFU_SYNC_HAS_CHALLENGES 1
+#endif
 
 namespace
 {
@@ -180,6 +186,13 @@ namespace
             Answer(player, "SYNCY", req, "0:0:0");
             return;
         }
+        if (Sync::Closed(player))
+        {
+            if (!automatic)
+                ChatHandler(player->GetSession()).SendSysMessage("An Oathfallen character gets nothing from Sync.");
+            Answer(player, "SYNCY", req, "0:0:0");
+            return;
+        }
         Account::Load(player, { { Account::KIND_ACHIEVEMENT, {} } }, [req, automatic](Player* viewer, Account::Snapshot const& snap)
         {
             // The core gives no achievement in GM mode, and says so once for each.
@@ -263,6 +276,15 @@ namespace
     };
 }
 
+bool Journal::Sync::Closed([[maybe_unused]] Player* player)
+{
+#ifdef TOFU_SYNC_HAS_CHALLENGES
+    return sChallengeModes->isFallen(player);
+#else
+    return false;
+#endif
+}
+
 bool Journal::Sync::IsGranting(Player* player)
 {
     return sGranting && player && player->GetSession() == sGranting;
@@ -270,7 +292,7 @@ bool Journal::Sync::IsGranting(Player* player)
 
 bool Journal::Sync::Grant(Player* player, AchievementEntry const* ach)
 {
-    if (!player || !ach || player->HasAchieved(ach->ID) || Goals::IsChallenge(ach->ID))
+    if (!player || !ach || player->HasAchieved(ach->ID) || Goals::IsChallenge(ach->ID) || Closed(player))
         return false;
     sGranting = player->GetSession();
     player->CompletedAchievement(ach);

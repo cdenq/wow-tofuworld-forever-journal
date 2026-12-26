@@ -86,6 +86,7 @@
 #include "JournalTofuPvpBosses.h"
 #include "JournalTofuPvpFigures.h"
 #include "JournalTofuPvpProgress.h"
+#include "JournalTofuSync.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuPvpSpend.h"
 #include "JournalTofuPvpWire.h"
@@ -466,7 +467,7 @@ namespace
     // Grants the own team's rank once the account is summed (Auto-sync). After a kill (counted), the sum is only loaded again when the remembered sum plus that kill reaches a rank the character doesn't hold.
     void AutoSyncNow(Player* player, bool counted)
     {
-        if (!AutoSync(player) || !player->GetSession())
+        if (!AutoSync(player) || !player->GetSession() || Journal::Sync::Closed(player))
             return;
         if (counted)
         {
@@ -510,7 +511,7 @@ namespace
                 return;
             uint32 kills = OwnTeamKills(viewer, snap);
             RememberAccountKills(viewer, kills);
-            uint32 const ranks = PvpRank::Grant(viewer, PvpRank::For(kills));
+            uint32 const ranks = Journal::Sync::Closed(viewer) ? 0 : PvpRank::Grant(viewer, PvpRank::For(kills));
             reply(viewer, ranks, PvpProgress::SyncHonor(viewer, snap));
         });
     }
