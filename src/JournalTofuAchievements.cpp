@@ -52,6 +52,7 @@
 #include "JournalTofuCategories.h"
 #include "JournalTofuCriteria.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuGoalsQuests.h"
 #include "JournalTofuProgress.h"
 #include "JournalTofuPvpRank.h"
 #include "JournalTofuSeries.h"
@@ -670,10 +671,10 @@ namespace
     }
 
     // One ACHWD row, shortened until it fits a message.
-    std::string HowToRow(AchievementCriteriaEntry const* c, char kind, uint32 id, uint32 count, bool pin, std::string const& name, std::string const& where, std::string const& conditions, uint32 group, uint32 flags, std::size_t budget)
+    std::string HowToRow(AchievementCriteriaEntry const* c, uint32 type, char kind, uint32 id, uint32 count, bool pin, std::string const& name, std::string const& where, std::string const& conditions, uint32 group, uint32 flags, std::size_t budget)
     {
         std::string const tail = "," + std::to_string(group) + "," + std::to_string(flags);
-        std::string head = std::to_string(c->ID) + "," + std::to_string(c->requiredType) + "," + kind + "," + std::to_string(id) + "," + std::to_string(count) + "," + (pin ? "1" : "0") + ",";
+        std::string head = std::to_string(c->ID) + "," + std::to_string(type) + "," + kind + "," + std::to_string(id) + "," + std::to_string(count) + "," + (pin ? "1" : "0") + ",";
         for (std::size_t cap : { std::size_t(60), std::size_t(40), std::size_t(24), std::size_t(12) })
         {
             std::string row = head + Escape(name, cap) + "," + Escape(where, cap + 20) + "," + Escape(conditions, cap) + tail;
@@ -872,6 +873,14 @@ namespace
                         count = c->raw.count;
                         break;
                 }
+                // Every quest of a zone (JournalTofuGoalsQuests.h): the addon lists them (ACHL) as it does for a criterion that counts a zone's quests.
+                uint32 type = c->requiredType;
+                if (ZoneQuests::IsEvery(ach->ID))
+                {
+                    type = ACHIEVEMENT_CRITERIA_TYPE_COMPLETE_QUESTS_IN_ZONE;
+                    kind = 'Z';
+                    id = ZoneQuests::ZoneOf(ach->ID).id;
+                }
                 if (id == 0)
                     kind = '-';
                 if (ach->flags & ACHIEVEMENT_FLAG_SUMM)
@@ -897,7 +906,7 @@ namespace
                             itr->second = group;
                         group = itr->second;
                     }
-                rows.push_back(HowToRow(c, kind, id, count, pin, name, where, ConditionsText(c->ID), group, flags, budget));
+                rows.push_back(HowToRow(c, type, kind, id, count, pin, name, where, ConditionsText(c->ID), group, flags, budget));
             }
         }
         Send(player, "ACHWR:" + req + ":" + std::to_string(ach->ID) + ":" + std::to_string(rows.size()) + ":" + std::to_string(ach->count) + ":" + std::to_string(Criteria::GoneAt(ach->ID)));

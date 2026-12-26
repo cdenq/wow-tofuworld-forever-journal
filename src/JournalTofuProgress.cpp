@@ -16,6 +16,8 @@
  *
  * Only one character's own progress can complete an achievement, so the bars show the furthest single character of the view (best). "Together" is the union of what the view's characters have: mounts, pets, recipes, quests, and the criteria of a list (Call to Arms!) count once however many characters have them; a counter (kills, honor, gold) is not a set, so together is the best character's too. Together can reach the number before any single character has; the addon says so and does not count it as earned.
  *
+ * The zone quest achievements (JournalTofuGoalsQuests.h) are the exception: the account's characters of a faction complete them together, so best is together, with guid 0.
+ *
  * Two things the counters alone get wrong (JournalTofuProgressRules.h): the core deletes an achievement's progress once it is earned, so a character that has it counts as having the whole number; and an achievement of one faction counts only that faction's characters.
  *
  * Released under the MIT License.
@@ -26,6 +28,7 @@
 #include "JournalAccount.h"
 #include "JournalTofuCounters.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuGoalsQuests.h"
 #include "JournalTofuProgressRules.h"
 #include "AchievementMgr.h"
 #include "DBCStores.h"
@@ -209,6 +212,7 @@ namespace
             if (!Listed(ach))
                 return;
             bounties = bounties || Goals::IsEveryBounty(ach->ID);
+            quests = quests || ZoneQuests::IsEvery(ach->ID);
             if (AchievementCriteriaEntryList const* criteria = CriteriaOf(ach))
                 for (AchievementCriteriaEntry const* c : *criteria)
                 {
@@ -313,6 +317,28 @@ namespace
         return true;
     }
 
+    // Every quest of a zone, or every such achievement of a continent, which the account's characters of one faction do together: how many are asked for and how many each side has. The viewer's own side is its own part.
+    bool SharedProgress(Data const& data, AchievementEntry const* ach, uint32& need, Values& values)
+    {
+        bool const meta = ZoneQuests::IsMeta(ach->ID);
+        std::vector<uint32> const ids = meta ? ZoneQuests::PartsOf(ach->ID) : ZoneQuests::QuestsOf(ach->ID);
+        if (ids.empty())
+            return false;
+        need = uint32(ids.size());
+        values = {};
+        Account::Kind const kind = meta ? Account::KIND_ACHIEVEMENT : Account::KIND_QUEST;
+        bool const horde = ViewerIsHorde(data.snap);
+        uint8 const team = ach->requiredFaction == 0 ? Counters::SIDE_HORDE : Counters::SIDE_ALLIANCE;
+        for (uint32 id : ids)
+            for (uint8 side : { uint8(Counters::SIDE_OWN), team })
+                values[side] += data.snap.Has(kind, id, VIEWS[side]) ? 1 : 0;
+        // Another faction's character may have done one that both can do, but it doesn't count here.
+        Progress::Rules::KeepFaction(values, ach->requiredFaction, horde);
+        values[Counters::SIDE_ALL] = values[team];
+        Progress::Rules::MarkEarned(values, DoneMask(data.snap, Account::KIND_ACHIEVEMENT, ach->ID), need);
+        return true;
+    }
+
     // An achievement's progress as one number per side; false when it asks for only one thing.
     bool ProgressOf(Data const& data, AchievementEntry const* ach, uint32& need, uint32& of, Values& values, PerCharacter& each)
     {
@@ -402,6 +428,13 @@ namespace Journal::Progress
                 Values v;
                 PerCharacter each;
                 std::string sides;
+                // No one character is ahead: the bar is what they have together.
+                if (Listed(ach) && ZoneQuests::IsShared(id))
+                {
+                    if (SharedProgress(data, ach, need, v))
+                        rows.push_back(Acore::StringFormat("{},N,{},1,{},{},0,{},0,{},0,{},{},{}", id, need, v[Counters::SIDE_OWN], v[Counters::SIDE_ALLIANCE], v[Counters::SIDE_HORDE], v[Counters::SIDE_ALL], v[Counters::SIDE_ALLIANCE], v[Counters::SIDE_HORDE], v[Counters::SIDE_ALL]));
+                    continue;
+                }
                 if (Listed(ach) && Goals::IsEveryBounty(id))
                 {
                     Values needs = {};
@@ -492,7 +525,13 @@ namespace Journal::Progress
             char const other = ach->requiredFaction == 0 ? 'A' : ach->requiredFaction == 1 ? 'H' : 0;
             auto done = [&](Account::Kind kind, uint32 id) { return Rules::KeepFaction(DoneMask(data.snap, kind, id), ach->requiredFaction, horde); };
             std::vector<std::pair<std::string, std::string>> found; // name, row
-            if (uint32 skill = SkillLineOf(c))
+            if (ZoneQuests::IsEvery(achievement))
+            {
+                for (uint32 id : ZoneQuests::QuestsOf(achievement))
+                    if (Quest const* quest = sObjectMgr->GetQuestTemplate(id))
+                        found.emplace_back(quest->GetTitle(), Acore::StringFormat("Q,{},{},{},{}", id, done(Account::KIND_QUEST, id), QuestFaction(quest), Escape(quest->GetTitle(), 60)));
+            }
+            else if (uint32 skill = SkillLineOf(c))
             {
                 if (auto itr = data.spells.find(skill); itr != data.spells.end())
                     for (uint32 spell : itr->second)

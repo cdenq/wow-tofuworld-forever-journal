@@ -10,6 +10,7 @@
 
 #include "JournalTofu.h"
 #include "JournalTofuGoals.h"
+#include "JournalTofuGoalsQuests.h"
 #include "JournalTofuIsland.h"
 #include "JournalTofuPvpRank.h"
 
@@ -35,6 +36,8 @@ void Addmod_forever_journalScripts()
     AddJournalTofuGoals();
     // Tofu: GM Island, Gizzlo, Asmongold, and the profession tomes and specializations (JournalTofuIsland.h).
     AddJournalTofuIsland();
+    // Tofu: every quest of a zone, over the account (JournalTofuGoalsQuests.h). After AddJournalScripts, whose startup builds the quest index.
+    AddJournalTofuGoalsQuests();
     AddJournalTofuRedirect();
     AddJournalTofuServer();
     AddJournalTofuPatches();

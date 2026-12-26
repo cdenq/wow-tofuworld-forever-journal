@@ -79,6 +79,7 @@
 
 #include "Journal.h"
 #include "JournalSources.h"
+#include "JournalTofuGoalsQuests.h"
 #include "JournalTofuGoals.h"
 #include "AchievementMgr.h"
 #include "Config.h"
@@ -1531,7 +1532,7 @@ namespace Journal::Collections
             if (!ach || depth > 4 || !GetConfig().progressionEnabled || !GetConfig().eraLocks)
                 return 0; // not remembered: asked again nearer the top, it is worked out then
             memo[id] = 0; // a loop in the data ends here
-            uint8 era = std::max(AchievementCategoryEra(ach->categoryId), AchievementListedEra(id));
+            uint8 era = std::max({ AchievementCategoryEra(ach->categoryId), AchievementListedEra(id), ZoneQuests::EraOf(id) });
             AchievementEntry const* ref = ach->refAchievement ? sAchievementStore.LookupEntry(ach->refAchievement) : nullptr;
             for (AchievementEntry const* a : { ach, ref })
                 // Killed in Quel'Thalas and Putting Out the Light: Silvermoon and the Exodar are on Outland's map and open from the start (WorldEra).

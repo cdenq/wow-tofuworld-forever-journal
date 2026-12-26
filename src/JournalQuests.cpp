@@ -1726,6 +1726,24 @@ namespace Journal::Quests
             quests.size(), sData.headings.size(), leftOut.size(), GetMSTimeDiffToNow(start));
     }
 
+    std::vector<uint32> OfZone(uint32 zoneId, uint8 team, uint8& era)
+    {
+        std::vector<uint32> out;
+        era = 0;
+        auto itr = sData.zoneById.find(zoneId);
+        if (itr == sData.zoneById.end())
+            return out;
+        for (uint32 questId : sData.zones[itr->second].quests)
+        {
+            auto entry = sData.entries.find(questId);
+            if (entry == sData.entries.end() || (entry->second.team != -1 && entry->second.team != int8(team)))
+                continue;
+            out.push_back(questId);
+            era = std::max(era, entry->second.era);
+        }
+        return out;
+    }
+
     uint32 ShownVersion(Player* player, uint32 questId)
     {
         auto itr = sData.entries.find(questId);

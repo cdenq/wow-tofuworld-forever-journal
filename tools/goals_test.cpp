@@ -1,6 +1,7 @@
 // The ID table of the server's own achievements (src/JournalTofuGoals.h). Only the core's headers are needed. Run, with CORE the core's folder: g++ -std=c++20 -Wall -Wextra -Isrc -I$CORE/src/common -I$CORE/src/common/Utilities -I$CORE/src/server/shared -I$CORE/src/server/shared/DataStores tools/goals_test.cpp -o /tmp/goals_test && /tmp/goals_test
 // With the generated tables as arguments (achievements.tsv, criteria.tsv: id, achievement, type, asset, quantity, description, flags, data, goal), it also checks every ID against them.
 #include "JournalTofuGoals.h"
+#include "JournalTofuGoalsQuests.h"
 #include <cstdio>
 #include <fstream>
 #include <map>
@@ -46,8 +47,8 @@ static void CheckTables(char const* achievements, char const* criteria)
     for (Row const& r : Read(achievements))
         ach[uint32(std::stoul(r[0]))] = r;
     std::set<uint32> ours;
-    for (uint32 id = 60000; id <= 60599; ++id)
-        if (IsPvp(id) || IsFishing(id) || IsSecond(id) || IsClassGoal(id) || Journal::Island::Is(id) || IsMoreBounties(id))
+    for (uint32 id = 60000; id <= 61599; ++id)
+        if (IsPvp(id) || IsFishing(id) || IsSecond(id) || IsClassGoal(id) || Journal::Island::Is(id) || IsMoreBounties(id) || Journal::ZoneQuests::Is(id))
             ours.insert(id);
     CHECK(ours.size() == ach.size());
     for (uint32 id : ours)
@@ -105,6 +106,22 @@ static void CheckTables(char const* achievements, char const* criteria)
                 found |= b.criterion == id && b.achievement == of && "MAE"[b.kind] == goal.back();
             CHECK(found && IsEveryBounty(of) && std::stoul(r[4]) == 1);
         }
+        else if (Journal::ZoneQuests::Is(of))
+        {
+            using namespace Journal::ZoneQuests;
+            CHECK(ach[of][2] == (of % 2 ? "H" : "A"));
+            if (IsEvery(of))
+                CHECK(type == 0 && id == CriterionOfEvery(of) && asset == MadeUpAsset(id) && std::stoul(r[4]) == 1);
+            else if (IsSome(of))
+                CHECK(type == 11 && asset && std::stoul(r[4]) > 0);
+            else
+            {
+                std::vector<uint32> const parts = PartsOf(of);
+                uint32& n = next[of];
+                CHECK(type == 8 && n < parts.size() && parts[n] == asset);
+                ++n;
+            }
+        }
         else if (of == Journal::Island::LICENSES)
         {
             uint32 const n = id - Journal::Island::FIRST_LICENSE_PART_CRITERION;
@@ -154,6 +171,8 @@ static void CheckTables(char const* achievements, char const* criteria)
         if (goal.empty())
             CHECK(!IsLevel19(of));
     }
+    for (uint32 id = Journal::ZoneQuests::FIRST_META; id <= Journal::ZoneQuests::LAST_META; ++id)
+        CHECK(next[id] == Journal::ZoneQuests::PartsOf(id).size());
     std::printf("%zu achievements and %zu criteria checked\n", ach.size(), seen);
 }
 

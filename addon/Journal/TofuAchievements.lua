@@ -470,7 +470,7 @@ local function build(panel)
 	local function progressBlocks(e, v, blocks)
 		table.insert(blocks, { kind = "title", text = "PROGRESS" })
 		local f = focus(e, v)
-		local _, need, kind, _, _, together = A.AmountIn(e, f)
+		local _, need, kind, _, best, together = A.AmountIn(e, f)
 		-- x: the version of the achievement the side can earn; the other faction's version is a click away.
 		local function line(x, side, label)
 			label = label and (label .. "  ") or ""
@@ -496,8 +496,9 @@ local function build(panel)
 		else
 			table.insert(blocks, line(e, v))
 		end
+		-- best 0: no one character is ahead, because they complete it together (every quest of a zone).
 		if need and together and together >= need and not J.DoneIn(e, f) then
-			table.insert(blocks, { kind = "text", text = "Your characters have " .. amountText(need, need, kind) .. " together. It completes when one of them gets there.", color = { 1, 0.82, 0 } })
+			table.insert(blocks, { kind = "text", text = "Your characters have " .. amountText(need, need, kind) .. " together. It completes when one of them " .. (best == 0 and f ~= "C" and "logs in." or "gets there."), color = { 1, 0.82, 0 } })
 		end
 	end
 

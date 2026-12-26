@@ -401,6 +401,9 @@ namespace Journal
         // I:<req>:<quest>:<view>:<order> -> IR, ID rows (C/Q/R), IE: one quest and the heading it's under.
         void HandleQuest(Player* player, std::string const& req, std::vector<std::string_view> const& args);
 
+        // Tofu: the quests of a zone's heading by zone that a faction's view (team: TeamId) lists and counts, and the highest stage one of them opens at. Read-only after Build.
+        std::vector<uint32> OfZone(uint32 zoneId, uint8 team, uint8& era);
+
         // The version of a quest the player is shown (versions: the same name at the same step of a
         // chain under the same heading, such as one per faction); the quest itself when it has none.
         uint32 ShownVersion(Player* player, uint32 questId);
