@@ -38,7 +38,7 @@ local COLUMNS = {
 	{ key = "faction", head = "Faction", share = 0.07, center = true, value = function (t) return P.NAME[t.faction] end },
 	{ key = "level", head = "Level", share = 0.06, center = true, value = function (t) return t.level end },
 	{ key = "gear", head = "iLevel", share = 0.06, center = true, value = function (t) return t.itemLevel end },
-	{ key = "team", head = "Team", share = 0.07, value = function (t) return t.team or "Solo" end },
+	{ key = "team", head = "Team", share = 0.07, value = function (t) return t.team end },
 	{ key = "deaths", icon = "deaths", name = "Killed You", tip = "How often this enemy killed you.", share = 0.09, center = true, value = function (t) return t.deaths end },
 	{ key = "kills", icon = "kills", name = "Kills", tip = "How often you killed this enemy.", share = 0.07, center = true, value = function (t) return t.kills end },
 	{ key = "first", head = "First Killed", share = 0.10, value = function (t) return t.kills > 0 and t.first or nil end },
@@ -110,7 +110,7 @@ local function build(panel)
 		pg:Texture(CREST[t.faction], at.faction + math.floor((wide.faction - 18) / 2), top - 1, 18, 18, CREST_COORDS)
 		put("level", tostring(t.level), nil, nil, nil, true)
 		put("gear", t.itemLevel > 0 and tostring(t.itemLevel) or "-", nil, nil, nil, true)
-		put("team", t.team or "Solo")
+		put("team", t.team or "-")
 		put("deaths", J.Number(t.deaths), nil, nil, nil, true)
 		put("kills", J.Number(t.kills), nil, nil, nil, true)
 		put("first", t.kills > 0 and (P.Date(t.first) or "Killed") or "-")
