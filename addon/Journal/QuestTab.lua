@@ -1,7 +1,7 @@
 -- The Quests tab: every quest of the realm under the quest log's headings (zones by continent,
 -- dungeons, raids, battlegrounds, classes, professions, world events and the rest), with your
 -- progress on each. Pick a heading on the left for its quests on the right, chains in the order
--- they're done; the search box finds quests by name. Rows are Quests.lua's. Other addons open it
+-- they're done; the search box finds quests by name. The list and the pane beside it are TofuQuestLog.lua's. Other addons open it
 -- on a quest with Journal.OpenQuest (at the end).
 -- Tofu: core's master view (the Viewing button) picks whose quests are listed and whose progress
 -- counts: Character only what this character can do, a faction what it can do, Account everything.
@@ -14,6 +14,9 @@ local setShown = J.SetShown
 local Q = J.QUEST
 
 local LIST_WIDTH = J.RAIL_WIDE
+local BANNER = 62        -- Tofu: the band over the list and the pane
+local QUESTS_WIDTH = 356 -- Tofu: the list; the pane has the rest
+local UNOBTAINABLE = 400000 -- Tofu: the heading of what nobody can do (JournalQuests.cpp)
 
 -- Tofu: the groups of the left side for each order the server sorts by (Z by zone, S by source), and
 -- the groups inside a group. A group's icon is its name's (J.NameIcon) or its own.
@@ -85,6 +88,7 @@ end
 -- The Filter button's categories (claude/cj/world.md, Decisions). A quest is in one of Progress, in at most one of Progression, and in Type once for how often it is done and once for how many players it takes; it hides when one it is in is unticked.
 local band = bit.band
 local function progressOf(q)
+	if (q.unobtainable or 0) > 0 and q.state == Q.LOCKED then return "unobtainable" end
 	if q.state == Q.ACTIVE or q.state == Q.COMPLETE then return "log" end
 	if q.state == Q.MISSED or band(q.bits or 0, 2) ~= 0 then return "missed" end
 	if band(q.flags or 0, 128) ~= 0 then return "again" end
@@ -116,6 +120,7 @@ J.RegisterFilter("quests", {
 	category("Progress", progressOf, "half", "Done on one faction only", function () return viewNow() == "E" end, "On the Account view a quest both factions can do counts once for each."),
 	category("Progress", progressOf, "again", "Done before, repeatable"),
 	category("Progress", progressOf, "missed", "Missed"),
+	category("Progress", progressOf, "unobtainable", "Unobtainable", nil, "Quests nobody can do: turned off, broken, or never given out. They stand under Miscellaneous and count in no total."),
 	category("Progression", stageOf, "locked", "Locked by a later stage", byStage),
 	category("Progression", stageOf, "leaves", "Leaves at a later stage", byStage),
 	category("Progression", stageOf, "passed", "Gone since an earlier stage", byStage),
@@ -212,33 +217,86 @@ local function build(panel)
 
 	-- right: the heading's quests
 
-	local right = J.CreateInset(body)
+	-- Tofu: a band with the zone's painted map, its name, and how much of it is done; under it the list and the pane.
+	local right = CreateFrame("Frame", nil, body)
 	right:SetPoint("TOPLEFT", left, "TOPRIGHT", 8, 0)
 	right:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
+	local band = J.CreateInset(right)
+	band:SetPoint("TOPLEFT", right, "TOPLEFT", 0, 0)
+	band:SetPoint("TOPRIGHT", right, "TOPRIGHT", 0, 0)
+	band:SetHeight(BANNER)
+	local listHost = J.CreateInset(right)
+	listHost:SetPoint("TOPLEFT", band, "BOTTOMLEFT", 0, -4)
+	listHost:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 0, 0)
+	listHost:SetWidth(QUESTS_WIDTH)
+	local paneHost = J.CreateInset(right)
+	paneHost:SetPoint("TOPLEFT", listHost, "TOPRIGHT", 4, 0)
+	paneHost:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", 0, 0)
 
-	local title = right:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-	title:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -10)
+	local art -- the painted map behind the band, made at its first use
+	local front = CreateFrame("Frame", nil, band)
+	front:SetAllPoints(band)
+	local shade = front:CreateTexture(nil, "BACKGROUND")
+	shade:SetPoint("TOPLEFT", band, "TOPLEFT", 4, -4)
+	shade:SetPoint("BOTTOMRIGHT", band, "BOTTOMRIGHT", -4, 4)
+	shade:SetTexture(0, 0, 0, 0.55)
+	local function showArt(zone)
+		local look = zone and J.WORLD_ZONES and J.WORLD_ZONES[zone]
+		if look and J.CreateMapCanvas then
+			if not art then
+				art = J.CreateMapCanvas(band)
+				art:SetPoint("TOPLEFT", band, "TOPLEFT", 4, -4)
+				art:EnableMouse(false)
+			end
+			local width = math.floor(right:GetWidth() or 0) - 8
+			if width > 100 and (art.zone ~= zone or art.width ~= width) then
+				art.zone, art.width, art.height = zone, width, BANNER - 8
+				art:Begin({ folder = look.map, tile = look.tile, x = 0, y = 290, w = 1002, overlays = look.overlays, muted = true })
+			end
+			art:Show()
+			front:SetFrameLevel(art.top:GetFrameLevel() + 3)
+		elseif art then
+			art:Hide()
+		end
+	end
+
+	local bar = CreateFrame("StatusBar", nil, front)
+	bar:SetPoint("BOTTOMLEFT", band, "BOTTOMLEFT", 12, 9)
+	bar:SetPoint("BOTTOMRIGHT", band, "BOTTOMRIGHT", -12, 9)
+	bar:SetHeight(6)
+	bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+	local track = bar:CreateTexture(nil, "BACKGROUND")
+	track:SetAllPoints(bar)
+	track:SetTexture(0, 0, 0, 0.7)
+	local function showBar(done, total)
+		setShown(bar, total > 0)
+		if total == 0 then return end
+		bar:SetMinMaxValues(0, total)
+		bar:SetValue(done)
+		if done >= total then bar:SetStatusBarColor(0.25, 0.85, 0.25) else bar:SetStatusBarColor(0.44, 0.78, 0.32) end
+	end
+
+	local title = front:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	title:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -9)
 	title:SetPoint("RIGHT", right, "RIGHT", -124, 0)
 	title:SetJustifyH("LEFT")
-	local subtitle = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local subtitle = front:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
 	subtitle:SetPoint("RIGHT", right, "RIGHT", -12, 0)
 	subtitle:SetJustifyH("LEFT")
 
-	local fold = J.CreateFoldButton(right, function () return JournalCharDB.questGroupsOpen end, function (open)
+	local fold = J.CreateFoldButton(front, function () return JournalCharDB.questGroupsOpen end, function (open)
 		J.SetAllQuestGroups(open)
 		renderRight()
 	end)
 	fold:SetPoint("TOPRIGHT", right, "TOPRIGHT", -10, -9)
 	J.SetTooltip(fold, "Opens or closes every quest chain on this page.")
 
-	local list = J.CreateQuestList(right, true)
-	list.scroll:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -44)
-	list.scroll:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -30, 8)
+	local list = J.CreateQuestLog(listHost, paneHost) -- Tofu
 
-	local empty = right:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-	empty:SetPoint("TOP", right, "TOP", 0, -90)
-	empty:SetWidth(380)
+	local empty = listHost:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+	empty:SetPoint("TOP", listHost, "TOP", 0, -80)
+	empty:SetWidth(300)
 
 	-----------------------------------------
 	-- the headings
@@ -263,6 +321,12 @@ local function build(panel)
 	local function headingRow(h)
 		local r, g, b = headingColor(h)
 		local icon, coords = J.NameIcon(h.name)
+		if h.id == UNOBTAINABLE then
+			return { id = h.id, name = h.name, icon = ICONS .. "INV_Misc_QuestionMark", tip = function (tip)
+				tip:AddLine(h.total .. " quests nobody can do: turned off in this version, broken, or never given out.", 1, 1, 1, true)
+				tip:AddLine("They count in no total. One that gets fixed goes back to its zone.", 0.6, 0.6, 0.6, true)
+			end }
+		end
 		return { id = h.id, name = h.name, icon = icon, coords = coords, done = h.done, total = h.countable, note = levelText(h), locked = locked(h),
 			color = r and { r = r, g = g, b = b } or nil, tip = function (tip)
 				if isZone(h) then
@@ -280,8 +344,10 @@ local function build(panel)
 	local function buildTree()
 		local byGroup, hideFinished = {}, not J.FilterShown("quests", "done")
 		for _, h in ipairs(state.headings.list) do
-			byGroup[h.group] = byGroup[h.group] or {}
-			table.insert(byGroup[h.group], h)
+			if h.id ~= UNOBTAINABLE or J.FilterShown("quests", "unobtainable") then
+				byGroup[h.group] = byGroup[h.group] or {}
+				table.insert(byGroup[h.group], h)
+			end
 		end
 		local function add(g)
 			local icon, coords = g.icon, nil
@@ -372,6 +438,8 @@ local function build(panel)
 		local mine = serial
 		local text = (search:GetText() or ""):match("^%s*(.-)%s*$")
 		if #text >= 3 then
+			showArt(nil)
+			showBar(0, 0)
 			title:SetText("Search: " .. text)
 			title:SetTextColor(1, 0.82, 0)
 			subtitle:SetText("Quests whose name has \"" .. text .. "\" in it (at most 50)")
@@ -387,6 +455,8 @@ local function build(panel)
 		end
 		local h = state.selected
 		if not h then
+			showArt(nil)
+			showBar(0, 0)
 			title:SetText("")
 			subtitle:SetText("")
 			list:Render({})
@@ -394,12 +464,15 @@ local function build(panel)
 			empty:Show()
 			return
 		end
+		showArt(isZone(h) and h.id or nil)
+		showBar(h.done, h.countable)
 		title:SetText(headingTitle(h))
 		local cr, cg, cb = headingColor(h)
 		title:SetTextColor(cr or 1, cg or 0.82, cb or 0)
 		local bits = {}
 		table.insert(bits, h.total .. " quests")
 		if h.countable > 0 then table.insert(bits, h.done .. " of " .. h.countable .. " done") end
+		if h.id == UNOBTAINABLE then table.insert(bits, "nobody can do these, and they count in no total") end
 		if locked(h) then table.insert(bits, "|cffff5555Opens at progression stage " .. h.era .. "|r") end
 		subtitle:SetText(table.concat(bits, " - "))
 		empty:SetText("Loading...")

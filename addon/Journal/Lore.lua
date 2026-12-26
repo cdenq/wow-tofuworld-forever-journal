@@ -335,6 +335,14 @@ function J.OpenLore(zone, entry)
 	J.Fire("EXPLORE_TARGET")
 end
 
+-- Tofu: the same with a spot marked: spot = { area, x, y (0 to 1 of the zone's map), name }. The subzone is picked when the map has it.
+function J.OpenExploreSpot(zone, spot)
+	J.RememberPlace("explore")
+	J.exploreTarget = { zone = zone, spot = spot }
+	J.OpenSection("explore")
+	J.Fire("EXPLORE_TARGET")
+end
+
 -----------------------------------------
 
 local HELP = "|cffffd200/lore|r opens the Exploration map with each zone's lore, |cffffd200/lore library|r the Library. "

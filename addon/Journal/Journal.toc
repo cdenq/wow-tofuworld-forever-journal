@@ -26,6 +26,7 @@ Overview.lua
 Abilities.lua
 Loot.lua
 Quests.lua
+TofuQuestLog.lua
 QuestTab.lua
 DirectoryTab.lua
 Lore.lua

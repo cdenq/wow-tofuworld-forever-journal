@@ -584,6 +584,32 @@ local function serve(msg)
 			"N,6,Ask a GM%2C nicely.", "S,7,222,180,0", "B,8,5,60000000,0,1,Mister Chu,Booty Bay,Landro Longshot",
 			"U,9,20,7,10000000,1,0,1,4,Mirabel Ashford,Stormwind City", "+,10,V,3",
 		})
+	elseif cmd == "QSTI" then
+		-- Tofu: where a quest comes from
+		if args[3] == "167" then
+			reply("QSTIR:" .. req .. ":167:3")
+			reply("QSTID:" .. req .. ":G,0,C,234,0,40,108,563,475,1,Gryan Stoutmantle,Sentinel Hill,The tower;G,1,G,55,1,17,380,520,300,0,Wanted Poster,Crossroads,-;Y,0,Finish The Defias Brotherhood first")
+			reply("QSTIE:" .. req)
+		elseif args[3] == "865" then
+			reply("QSTIR:" .. req .. ":865:2")
+			reply("QSTID:" .. req .. ":I,5099;P,1,0,40,421,720,1")
+			reply("QSTIE:" .. req)
+		elseif args[3] == "13381" then
+			reply("QSTIR:" .. req .. ":13381:2")
+			reply("QSTID:" .. req .. ":G,0,C,32444,571,210,4522,-1,-1,0,Kibli Killohertz,-,-;U,1,It is turned off in this version of the game")
+			reply("QSTIE:" .. req)
+		elseif args[3] == "24890" then
+			reply("QSTIR:" .. req .. ":24890:1")
+			reply("QSTID:" .. req .. ":D,Finish another random dungeon on the same day")
+			reply("QSTIE:" .. req)
+		else
+			reply("QSTIR:" .. req .. ":" .. args[3] .. ":1")
+			reply("QSTID:" .. req .. ":G,0,C,1,0,40,108,500,500,1,Somebody,Sentinel Hill,-")
+			reply("QSTIE:" .. req)
+		end
+	elseif cmd == "QSTM" then
+		reply("QSTMR:" .. req .. (args[4] == "1" and ":far:The Barrens (52%2C 30)" or ":ok:Westfall (56%2C 47)%2C 120 yards away"))
+		reply("QSTME:" .. req)
 	elseif cmd == "T" then
 		-- 34 coins in the wallet, 5 in the bags; up for bid at 6,500g after 2 bids, 5h left.
 		reply("T:" .. req .. ":34:5:65000000:2:18000")
@@ -597,6 +623,7 @@ local function serve(msg)
 		}
 		if args[4] == "Z" then
 			table.insert(rows, "G,X,300000,26,26,1,0,15,70,Dungeon Finder,-")
+			table.insert(rows, "G,X,400000,2,0,0,0,0,0,Unobtainable,-")
 		else
 			table.insert(rows, "G,D,300000,26,26,1,0,15,70,Dungeon Finder,-")
 			table.insert(rows, "G,D,1581,6,6,1,0,16,22,The Deadmines,-")
@@ -609,6 +636,12 @@ local function serve(msg)
 				"Q,24881,8,15,5,132,100,100,-,0,Random Classic Dungeon (15-15): first of the day,-,-,0,0", "R,24881,-,-", "V,24881,-,0,0,0,15,1001,0,-,0",
 				"Q,24890,0,25,16,4,100,100,-,0,Random Classic Dungeon (16-25): another run,-,-,0,0", "R,24890,-,-", "V,24890,-,0,0,0,25,1002,0,-,0",
 				"Q,24887,7,64,61,4,100,100,-,0,Random Burning Crusade Dungeon (58-64): first of the day,-,-,0,8", "R,24887,-,-", "V,24887,-,0,0,0,64,1001,0,-,0",
+			})
+			return
+		elseif args[3] == "400000" then
+			list("Z", req, "400000:2:2", {
+				"Q,13381,6,80,77,0,100,0,C,32444,Watts My Target,Kibli Killohertz,-,0,0", "R,13381,-,-", "V,13381,-,0,0,0,0,0,0,-,0,0,1",
+				"Q,8817,6,60,1,0,100,0,C,1,Battlefield Commendation,Somebody,-,0,0", "R,8817,-,-", "V,8817,-,0,0,0,0,0,0,-,0,0,6",
 			})
 			return
 		elseif args[3] == "17" then
@@ -628,12 +661,12 @@ local function serve(msg)
 		end
 		list("Z", req, args[3] .. ":3", {
 			"Q,166,0,22,14,8,2650,1800,C,234,The Defias Brotherhood,Gryan Stoutmantle,-,0,0",
-			"R,166,-,5193*1/2874*1", "V,166,A,0,0,0,0,81,0,-,0", "S,166,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
+			"R,166,-,5193*1/2874*1", "V,166,A,0,0,0,0,81,0,-,0,108,0", "H,108,Sentinel Hill", "S,166,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
 			"N,166,The Defias Brotherhood",
 			"Q,167,5,22,14,8,2650,1800,C,234,The Defias Brotherhood,Gryan Stoutmantle,-,1,0",
 			"R,167,-,-", "V,167,A,0,0,0,0,81,0,-,0", "S,167,166,2,C,The Defias Brotherhood,Gryan Stoutmantle,Westfall,166",
 			"B,167,7777,8,C,Go to Westfall,Guard Thomas,Elwynn Forest,166",
-			"Q,7778,0,10,10,133,0,0,C,261,Daily Thing,Guard Thomas,Elwynn Forest,0,0", "R,7778,-,-", "V,7778,-,0,0,0,0,0,0,-,0",
+			"Q,7778,0,10,10,133,0,0,C,261,Daily Thing,Guard Thomas,Elwynn Forest,0,0", "R,7778,-,-", "V,7778,-,0,0,0,0,0,0,-,0,108,0",
 			"Q,9999,7,60,58,0,0,0,C,16820,Arrival in Outland,Thrallmar Scout,Hellfire Peninsula,0,8",
 			"R,9999,-,-", "V,9999,-,0,0,0,0,0,0,-,0",
 			"Q,7779,8,12,10,0,0,0,C,261,Gone Thing,Guard Thomas,Elwynn Forest,0,0", "R,7779,-,-", "V,7779,A,1,0,2,0,0,0,-,0",
@@ -1133,7 +1166,7 @@ step("quests: status, rewards, objectives, map flag", function ()
 	tick(0.5)
 	assert(textShown("bring his head to Tester"), "objectives missing or $N not filled")
 	assert(textShown("Slay Edwin VanCleef"), "kill objective missing")
-	local map = buttonShown("Show giver on map")
+	local map = buttonShown("Show source on map")
 	assert(map, "no giver map button")
 	map.__scripts.OnClick(map)
 	tick(0.5)
@@ -1652,39 +1685,73 @@ step("the Collections sidebar: a category's list and count, a link into another,
 	assert(listed() == all, "back to all")
 end)
 
+-- Tofu: a quest's line and a chain's header on the Quests page, and the last request that isn't the pane's own.
+local function questLine(id)
+	return find(function (f) return f.__kind == "Button" and type(rawget(f, "quest")) == "table" and f.quest.id == id and f:IsVisible() end)
+end
+local function questHeader(key)
+	return find(function (f) return f.__kind == "Button" and rawget(f, "key") == key and rawget(f, "pips") and f:IsVisible() end)
+end
+local function asked()
+	for i = #sent, 1, -1 do
+		if not sent[i]:match("^QD:") and not sent[i]:match("^QST") and not sent[i]:match("^W:") then return sent[i] end
+	end
+end
+local function wasSent(pattern)
+	for i = #sent, 1, -1 do if sent[i]:match(pattern) then return true end end
+	return false
+end
+
 step("quests tab: headings, where you are, chains, era, search, filters", function ()
 	SlashCmdList.JOURNALQUESTS()
 	tick(1)
 	assert(J.view.section == "quests", "/quests didn't open the Quests tab")
 	assert(counts.G == 1, "headings not asked")
-	assert(sent[#sent]:match("^Z:%d+:40:E:Z$"), "the heading you're in (Westfall) not opened: " .. sent[#sent])
+	assert(asked():match("^Z:%d+:40:E:Z$"), "the heading you're in (Westfall) not opened: " .. asked())
 	assert(textShown("^Eastern Kingdoms$") and textShown("^Outland$") and textShown("^Miscellaneous$") and not textShown("^Classes$"), "group rows missing")
 	assert(textShown("^Westfall"), "zone row missing")
 	assert(subLabel("Quests"):find("34/367", 1, true), "overall count wrong: " .. subLabel("Quests"))
 	assert(railRow("ZE").category.done == 31 and railRow("ZE").category.total == 72 and railRow(40).note:GetText() == "10-20" and railRow(3483) == nil, "the sidebar's continent, levels, or closed branches")
 	-- Tofu: a chain is one group under a header, closed until clicked; its breadcrumb (from
 	-- another zone) counts in it and shows first; a repeatable done before is tagged.
-	assert(textShown("^The Defias Brotherhood") and textShown("0/3 done"), "chain group header missing")
-	assert(not textShown("%(Part 2"), "a closed chain group shows its steps")
-	assert(textShown("Done before, can repeat"), "repeatable done before not tagged")
-	local header = find(function (f) return f.__kind == "Button" and rawget(f, "key") == 166 and f:IsVisible() end)
+	assert(textShown("^The Defias Brotherhood") and questHeader(166).done == 0 and questHeader(166).total == 3, "chain group header missing")
+	assert(not questLine(167), "a closed chain group shows its steps")
+	assert(questLine(7778).check:IsShown() and textShown("Daily|r"), "repeatable done before not checked")
+	assert(textShown("^Sentinel Hill$"), "loose quests not under their subzone")
+	assert(find(function (f) return f.__kind == "Button" and rawget(f, "pips") and f:IsVisible() and f.pips[3] and f.pips[3]:IsShown() end), "a chain has no square per quest")
+	local header = questHeader(166)
 	header.__scripts.OnClick(header)
-	assert(textShown("%(Part 2"), "chain step missing")
-	assert(textShown("^Go to Westfall |cff9d9d9d%(Breadcrumb, optional%)") and textShown("^Missed$"), "breadcrumb missing from its chain group")
+	assert(questLine(167), "chain step missing")
+	assert(questLine(7777).crumb and textShown("Breadcrumb") and questLine(7777).icon:GetTexture():match("NotReady"), "breadcrumb missing from its chain group")
 	assert(JournalCharDB.questGroups[166] == true, "open group not remembered")
-	assert(textShown("Progression stage 8"), "era-locked quest not marked")
-	assert(textShown("Needs an earlier quest"), "prerequisite state missing")
-	local row = find(function (f) return f.__kind == "Button" and type(rawget(f, "quest")) == "table" and f.quest.id == 167 and f:IsVisible() end)
+	assert(questLine(9999).icon:GetTexture():match("LOCK"), "era-locked quest not marked: " .. tostring(questLine(9999).icon:GetTexture()))
+	local row = questLine(167)
 	row.__scripts.OnClick(row)
 	tick(0.5)
-	assert(sent[#sent]:match("^QD:%d+:167$"), "quest detail not asked")
-	local map = buttonShown("Show giver on map")
-	map.__scripts.OnClick(map)
+	assert(textShown("Needs an earlier quest") and textShown("Finish The Defias Brotherhood first"), "the pane doesn't say why")
+	assert(wasSent("^QD:%d+:167$") and wasSent("^QSTI:%d+:167$"), "the quest's detail or sources not asked")
+	-- the pane: both givers, the one on a map picked, a flag, and one on another continent
+	assert(textShown("^Sources$") and textShown("^Gryan Stoutmantle$") and textShown("^Sentinel Hill, The tower$") and textShown("^Wanted Poster$"), "sources missing")
+	local way = buttonShown("Set waypoint")
+	way.__scripts.OnClick(way)
 	tick(0.5)
-	assert(sent[#sent]:match("^M:%d+:Q:167$"), "giver map flag not asked")
+	assert(wasSent("^QSTM:%d+:167:0$") and textShown("Flag set:|r Westfall"), "waypoint not set")
+	local other = find(function (f) return f.__kind == "Button" and rawget(f, "title") and rawget(f, "click") and f.title:GetText() == "Wanted Poster" and f:IsVisible() end)
+	other.__scripts.OnClick(other)
+	way.__scripts.OnClick(way)
+	tick(0.5)
+	assert(wasSent("^QSTM:%d+:167:1$") and textShown("only flag places on the continent") and not textShown("Flag set"), "a flag claimed on another continent")
+	-- Exploration opens on the spot, and Back returns
+	local there = buttonShown("Open in Exploration")
+	there.__scripts.OnClick(there)
+	tick(0.5)
+	assert(J.view.section == "explore" and JournalCharDB.tofuExplore.page == 17 and textShown("^Wanted Poster$"), "the source isn't marked on Exploration")
+	clickRail("world")
+	SlashCmdList.JOURNALQUESTS()
+	tick(0.5)
 	-- a heading in the tree
 	clickRail(12)
-	assert(sent[#sent]:match("^Z:%d+:12:E:Z$"), "clicking Elwynn didn't ask for its quests")
+	assert(asked():match("^Z:%d+:12:E:Z$"), "clicking Elwynn didn't ask for its quests")
 	assert(JournalCharDB.questTab.heading == 12, "selection not remembered")
 	-- collapse a group
 	clickRail("ZE")
@@ -1699,26 +1766,26 @@ step("quests tab: headings, where you are, chains, era, search, filters", functi
 	-- Expand all and Collapse all
 	local fold = find(function (f) return f.__kind == "Button" and rawget(f, "caret") and f.Update and f:IsVisible() and (f.__text or ""):find("Expand all") end)
 	fold.__scripts.OnClick(fold)
-	assert(fold:GetText():find("Collapse all") and textShown("%(Part 2"), "Expand all")
+	assert(fold:GetText():find("Collapse all") and questLine(167), "Expand all")
 	fold.__scripts.OnClick(fold)
-	assert(fold:GetText():find("Expand all") and not textShown("%(Part 2"), "Collapse all")
+	assert(fold:GetText():find("Expand all") and not questLine(167), "Collapse all")
 	-- the title bar's Filter
 	J.SetFilterShown("quests", "later", false)
-	assert(not textShown("Needs an earlier quest") and textShown("Done before, can repeat"), "Not ready yet")
+	assert(questHeader(166) == nil or not questLine(167), "Not ready yet") assert(questLine(7778), "Not ready yet hides too much")
 	J.ResetFilters("quests")
 	J.SetFilterShown("quests", "daily", false)
-	assert(not textShown("Done before, can repeat") and textShown("^The Defias Brotherhood"), "Daily and weekly")
+	assert(not questLine(7778) and textShown("^The Defias Brotherhood"), "Daily and weekly")
 	J.ResetFilters("quests")
 	J.SetFilterShown("quests", "locked", false)
-	assert(not textShown("Progression stage 8"), "Locked by a later stage")
+	assert(not questLine(9999), "Locked by a later stage")
 	J.ResetFilters("quests")
 	-- search
 	local box = find(function (f) return f.__kind == "EditBox" and rawget(f, "hint") and f.hint:GetText() == "Search quests" end)
 	box:SetText("defias")
 	box.__scripts.OnTextChanged(box)
 	tick(1)
-	assert(sent[#sent]:match("^X:%d+:defias:E:Z$"), "quest search not asked: " .. sent[#sent])
-	assert(textShown("^Search: defias$") and textShown("%(Westfall%)"), "search result without its heading")
+	assert(asked():match("^X:%d+:defias:E:Z$"), "quest search not asked: " .. asked())
+	assert(textShown("^Search: defias$") and textShown("Westfall"), "search result without its heading")
 	J.OpenSection("dungeons", true)
 	tick(0.5)
 end)
@@ -1728,53 +1795,66 @@ step("quests tab: views, Organize, restrictions, tags, and marks", function ()
 		return find(function (f) return f.__kind == "Button" and type(rawget(f, "quest")) == "table" and f.quest.id == id and f:IsVisible() end)
 	end
 	local function pick(id)
-		if not railRow(id) then clickRail(id == 17 and "ZK" or id == 300000 and "ZX" or "ZE") end
+		if not railRow(id) then clickRail(id == 17 and "ZK" or id >= 300000 and "ZX" or "ZE") end
 		clickRail(id)
 	end
-	local function tips(row)
-		local out = {}
-		for _, m in ipairs(row.marks) do if m:IsShown() then table.insert(out, m.tip) end end
-		return table.concat(out, "|")
-	end
-	local function tags(row)
-		local out = {}
-		for _, t in ipairs(row.tags) do if t:IsShown() then table.insert(out, t.text:GetText()) end end
-		return table.concat(out, "|")
-	end
+	local function marks(row) return select(2, (row.marks:GetText() or ""):gsub("|T", "")) end
+	local function status(id) return (J.QuestLook.statusOf(rowOf(id).quest, "E")) end
+	local function tags(row) return table.concat(J.QuestLook.tagsOf(row.quest), "|") end
+	local function who(id) return J.QuestLook.whoOf(rowOf(id).quest) end
 	SlashCmdList.JOURNALQUESTS()
 	tick(6)
 	pick(40)
 	assert(textShown("^Westfall %(10%-20, Alliance%)$"), "the title has no levels and territory")
 	pick(17)
-	assert(sent[#sent]:match("^Z:%d+:17:E:Z$"), "the Barrens not asked for the account: " .. sent[#sent])
+	assert(asked():match("^Z:%d+:17:E:Z$"), "the Barrens not asked for the account: " .. asked())
 	assert(textShown("^The Barrens %(10%-25, Horde%)$"), "the Barrens' title")
-	assert(tips(rowOf(6361)) == "Horde only|Tauren only", "race icons: " .. tips(rowOf(6361)))
-	assert(tips(rowOf(6365)) == "Horde only|Orc or Troll only|Orc or Troll only", "two races: " .. tips(rowOf(6365)))
-	assert(rowOf(6365).status:GetText() == "Needs an Orc or Troll", "who a quest needs: " .. rowOf(6365).status:GetText())
-	assert(rowOf(844).status:GetText() == "Done", "done by another character")
-	assert(rowOf(4021).status:GetText() == "Needs a Horde character" and tags(rowOf(4021)) == "Group", "group quest of the other faction")
-	assert(rowOf(865).status:GetText() == "Leaves at stage 4" and rowOf(865).icon:GetTexture():match("QuestTimedAvailable"), "a quest that leaves isn't marked")
+	assert(marks(rowOf(6361)) == 2 and who(6361) == "Tauren", "race icons: " .. marks(rowOf(6361)))
+	assert(marks(rowOf(6365)) == 3 and who(6365) == "Orc or Troll", "two races")
+	assert(status(6365) == "Needs an Orc or Troll", "who a quest needs: " .. status(6365))
+	assert(status(844) == "Done", "done by another character")
+	assert(status(4021) == "Needs a Horde character" and tags(rowOf(4021)) == "Group", "group quest of the other faction")
+	assert(status(865) == "Leaves at stage 4" and rowOf(865).icon:GetTexture():match("QuestTimedAvailable"), "a quest that leaves isn't marked")
 	assert(rowOf(1718).icon:GetTexture():match("ActiveQuestIcon"), "ready to turn in")
-	assert(tips(rowOf(1718)) == "Warrior only", "class icon: " .. tips(rowOf(1718)))
-	assert(tips(rowOf(1505)) == "Horde only|Warrior only", "faction and class icons")
-	assert(rowOf(850).status:GetText() == "Missed here", "missed by this character only")
-	assert(rowOf(5892).status:GetText() == "Not offered today" and tags(rowOf(5892)) == "PvP|Repeatable", "rotation or PvP tag: " .. tags(rowOf(5892)))
+	assert(who(1718) == "Warrior", "class icon")
+	assert(who(1505) == "Horde, Warrior" and marks(rowOf(1505)) >= 1, "faction and class icons")
+	assert(status(850) == "Missed here", "missed by this character only")
+	assert(status(5892) == "Not offered today" and tags(rowOf(5892)) == "PvP|Repeatable", "rotation or PvP tag: " .. tags(rowOf(5892)))
 	local open = rowOf(844)
 	open.__scripts.OnClick(open)
 	tick(0.5)
-	assert(textShown("Done by:|r Grimtusk and 1 more") and textShown("For:|r Horde only"), "the card doesn't say who it is for and who did it")
+	assert(textShown("Done by:|r Grimtusk and 1 more") and textShown("Horde only"), "the card doesn't say who it is for and who did it")
+	-- a quest an item starts: the item and what drops it, a flag on that
+	local letter = rowOf(865)
+	letter.__scripts.OnClick(letter)
+	tick(0.5)
+	assert(wasSent("^W:%d+:I:5099$") and textShown("The item that starts it") and textShown("Edwin VanCleef"), "what drops the item isn't listed")
+	-- what nobody can do: under Miscellaneous, by reason, in no total
+	pick(400000)
+	assert(textShown("^Turned off in this version$") and textShown("^Its event is over$") and status(13381) == "Unobtainable", "the unobtainable quests")
+	assert(textShown("count in no total"), "they don't say they aren't counted")
+	local watts = rowOf(13381)
+	watts.__scripts.OnClick(watts)
+	tick(0.5)
+	assert(textShown("It is turned off in this version of the game"), "why it is unobtainable")
+	J.SetFilterShown("quests", "unobtainable", false)
+	assert(not railRow(400000), "the filter keeps the heading")
+	J.ResetFilters("quests")
 	-- the Dungeon Finder's
 	pick(300000)
-	assert(rowOf(24881).status:GetText() == "Missed" and rowOf(24881).icon:GetTexture():match("NotReady"), "an outgrown range isn't missed")
+	assert(status(24881) == "Missed" and rowOf(24881).icon:GetTexture():match("NotReady"), "an outgrown range isn't missed")
 	assert(tags(rowOf(24890)) == "Dungeon Finder|Repeatable", "Dungeon Finder tags: " .. tags(rowOf(24890)))
+	local again = rowOf(24890)
+	again.__scripts.OnClick(again)
+	tick(0.5)
 	assert(textShown("^Finish another random dungeon on the same day$"), "how to get a Dungeon Finder quest")
 	-- the character's own view asks again, and the other tabs' choice is the same
 	J.SetMasterView("C", "quests")
 	tick(0.5)
-	assert(sent[#sent]:match("^Z:%d+:300000:C:Z$"), "the character's view not asked: " .. sent[#sent])
+	assert(asked():match("^Z:%d+:300000:C:Z$"), "the character's view not asked: " .. asked())
 	J.SetMasterView("H", "quests")
 	tick(0.5)
-	assert(sent[#sent]:match(":H:Z$"), "the Horde's view not asked")
+	assert(asked():match(":H:Z$"), "the Horde's view not asked")
 	J.SetMasterView("E", "quests")
 	tick(0.5)
 	-- by source
@@ -1782,7 +1862,7 @@ step("quests tab: views, Organize, restrictions, tags, and marks", function ()
 	J.Fire("SECTION_SERVER")
 	tick(0.5)
 	assert(textShown("^World$") and textShown("^Dungeons$") and textShown("^Classes$") and railRow(1581) and not railRow(17), "by source: groups missing")
-	assert(sent[#sent]:match("^Z:%d+:300000:E:S$"), "by source not asked: " .. sent[#sent])
+	assert(asked():match("^Z:%d+:300000:E:S$"), "by source not asked: " .. asked())
 	assert(not textShown("^Kalimdor$"), "a closed world lists its continents")
 	clickRail("SWorld")
 	assert(textShown("^Kalimdor$") and not railRow(1581), "an opened world lists no continents, or two branches are open")
@@ -1818,7 +1898,7 @@ step("quests: Journal.OpenQuest, chain starts", function ()
 	local results = {}
 	assert(Journal.OpenQuest(424242, function (ok) table.insert(results, ok) end) == true, "OpenQuest didn't ask the realm")
 	tick(0.5)
-	assert(sent[#sent]:match("^I:%d+:424242:E:Z$"), "quest lookup not asked: " .. sent[#sent])
+	assert(asked():match("^I:%d+:424242:E:Z$"), "quest lookup not asked: " .. asked())
 	assert(results[1] == false, "an unlisted quest didn't answer false")
 	assert(J.view.section == "dungeons", "an unlisted quest opened the Quests tab")
 	-- picked on Elwynn, with a filter that hides the quest: it still opens on it
@@ -1830,13 +1910,11 @@ step("quests: Journal.OpenQuest, chain starts", function ()
 	assert(JournalCharDB.questTab.heading == 40, "the quest's heading not picked")
 	assert(results[2] == true, "OpenQuest didn't report the quest shown")
 	assert(textShown("Needs an earlier quest"), "the quest hidden by the filter")
-	assert(textShown("Part 2 of 2"), "step of the chain missing")
+	assert(textShown("Part 2 of"), "step of the chain missing")
 	-- Tofu: the quest's chain group was opened for it; its first quest is in the group, so the
 	-- header names the chain and no "Chain starts with" line is needed.
 	assert(textShown("^The Defias Brotherhood"), "chain group header missing")
-	local asked = false
-	for _, m in ipairs(sent) do if m:match("^QD:%d+:167$") then asked = true end end
-	assert(asked, "the quest wasn't opened")
+	assert(wasSent("^QD:%d+:167$"), "the quest wasn't opened")
 	J.ResetFilters("quests")
 	J.OpenSection("dungeons", true)
 	tick(0.5)

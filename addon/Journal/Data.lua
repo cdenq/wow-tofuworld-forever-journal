@@ -484,7 +484,7 @@ end
 -- for each faction, 32 done on Alliance, 64 done on Horde), q.half ("A" or "H": the one faction that has done a
 -- quest that counts for both), q.doneBy, and q.doneCount.
 local function parseQuests(rows)
-	local list, byId, headingOf, chainNames = {}, {}, {}, {}
+	local list, byId, headingOf, chainNames, areaNames = {}, {}, {}, {}, {}
 	local function items(text, into)
 		if type(text) ~= "string" then return end
 		for id, n in text:gmatch("(%d+)%*(%d+)") do table.insert(into, { id = tonumber(id), n = tonumber(n) }) end
@@ -525,11 +525,15 @@ local function parseQuests(rows)
 			local alliance, horde = bit.band(q.bits, 32) ~= 0, bit.band(q.bits, 64) ~= 0
 			if bit.band(q.bits, 16) ~= 0 and alliance ~= horde then q.half = alliance and "A" or "H" end
 			q.doneBy, q.doneCount = J.NonEmpty(Unescape(tostring(r[10] or "-"))), tonumber(r[11]) or 0
+			q.area, q.unobtainable = tonumber(r[12]) or 0, tonumber(r[13]) or 0
+		elseif r[1] == "H" then
+			areaNames[r[2]] = Unescape(tostring(r[3] or "-"))
 		elseif r[1] == "T" and byId[r[2]] then
 			byId[r[2]].leadsTo = { id = r[3], name = Unescape(tostring(r[4])) }
 		end
 	end
 	for _, q in ipairs(list) do
+		q.areaName = J.NonEmpty(areaNames[q.area or 0])
 		if q.group then q.chainName = chainNames[q.group] or (q.start and q.start.name) end
 	end
 	return list

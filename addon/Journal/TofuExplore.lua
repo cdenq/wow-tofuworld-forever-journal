@@ -278,6 +278,7 @@ local function createCanvas(parent)
 	end)
 	return f
 end
+J.CreateMapCanvas = createCanvas -- also the Quests page's
 
 -----------------------------------------
 -- the hover card: a colored top with the name, what it is, and its state, then rows
@@ -479,7 +480,7 @@ local function build(panel)
 
 	open = function (page, pick)
 		hideCard()
-		if state.page ~= page then state.zone, state.entries = nil, nil end
+		if state.page ~= page then state.zone, state.entries, state.spot = nil, nil, nil end
 		state.page, state.pick = page, pick
 		db.page = page
 		render()
@@ -804,6 +805,20 @@ local function build(panel)
 		return b
 	end)
 
+	-- The spot another page sent the player to (J.OpenExploreSpot): a ring with its name.
+	local spotMark = CreateFrame("Frame", nil, map.top)
+	spotMark:SetSize(40, 40)
+	spotMark.ring = spotMark:CreateTexture(nil, "OVERLAY")
+	spotMark.ring:SetTexture(ART .. "icons")
+	spotMark.ring:SetTexCoord(iconCoords(RING))
+	spotMark.ring:SetVertexColor(1, 0.25, 0.15)
+	spotMark.ring:SetAllPoints(spotMark)
+	spotMark.name = spotMark:CreateFontString(nil, "OVERLAY")
+	spotMark.name:SetFont(STANDARD_TEXT_FONT, 13, "OUTLINE")
+	spotMark.name:SetTextColor(1, 0.9, 0.5)
+	spotMark.name:SetPoint("BOTTOM", spotMark, "TOP", 0, -2)
+	spotMark:Hide()
+
 	local function placeState(p) return p and p.found and EXPLORED or UNEXPLORED end
 	map.placeCard = function (owner, place)
 		local p = state.zone and state.zone.byArea[place]
@@ -897,6 +912,14 @@ local function build(panel)
 		backButton:SetText(CONTINENT[z.continent].name)
 		pins:Reset()
 		marks:Reset()
+		local spot = state.spot
+		setShown(spotMark, spot and spot.x and spot.y and true or false)
+		if spotMark:IsShown() then
+			spotMark:ClearAllPoints()
+			spotMark:SetPoint("CENTER", map, "TOPLEFT", spot.x * MAP_WIDTH * map.scale, -spot.y * MAP_HEIGHT * map.scale)
+			spotMark:SetFrameLevel(map.top:GetFrameLevel() + 6)
+			spotMark.name:SetText(spot.name or "")
+		end
 		local found = state.zone
 		if not found then return end
 		for place in pairs(z.places) do
@@ -1195,6 +1218,10 @@ local function build(panel)
 			J.exploreTarget = nil
 			if target and world.zones[target.zone] then
 				state.page, state.pick, state.zone, state.entries = target.zone, target.entry and { entry = target.entry } or nil, nil, nil
+				-- a spot another page wants to show, and its subzone, when the map has it
+				state.spot = target.spot
+				local area = target.spot and target.spot.area
+				if area and J.WORLD_ZONES[target.zone] and (J.WORLD_ZONES[target.zone].places[area] or (J.WORLD_ZONES[target.zone].marks or {})[area]) then state.pick = { area = area } end
 				db.page = state.page
 			end
 			if state.page ~= "world" and not CONTINENT[state.page] and not (J.WORLD_ZONES[state.page] and world.zones[state.page]) then state.page = "world" end

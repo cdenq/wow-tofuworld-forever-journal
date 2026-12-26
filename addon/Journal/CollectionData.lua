@@ -774,6 +774,16 @@ function J.LoadSources(kind, e, done)
 	end)
 end
 
+-- The sources of an item a server tab's provider added (kind I), such as one that starts a quest; done(nil) when it fails.
+function J.LoadItemSources(item, done)
+	local key = "item:" .. item
+	if sources[key] then done(sources[key]) return end
+	J.Request("W", { "I", tostring(item) }, function (result, err)
+		if result then sources[key] = mergeQuestVersions(buildSources(result.rows)) elseif err == "none" then sources[key] = {} end
+		done(sources[key])
+	end)
+end
+
 -- What changes by the minute for an entry sold in the coin shop or at the Black Market: done(live)
 -- with { coins = wallet (nil without a shop), bags = coins in the bags, bid = copper, bids,
 -- left = seconds } (bid nil when it isn't up for bid), or done(nil). Never cached.

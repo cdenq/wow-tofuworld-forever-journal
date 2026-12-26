@@ -3,8 +3,8 @@
 -- Missed, a repeatable done before shows "Done before"), who gives it and where, the XP and
 -- money it pays you and its reward items, and for a quest in a chain where the chain starts (click
 -- it for a map flag on that giver). Click a quest for its objectives and a map flag on its
--- giver. J.CreateQuestList makes one; the instance page's Quests tab (below) and the journal's
--- Quests window tab (QuestTab.lua) both use it. Tofu: a chain's quests are drawn as one group
+-- giver. J.CreateQuestList makes one, for the instance page's Quests tab (below); the journal's
+-- Quests window tab (QuestTab.lua) has a list of its own (TofuQuestLog.lua) with the same look, J.QuestLook. Tofu: a chain's quests are drawn as one group
 -- under a header (its name, how many of its quests and breadcrumbs are done, where it starts),
 -- collapsed until clicked open; its breadcrumbs come first in the group. Tofu: a quest only some
 -- characters can do has its faction's crest and its races' and classes' icons after its name, which is
@@ -142,6 +142,7 @@ end
 -- A quest's icon, and whether it is drawn gray.
 local function iconOf(q)
 	if q.half and q.state == Q.DONE then return "Interface\\RaidFrame\\ReadyCheck-Waiting", false end
+	if (q.unobtainable or 0) > 0 and q.state == Q.LOCKED then return "Interface\\RaidFrame\\ReadyCheck-NotReady", true end
 	local st = STATE[q.state] or STATE[Q.LOCKED]
 	local open = q.state == Q.AVAILABLE or q.state == Q.LOW_LEVEL or q.state == Q.PREREQ or q.state == Q.LOCKED
 	if leaving(q) then
@@ -160,6 +161,7 @@ local function statusOf(q, view)
 	local text, color = st.text, st.color
 	if q.half and q.state == Q.DONE then return "To do on " .. TEAM[q.half == "A" and "H" or "A"].name, { 1, 0.82, 0 } end
 	if q.state == Q.DONE then return text, color end
+	if (q.unobtainable or 0) > 0 and q.state == Q.LOCKED then return "Unobtainable", { 0.65, 0.6, 0.6 } end
 	if has(q, 1) and q.state == Q.LOCKED then return needText(q, view), color end
 	if has(q, 2) then return "Missed here", color end
 	if has(q, 8) and q.state == Q.LOCKED then return "Not offered today", color end
@@ -197,20 +199,22 @@ local function tagsOf(q)
 	elseif bit.band(flags, 2) ~= 0 then table.insert(tags, "Weekly")
 	elseif bit.band(flags, 4) ~= 0 then table.insert(tags, "Repeatable") end
 	if q.leadsTo then table.insert(tags, "Breadcrumb") end
+	if (q.unobtainable or 0) > 0 then table.insert(tags, "Unobtainable") end
 	return tags
 end
 
--- The lines of an opened quest's card that say what it is, before its objectives.
-local function cardLines(q, view)
-	local lines = {}
-	local function add(label, text) table.insert(lines, "|cffffd200" .. label .. ":|r " .. text) end
-	local tags = tagsOf(q)
-	if #tags > 0 then add("Type", table.concat(tags, ", ")) end
+-- Who alone can do a quest: "Orc or Troll, Warrior", or nil.
+local function whoOf(q)
 	local who = {}
 	if raceNames(q) ~= "" then table.insert(who, raceNames(q)) elseif q.team then table.insert(who, TEAM[q.team].name) end
 	if classNames(q) ~= "" then table.insert(who, classNames(q)) end
-	if #who > 0 then add("For", table.concat(who, ", ") .. " only") end
-	if (q.steps or 0) > 1 then add("Chain", "part " .. ((q.step or 0) + 1) .. " of " .. q.steps) end
+	return #who > 0 and table.concat(who, ", ") or nil
+end
+
+-- When a quest leaves, whether it is missed, and who has done it, a line each.
+local function notesOf(q, view)
+	local lines = {}
+	local function add(label, text) table.insert(lines, "|cffffd200" .. label .. ":|r " .. text) end
 	if q.state ~= Q.DONE and q.state ~= Q.MISSED and (q.endStage or 0) > 0 and J.Has(J.HELLO_PROGRESSION) then
 		local tier = J.TIER_NAMES and J.TIER_NAMES[q.endStage]
 		table.insert(lines, "|cffc299ffLeaves for good when a character reaches progression stage " .. q.endStage .. "/18" .. (tier and (" (" .. tier .. ")") or "") .. ".|r")
@@ -219,7 +223,7 @@ local function cardLines(q, view)
 		table.insert(lines, "|cffc299ffCan't be done after level " .. q.endLevel .. ".|r")
 	end
 	if q.state == Q.MISSED then
-		table.insert(lines, "|cffff5040Missed for good on this character. It still counts in the total.|r")
+		table.insert(lines, "|cffff5040Missed for good on this character.|r")
 	elseif has(q, 2) then
 		table.insert(lines, "This character missed it. Another one can still do it.")
 	end
@@ -227,6 +231,33 @@ local function cardLines(q, view)
 	if has(q, 8) then table.insert(lines, "One of a rotation: not on offer today.") end
 	if view and view ~= "C" and q.doneBy then
 		add("Done by", q.doneBy .. ((q.doneCount or 0) > 1 and (" and " .. (q.doneCount - 1) .. " more") or ""))
+	end
+	if (q.unobtainable or 0) > 0 then table.insert(lines, "Nobody can do it, so it counts in no total.") end
+	return lines
+end
+
+-- The lines of an opened quest's card that say what it is, before its objectives.
+local function cardLines(q, view)
+	local lines = {}
+	local function add(label, text) table.insert(lines, "|cffffd200" .. label .. ":|r " .. text) end
+	local tags = tagsOf(q)
+	if #tags > 0 then add("Type", table.concat(tags, ", ")) end
+	local who = whoOf(q)
+	if who then add("For", who .. " only") end
+	if (q.steps or 0) > 1 then add("Chain", "part " .. ((q.step or 0) + 1) .. " of " .. q.steps) end
+	for _, line in ipairs(notesOf(q, view)) do table.insert(lines, line) end
+	return lines
+end
+
+-- A quest's objectives, a line each: its text, then what to slay, use, and bring.
+local function objectivesOf(detail)
+	local lines = {}
+	if detail.objectives ~= "" then table.insert(lines, detail.objectives) end
+	for _, k in ipairs(detail.kills) do
+		table.insert(lines, "|cffffd200-|r " .. (k.target < 0 and "Use " or "Slay ") .. k.name .. (k.count and k.count > 1 and (" x" .. k.count) or ""))
+	end
+	for _, it in ipairs(detail.items) do
+		table.insert(lines, "|cffffd200-|r " .. (GetItemInfo(it.item) or it.name) .. (it.count > 1 and (" x" .. it.count) or ""))
 	end
 	return lines
 end
@@ -293,7 +324,7 @@ local function makeRow(c, list)
 		GameTooltip:Show()
 	end)
 	r.chain:SetScript("OnLeave", function () GameTooltip:Hide() end)
-	r.mapButton = J.CreateButton(r, "Show giver on map", 150, 20)
+	r.mapButton = J.CreateButton(r, "Show source on map", 150, 20)
 	r.mapButton:SetScript("OnClick", function (self)
 		local q = self:GetParent().quest
 		if q then J.ShowOnMap("Q", q.id) end
@@ -611,13 +642,14 @@ local function flagText(q)
 	return ""
 end
 
-local function placeRewards(r, q, width, y, lazy)
+local function placeRewards(r, q, width, y, lazy, left)
+	left = left or 28
 	for _, b in ipairs(r.rewards) do b:Hide() end
 	local list = {}
 	for _, it in ipairs(q.rewards) do table.insert(list, { id = it.id, n = it.n }) end
 	for _, it in ipairs(q.choices) do table.insert(list, { id = it.id, n = it.n, choice = true }) end
 	if #list == 0 then return y end
-	local x = 28
+	local x = left
 	for i, it in ipairs(list) do
 		local b = r.rewards[i]
 		if not b then
@@ -634,12 +666,43 @@ local function placeRewards(r, q, width, y, lazy)
 		b:Show()
 		x = x + 28
 		if x > width - 28 and list[i + 1] then
-			x = 28
+			x = left
 			y = y + 28
 		end
 	end
 	return y + 28
 end
+
+-- The short word at the right of a line of the Quests page (TofuQuestLog.lua): which faction still has it to do, else its kind.
+local SHORT = { ["World event"] = "Event", ["Dungeon Finder"] = "Finder" }
+local function sideText(q)
+	if q.half and q.state == Q.DONE then
+		local other = q.half == "A" and "H" or "A"
+		local c = TEAM[other].color
+		return string.format("|cff%02x%02x%02x%s|r", c[1] * 255, c[2] * 255, c[3] * 255, TEAM[other].name)
+	end
+	if leaving(q) then return "|cffc299ffLeaves soon|r" end
+	local tag = tagsOf(q)[1]
+	return tag and tag ~= "Unobtainable" and ("|cffb8a77c" .. (SHORT[tag] or tag) .. "|r") or ""
+end
+
+-- The faction, race, and class icons of a quest as one text (no more than three), and its width.
+local CREST = { A = "|TInterface\\TargetingFrame\\UI-PVP-Alliance:14:14:0:0:64:64:0:40:0:40|t", H = "|TInterface\\TargetingFrame\\UI-PVP-Horde:14:14:0:0:64:64:0:40:0:40|t" }
+local function marksOf(q)
+	local out = {}
+	if q.team then table.insert(out, CREST[q.team]) end
+	for _, id in ipairs(idsOf(q.races, RACES)) do if #out < 3 then table.insert(out, (J.RaceIcon(id, 0, 14))) end end
+	for _, id in ipairs(idsOf(q.classes, CLASSES)) do if #out < 3 then table.insert(out, (J.ClassIcon(id, 14))) end end
+	return out
+end
+
+-- What the Quests page's own list and pane share with this one.
+J.QuestLook = {
+	statusOf = statusOf, iconOf = iconOf, nameColor = nameColor, tagsOf = tagsOf, whoOf = whoOf, notesOf = notesOf, objectivesOf = objectivesOf,
+	sideText = sideText, markText = function (q) return table.concat(marksOf(q)) end, markWidth = function (q) return #marksOf(q) * 14 end,
+	doneBefore = doneBefore, memberDone = memberDone, groupOpen = groupOpen, setGroupOpen = setGroupOpen, buildItems = buildItems,
+	payText = payText, giverText = giverText, chainText = chainText, placeRewards = placeRewards,
+}
 
 -----------------------------------------
 -- the list
@@ -736,14 +799,7 @@ function J.CreateQuestList(parent, lazyItems)
 				local function fill(detail)
 					if not detail then d:SetText("The objectives couldn't be loaded.") return end
 					local lines = cardLines(q, list.view)
-					if detail.objectives ~= "" then table.insert(lines, detail.objectives) end
-					for _, k in ipairs(detail.kills) do
-						table.insert(lines, "|cffffd200-|r " .. (k.target < 0 and "Use " or "Slay ") .. k.name
-							.. (k.count and k.count > 1 and (" x" .. k.count) or ""))
-					end
-					for _, it in ipairs(detail.items) do
-						table.insert(lines, "|cffffd200-|r " .. (GetItemInfo(it.item) or it.name) .. (it.count > 1 and (" x" .. it.count) or ""))
-					end
+					for _, line in ipairs(objectivesOf(detail)) do table.insert(lines, line) end
 					if q.leadsTo then
 						table.insert(lines, "|cffffd200Leads to:|r " .. q.leadsTo.name)
 					end
