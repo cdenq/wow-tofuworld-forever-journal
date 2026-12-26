@@ -127,6 +127,8 @@ namespace Journal
             return;
 
         std::string full = std::string(PREFIX) + "\t" + payload;
+        if (full.back() == ' ')
+            full.replace(full.size() - 1, 1, "%20"); // a space at the end of a message gets lost on the way; the addon's Unescape reads this one
         WorldPacket data;
         ChatHandler::BuildChatPacket(data, CHAT_MSG_WHISPER, LANG_ADDON, player, player, full);
         player->GetSession()->SendPacket(&data);
