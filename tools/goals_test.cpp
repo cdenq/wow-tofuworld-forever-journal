@@ -151,7 +151,7 @@ static void CheckTables(char const* achievements, char const* criteria)
         else if (Journal::Island::Is(of))
             CHECK(type == 34 && id == Journal::Island::CriterionOf(of) && of - Journal::Island::FIRST_SPECIALTY < Journal::Island::SPECIALTY_COUNT && asset == Journal::Island::SPECIALTIES[of - Journal::Island::FIRST_SPECIALTY]);
         else if (goal == "ROBE")
-            CHECK(id == ROBE_CRITERION && of == STITCHED_FOR_OUTLAND && IsLevel19(of));
+            CHECK((of == STITCHED_FOR_OUTLAND_A || of == STITCHED_FOR_OUTLAND_H) && id == RobeCriterion(of == STITCHED_FOR_OUTLAND_H ? TEAM_HORDE : TEAM_ALLIANCE) && IsLevel19(of));
         else if (goal == "POLE")
             CHECK(id == POLE_CRITERION && of == GOT_AWAY && IsLevel19(of));
         else if (starts("BUY:"))
@@ -235,7 +235,7 @@ int main(int argc, char** argv)
 
     // The range tests.
     CHECK(IsChallenge(60000) && IsChallenge(60006) && !IsChallenge(60007) && !IsChallenge(60010) && !IsChallenge(60046) && IsChallenge(FULL_RUN) && IsChallenge(60300) && IsChallenge(60321) && !IsChallenge(60322) && !IsChallenge(9300));
-    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && IsOurs(60047) && IsOurs(60056) && !IsOurs(60057) && !IsOurs(60099) && !IsChallenge(60047) && IsOurs(FULL_RUN) && IsOurs(60321) && IsOurs(60322) && IsOurs(60398) && IsOurs(60399) && IsOurs(60480) && IsOurs(60481) && IsOurs(60491) && IsOurs(60492) && IsOurs(60502) && !IsOurs(60503) && !IsChallenge(60399));
+    CHECK(!IsOurs(60005) && !IsOurs(60017) && IsOurs(60018) && IsOurs(60046) && IsOurs(60047) && IsOurs(60056) && !IsOurs(60057) && !IsOurs(60099) && !IsChallenge(60047) && IsOurs(FULL_RUN) && IsOurs(60321) && IsOurs(60322) && IsOurs(60398) && IsOurs(60399) && IsOurs(60480) && IsOurs(60481) && IsOurs(60491) && IsOurs(60492) && IsOurs(60502) && !IsOurs(60503) && IsOurs(60550) && !IsOurs(60551) && !IsChallenge(60399));
     CHECK(!IsMadeUpAsset(7937) && !IsMadeUpAsset(900044) && IsMadeUpAsset(FULL_RUN_ASSET));
     CHECK(ObjectiveCriterion(SILITHYST_A, TEAM_ALLIANCE) == 60075 && ObjectiveCriterion(SILITHYST_H, TEAM_HORDE) == 60093 && ObjectiveCriterion(SILITHYST_H, TEAM_ALLIANCE) == 0 && ObjectiveCriterion(0, TEAM_HORDE) == 0);
     CHECK(FigureCriterion(2, TEAM_ALLIANCE) == 0 && FigureCriterion(5, TEAM_HORDE) == 0);

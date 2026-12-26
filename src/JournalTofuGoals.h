@@ -12,6 +12,7 @@
  *   60342 to 60364   bounties: different targets, and the same target again and again
  *   60365 to 60394   a meta for each category that has a stock one and achievements of this server; the core completes them
  *   60395 to 60398   the level 19 bracket again: Inferno Robe, the Kalu'ak fishing pole, and the two class-locked consumables, one for each faction
+ *   60550            Stitched for Outland, the Inferno Robe, of the Alliance (60395 is the Horde's)
  *   60399 to 60480   (and 60492 to 60502) GM Island, Gizzlo, Asmongold, and the profession tomes and specializations: JournalTofuIsland.h has their table
  *   60481 to 60491   more bounties: 25 and 50 different elites, and elite squads (duos and trios)
  *
@@ -178,7 +179,7 @@ namespace Journal::Goals
         return 0;
     }
 
-    constexpr bool IsSecond(uint32 achievement) { return achievement >= FIRST_SECOND && achievement <= LAST_SECOND; }
+    constexpr bool IsSecond(uint32 achievement) { return (achievement >= FIRST_SECOND && achievement <= LAST_SECOND) || achievement == 60550; }
     constexpr bool IsMoreBounties(uint32 achievement) { return achievement >= FIRST_MORE_BOUNTY && achievement <= LAST_MORE_BOUNTY; }
     constexpr bool IsPvp(uint32 achievement) { return achievement >= FIRST_PVP && achievement <= LAST_PVP; }
     constexpr bool IsFishing(uint32 achievement) { return achievement >= FIRST_FISHING && achievement <= LAST_FISHING; }
@@ -259,7 +260,8 @@ namespace Journal::Goals
         META_DUEL            = 60379,
         META_OBJECTIVES_A    = 60380,
         META_OBJECTIVES_H    = 60381,
-        STITCHED_FOR_OUTLAND = 60395,
+        STITCHED_FOR_OUTLAND_H = 60395,
+        STITCHED_FOR_OUTLAND_A = 60550,
         GOT_AWAY             = 60396,
         TEA_AND_TEMPER_A     = 60397,
         TEA_AND_TEMPER_H     = 60398,
@@ -270,13 +272,13 @@ namespace Journal::Goals
         return achievement >= BIGGER_ONE && achievement < ONE_OF_EVERYTHING ? 60702 + (achievement - BIGGER_ONE) : achievement > ONE_OF_EVERYTHING && achievement <= HOUSE_ALWAYS_WINS ? 60713 + (achievement - ONE_MORE_ROLL) : 0;
     }
 
-    constexpr uint32 ROBE_CRITERION = 60900;
+    constexpr uint32 RobeCriterion(TeamId team) { return team == TEAM_HORDE ? 60900 : 61104; }
     constexpr uint32 POLE_CRITERION = 60901;
     // Tea and Temper: buying the Rage Potion, or the Thistle Tea (tea), by a character of the team.
     constexpr uint32 BoughtCriterion(bool tea, TeamId team) { return (team == TEAM_HORDE ? 60917 : 60902) + (tea ? 1 : 0); }
 
     // Counts only what a character does at MAX_LEVEL_19 or lower.
-    constexpr bool IsLevel19(uint32 achievement) { return (achievement >= NINETEEN_WINS && achievement <= BIG_FISH_H) || (achievement >= FIRST_HEALTH && achievement <= TEN_WIN && achievement != ONE_OF_EVERYTHING) || (achievement >= STITCHED_FOR_OUTLAND && achievement <= TEA_AND_TEMPER_H); }
+    constexpr bool IsLevel19(uint32 achievement) { return (achievement >= NINETEEN_WINS && achievement <= BIG_FISH_H) || (achievement >= FIRST_HEALTH && achievement <= TEN_WIN && achievement != ONE_OF_EVERYTHING) || (achievement >= STITCHED_FOR_OUTLAND_H && achievement <= TEA_AND_TEMPER_H) || achievement == STITCHED_FOR_OUTLAND_A; }
     constexpr uint8 LEVEL_10 = 10;
     constexpr uint8 BIGGER_LEVELS = 10;   // how far above the killer the victim of BIGGER_ONE and BIGGER_NINETEEN is
     constexpr uint8 MAX_LEVEL_19 = 19;

@@ -771,7 +771,7 @@ namespace
         if (player->HasPlayerFlag(PLAYER_FLAGS_NO_XP_GAIN))
             Raise(player, SecondCriterion(STOP_THE_CLOCK), 1);
         if (Item* chest = player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_CHEST); chest && chest->GetEntry() == INFERNO_ROBE)
-            Raise(player, ROBE_CRITERION, 1);
+            Raise(player, RobeCriterion(player->GetTeamId(true)), 1);
         if (!player->HasAchieved(GOT_AWAY) && player->HasItemCount(KALUAK_POLE, 1, true))
             Raise(player, POLE_CRITERION, 1);
         if (!player->HasAchieved(BUFFED))
@@ -832,7 +832,10 @@ namespace
         for (uint32 id = BIGGER_ONE; id <= HOUSE_ALWAYS_WINS; ++id)
             if (id != LOST_AND_FOUND && SecondCriterion(id))
                 madeUp(SecondCriterion(id), id);
-        madeUp(ROBE_CRITERION, STITCHED_FOR_OUTLAND);
+        madeUp(RobeCriterion(TEAM_ALLIANCE), STITCHED_FOR_OUTLAND_A);
+        madeUp(RobeCriterion(TEAM_HORDE), STITCHED_FOR_OUTLAND_H);
+        achievement(STITCHED_FOR_OUTLAND_A, ACHIEVEMENT_FACTION_ALLIANCE);
+        achievement(STITCHED_FOR_OUTLAND_H, ACHIEVEMENT_FACTION_HORDE);
         madeUp(POLE_CRITERION, GOT_AWAY);
         for (bool tea : { false, true })
         {
