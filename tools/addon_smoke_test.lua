@@ -571,6 +571,8 @@ local function serve(msg)
 			T = { "1973,0,1973,3,0,0,2,0", "13379,0,13379,3,0,0,2,0" },
 			A = { "5976,0,5976,1,0,0,1,0", "45,0,45,1,0,0,1,0" },
 			K = { "159,0,159,1,0,0,1,0", "33447,0,33447,1,0,0,2,13" },
+			U = { "4984,0,4984,3,0,0,2,0,movement", "38233,0,38233,1,64,0,64,13,cosmetic", "46779,0,46779,1,64,0,64,13,cosmetic" },
+			F = { "6292,0,6292,1,0,0,128,0,held", "43627,0,43627,1,0,0,128,13,coin-gold" },
 		}
 		local got = rows[args[3]] or {} -- a kind without rows here is an empty list
 		list("C", req, args[3] .. ":" .. #got, got)
@@ -737,7 +739,7 @@ local function serve(msg)
 		reply("PE:" .. req)
 	elseif cmd == "O" then
 		-- Orb of Deception in the bags, Piccolo of the Flaming Fire only in the bank.
-		list("O", req, "2", { "1973,1", "13379,0" })
+		list("O", req, "5", { "1973,1", "13379,0", "4984,2,Hordechar", "38233,5", "6292,1" })
 	elseif cmd == "TRPL" then
 		-- Tofu (C8): Piccolo of the Flaming Fire is in its trophy slot; the Orb too once put in.
 		local rows = { "13379,22,Altchar,1700000000,0" }
@@ -1266,6 +1268,10 @@ step("mounts tab: catalog, collected first, owned count", function ()
 end)
 
 step("mount sources: cost, boss link, quest, achievement, trainer, note, more", function ()
+	assert(textShown("and %d+ more") and not textShown("40 Player"), "Where to get it isn't folded to its first source")
+	local pane = find(function (f) return rawget(f, "fold") and f:IsVisible() end)
+	pane.fold.__scripts.OnClick(pane.fold)
+	assert(JournalDB.sourcesOpen, "a click didn't unfold it")
 	assert(textShown("Boss: Edwin VanCleef"), "boss source missing")
 	assert(textShown("40 Player"), "the difficulty a boss drops it on is missing")
 	assert(textShown("from a trainer"), "where a crafted one's recipe comes from is missing")
@@ -1329,22 +1335,21 @@ step("mounts: summon, filters, search", function ()
 	stallion.__scripts.OnClick(stallion)
 	tick(0.2)
 	assert(model.__creature == 308 and not model.lockLayer:IsVisible() and model.__ambient == 0.7, "back on a collected one: still locked")
-	-- The view: remembered per creature, and every load starts from neutral.
-	assert(JournalDB.modelViews == ModelViewLib.views, "views aren't saved with the journal")
-	assert(model.__scale == 1, "an untouched mount isn't at the default view")
+	-- The view: every mount starts from its fit, whatever was done to the one before.
+	assert(JournalDB.modelViews == nil, "views are saved again")
+	local fit = model.__scale
 	model.__scripts.OnMouseWheel(model, -1)
-	local zoomed = model.__scale
-	assert(zoomed < 1, "the wheel didn't zoom out")
+	assert(model.__scale < fit, "the wheel didn't zoom out")
 	horse.__scripts.OnClick(horse)
 	tick(0.2)
-	assert(model.__creature == 284 and model.__scaleAtLoad == 1 and model.__scale == 1, "the next mount didn't load from neutral")
+	assert(model.__creature == 284 and model.__scaleAtLoad == 1 and model.__scale == fit, "the next mount didn't load from neutral")
 	stallion.__scripts.OnClick(stallion)
 	tick(0.2)
-	assert(model.__creature == 308 and model.__scaleAtLoad == 1 and model.__scale == zoomed, "the view didn't come back")
-	model.__scripts.OnMouseDown(model, "MiddleButton")
-	assert(model.__scale == 1 and not ModelViewLib.views[308], "a middle click didn't reset it")
-	-- Closed window, an event refreshes the page: nothing loads, and the next show does.
+	assert(model.__creature == 308 and model.__scaleAtLoad == 1 and model.__scale == fit, "it kept the last zoom")
 	model.__scripts.OnMouseWheel(model, -1)
+	model.__scripts.OnMouseDown(model, "MiddleButton")
+	assert(model.__scale == fit, "a middle click didn't reset it")
+	-- Closed window, an event refreshes the page: nothing loads, and the next show does.
 	model.__scripts.OnHide(model)
 	model.__shown = false
 	model.__creature = nil
@@ -1352,8 +1357,7 @@ step("mounts: summon, filters, search", function ()
 	assert(model.__creature == nil and not model.shownEntry, "a hidden model loaded")
 	model.__shown = true
 	J.ShowCreature(model, 308)
-	assert(model.__creature == 308 and model.__scaleAtLoad == 1 and model.__scale == zoomed, "showing it again lost the view")
-	model.__scripts.OnMouseDown(model, "MiddleButton")
+	assert(model.__creature == 308 and model.__scaleAtLoad == 1 and model.__scale == fit, "showing it again lost the fit")
 	-- Dragged to an action bar: the companion, as the stock Mounts tab hands it over.
 	stallion.__scripts.OnDragStart(stallion)
 	assert(picked == "MOUNT:1", "dragging a collected mount didn't pick it up: " .. tostring(picked))
@@ -1661,6 +1665,63 @@ step("pets and toys tabs", function ()
 	tick(1)
 	assert(J.view.section == "appearance", "the Tabards and Shirts tab didn't open")
 	assert(textShown("Collected: |cffffffff0|r / 2"), "tabards and shirts count wrong")
+	-- Worn on the player's own character, with its icon beside the name.
+	do
+		local info, wore = GetItemInfo, {}
+		function GetInventoryItemLink() end
+		function GetItemInfo(item)
+			return "A Shirt", "item:" .. item, 1, 1, 1, "Armor", "Miscellaneous", 1, "INVTYPE_BODY", "Interface\\Icons\\X", 100
+		end
+		methods.SetUnit = function (self) self.__creature = nil end
+		methods.Undress = function () table.insert(wore, "undressed") end
+		methods.TryOn = function (_, link) table.insert(wore, link) end
+		J.Fire("ITEM_INFO")
+		tick(0.5)
+		local model = find(function (f) return f.__kind == "DressUpModel" and f:IsVisible() and f.playerKey end)
+		assert(model and wore[1] == "undressed" and wore[#wore] == model.playerKey, "a shirt isn't put on the player's character")
+		local n = #wore
+		J.Fire("ITEM_INFO")
+		tick(0.5)
+		assert(#wore == n, "the character is dressed again for the same shirt")
+		GetItemInfo, methods.SetUnit, methods.Undress, methods.TryOn = info, nil, nil, nil
+	end
+end)
+
+step("Curiosities and Trophy Fish: a used-up one counts once used and has no slot, the rest by trophy slot", function ()
+	J.OpenSection("curiosities", true)
+	tick(4)
+	assert(J.view.section == "curiosities", "the Curiosities tab didn't open")
+	assert(textShown("Collected: |cffffffff1|r / 3"), "curiosities count wrong")
+	local function pick(id)
+		local b = find(function (f) return f.__kind == "Button" and type(rawget(f, "entry")) == "table" and f.entry.id == id and f:IsVisible() end)
+		assert(b, "no row for " .. id)
+		b.__scripts.OnClick(b)
+		tick(0.3)
+	end
+	pick(38233)
+	assert(textShown("used by one of your characters") and not textShown("here to collect it"), "a used-up curiosity isn't shown as collected, or has a slot")
+	pick(46779)
+	assert(textShown("use one to collect it"), "an unused one doesn't say how to collect it")
+	pick(4984)
+	assert(textShown("Hordechar has one") and textShown("here to collect it"), "a worn one doesn't say who holds it, or has no slot")
+	assert(railRow("T:cosmetic").category.total == 2, "Cosmetic Consumables' count")
+	J.OpenSection("fish", true)
+	tick(4)
+	assert(textShown("Collected: |cffffffff0|r / 2"), "trophy fish count wrong")
+	pick(6292)
+	assert(textShown("in your bags: drag it to its trophy slot"), "a fish in the bags doesn't say so")
+	-- A row of sub-tabs too long for the window: only the open one keeps its completion.
+	local width, perLetter = methods.GetWidth, 5
+	methods.GetWidth = function (self)
+		if self.__kind == "Button" and rawget(self, "__parent") == J.subBar then return perLetter * #(self:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") + 24 end
+		return width(self)
+	end
+	Journal.SetTabProgress("mounts", 1, 9, "")
+	assert(subLabel("Mounts") == "Mounts (11%)", "a row that fits lost its percentages: " .. subLabel("Mounts"))
+	perLetter = 9
+	Journal.SetTabProgress("mounts", 1, 9, "")
+	assert(subLabel("Mounts") == "Mounts" and subLabel("Trophy Fish"):find("^Trophy Fish %(0/2"), "a row too long kept them: " .. subLabel("Mounts") .. ", " .. subLabel("Trophy Fish"))
+	methods.GetWidth = width
 end)
 
 step("the Stable tab: a character that is no hunter sees the account's looks", function ()
@@ -3335,13 +3396,13 @@ step("sub-tab labels and averaged titles fill in when a top tab opens", function
 	assert(JournalFrame.title:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("^PvE: World %(%d+%.%d%% | %d+%.%d%%%)$"), "World's title: " .. tostring(JournalFrame.title:GetText()))
 	J.OpenSection("mounts", true)
 	tick(4)
-	assert(subLabel("Mounts"):find("^Mounts %(1/3, 33%%%)$") and subLabel("Pets"):find("^Pets %(%d+%%%)$") and subLabel("Toys"):find("^Toys %(%d+%%%)$") and subLabel("Consumables"):find("^Consumables %(%d+%%%)$") and subLabel("Gear"):find("^Gear %(%d+%%%)$"), "Collections' labels: " .. table.concat({ subLabel("Mounts"), subLabel("Pets"), subLabel("Toys"), subLabel("Consumables"), subLabel("Gear") }, "; "))
+	assert(subLabel("Mounts"):find("^Mounts %(1/3, 33%%%)$") and subLabel("Pets"):find("^Pets %(%d+%%%)$") and subLabel("Toys"):find("^Toys %(%d+%%%)$") and subLabel("Consumables"):find("^Consumables %(%d+%%%)$") and subLabel("Armory"):find("^Armory %(%d+%%%)$"), "Collections' labels: " .. table.concat({ subLabel("Mounts"), subLabel("Pets"), subLabel("Toys"), subLabel("Consumables"), subLabel("Armory") }, "; "))
 	assert(JournalFrame.title:GetText():find("^Collections %(|cffffffff%d+%.%d%%|r%)$"), "Collections' title: " .. tostring(JournalFrame.title:GetText()))
 	J.OpenSection("professions", true)
 	tick(2)
 	assert(subLabel("Professions"):find("^Professions %(%d+/%d+, %d+%%%)$"), "Professions' label: " .. subLabel("Professions"))
 	-- the page's own count and the one worked out without it agree
-	for _, kind in ipairs({ "mounts", "pets", "toys", "consumables", "appearance" }) do
+	for _, kind in ipairs({ "mounts", "pets", "toys", "consumables", "appearance", "curiosities", "fish" }) do
 		J.LoadCatalog(kind, function (catalog)
 			local have, total = J.CollectionCount(kind, catalog)
 			local _, have2, total2 = J.FilteredEntries(kind, catalog, "")

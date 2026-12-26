@@ -22,7 +22,7 @@ J.TOP_TABS = {
 	{ key = "world", name = "PvE: World", subs = { "explore", "quests", "rares", "critters", "bosses", "library" } },
 	{ key = "pve", name = "PvE: Dungeons & Raids", subs = { "dungeons", "raids", "lfd" }, notice = "Dungeons & Raids is still being built. You can look around and use it, but some things may be missing or wrong." },
 	{ key = "pvp", name = "PvP", subs = { "pvpcombat", "pvpbg", "pvparena", "pvp", "pvpworld", "pvpbounty", "pvpbosses" } },
-	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "stable", "toys", "consumables", "appearance", "gear" }, notice = "Collections is still being built. You can look around and use it, but some things may be missing or wrong." },
+	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "stable", "toys", "consumables", "appearance", "curiosities", "fish", "gear" }, notice = "Collections is still being built. You can look around and use it, but some things may be missing or wrong." },
 	{ key = "professions", name = "Professions", subs = { "professions" }, notice = "Professions is still being built. You can look around and use it, but some things may be missing or wrong." },
 	{ key = "info", name = "Server", subs = { "services", "stats", "server", "patches", "directory" } },
 }

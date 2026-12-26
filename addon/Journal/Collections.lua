@@ -1547,17 +1547,6 @@ function Journal.ShowCollection(kind, id)
 	return true
 end
 
--- Tofu (C15): Curiosities and Trophy Fish in the row of sub-tabs, after Tabards and Shirts, unless TofuTabs.lua has them.
-for _, top in ipairs(J.TOP_TABS or {}) do
-	if top.key == "collections" and not J.TAB_GROUP.curiosities then
-		local at = #top.subs
-		for i, key in ipairs(top.subs) do if key == "appearance" then at = i end end
-		table.insert(top.subs, at + 1, "curiosities")
-		table.insert(top.subs, at + 2, "fish")
-		for rank, key in ipairs(top.subs) do J.TAB_GROUP[key] = { top = top.key, rank = rank } end
-	end
-end
-
 for _, def in ipairs({
 	{ key = "mounts", order = 30, icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
 	{ key = "pets", order = 40, icon = "Interface\\Icons\\INV_Box_PetCarrier_01" },
