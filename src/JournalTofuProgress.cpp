@@ -9,7 +9,7 @@
  *       row  <criterion>,<done>,<own>,<Alliance>,<Horde>,<account>
  *   ACHL:<req>:<achievement>  -> ACHLR:<req>:<achievement>:<rows>:<total>, ACHLD rows, ACHLE   what counts toward a criterion that only gives a number: the quests of a zone, the recipes of a profession
  *       row  <kind Q quest, S spell>,<id>,<done>,<faction A, H, or ->,<name>
- *   ACHT:<req>                -> ACHTR:<req>:<rows>, ACHTD rows, ACHTE   the achievements each faction has its own version of (Call to Arms! 908 and 909)
+ *   ACHT:<req>                -> ACHTR:<req>:<rows>, ACHTD rows, ACHTE   the achievements each faction has its own version of under one name (Call to Arms! 908 and 909); two with different names (Storming Stormwind, Death to the Warchief!) are two achievements
  *       row  <Alliance achievement>,<Horde achievement>
  *   done is a mask: 1 the viewer, 2 the account's Alliance characters, 4 its Horde characters, 8 the account
  *
@@ -458,7 +458,7 @@ namespace Journal::Progress
         });
     }
 
-    // The pairs of the core's faction change table, then, for what it lacks (the retail modules'), the one achievement of each faction with the same name, category, and points.
+    // The pairs of the core's faction change table that have one name (Chris, 2026-12-25: two names are two achievements, each with a card of its own), then, for what it lacks (the retail modules'), the one achievement of each faction with the same name, category, and points.
     static std::vector<std::pair<uint32, uint32>> BuildPairs()
     {
         std::vector<std::pair<uint32, uint32>> pairs;
@@ -471,7 +471,8 @@ namespace Journal::Progress
         for (auto const& [alliance, horde] : sObjectMgr->FactionChangeAchievements)
             if (of(alliance, 1) && of(horde, 0))
             {
-                pairs.emplace_back(alliance, horde);
+                if (Lower(DbcString(sAchievementStore.LookupEntry(alliance)->name)) == Lower(DbcString(sAchievementStore.LookupEntry(horde)->name)))
+                    pairs.emplace_back(alliance, horde);
                 paired.insert({ alliance, horde });
             }
         std::map<std::tuple<std::string, uint32, uint32>, std::array<std::vector<uint32>, 2>> left;
