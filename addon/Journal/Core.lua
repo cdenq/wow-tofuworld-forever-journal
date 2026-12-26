@@ -515,7 +515,7 @@ events:SetScript("OnEvent", function (self, event, ...)
 			JournalDB.cache = JournalDB.cache or { bosses = {}, loot = {} }
 			JournalDB.minimap = JournalDB.minimap or { angle = 200 }
 			JournalCharDB = JournalCharDB or {}
-			ModelViewLib.Bind(JournalDB)
+			JournalDB.modelViews = nil -- Tofu: views were remembered until 2026-12-26
 		end
 	elseif event == "PLAYER_LOGIN" then
 		J.Fire("LOGIN")

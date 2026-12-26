@@ -1667,7 +1667,7 @@ local function modelLock(model)
 end
 
 -- The one model viewer of the Journal: every page that shows a 3D model makes it here, places it itself, and fills it with J.ShowCreature or J.ShowPlayer. A DressUpModel, because the 3.3.5 client draws a creature built from a player race's body white in a PlayerModel.
--- Drag turns, right-drag moves, the wheel zooms, a middle click resets (ModelView.lua); the same as buttons at the bottom left while the mouse is over it; the view is kept per creature. Never put one inside a scroll frame: the client draws it in the wrong place.
+-- Drag turns, right-drag moves, the wheel zooms, a middle click resets (ModelView.lua); the same as buttons at the bottom left while the mouse is over it. Every model shown starts whole in its frame, whatever was done to the one before. Never put one inside a scroll frame: the client draws it in the wrong place.
 -- opts: wheel = false leaves the wheel to the page; backdrop = false for a page with a background of its own; keepBackdrop = true leaves it up while the model is hidden, for a page that shows something else there; raise = n puts it n levels above parent, with its backdrop, for a model that lies over cards.
 local VIEW_FACING = 0.5
 local VIEW_TURN = 2.5 -- radians a second, while a turn button is held
@@ -1763,25 +1763,30 @@ function J.CreateModelView(parent, opts)
 	model:SetScript("OnShow", function (self)
 		self.over:Show()
 		if self.backdrop then self.backdrop:Show() end
-		if self.playerKey then J.ShowPlayer(self, self.playerKey, self.dress) end
+		if self.playerKey then J.ShowPlayer(self, self.playerKey, self.dress, self.playerFacing) end
 	end)
 	return model
 end
 
--- Shows the player's own character. key names the view kept for this use of it; dress(model), when given, changes what it wears after each load.
-function J.ShowPlayer(model, key, dress)
-	model.playerKey, model.dress = key, dress
+-- Shows the player's own character. key names what it is shown for; dress(model), when given, changes what it wears after each load; facing is another start angle than the usual.
+function J.ShowPlayer(model, key, dress, facing)
+	model.playerKey, model.dress, model.playerFacing = key, dress, facing
+	model.shownEntry = nil
+	modelLoader.pending[model] = nil
+	setStatus(model, nil)
+	if model.lockLayer then model.lockLayer:Hide() end
 	-- A hidden one loads when it shows (OnShow).
 	if not model:IsVisible() then return end
 	ModelViewLib.BeforeLoad(model)
 	model:SetUnit("player")
 	if dress then dress(model) end
 	model:SetLight(unpack(MODEL_LIGHT))
-	ModelViewLib.Frame(model, key)
+	ModelViewLib.Frame(model, key, facing)
 end
 
 -- Shows a creature in a model viewer (J.CreateModelView); locked dims it and adds the padlock. Entry nil or 0 clears it.
 function J.ShowCreature(model, entry, locked)
+	model.playerKey = nil
 	-- Events refresh a page whose window is closed. The frame's OnShow comes back for it.
 	if not model:IsVisible() then
 		model.shownEntry = nil
