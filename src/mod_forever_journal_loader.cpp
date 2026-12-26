@@ -29,6 +29,8 @@ void Addmod_forever_journalScripts()
     AddJournalTofuStatistics();
     AddJournalTofuChallenges();
     AddJournalTofuGear();
+    // Tofu: the Stable. After AddJournalScripts, whose startup builds the index and the eras, and whose talk hook (lore) runs before this one takes a stable master's menu.
+    AddJournalTofuCollectStable();
     AddJournalTofuProfessions();
     // Tofu: World's Exploration map, Library, and Rares, Critters, and World Bosses. After AddJournalScripts, whose startup builds the index, the sources, and the quests.
     AddJournalTofuExplore();

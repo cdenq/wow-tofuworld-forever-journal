@@ -572,7 +572,8 @@ local function serve(msg)
 			A = { "5976,0,5976,1,0,0,1,0", "45,0,45,1,0,0,1,0" },
 			K = { "159,0,159,1,0,0,1,0", "33447,0,33447,1,0,0,2,13" },
 		}
-		list("C", req, args[3] .. ":" .. #rows[args[3]], rows[args[3]])
+		local got = rows[args[3]] or {} -- a kind without rows here is an empty list
+		list("C", req, args[3] .. ":" .. #got, got)
 	elseif cmd == "W" then
 		list("W", req, args[3] .. ":" .. args[4] .. ":3", {
 			"V,0,384,1000000,0,0,-,0,1,Katie Hunter,Elwynn Forest,-",
@@ -884,6 +885,13 @@ local function serve(msg)
 		list("GEAR", req, "5:1", { "C,1,R,1,0,1,0,8,8,1,Tier 1,Battlegear of Might", "C,2,R,1,2,64,0,8,3,1,Tier 1,The Earthfury", "C,3,R,1,1,2,0,8,0,1,Tier 1,Lawbringer Armor", "C,4,R,2,0,1,3,8,2,1,Tier 2,Battlegear of Wrath", "C,5,R,3,0,128,9,8,0,1,Tier 5,Tirisfal Regalia" })
 	elseif cmd == "GEARC" then
 		list("GEARC", req, args[3] .. ":1", { "V,0,66,4,-", "P,0,1,16866,1,0,2,1,-" })
+	-- The Stable (field order as src/JournalTofuCollectStable.cpp sends it); its own test is tools/stable_test.lua.
+	elseif cmd == "STB" then
+		list("STB", req, "0:0:0:0:0:-", {})
+	elseif cmd == "STBL" then
+		list("STBL", req, nil, { "L,2000001,2,0,0,1,308,Tiger%3A white", "L,1000002,1,8,0,1,639,Wolf%3A black", "O,2000001,9,H,Zhaal,Noodle" })
+	elseif cmd == "STBW" then
+		list("STBW", req, args[3], { "C,0,308,20,21,0,0,Test Tiger,Westfall,0" })
 	elseif cmd == "BTY" then
 		list("BTY", req, "3:2:1:0:0:2:1:1:4:1", { "G,1,R,O,40,0,2,1,0,Westfall,Eastern Kingdoms", "G,2,C,O,12,0,2,1,1,Elwynn Forest,Eastern Kingdoms", "G,3,W,O,16,0,4,1,0,Azshara,Kalimdor" })
 	elseif cmd == "BTYG" then
@@ -1653,6 +1661,18 @@ step("pets and toys tabs", function ()
 	tick(1)
 	assert(J.view.section == "appearance", "the Tabards and Shirts tab didn't open")
 	assert(textShown("Collected: |cffffffff0|r / 2"), "tabards and shirts count wrong")
+end)
+
+step("the Stable tab: a character that is no hunter sees the account's looks", function ()
+	J.OpenSection("stable", true)
+	tick(2)
+	assert(textShown("^Cat %(1/1%)$") and textShown("^Tiger: white$") and textShown("^Noodle, Zhaal's$") and textShown("Test Tiger"), "the looks and who has one")
+	local function view(name) find(function (f) return f.__kind == "Button" and f.__text and f.__text:find("^|c%x+" .. name .. "|r$") and f:IsVisible() end).__scripts.OnClick() end
+	view("My Stable")
+	tick(1)
+	assert(textShown("Only hunters have a stable"), "My Stable without a hunter")
+	view("Looks")
+	tick(1)
 end)
 
 step("the Collections sidebar: a category's list and count, a link into another, Back, and by source", function ()
@@ -3361,7 +3381,7 @@ step("two-level tabs", function ()
 	assert(tops.pve and tops.pve.shown and tops.pve.subs[1] == "dungeons" and tops.pve.subs[2] == "raids", "PvE doesn't hold Dungeons then Raids")
 	assert(tops.achievements and tops.achievements.name == "Accomplishments" and table.concat(tops.achievements.subs, ",") == "achievements,titles,challenges,statistics", "Accomplishments' sub-tabs")
 	assert(tops.world and table.concat(tops.world.subs, ",") == "explore,quests,rares,critters,bosses,library", "World's sub-tabs")
-	assert(tops.collections and tops.collections.subs[1] == "mounts" and tops.collections.subs[3] == "toys", "Collections doesn't hold Mounts, Pets, Toys")
+	assert(tops.collections and tops.collections.subs[1] == "mounts" and tops.collections.subs[3] == "stable" and tops.collections.subs[4] == "toys", "Collections doesn't hold Mounts, Pets, Stable, Toys")
 	local infoSubs = table.concat(tops.info and tops.info.subs or {}, ",")
 	assert(infoSubs:match("directory,beasts$"), "an unmapped tab didn't land last under Info: " .. infoSubs)
 	assert(J.tabLog and J.tabLog[1]:match("beasts"), "no log line for the unmapped tab")
@@ -3370,7 +3390,7 @@ step("two-level tabs", function ()
 	local function subShown(text)
 		return find(function (f) return f.__kind == "Button" and f.__parent == J.subBar and f.__text and f.__text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub(" %(.*$", "") == text and f:IsVisible() end)
 	end
-	assert(subShown("Mounts") and subShown("Pets") and subShown("Toys"), "Collections' sub-tabs not shown")
+	assert(subShown("Mounts") and subShown("Pets") and subShown("Stable") and subShown("Toys"), "Collections' sub-tabs not shown")
 	assert(not subShown("Dungeons"), "PvE's sub-tabs shown under Collections")
 	J.OpenSection("raids", true)
 	tick(0.5)

@@ -22,7 +22,7 @@ J.TOP_TABS = {
 	{ key = "world", name = "PvE: World", subs = { "explore", "quests", "rares", "critters", "bosses", "library" } },
 	{ key = "pve", name = "PvE: Dungeons & Raids", subs = { "dungeons", "raids", "lfd" }, notice = "Dungeons & Raids is still being built. You can look around and use it, but some things may be missing or wrong." },
 	{ key = "pvp", name = "PvP", subs = { "pvpcombat", "pvpbg", "pvparena", "pvp", "pvpworld", "pvpbounty", "pvpbosses" } },
-	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "toys", "consumables", "appearance", "gear" }, notice = "Collections is still being built. You can look around and use it, but some things may be missing or wrong." },
+	{ key = "collections", name = "Collections", subs = { "mounts", "pets", "stable", "toys", "consumables", "appearance", "gear" }, notice = "Collections is still being built. You can look around and use it, but some things may be missing or wrong." },
 	{ key = "professions", name = "Professions", subs = { "professions" }, notice = "Professions is still being built. You can look around and use it, but some things may be missing or wrong." },
 	{ key = "info", name = "Server", subs = { "services", "stats", "server", "patches", "directory" } },
 }
@@ -40,6 +40,7 @@ J.TOFU_TABS = {
 	titles = { name = "Titles", order = 62, prefixes = { "TTL" }, file = "TofuTitles.lua" },
 	challenges = { name = "Challenges", order = 63, prefixes = { "CHL" }, file = "TofuChallenges.lua" },
 	progression = { name = "Progression", order = 64, prefixes = {}, file = "TofuProgression.lua" }, -- shares CHL
+	stable = { name = "Stable", order = 45, prefixes = { "STB" }, file = "TofuCollectStable.lua" },
 	gear = { name = "Armory", order = 65, prefixes = { "GEAR" }, file = "TofuGear.lua" },
 	professions = { name = "Professions", order = 70, prefixes = { "PROF" }, file = "TofuProfessions.lua" },
 	explore = { name = "Exploration", order = 72, prefixes = { "EXP" }, file = "TofuExplore.lua" },

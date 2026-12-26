@@ -42,6 +42,8 @@ TofuTitles.lua
 TofuChallenges.lua
 TofuProgression.lua
 TofuGear.lua
+PetTalentData.lua
+TofuCollectStable.lua
 TofuProfessions.lua
 TofuBounty.lua
 BookTitles.lua

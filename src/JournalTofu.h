@@ -12,6 +12,7 @@
  *   STAT      JournalTofuStatistics.cpp     statistics of the account and each faction
  *   CHL       JournalTofuChallenges.cpp     mod-challenge-modes challenges and progression tiers
  *   GEAR      JournalTofuGear.cpp           tier sets and legendaries
+ *   STB       JournalTofuCollectStable.cpp  the Stable: stored hunter pets and pet looks
  *   PROF      JournalTofuProfessions.cpp    professions and recipes
  *   BTY       JournalTofuBounty.cpp         rares, world bosses, and critters
  *   QST       JournalQuests.cpp             where a quest comes from
@@ -80,6 +81,7 @@ void AddJournalTofuAchievements();
 void AddJournalTofuStatistics();
 void AddJournalTofuChallenges();
 void AddJournalTofuGear();
+void AddJournalTofuCollectStable();
 void AddJournalTofuProfessions();
 void AddJournalTofuBounty();
 void AddJournalTofuPvp();
