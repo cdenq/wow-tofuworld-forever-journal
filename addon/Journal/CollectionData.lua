@@ -12,16 +12,20 @@ local Unescape = J.Unescape
 J.KINDS = {
 	mounts = { letter = "M", companion = "MOUNT", name = "Mounts", noun = "mount" },
 	pets = { letter = "P", companion = "CRITTER", name = "Pets", noun = "pet" },
-	toys = { letter = "T", name = "Toys", noun = "toy", item = true, trophy = true },
+	-- held (Tofu): the server says where the account holds one (J.ToyState).
+	toys = { letter = "T", name = "Toys", noun = "toy", item = true, trophy = true, held = true },
 	-- Tofu: food, drink, potions, elixirs, flasks, scrolls and bandages, collected once used.
 	consumables = { letter = "K", name = "Consumables", noun = "consumable", item = true, consumable = true,
 		have = "Consumed", missing = "Not consumed" },
 	-- Tofu (C8): every tabard and shirt some source gives, collected in its trophy slot.
 	appearance = { letter = "A", name = "Tabards and Shirts", noun = "tabard or shirt", item = true, trophy = true },
+	-- Tofu (C15): gear worn for an odd effect or its look, and the consumables taken for theirs (used up: collected once used). Then what fishing gives besides supper.
+	curiosities = { letter = "U", name = "Curiosities", noun = "curiosity", item = true, trophy = true, held = true },
+	fish = { letter = "F", name = "Trophy Fish", noun = "fishing trophy", item = true, trophy = true, held = true },
 }
 
 -- Catalog row flags (EntryFlags in JournalCollections.cpp).
-J.ENTRY = { ALLIANCE = 0x01, HORDE = 0x02, FLYING = 0x04, CLASS = 0x08, UNOBTAINABLE = 0x10, SCALING = 0x20 }
+J.ENTRY = { ALLIANCE = 0x01, HORDE = 0x02, FLYING = 0x04, CLASS = 0x08, UNOBTAINABLE = 0x10, SCALING = 0x20, USED = 0x40 }
 
 -- Source bits (SourceBits), with the names the Filter menu shows.
 J.SOURCE = {
@@ -116,7 +120,9 @@ end
 -----------------------------------------
 -- what this character has
 
-local owned = { mounts = {}, pets = {}, toys = {}, consumables = {}, appearance = {} }
+local owned = { mounts = {}, pets = {}, toys = {}, consumables = {} } -- toys: of every held kind
+-- Tofu (C15): the used-up curiosities one of the account's characters has used, by item.
+local usedUp = {}
 -- Tofu (C8): the account's trophy slots, item -> { by = name, byGuid = guid, at = unix time, mine = put in by this character }.
 local trophies = {}
 -- Tofu: the character holding a toy this one doesn't (state 2 below).
@@ -140,8 +146,13 @@ local function readCompanions()
 end
 
 function J.Owned(kind, e)
-	if J.KINDS[kind] and J.KINDS[kind].trophy then return trophies[e.id] ~= nil end
+	if J.KINDS[kind] and J.KINDS[kind].trophy then return trophies[e.id] ~= nil or usedUp[e.id] == true end
 	return owned[kind][e.id] ~= nil
+end
+
+-- Tofu (C15): an entry collected by using it up; it has no trophy slot.
+function J.UsedUpKind(e)
+	return band(e.flags or 0, J.ENTRY.USED) ~= 0
 end
 
 function J.Companion(kind, e)
@@ -181,7 +192,7 @@ end
 -- Tofu: an item kind's entry can be used from the bags right now (a toy held here, a consumable
 -- carried).
 function J.ItemInBags(kind, e)
-	if kind == "toys" then return J.ToyInBags(e) end
+	if J.KINDS[kind].held and not J.UsedUpKind(e) then return J.ToyInBags(e) end
 	return (GetItemCount and GetItemCount(e.id) or 0) > 0
 end
 
@@ -214,8 +225,7 @@ function J.RefreshTrophies(done, force)
 			end
 			trophies = list
 			J.trophyChallenges = tonumber(result.meta[2]) == 1 and Unescape(result.meta[3] or "") or ""
-			J.Fire("COLLECTION_OWNED", "toys")
-			J.Fire("COLLECTION_OWNED", "appearance")
+			for kind, info in pairs(J.KINDS) do if info.trophy then J.Fire("COLLECTION_OWNED", kind) end end
 		end
 		if done then done() end
 	end)
@@ -281,6 +291,11 @@ function J.TrophyDeposit(kind, e, confirmed)
 	if not item then return end
 	if item ~= e.id then
 		UIErrorsFrame:AddMessage("That slot only takes " .. (J.EntryName(kind, e) or "its own item") .. ".", 1, 0.1, 0.1)
+		ClearCursor()
+		return
+	end
+	if J.UsedUpKind(e) then
+		UIErrorsFrame:AddMessage("Use it to collect it. It has no trophy slot.", 1, 0.1, 0.1)
 		ClearCursor()
 		return
 	end
@@ -368,23 +383,24 @@ function J.RefreshToys(done)
 	ownedToysAt = GetTime()
 	J.Request("O", nil, function (result)
 		if result then
-			local have, used, owners = {}, {}, {}
+			local have, used, owners, gone = {}, {}, {}, {}
 			-- "<item>,<state>[,<character>]" (HandleOwnedToys in JournalCollections.cpp); a server
 			-- without the second field only counted the bags and bank.
 			for _, r in ipairs(result.rows) do
 				local state = r[2] == nil and 1 or r[2]
 				if state == 4 then
 					used[r[1]] = true
+				elseif state == 5 then
+					gone[r[1]] = true
 				else
 					have[r[1]] = state
 					if state == 2 and r[3] then owners[r[1]] = Unescape(tostring(r[3])) end
 				end
 			end
-			owned.toys, owned.consumables, toyOwners = have, used, owners
+			owned.toys, owned.consumables, toyOwners, usedUp = have, used, owners, gone
 			stampOwned("toys")
 			stampOwned("consumables")
-			J.Fire("COLLECTION_OWNED", "toys")
-			J.Fire("COLLECTION_OWNED", "consumables")
+			for kind, info in pairs(J.KINDS) do if info.held or info.consumable then J.Fire("COLLECTION_OWNED", kind) end end
 		end
 		if done then done() end
 	end)
@@ -488,7 +504,7 @@ end)
 
 J.On("BAGS", function ()
 	ownedToysAt = nil
-	if J.frame:IsShown() and (J.view.section == "toys" or J.view.section == "consumables" or J.view.section == "appearance") then J.RefreshToys() end
+	if J.frame:IsShown() and J.KINDS[J.view.section] and J.KINDS[J.view.section].item then J.RefreshToys() end
 	if J.Has(J.HELLO_COLLECTIONS) then stampToysInBags() end
 end)
 

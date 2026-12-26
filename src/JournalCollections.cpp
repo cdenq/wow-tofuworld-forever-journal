@@ -43,14 +43,14 @@
  * server says which ones are in the character's bags or bank.
  *
  * Messages (see Journal.cpp for the wire format):
- *   C:<req>:<M|P|T|K|A>   -> CR:<req>:<kind>:<entries>, CD rows, CE
+ *   C:<req>:<M|P|T|K|A|U|F> -> CR:<req>:<kind>:<entries>, CD rows, CE
  *       <id>,<creature>,<item>,<quality>,<flags>,<class mask>,<source bits>,<era state>,<category>
  *       id = the spell for mounts and pets, the item for toys; category (Tofu): a key of
  *       addon/Journal/CollectionTree.lua, "-" for none (mod_forever_journal_tofu_collections_category)
  *   W:<req>:<kind>:<id>   -> WR:<req>:<kind>:<id>:<sources>, WD rows (below), WE
  *   O:<req>               -> OR:<req>:<rows>, OD rows, OE              toys the account has, consumables used
  *       <item>,<state>[,<character>]   (states at HandleOwnedToys: 0 bank, 1 bags, 2 another
- *       character's, 3 used before, 4 a consumable this character used)
+ *       character's, 3 used before, 4 a consumable this character used, 5 a used-up curiosity)
  *   M:<req>:S:<kind>:<id>:<source> -> M:<req>:ok:<where>               a map flag on a source
  *   T:<req>:<kind>:<id>   -> T:<req>:<coins>:<coins in bags>:<bid>:<bids>:<seconds left>
  *       coins: the account's coin wallet (-1 without a coin shop); bid: the entry's Black Market
@@ -142,18 +142,26 @@ namespace Journal::Collections
             KIND_CONSUMABLE = 5,
             // Tofu: the Tabards and Shirts tab (C8), built from item_template at startup.
             KIND_APPEARANCE = 6,
-            KIND_COUNT = 7,
+            // Tofu (C15): the Curiosities and Trophy Fish tabs (mod_forever_journal_tofu_collections_curiosity).
+            KIND_CURIOSITY = 7,
+            KIND_FISH = 8,
+            KIND_COUNT = 9,
         };
 
-        // The kinds the C command sends (mounts, pets and toys, and the Tofu consumables and
-        // tabards and shirts).
+        // The kinds the C command sends (mounts, pets and toys, and Tofu's consumables, tabards and shirts, curiosities, and trophy fish).
         constexpr uint8 CATALOG_KINDS = 3;
         bool IsCatalogKind(uint8 kind)
         {
-            return kind < CATALOG_KINDS || kind == KIND_CONSUMABLE || kind == KIND_APPEARANCE;
+            return kind < CATALOG_KINDS || kind >= KIND_CONSUMABLE;
         }
 
-        constexpr char KIND_LETTERS[KIND_COUNT] = { 'M', 'P', 'T', 'I', 'S', 'K', 'A' };
+        // Tofu (C8, C15): the kinds collected in trophy slots. An item is of one catalog kind at most.
+        constexpr std::array<uint8, 4> TROPHY_KINDS = { KIND_TOY, KIND_APPEARANCE, KIND_CURIOSITY, KIND_FISH };
+
+        // Tofu (C15): the category of the curiosities that are used up (tools/build_curiosities.py, addon/Journal/CollectionTree.lua).
+        constexpr char const* CATEGORY_USED = "cosmetic";
+
+        constexpr char KIND_LETTERS[KIND_COUNT] = { 'M', 'P', 'T', 'I', 'S', 'K', 'A', 'U', 'F' };
 
         static_assert(uint8(KIND_MOUNT) == uint8(Sources::KIND_MOUNT) && uint8(KIND_PET) == uint8(Sources::KIND_PET)
             && uint8(KIND_TOY) == uint8(Sources::KIND_TOY) && uint8(KIND_ITEM) == uint8(Sources::KIND_ITEM)
@@ -176,6 +184,7 @@ namespace Journal::Collections
             ENTRY_CLASS        = 0x08, // a class's own (the class mask says which)
             ENTRY_UNOBTAINABLE = 0x10, // no source found (only with ShowUnobtainable)
             ENTRY_SCALING      = 0x20, // a ground mount that flies where you can fly (with ENTRY_FLYING)
+            ENTRY_USED         = 0x40, // Tofu (C15): a curiosity that is used up, collected once an account's character has used it; it has no trophy slot
         };
 
         // The <source bits> field: which kinds of source an entry has, for the addon's filters.
@@ -688,8 +697,40 @@ namespace Journal::Collections
                     classes = (classes && sla->ClassMask) ? (classes | sla->ClassMask) : 0;
                 }
 
+            // Tofu (C15): what is on the Curiosities and Trophy Fish pages (and the few toys that belong with the tabards and shirts), read first: the other lists leave these items out.
+            if (QueryResult result = WorldDatabase.Query("SELECT ItemID, Page, Category FROM mod_forever_journal_tofu_collections_curiosity ORDER BY ItemID"))
+                do
+                {
+                    Field* f = result->Fetch();
+                    uint32 const itemId = f[0].Get<uint32>();
+                    std::string const page = f[1].Get<std::string>();
+                    uint8 const kind = page == "F" ? KIND_FISH : page == "A" ? KIND_APPEARANCE : KIND_CURIOSITY;
+                    ItemTemplate const* proto = sObjectMgr->GetItemTemplate(itemId);
+                    if (!proto || Find(kind, itemId))
+                        continue;
+                    Entry e;
+                    e.kind = kind;
+                    e.id = itemId;
+                    e.category = f[2].Get<std::string>();
+                    if (kind == KIND_CURIOSITY && e.category == CATEGORY_USED)
+                        e.flags |= ENTRY_USED;
+                    for (auto const& s : proto->Spells)
+                        if (s.SpellId > 0 && s.SpellTrigger == ITEM_SPELLTRIGGER_ON_USE)
+                        {
+                            e.spell = uint32(s.SpellId);
+                            break;
+                        }
+                    std::size_t index = sData.entries[kind].size();
+                    sData.byId[kind][itemId] = index;
+                    sData.entries[kind].push_back(std::move(e));
+                    LinkItem(sData.entries[kind][index], kind, index, itemId);
+                } while (result->NextRow());
+            else
+                LOG_ERROR("server.loading", "mod-forever-journal: mod_forever_journal_tofu_collections_curiosity is empty or missing; the Curiosities and Trophy Fish pages are empty");
+            auto listed = [](uint32 itemId) { return Find(KIND_CURIOSITY, itemId) || Find(KIND_FISH, itemId) || Find(KIND_APPEARANCE, itemId); };
+
             // Toys, and (Tofu) the consumables: one item each, read from their table.
-            auto loadItems = [](char const* query, uint8 kind)
+            auto loadItems = [&listed](char const* query, uint8 kind)
             {
                 QueryResult result = WorldDatabase.Query(query);
                 if (!result)
@@ -698,7 +739,7 @@ namespace Journal::Collections
                 {
                     uint32 itemId = result->Fetch()[0].Get<uint32>();
                     ItemTemplate const* proto = sObjectMgr->GetItemTemplate(itemId);
-                    if (!proto || Find(kind, itemId))
+                    if (!proto || Find(kind, itemId) || listed(itemId))
                         continue;
                     Entry e;
                     e.kind = kind;
@@ -719,12 +760,12 @@ namespace Journal::Collections
             loadItems("SELECT ItemID FROM mod_forever_journal_tofu_collections_consumable ORDER BY ItemID", KIND_CONSUMABLE);
 
             // Tofu (C8): every tabard and shirt, except test, deprecated and placeholder items and
-            // the ones already listed as toys. Those nothing gives are dropped in Build.
+            // the ones on another page. Those nothing gives are dropped in Build.
             for (auto const& [itemId, proto] : *sObjectMgr->GetItemTemplateStore())
             {
                 if (proto.InventoryType != INVTYPE_TABARD && proto.InventoryType != INVTYPE_BODY)
                     continue;
-                if (proto.HasFlag(ITEM_FLAG_DEPRECATED) || Find(KIND_TOY, itemId) || Find(KIND_CONSUMABLE, itemId))
+                if (proto.HasFlag(ITEM_FLAG_DEPRECATED) || Find(KIND_TOY, itemId) || Find(KIND_CONSUMABLE, itemId) || listed(itemId))
                     continue;
                 std::string lower = proto.Name1;
                 std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return char(std::tolower(c)); });
@@ -1633,11 +1674,11 @@ namespace Journal::Collections
                     case CRITERIA_LEARN_SPELL:
                         return sourceEra({ KIND_MOUNT, KIND_PET, KIND_SPELL }, c->learn_spell.spellID);
                     case CRITERIA_OWN_ITEM:
-                        return sourceEra({ KIND_ITEM, KIND_TOY }, c->own_item.itemID);
+                        return sourceEra({ KIND_ITEM, KIND_TOY, KIND_CURIOSITY, KIND_FISH }, c->own_item.itemID);
                     case CRITERIA_LOOT_ITEM:
-                        return sourceEra({ KIND_ITEM, KIND_TOY }, c->loot_item.itemID);
+                        return sourceEra({ KIND_ITEM, KIND_TOY, KIND_CURIOSITY, KIND_FISH }, c->loot_item.itemID);
                     case CRITERIA_EQUIP_ITEM:
-                        return sourceEra({ KIND_ITEM, KIND_TOY }, c->equip_item.itemID);
+                        return sourceEra({ KIND_ITEM, KIND_TOY, KIND_CURIOSITY, KIND_FISH }, c->equip_item.itemID);
                     default:
                         return uint8(0);
                 }
@@ -1954,7 +1995,14 @@ namespace Journal::Collections
                     Field* f = result->Fetch();
                     std::string kindText = f[0].Get<std::string>();
                     uint8 kind = kindText == "P" ? KIND_PET : kindText == "T" ? KIND_TOY : KIND_MOUNT;
-                    if (Entry* e = Find(kind, f[1].Get<uint32>()))
+                    uint32 const id = f[1].Get<uint32>();
+                    Entry* e = Find(kind, id);
+                    // Tofu (C15): a toy's note goes with it to the page it is on.
+                    if (!e && kind == KIND_TOY)
+                        for (uint8 other : { KIND_CURIOSITY, KIND_FISH, KIND_APPEARANCE })
+                            if (!e)
+                                e = Find(other, id);
+                    if (e)
                     {
                         Source src;
                         src.kind = 'N';
@@ -2142,8 +2190,8 @@ namespace Journal::Collections
             auto& list = sData.entries[kind];
             for (Entry& e : list)
                 Finish(e);
-            // Tofu (C8): a tabard or shirt nothing gives is left out even with ShowUnobtainable.
-            if ((!GetConfig().showUnobtainable && IsCatalogKind(kind)) || kind == KIND_APPEARANCE)
+            // Tofu (C8, C15): a tabard, shirt, curiosity, or trophy fish nothing gives is left out even with ShowUnobtainable.
+            if ((!GetConfig().showUnobtainable && IsCatalogKind(kind)) || kind == KIND_APPEARANCE || kind == KIND_CURIOSITY || kind == KIND_FISH)
                 list.erase(std::remove_if(list.begin(), list.end(), [](Entry const& e) { return e.list.empty(); }), list.end());
             std::sort(list.begin(), list.end(), [](Entry const& a, Entry const& b) { return a.id < b.id; });
             sData.byId[kind].clear();
@@ -2171,8 +2219,8 @@ namespace Journal::Collections
 
         sBuilt = true;
 
-        LOG_INFO("server.loading", ">> mod-forever-journal: {} mounts, {} pets, {} toys, {} consumables and {} tabards and shirts, and sources of {} items and {} spells for the Tofu tabs, in {} ms",
-            shown[KIND_MOUNT], shown[KIND_PET], shown[KIND_TOY], shown[KIND_CONSUMABLE], shown[KIND_APPEARANCE], shown[KIND_ITEM], shown[KIND_SPELL], GetMSTimeDiffToNow(start));
+        LOG_INFO("server.loading", ">> mod-forever-journal: {} mounts, {} pets, {} toys, {} consumables, {} tabards and shirts, {} curiosities and {} trophy fish, and sources of {} items and {} spells for the Tofu tabs, in {} ms",
+            shown[KIND_MOUNT], shown[KIND_PET], shown[KIND_TOY], shown[KIND_CONSUMABLE], shown[KIND_APPEARANCE], shown[KIND_CURIOSITY], shown[KIND_FISH], shown[KIND_ITEM], shown[KIND_SPELL], GetMSTimeDiffToNow(start));
     }
 
     uint32 Hash(uint32 seed)
@@ -2329,6 +2377,9 @@ namespace Journal::Collections
 
     namespace
     {
+        // Tofu (C15): the kinds the O command sends as held, used before, or on another character.
+        constexpr std::array<uint8, 3> HELD_KINDS = { KIND_TOY, KIND_CURIOSITY, KIND_FISH };
+
         // Items each character used this run, so an answer shows a use before its row is written.
         // OnPlayerSpellCast runs on the map threads.
         std::mutex sUsedLock;
@@ -2342,17 +2393,21 @@ namespace Journal::Collections
         }
     }
 
-    // A toy or a consumable: used ones are recorded.
+    // What is used from its page (a toy, a consumable, a curiosity, a fishing prize): used ones are recorded.
     bool TofuTracksUse(uint32 item)
     {
-        return sBuilt && (Find(KIND_TOY, item) || Find(KIND_CONSUMABLE, item));
+        return sBuilt && (Find(KIND_TOY, item) || Find(KIND_CONSUMABLE, item) || Find(KIND_CURIOSITY, item) || Find(KIND_FISH, item));
     }
 
-    // Tofu (C8): an item that is collected by putting it in its trophy slot (a toy, a tabard or a
-    // shirt). JournalTofuCollectTrophy.cpp asks; false until the catalog is built.
+    // Tofu (C8): an item that is collected by putting it in its trophy slot (TROPHY_KINDS, less what is used up). JournalTofuCollectTrophy.cpp asks; false until the catalog is built.
     bool TofuIsTrophyItem(uint32 item)
     {
-        return sBuilt && (Find(KIND_TOY, item) || Find(KIND_APPEARANCE, item));
+        if (!sBuilt)
+            return false;
+        for (uint8 kind : TROPHY_KINDS)
+            if (Entry const* e = Find(kind, item))
+                return !(e->flags & ENTRY_USED);
+        return false;
     }
 
     // True the first time this run the character uses the item.
@@ -2375,13 +2430,16 @@ namespace Journal::Collections
     //   2  in the bags or bank of another of the account's characters (named)
     //   3  used before by one of the account's characters, held by none now (a used-up toy)
     //   4  a consumable this character has used
+    //   5  a curiosity that is used up, used by one of the account's characters
+    // Curiosities and trophy fish are sent like toys.
     // 0 and 1 are upstream's; an old addon reads 2 and 3 as collected, and lists no consumables.
     void HandleOwnedToys(Player* player, std::string const& req)
     {
         std::map<uint32, std::string> rows;
-        for (Entry const& e : sData.entries[KIND_TOY])
-            if (player->HasItemCount(e.id, 1, true))
-                rows[e.id] = Acore::StringFormat("{},{}", e.id, player->HasItemCount(e.id, 1, false) ? 1 : 0);
+        for (uint8 kind : HELD_KINDS)
+            for (Entry const& e : sData.entries[kind])
+                if (!(e.flags & ENTRY_USED) && player->HasItemCount(e.id, 1, true))
+                    rows[e.id] = Acore::StringFormat("{},{}", e.id, player->HasItemCount(e.id, 1, false) ? 1 : 0);
         auto send = [](Player* player, std::string const& req, std::map<uint32, std::string> const& rows)
         {
             std::vector<std::string> list;
@@ -2392,7 +2450,7 @@ namespace Journal::Collections
             SendRows(player, "OD:" + req, list);
             Send(player, "OE:" + req);
         };
-        if (sData.entries[KIND_TOY].empty() && sData.entries[KIND_CONSUMABLE].empty())
+        if (sData.entries[KIND_TOY].empty() && sData.entries[KIND_CONSUMABLE].empty() && sData.entries[KIND_CURIOSITY].empty() && sData.entries[KIND_FISH].empty())
         {
             send(player, req, rows);
             return;
@@ -2404,8 +2462,10 @@ namespace Journal::Collections
         static std::string const toyList = []
         {
             std::vector<uint32> ids;
-            for (Entry const& e : sData.entries[KIND_TOY])
-                ids.push_back(e.id);
+            for (uint8 kind : HELD_KINDS)
+                for (Entry const& e : sData.entries[kind])
+                    if (!(e.flags & ENTRY_USED))
+                        ids.push_back(e.id);
             return ids.empty() ? std::string("0") : IdList(ids, 0, ids.size());
         }();
         WorldSession* session = player->GetSession();
@@ -2428,6 +2488,18 @@ namespace Journal::Collections
                 std::map<uint32, std::pair<uint32, std::string>> elsewhere; // toy -> (guid, name)
                 std::set<uint32> usedToys;
                 std::set<uint32> consumed;
+                std::set<uint32> usedUp;
+                auto noteUse = [&](uint32 item, bool mine)
+                {
+                    for (uint8 kind : HELD_KINDS)
+                        if (Entry const* e = Find(kind, item))
+                        {
+                            (e->flags & ENTRY_USED ? usedUp : usedToys).insert(item);
+                            return;
+                        }
+                    if (mine && Find(KIND_CONSUMABLE, item))
+                        consumed.insert(item);
+                };
                 if (result)
                     do
                     {
@@ -2438,18 +2510,11 @@ namespace Journal::Collections
                         uint32 item = uint32(f[3].Get<uint64>());
                         if (kind == 0)
                             elsewhere.try_emplace(item, owner, name);
-                        else if (Find(KIND_TOY, item))
-                            usedToys.insert(item);
-                        else if (owner == me && Find(KIND_CONSUMABLE, item))
-                            consumed.insert(item);
+                        else
+                            noteUse(item, owner == me);
                     } while (result->NextRow());
                 for (uint32 item : UsedThisRun(me))
-                {
-                    if (Find(KIND_TOY, item))
-                        usedToys.insert(item);
-                    else if (Find(KIND_CONSUMABLE, item))
-                        consumed.insert(item);
-                }
+                    noteUse(item, true);
                 for (auto const& [item, who] : elsewhere)
                     if (!rows.count(item))
                         rows[item] = Acore::StringFormat("{},2,{}", item, Escape(who.second, 24));
@@ -2458,6 +2523,8 @@ namespace Journal::Collections
                         rows[item] = Acore::StringFormat("{},3", item);
                 for (uint32 item : consumed)
                     rows[item] = Acore::StringFormat("{},4", item);
+                for (uint32 item : usedUp)
+                    rows[item] = Acore::StringFormat("{},5", item);
                 send(player, req, rows);
             }));
     }

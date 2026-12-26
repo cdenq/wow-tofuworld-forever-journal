@@ -1,4 +1,4 @@
--- Tofu: the sidebar of the Collections pages (Mounts, Pets, Toys, Consumables, Tabards and Shirts): the categories of each page, and the three ways its Organize button sorts them (claude/cj/collections.md, Categories). Which type an entry is comes with the catalog (world table mod_forever_journal_tofu_collections_category, written by tools/build_collection_categories.py); its sources and expansion from what the catalog had already. The list at the left is core's sidebar (J.CreateRail).
+-- Tofu: the sidebar of the Collections pages (Mounts, Pets, Toys, Consumables, Tabards and Shirts, Curiosities, Trophy Fish): the categories of each page, and the three ways its Organize button sorts them (claude/cj/collections.md, Categories). Which type an entry is comes with the catalog (world table mod_forever_journal_tofu_collections_category, written by tools/build_collection_categories.py); its sources and expansion from what the catalog had already. The list at the left is core's sidebar (J.CreateRail).
 --
 --   J.COLLECTION_ORDERS                       { { key, name, tip } }: T by type, S by source, E by expansion
 --   J.CollectionOrder(kind)                   the order the character picked for a page
@@ -74,7 +74,6 @@ local TYPES = {
 		{ "teleport", "Teleports", "INV_Misc_Rune_01" },
 		{ "firework", "Fireworks and Throwables", "INV_Misc_MissileSmall_Red" },
 		{ "gadget", "Gadgets", "INV_Gizmo_01" },
-		{ "gear", "Gear with Effects", "INV_Sword_27" },
 		{ "banner", "Banners and Outfits", "INV_BannerPVP_01" },
 		{ "food", "Food and Party", "INV_Misc_Food_15" },
 		{ "holiday", "Holiday", "INV_Holiday_Christmas_Present_01" },
@@ -102,6 +101,30 @@ local TYPES = {
 			{ "tabard-city", "Cities", "INV_Shirt_GuildTabard_01" }, { "tabard-faction", "Factions", "INV_Misc_TabardPVP_01" }, { "tabard-pvp", "PvP", "INV_BannerPVP_01" }, { "tabard-event", "Special", "INV_Holiday_Christmas_Present_01" } } },
 		{ "g-shirt", "Shirts", "INV_Shirt_White_01", {
 			{ "shirt-crafted", "Tailored", "INV_Shirt_Blue_01" }, { "shirt-start", "Starting Outfits", "INV_Shirt_05" }, { "shirt-city", "City Doublets", "INV_Shirt_Red_01" }, { "shirt-other", "Other Shirts", "INV_Shirt_White_01" } } },
+		OTHER,
+	},
+	curiosities = {
+		{ "g-move", "Movement and Travel", "INV_Boots_02", {
+			{ "movement", "Speed and Movement", "INV_Boots_02" }, { "teleport", "Teleports", "INV_Misc_Rune_01" } } },
+		{ "g-summon", "Summons and Disguises", "INV_Misc_Head_Dragon_Bronze", {
+			{ "summon", "Summons", "INV_Misc_Head_Dragon_Bronze" }, { "disguise", "Disguises", "INV_Misc_Orb_02" } } },
+		{ "g-power", "Spells in a Bottle", "INV_Wand_01", {
+			{ "control", "Control", "Spell_Nature_Polymorph" }, { "mana", "Mana and Health", "INV_Potion_76" }, { "ward", "Wards and Shields", "INV_Shield_06" }, { "blast", "Blasts", "Spell_Fire_FlameBolt" }, { "gadget", "Gadgets", "INV_Gizmo_01" } } },
+		{ "proc", "Proc Weapons", "INV_Sword_27" },
+		{ "figurine", "Figurines", "INV_Misc_Gem_Emerald_01" },
+		{ "g-look", "Outfits", "INV_Chest_Cloth_17", {
+			{ "holiday", "Holiday Outfits", "INV_Holiday_Christmas_Present_01" }, { "mask", "Hallow's End Masks", "INV_Mask_01" }, { "clothes", "Dress Clothes and Hats", "INV_Chest_Cloth_17" }, { "fun", "Just for Fun", "INV_Misc_Toy_10" } } },
+		{ "cosmetic", "Cosmetic Consumables", "INV_Potion_10" },
+		OTHER,
+	},
+	fish = {
+		{ "g-fish", "Trophy Fish", "INV_Misc_Fish_35", {
+			{ "held", "Held Fish", "INV_Misc_Fish_35" }, { "big", "Groupers and Lobsters", "INV_Misc_Fish_14" } } },
+		{ "contest", "Contest Fish and Prizes", "INV_Misc_Note_01" },
+		{ "gear", "Poles, Hats, and Boots", "INV_Fishingpole_02" },
+		{ "treasure", "Fishing Treasures", "INV_Box_02" },
+		{ "g-coin", "Dalaran Fountain Coins", "INV_Misc_Coin_01", {
+			{ "coin-gold", "Gold Coins", "INV_Misc_Coin_01" }, { "coin-silver", "Silver Coins", "INV_Misc_Coin_03" }, { "coin-copper", "Copper Coins", "INV_Misc_Coin_05" } } },
 		OTHER,
 	},
 }

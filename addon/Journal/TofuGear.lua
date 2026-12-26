@@ -1,8 +1,8 @@
 -- Tofu Worldview fork: the Armory tab, named Gear until 2026-12-26 (its key, file names, and server prefix still are; batch dec18-journal, T4). Server prefix GEAR (src/JournalTofuGear.cpp).
 --
--- Every dungeon set, raid tier set, PvP set by season, and legendary, as cards: which pieces this character has collected (has now, or has had since install), where each piece comes from (the shared source lookup, W kind I), the tokens a piece is bought or turned in with, and for a legendary the quest chain that rewards it. A card's pieces can be tried on the model.
+-- Every dungeon set, raid tier set, PvP set by season, legendary, showpiece weapon, and heirloom, as cards: which pieces this character has collected (has now, or has had since install), where each piece comes from (the shared source lookup, W kind I), the tokens a piece is bought or turned in with, and for a legendary the quest chain that rewards it. A card's pieces can be tried on the model.
 --
--- For other tabs: Journal.OpenGear(group, tier) opens the tab on a group ("D", "R", "P", "L") and tier label; J.LoadGearCatalog(done) gives the catalog (the PvP tab's Gear section can list group "P" from it).
+-- For other tabs: Journal.OpenGear(group, tier) opens the tab on a group ("D", "R", "P", "L", "W", "H") and tier label; J.LoadGearCatalog(done) gives the catalog (the PvP tab's Gear section can list group "P" from it).
 
 local J = Journal
 local setShown = J.SetShown
@@ -17,7 +17,9 @@ local GROUPS = {
 	{ key = "R", name = "Raid Tiers", icon = "Interface\\Icons\\INV_Chest_Plate16" },
 	{ key = "D", name = "Dungeon Sets", icon = "Interface\\Icons\\Achievement_Boss_EdwinVancleef" },
 	{ key = "P", name = "PvP", icon = "Interface\\Icons\\Achievement_BG_winWSG" },
-	{ key = "L", name = "Legendaries", icon = "Interface\\Icons\\INV_Hammer_Unique_Sulfuras" },
+	{ key = "L", name = "Legendary Weapons", icon = "Interface\\Icons\\INV_Hammer_Unique_Sulfuras" },
+	{ key = "W", name = "Showpiece Weapons", icon = "Interface\\Icons\\INV_Sword_39" },
+	{ key = "H", name = "Heirlooms", icon = "Interface\\Icons\\INV_Axe_09" },
 }
 
 -- InventoryType, in the order the pieces are listed (src/JournalTofuGear.cpp folds robes into chest).
@@ -182,7 +184,7 @@ local function report()
 			if complete(c) then done = done + 1 end
 		end
 	end
-	Journal.SetTabProgress(KEY, done, total, "Sets and legendaries this character has every piece of, in all four groups.")
+	Journal.SetTabProgress(KEY, done, total, "Sets and legendaries this character has every piece of, in every group.")
 end
 
 J.ProvideProgress(KEY, function (fresh)
@@ -928,7 +930,7 @@ local gearPanel = Journal.TofuTab("gear", {
 	end,
 })
 
--- Opens the Armory tab on a group ("D", "R", "P", "L") and, optionally, a tier label.
+-- Opens the Armory tab on a group ("D", "R", "P", "L", "W", "H") and, optionally, a tier label.
 function Journal.OpenGear(group, tier)
 	if not gearPanel then return false end
 	J.RememberPlace("gear")

@@ -5,7 +5,7 @@ local capability = true
 local itemId = 900
 Journal = {
  HELLO_HINTS = 512, HELLO_COLLECTIONS = 16, serverReady = true,
- KINDS = { mounts = { noun = "mount" }, pets = { noun = "pet" }, toys = { noun = "toy" } },
+ KINDS = { mounts = { noun = "mount" }, pets = { noun = "pet" }, toys = { noun = "toy", item = true }, curiosities = { noun = "curiosity", item = true }, fish = { noun = "fishing trophy", item = true } },
  On = function(event, fn) handlers[event] = fn end,
  Has = function() return capability end,
  Request = function(cmd, _, done) requests[cmd] = done end,
@@ -17,7 +17,7 @@ Journal = {
  RefreshToys = function() end,
  After = function(_, fn) table.insert(delayed, fn) end,
  LoadCatalog = function(kind, done)
-  done({list = {{id = kind == "toys" and 900 or 123, item = 901}}})
+  done({list = {{id = kind == "toys" and 900 or kind == "curiosities" and 902 or 123, item = 901}}})
  end,
 }
 GameTooltip = { lines = {}, hooks = {} }

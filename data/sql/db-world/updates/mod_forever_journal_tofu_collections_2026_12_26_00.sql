@@ -5016,7 +5016,7 @@ INSERT INTO `mod_forever_journal_tofu_collections_category` (`Kind`, `ID`, `Cate
 ('T', 810, 'gear'),
 ('T', 942, 'gear');
 INSERT INTO `mod_forever_journal_tofu_collections_category` (`Kind`, `ID`, `Category`) VALUES
-('T', 1187, 'gear'),
+('T', 1187, 'summon'),
 ('T', 1404, 'gear'),
 ('T', 1973, 'form'),
 ('T', 3456, 'gadget'),

@@ -39,7 +39,7 @@ local function itemHints(tip)
 	achievementHints(tip, "I", id)
 	for _, ref in ipairs(collectionItems[id] or {}) do
 		if not J.Owned(ref.kind, ref.entry) then
-			local text = ref.kind == "toys" and "Collect toy" or ("Learn " .. J.KINDS[ref.kind].noun)
+			local text = J.KINDS[ref.kind].item and "Collect " .. J.KINDS[ref.kind].noun or ("Learn " .. J.KINDS[ref.kind].noun)
 			if J.EntryLocked(ref.entry) then text = text .. " (later progression stage)"
 			elseif not J.Usable(ref.entry) then text = text .. " (another class or faction)" end
 			addHint(tip, text)
@@ -84,14 +84,14 @@ local function load()
 		J.Fire("COMPANIONS")
 		J.RefreshToys()
 		-- Spread catalog requests across the transport's token refill window.
-		for i, kind in ipairs({ "mounts", "pets", "toys" }) do
+		for i, kind in ipairs({ "mounts", "pets", "toys", "curiosities", "fish" }) do
 			local k = kind
 			J.After(i * 2, function ()
 				if generation ~= current then return end
 				J.LoadCatalog(k, function (catalog)
 					if not catalog or generation ~= current then return end
 					for _, entry in ipairs(catalog.list) do
-						local item = k == "toys" and entry.id or entry.item
+						local item = J.KINDS[k].item and entry.id or entry.item
 						if item and item > 0 then
 							collectionItems[item] = collectionItems[item] or {}
 							table.insert(collectionItems[item], { kind = k, entry = entry })

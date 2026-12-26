@@ -277,7 +277,7 @@ end
 -- Tofu: the sub-tab's label. The trophy kinds count for the account, the rest for this character in every view.
 local function reportProgress(kind, have, total)
 	local info = J.KINDS[kind]
-	Journal.SetTabProgress(kind, have, total, (info.have or "Collected") .. (info.trophy and " on the account: in their trophy slots." or " by this character."))
+	Journal.SetTabProgress(kind, have, total, (info.have or "Collected") .. (info.trophy and " on the account: in their trophy slots" .. (kind == "curiosities" and ", or used up." or ".") or " by this character."))
 end
 
 -- The same without the page: the catalog, then what is owned.
@@ -289,7 +289,9 @@ local function provideProgress(kind)
 			if not catalog then return end
 			local function count() reportProgress(kind, J.CollectionCount(kind, catalog)) end
 			if not fresh then count() return end
-			if info.trophy then J.RefreshTrophies(count)
+			if info.trophy then
+				-- Tofu (C15): used-up curiosities come with where the toys are.
+				if kind == "curiosities" then J.RefreshToys(function () J.RefreshTrophies(count) end) else J.RefreshTrophies(count) end
 			elseif info.item then J.RefreshToys(count)
 			else
 				if kind == "mounts" then J.Fire("COMPANIONS") end
@@ -1195,14 +1197,16 @@ local function buildTab(kind, panel)
 			end
 			if #names > 0 then table.insert(bits, table.concat(names, ", ") .. " only") end
 		end
-		if info.trophy then
+		if info.trophy and J.UsedUpKind(e) then
+			table.insert(bits, e.mine and "|cff66ff66Collected|r (used by one of your characters)" or "|cff9d9d9dNot collected|r (use one to collect it)")
+		elseif info.trophy then
 			-- Tofu (C8): collected while it sits in its trophy slot; where the account holds one otherwise.
 			local t = J.Trophy(e)
 			if t then
 				table.insert(bits, "|cff66ff66Collected|r (in its trophy slot" .. (t.by ~= "" and (", put in by " .. t.by) or "") .. ")")
 			else
 				local held, owner
-				if kind == "toys" then held, owner = J.ToyState(e)
+				if info.held and not J.UsedUpKind(e) then held, owner = J.ToyState(e)
 				elseif (GetItemCount(e.id) or 0) > 0 then held = 1
 				elseif (GetItemCount(e.id, true) or 0) > 0 then held = 0 end
 				if held == 1 then
@@ -1241,6 +1245,8 @@ local function buildTab(kind, panel)
 
 		if trophySlot then
 			local t = J.Trophy(e)
+			setShown(trophySlot, not J.UsedUpKind(e))
+			setShown(trophyLabel, not J.UsedUpKind(e))
 			trophySlot.icon:SetTexture(J.ItemIcon(e.id))
 			trophySlot.icon:SetDesaturated(t == nil)
 			trophySlot.icon:SetAlpha(t and 1 or 0.3)
@@ -1541,6 +1547,17 @@ function Journal.ShowCollection(kind, id)
 	return true
 end
 
+-- Tofu (C15): Curiosities and Trophy Fish in the row of sub-tabs, after Tabards and Shirts, unless TofuTabs.lua has them.
+for _, top in ipairs(J.TOP_TABS or {}) do
+	if top.key == "collections" and not J.TAB_GROUP.curiosities then
+		local at = #top.subs
+		for i, key in ipairs(top.subs) do if key == "appearance" then at = i end end
+		table.insert(top.subs, at + 1, "curiosities")
+		table.insert(top.subs, at + 2, "fish")
+		for rank, key in ipairs(top.subs) do J.TAB_GROUP[key] = { top = top.key, rank = rank } end
+	end
+end
+
 for _, def in ipairs({
 	{ key = "mounts", order = 30, icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
 	{ key = "pets", order = 40, icon = "Interface\\Icons\\INV_Box_PetCarrier_01" },
@@ -1549,6 +1566,9 @@ for _, def in ipairs({
 	{ key = "consumables", order = 55, icon = "Interface\\Icons\\INV_Misc_Food_15" },
 	-- Tofu (C8): after Consumables.
 	{ key = "appearance", order = 57, icon = "Interface\\Icons\\INV_Shirt_GuildTabard_01" },
+	-- Tofu (C15): after Tabards and Shirts.
+	{ key = "curiosities", order = 58, icon = "Interface\\Icons\\INV_Misc_Bone_ElfSkull_01" },
+	{ key = "fish", order = 59, icon = "Interface\\Icons\\INV_Misc_Fish_35" },
 }) do
 	local load
 	J.AddSection({

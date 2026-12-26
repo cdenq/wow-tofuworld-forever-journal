@@ -13,7 +13,7 @@ local progression = true
 local list = {}
 Journal = {
 	HELLO_PROGRESSION = 1, Has = function () return progression end,
-	KINDS = { mounts = { name = "Mounts" }, pets = { name = "Pets" }, toys = { name = "Toys" }, consumables = { name = "Consumables" }, appearance = { name = "Tabards and Shirts" } },
+	KINDS = { mounts = { name = "Mounts" }, pets = { name = "Pets" }, toys = { name = "Toys" }, consumables = { name = "Consumables" }, appearance = { name = "Tabards and Shirts" }, curiosities = { name = "Curiosities" }, fish = { name = "Trophy Fish" } },
 	SOURCE = { { bit = 1, name = "Vendor" }, { bit = 2, name = "Drop" }, { bit = 0x1000, name = "Guild Vendor" } },
 	EachListed = function (_, _, fn) for _, e in ipairs(list) do fn(e, e.mine) end end,
 }
@@ -24,7 +24,7 @@ local errors = 0
 local function check(what, ok) if not ok then errors = errors + 1 print("ERROR " .. what) end end
 
 -- The SQL's keys, and no id used twice on a page.
-local letters = { M = "mounts", P = "pets", T = "toys", K = "consumables", A = "appearance" }
+local letters = { M = "mounts", P = "pets", T = "toys", K = "consumables", A = "appearance", U = "curiosities", F = "fish" }
 local keys, used = {}, {}
 for kind, groups in pairs(J.COLLECTION_TYPES) do
 	keys[kind], used[kind] = {}, {}
@@ -38,10 +38,21 @@ for kind, groups in pairs(J.COLLECTION_TYPES) do
 		for _, c in ipairs(g[4] or {}) do add(c, c[1]) end
 	end
 end
-local rows = 0
+local rows, moved = 0, {}
+-- The items of Curiosities and Trophy Fish (tools/build_curiosities.py): on no other page, so a row of Toys or Consumables for one files nothing.
+for line in io.lines(dir .. "/../../data/sql/db-world/updates/mod_forever_journal_tofu_collections_2026_12_26_01.sql") do
+	local item, letter, key = line:match("^%((%d+), '([UFA])', '([%w%-]+)', '")
+	if item then
+		check("item " .. item .. " is on two pages", not moved[item])
+		moved[item] = true
+		check(letters[letter] .. ": item " .. item .. " is filed under " .. key .. ", which is not a category of the page", keys[letters[letter]][key] == "leaf")
+		used[letters[letter]][key] = true
+	end
+end
+check("no rows read from the curiosities SQL", moved["4984"] and moved["6292"])
 for line in io.lines(dir .. "/../../data/sql/db-world/updates/mod_forever_journal_tofu_collections_2026_12_26_00.sql") do
-	local letter, key = line:match("^%('(%u)', %d+, '([%w%-]+)'%)")
-	if letter then
+	local letter, id, key = line:match("^%('(%u)', (%d+), '([%w%-]+)'%)")
+	if letter and (letter == "M" or letter == "P" or not moved[id]) then
 		rows = rows + 1
 		if keys[letters[letter]][key] ~= "leaf" and not used[letters[letter]][key] then check(letters[letter] .. ": the SQL files under " .. key .. ", which is not a category of the page", false) end
 		used[letters[letter]][key] = true

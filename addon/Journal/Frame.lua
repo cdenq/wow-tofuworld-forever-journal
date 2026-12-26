@@ -812,17 +812,14 @@ local function paintTab(tab, complete)
 	end
 end
 
-local labelSub, titleText, askProgress -- defined below, after the sections table is filled
+local labelSub, fitSubs, titleText, askProgress -- defined below, after the sections table is filled
 local function updateTabs()
 	local current = sections[J.view.section]
 	local currentTop = current and topByKey[current.top]
 	for _, t in ipairs(tops) do
 		if t == currentTop then PanelTemplates_SelectTab(t.tab) else PanelTemplates_DeselectTab(t.tab) end
 	end
-	if currentTop then
-		for _, s in ipairs(currentTop.subs) do labelSub(s, s == current) end
-	end
-	layoutSubs(currentTop)
+	if currentTop then fitSubs(currentTop) else layoutSubs(nil) end
 	if currentTop then
 		for _, s in ipairs(currentTop.subs) do
 			s.subTab:SetSelected(s == current)
@@ -959,7 +956,7 @@ end
 function labelSub(s, selected)
 	local p = s.progress
 	local text = s.name
-	if p and p.total and p.total > 0 then
+	if p and p.total and p.total > 0 and (selected or not s.short) then
 		local both = p.sides and p.sides.H and p.sides.A
 		local parts = {}
 		local function part(color, c)
@@ -982,6 +979,23 @@ function labelSub(s, selected)
 		setTabText(s.subTab, text)
 	end
 	paintTab(s.subTab, p and p.complete)
+end
+
+-- Labels and places the sub-tabs of the shown top tab. A row too long for the window drops the completion from the tabs that aren't open; it stays in their hovers.
+function fitSubs(top)
+	local current, room, used = sections[J.view.section], WIDTH - 2 * (dragon and 10 or 16) - 4, 0
+	for i, s in ipairs(top.subs) do
+		s.short = nil
+		labelSub(s, s == current)
+		used = used + s.subTab:GetWidth() + (i > 1 and (dragon and SUB_GAP or -SUB_GAP * 2) or 0)
+	end
+	if used > room then
+		for _, s in ipairs(top.subs) do
+			s.short = true
+			labelSub(s, s == current)
+		end
+	end
+	layoutSubs(top)
 end
 
 -- The Work in Progress notice of a top tab with a notice text (J.TOP_TABS): over the page each time a sub-tab opens, until Okay. NOTICE_CLOSED fires after Okay, for what draws above the window and hides while J.NoticeShown().
@@ -1299,9 +1313,8 @@ function Journal.SetTabProgress(key, done, total, tip, sides)
 		end
 	end
 	s.progress = p
-	labelSub(s, J.view.section == key)
 	local top = topByKey[s.top]
-	if top and frame:IsShown() and sections[J.view.section] and sections[J.view.section].top == s.top then layoutSubs(top) end
+	if top and frame:IsShown() and sections[J.view.section] and sections[J.view.section].top == s.top then fitSubs(top) else labelSub(s, J.view.section == key) end
 	if top and AVERAGED[top.key] then averageTop(top, s) end
 	return true
 end

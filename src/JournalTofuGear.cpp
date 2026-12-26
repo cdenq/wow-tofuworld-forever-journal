@@ -1,7 +1,7 @@
 /*
  * mod-forever-journal, Tofu Worldview fork: the Gear tab, server side (batch dec18-journal, T4). Addon side: addon/Journal/TofuGear.lua.
  *
- * Four groups of cards, each card a set (or a legendary) with its pieces, where each piece comes from, and which ones the character has collected:
+ * Six groups of cards, each card a set (or a legendary, a showpiece weapon, or an heirloom) with its pieces, where each piece comes from, and which ones the character has collected:
  *
  *   D  Dungeon sets 1 and 2                    from mod_forever_journal_tofu_gear_set (world database; tools/build_gear_sets.py)
  *   R  Raid tiers 1 to 10 (and 2.5)            the same table; a set with split = 1 has one variant per item level (10 player, 25 player, heroic)
@@ -16,7 +16,7 @@
  *
  *   GEAR:<req>              -> GEARR:<req>:<cards>:<complete>, GEARD rows, GEARE
  *       row  C,<card>,<group>,<sort>,<faction>,<class mask>,<era>,<slots>,<have>,<variants>,<tier>,<name>
- *            group D, R, P, L; sort orders tiers (and seasons) within the group; faction 0 both, 1 Alliance, 2 Horde; class mask 0 all classes;
+ *            group D, R, P, L, W, H (mod_forever_journal_tofu_gear_item lists W); sort orders tiers (and seasons) within the group; faction 0 both, 1 Alliance, 2 Horde; class mask 0 all classes;
  *            era the most open era of its pieces with a source; slots and have: the variant with the most collected slots
  *   GEARC:<req>:<card>      -> GEARCR:<req>:<card>:<rows>, GEARCD rows, GEARCE
  *       row  V,<variant>,<item level>,<quality>,<label>
@@ -62,6 +62,8 @@ namespace
     constexpr char GROUP_RAID = 'R';
     constexpr char GROUP_PVP = 'P';
     constexpr char GROUP_LEGENDARY = 'L';
+    constexpr char GROUP_SHOWPIECE = 'W';
+    constexpr char GROUP_HEIRLOOM = 'H';
 
     constexpr uint32 CLASSMASK_ALL = 0x5FF;
     constexpr uint32 ITEM_QUALITY_LEGEND = 5;
@@ -389,6 +391,12 @@ namespace
                 c.name = proto.Name1;
                 c.tier = proto.ItemLevel <= 92 ? "Classic" : proto.ItemLevel <= 164 ? "The Burning Crusade" : "Wrath of the Lich King";
                 c.sort = proto.ItemLevel <= 92 ? 1 : proto.ItemLevel <= 164 ? 2 : 3;
+                // What isn't a weapon: the parts of one, and the few others.
+                if (proto.Class != ITEM_CLASS_WEAPON)
+                {
+                    c.tier = "Parts and Other Legendaries";
+                    c.sort = 9;
+                }
             }
             c.variants[0].push_back(proto.ItemId);
             if (!c.chain.empty())
@@ -422,6 +430,73 @@ namespace
         }
         for (auto& [name, c] : byName)
             sCandidates.push_back(std::move(c));
+    }
+
+    // Heirlooms, one card each.
+    void AddHeirloomCandidates()
+    {
+        std::map<std::string, Candidate> byName;
+        for (auto const& [entry, proto] : *sObjectMgr->GetItemTemplateStore())
+        {
+            if (proto.Quality != ITEM_QUALITY_HEIRLOOM || (proto.Class != ITEM_CLASS_WEAPON && proto.Class != ITEM_CLASS_ARMOR) || Unlisted(proto.Name1))
+                continue;
+            Candidate& c = byName[proto.Name1];
+            c.group = GROUP_HEIRLOOM;
+            c.name = proto.Name1;
+            bool const jewelry = proto.InventoryType == INVTYPE_TRINKET || proto.InventoryType == INVTYPE_FINGER;
+            c.tier = proto.Class == ITEM_CLASS_WEAPON ? "Weapons" : jewelry ? "Trinkets and Rings" : "Shoulders and Chests";
+            c.sort = proto.Class == ITEM_CLASS_WEAPON ? 1 : jewelry ? 3 : 2;
+            c.variants[0].push_back(proto.ItemId);
+        }
+        for (auto& [name, c] : byName)
+            sCandidates.push_back(std::move(c));
+    }
+
+    // The Showpiece Weapons of mod_forever_journal_tofu_gear_item (tools/build_curiosities.py), one card per name and tier.
+    void AddShowpieceCandidates()
+    {
+        QueryResult result = WorldDatabase.Query("SELECT `ItemID`, `Tier`, `Sort` FROM `mod_forever_journal_tofu_gear_item`");
+        if (!result)
+        {
+            LOG_ERROR("module", "mod-forever-journal: mod_forever_journal_tofu_gear_item is empty or missing; the Armory has no Showpiece Weapons");
+            return;
+        }
+        std::map<std::pair<uint16, std::string>, std::vector<ItemTemplate const*>> byName;
+        std::map<uint16, std::string> tiers;
+        do
+        {
+            Field* f = result->Fetch();
+            ItemTemplate const* proto = sObjectMgr->GetItemTemplate(f[0].Get<uint32>());
+            if (!proto)
+                continue;
+            uint16 const sort = f[2].Get<uint16>();
+            tiers[sort] = f[1].Get<std::string>();
+            byName[{ sort, proto->Name1 }].push_back(proto);
+        } while (result->NextRow());
+        for (auto const& [key, protos] : byName)
+        {
+            Candidate c;
+            c.group = GROUP_SHOWPIECE;
+            c.sort = key.first;
+            c.tier = tiers[key.first];
+            c.name = key.second;
+            // Items of one name for the same slot are versions of it; for different slots (the Warblades of the Hakkari) they are a pair.
+            std::unordered_set<uint32> slots;
+            for (ItemTemplate const* proto : protos)
+                slots.insert(proto->InventoryType);
+            bool const versions = slots.size() < protos.size();
+            for (ItemTemplate const* proto : protos)
+            {
+                uint32 const variant = versions ? proto->ItemLevel : 0;
+                c.variants[variant].push_back(proto->ItemId);
+                if (versions)
+                {
+                    char const* label = VariantLabel(proto->ItemLevel);
+                    c.labels[variant] = label ? label : Acore::StringFormat("Item level {}", proto->ItemLevel);
+                }
+            }
+            sCandidates.push_back(std::move(c));
+        }
     }
 
     // The tokens each piece is bought or turned in with: vendor extended cost items and quest required items, currencies left out.
@@ -475,6 +550,8 @@ namespace
         sTokens.clear();
         AddSetCandidates(LoadSetRows());
         AddLegendaryCandidates();
+        AddShowpieceCandidates();
+        AddHeirloomCandidates();
         for (Candidate const& c : sCandidates)
             for (auto const& [key, list] : c.variants)
                 sTracked.insert(list.begin(), list.end());
@@ -488,7 +565,7 @@ namespace
                 for (auto const& [item, count] : step.items)
                     wanted.insert(item);
         items.insert(items.end(), wanted.begin(), wanted.end());
-        LOG_INFO("module", "mod-forever-journal: Gear tab: {} set and legendary candidates, {} pieces, {} items looked up", sCandidates.size(), sTracked.size(), wanted.size());
+        LOG_INFO("module", "mod-forever-journal: Gear tab: {} candidates, {} pieces, {} items looked up", sCandidates.size(), sTracked.size(), wanted.size());
     }
 
     // After startup: keep what has a source on this realm.

@@ -257,7 +257,7 @@ end
 local function load()
 	if not frame then build() end
 	local g = goal()
-	if g and g.kind == "toys" and J.Has(J.HELLO_COLLECTIONS) then J.RefreshToys() end
+	if g and J.KINDS[g.kind] and J.KINDS[g.kind].held and J.Has(J.HELLO_COLLECTIONS) then J.RefreshToys() end
 	current = {}
 	watchKills(nil)
 	if not g or not J.KINDS[g.kind] or not J.Has(J.HELLO_COLLECTIONS) then frame:Hide() return end
@@ -302,7 +302,7 @@ end)
 J.On("ITEM_INFO", function () if frame and frame:IsShown() then paint() end end)
 J.On("BAGS", function ()
 	local g = goal()
-	if g and g.kind == "toys" and current.e then J.RefreshToys() end
+	if g and J.KINDS[g.kind] and J.KINDS[g.kind].held and current.e then J.RefreshToys() end
 	if current.live then refreshLive() end
 end)
 
