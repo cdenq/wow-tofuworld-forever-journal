@@ -868,7 +868,7 @@ local function buildTab(kind, panel)
 	local function syncUse()
 		if not use or InCombatLockdown() then return end
 		local e = state.selected
-		if e and (e.mine or info.consumable or info.trophy) and J.ItemInBags(kind, e) and panel:IsVisible() and right:IsVisible() then
+		if e and (e.mine or info.consumable or info.trophy) and J.ItemInBags(kind, e) and panel:IsVisible() and right:IsVisible() and not J.NoticeShown() then
 			use:SetAttribute("item", "item:" .. e.id)
 			-- A trinket (Orb of Deception) is put on first: using it from the bags equips it.
 			local equip = IsEquippableItem and IsEquippableItem(e.id) and not (IsEquippedItem and IsEquippedItem(e.id))
@@ -905,6 +905,8 @@ local function buildTab(kind, panel)
 		end)
 		panel:HookScript("OnHide", syncUse)
 		J.frame:HookScript("OnHide", syncUse)
+		-- It draws above the window, so it waits for the Work in Progress notice to close.
+		J.On("NOTICE_CLOSED", syncUse)
 	end
 
 	local sourcesTitle = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")

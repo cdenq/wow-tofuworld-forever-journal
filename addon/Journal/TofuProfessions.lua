@@ -431,7 +431,7 @@ local opener, openerHost, openerSpell
 
 local function placeOpener()
 	if not opener or InCombatLockdown() then return end
-	if openerHost and openerHost:IsVisible() and openerSpell then
+	if openerHost and openerHost:IsVisible() and openerSpell and not J.NoticeShown() then
 		opener:SetAttribute("type", "spell")
 		opener:SetAttribute("spell", openerSpell)
 		opener:SetText("Open " .. openerSpell)
@@ -443,6 +443,9 @@ local function placeOpener()
 		opener:Hide()
 	end
 end
+
+-- It draws above the window, so it waits for the Work in Progress notice to close.
+J.On("NOTICE_CLOSED", placeOpener)
 
 local function makeOpener()
 	if opener then return end

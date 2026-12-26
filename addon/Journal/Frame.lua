@@ -921,6 +921,28 @@ function labelSub(s, selected)
 	end
 end
 
+-- The Work in Progress notice of a top tab with a notice text (J.TOP_TABS): over the page each time a sub-tab opens, until Okay. NOTICE_CLOSED fires after Okay, for what draws above the window and hides while J.NoticeShown().
+local notice
+local function showNotice(topKey)
+	local text
+	for _, def in ipairs(J.TOP_TABS) do if def.key == topKey then text = def.notice end end
+	if not text then
+		if notice then notice:Hide() end
+		return
+	end
+	if not notice then
+		notice = J.CreateWorkNotice(content, text)
+		notice.onClose = function () J.Fire("NOTICE_CLOSED") end
+	end
+	notice:SetNote(text)
+	notice:SetFrameLevel(content:GetFrameLevel() + 30)
+	notice:Show()
+end
+
+function J.NoticeShown()
+	return notice ~= nil and notice:IsShown() and true or false
+end
+
 local function showSection()
 	local s = sections[J.view.section]
 	if not s then
@@ -937,6 +959,8 @@ local function showSection()
 		shownSection.panel:Hide()
 		if shownSection.onHide then pcall(shownSection.onHide, shownSection.panel) end
 	end
+	-- Before the page is built and shown, so that it already knows it is covered.
+	if shownSection ~= s then showNotice(s.top) end
 	local top = topByKey[s.top]
 	frame:SetTitleText(titleText(s))
 	if top then
