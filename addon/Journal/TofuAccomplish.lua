@@ -9,6 +9,8 @@
 --   entry.twin, A.VersionFor(e, side)   the other faction's version of a one-faction achievement; the version a faction can earn
 --   A.LoadRewards(done)              asks once per session for what every achievement gives; A.RewardOf(id): nil until the server answered (an older one never does), false for none, else { item, quality, itemName, once, title, buff, buffName, extras }, extras: { { item, count } } that come in the same letter; A.ExtrasText(extras) names them
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
+--   A.CategoryOf(entry)              the id of the category the Journal lists an achievement in
+--   A.AchievementTree(view)          the category tree of a view, by core's rule (CategoryPage.lua): the top categories, the shown ones by id, and the shown one every id is found in
 --   A.CreateRail(parent, fn)         the category list at the left (core's J.CreateRail): rail:Set(tree, selected)
 --   A.CreateRecent(parent)           the Recently earned card: recent:Set(list)
 --   A.CreateList(parent, kinds)      a scrolling list that only draws what is visible: list:Set(items), items { kind, height, ... }
@@ -90,7 +92,7 @@ local function loadIndex(done)
 			last = tonumber(last) or first
 			if first then
 				for id = first, last do
-					table.insert(idx.list, { id = id, flags = tonumber(r[2]) or 0, faction = tostring(r[3] or "-"), era = tonumber(r[4]) or 0, section = tostring(r[5] or "-") })
+					table.insert(idx.list, { id = id, flags = tonumber(r[2]) or 0, faction = tostring(r[3] or "-"), era = tonumber(r[4]) or 0 })
 				end
 			end
 		end
@@ -248,6 +250,34 @@ function A.RewardOf(id)
 	return rewards[id] or false
 end
 
+-- The Journal's own category tree and what it lists elsewhere than the client does (src/JournalTofuCategories.cpp), asked once per session: { list = { { id, parent, counted, icon, name, tip } }, byId, place = { [achievement] = category } }. false: the server has none, and the client's own categories show.
+local categories
+local clientOrder -- [achievement] = its place in the client's own categories
+local function loadCategories(done)
+	if categories ~= nil then done() return end
+	J.Request("ACHG", nil, function (result)
+		if result then
+			local t = { list = {}, byId = {}, place = {} }
+			for _, r in ipairs(result.rows) do
+				if r[1] == "C" then
+					local tip = J.Unescape(tostring(r[7] or "-"))
+					local c = { id = tonumber(r[2]) or 0, parent = tonumber(r[3]) or 0, counted = tonumber(r[4]) == 1, icon = "Interface\\Icons\\" .. J.Unescape(tostring(r[5])), name = J.Unescape(tostring(r[6])), tip = tip ~= "-" and tip ~= "" and tip or nil }
+					table.insert(t.list, c)
+					t.byId[c.id] = c
+				elseif r[1] == "P" then
+					for id = tonumber(r[3]) or 1, tonumber(r[4]) or 0 do t.place[id] = tonumber(r[2]) end
+				end
+			end
+			categories = #t.list > 0 and t or false
+		end
+		done()
+	end)
+end
+
+function A.CategoryOf(e)
+	return categories and categories.place[e.id] or A.Info(e.id).category
+end
+
 -- PvP is not the same for both factions, so an achievement of it both can earn counts once for each (core's "faction" scope): on the account view it is done when both have it. Everything else both can earn counts once for the account. The four of world events and the Argent Tournament are earned by fighting players.
 local PVP_CATEGORY = 95
 local PVP_ELSEWHERE = { [252] = true, [1261] = true, [1786] = true, [2772] = true }
@@ -275,13 +305,13 @@ function A.Load(done)
 		if not A.entries then
 			A.entries, A.byId = {}, {}
 			for _, r in ipairs(idx.list) do
-				local e = { id = r.id, flags = r.flags, era = r.era, section = r.section, faction = r.faction ~= "-" and r.faction or nil }
+				local e = { id = r.id, flags = r.flags, era = r.era, faction = r.faction ~= "-" and r.faction or nil }
 				table.insert(A.entries, e)
 				A.byId[e.id] = e
 			end
 		end
 		infos = {}
-		loadTexts(function ()
+		loadTexts(function () loadCategories(function ()
 			if A.entries then setScopes() end
 			J.Account.Roster(function ()
 				J.Request("ACHA", nil, function (result)
@@ -294,12 +324,12 @@ function A.Load(done)
 					end)
 				end)
 			end)
-		end)
+		end) end)
 	end)
 end
 
 J.On("CACHE_RESET", function ()
-	A.entries, A.byId, pairsAsked, rewards = nil, nil, nil, nil
+	A.entries, A.byId, pairsAsked, rewards, categories, clientOrder = nil, nil, nil, nil, nil, nil
 	infos = {}
 end)
 
@@ -311,11 +341,17 @@ function A.Count(list, view)
 	return c.done, c.total
 end
 
--- Feats of Strength are listed and counted on their own, but not toward completion, as in the stock window: many can no longer be earned.
+-- Feats of Strength and Other are listed and counted on their own, but not toward completion, as the stock window does with feats: many can no longer be earned. The tree says which categories count.
+local function isCounted(e)
+	local c = categories and categories.byId[A.CategoryOf(e) or 0]
+	if c then return c.counted end
+	return not A.Has(e.flags, A.FLAG_FEAT)
+end
+
 function A.Counted()
 	local out = {}
 	for _, e in ipairs(A.entries or {}) do
-		if not A.Has(e.flags, A.FLAG_STATISTIC) and not A.Has(e.flags, A.FLAG_FEAT) then table.insert(out, e) end
+		if not A.Has(e.flags, A.FLAG_STATISTIC) and isCounted(e) then table.insert(out, e) end
 	end
 	return out
 end
@@ -393,21 +429,8 @@ end
 -----------------------------------------
 -- the category list at the left
 
--- Each category's icon in the sidebar, by the client's category id (Achievement_Category.dbc) or the Journal's own; a tree's own icon comes first, and one missing here gets its parent's. Every file is in the 3.3.5a client's SpellIcon.dbc.
+-- The icon of each statistics category in the sidebar, by the client's category id (Achievement_Category.dbc) or the Journal's own; one missing here gets its parent's. An achievement category's comes from the server with the tree. Every file is in the 3.3.5a client's SpellIcon.dbc.
 local CATEGORY_ICONS = {
-	[92] = "Achievement_General", [96] = "Achievement_Quests_Completed_08", [97] = "INV_Misc_Map02", [95] = "Achievement_BG_winWSG", [168] = "Achievement_Boss_LichKing", [169] = "Trade_BlackSmithing", [201] = "Achievement_Reputation_01", [155] = "Achievement_WorldEvent_Lunar", [81] = "Achievement_Level_80",
-	[14861] = "Achievement_Zone_EasternKingdoms_01", [14862] = "Achievement_Zone_Outland_01", [14863] = "Achievement_Zone_Northrend_01",
-	[14777] = "Achievement_Zone_EasternKingdoms_01", [14778] = "Achievement_Zone_Kalimdor_01", [14779] = "Achievement_Zone_Outland_01", [14780] = "Achievement_Zone_Northrend_01",
-	[165] = "Achievement_Arena_2v2_7", [14801] = "Achievement_BG_winAV", [14802] = "Achievement_BG_winAB", [14803] = "Achievement_BG_winEOS", [14804] = "Achievement_BG_winWSG", [14881] = "Achievement_BG_winSOA", [14901] = "Spell_Frost_ChillingBlast", [15003] = "INV_Shield_61",
-	[14808] = "Achievement_Boss_EdwinVancleef", [14805] = "Achievement_Boss_OmarTheUnscarred_01", [14806] = "Achievement_Dungeon_UtgardeKeep_Normal", [14921] = "Achievement_Dungeon_UtgardeKeep_Heroic", [14922] = "INV_Trinket_Naxxramas04", [14923] = "INV_Trinket_Naxxramas04",
-	[14961] = "Achievement_Dungeon_UlduarRaid_Archway_01", [14962] = "Achievement_Dungeon_UlduarRaid_Archway_01", [15001] = "Achievement_Reputation_ArgentChampion", [15002] = "Achievement_Reputation_ArgentChampion", [15041] = "achievement_dungeon_icecrown_icecrownentrance", [15042] = "achievement_dungeon_icecrown_icecrownentrance",
-	[170] = "INV_Misc_Food_15", [171] = "Trade_Fishing", [172] = "INV_Misc_Bandage_04", [14864] = "INV_Jewelry_Talisman_07", [14865] = "Spell_Fire_FelFireward", [14866] = "INV_Jewelry_Talisman_08",
-	[160] = "Achievement_WorldEvent_Lunar", [187] = "Achievement_WorldEvent_Valentine", [159] = "INV_Egg_09", [163] = "INV_Misc_Toy_04", [161] = "INV_SummerFest_Symbol_High", [162] = "INV_Drink_08", [158] = "Achievement_Halloween_Smiley_01", [14981] = "Achievement_Profession_ChefHat", [156] = "Achievement_WorldEvent_Reindeer", [14941] = "INV_Spear_05",
-	-- Challenges and Progression, this server's own rows of Achievement_Category.dbc
-	[15200] = "Achievement_Boss_Kiljaedan", [15201] = "INV_Misc_Bone_HumanSkull_01", [15202] = "Trade_BlackSmithing", [15203] = "INV_Misc_Gem_Emerald_02", [15204] = "INV_Misc_PocketWatch_01", [15205] = "Achievement_Quests_Completed_08", [15206] = "INV_Crown_02", [15207] = "Achievement_Boss_LichKing", [15208] = "Spell_Shadow_Teleport",
-	-- Tofu Worldview, also its own: Guild Hub, Coinwhistle Financial, and Asmongold
-	[15209] = "INV_Misc_Food_99", [15210] = "INV_Misc_Rune_01", [15211] = "INV_Misc_Coin_01", [15212] = "INV_Misc_Dice_01",
-	-- statistics
 	[130] = "Achievement_Character_Human_Male", [140] = "INV_Misc_Coin_01", [145] = "INV_Potion_54", [147] = "Achievement_Reputation_01", [191] = "INV_Chest_Plate16", [141] = "Ability_DualWield", [128] = "Ability_Rogue_FeignDeath", [135] = "Ability_Hunter_BeastCall02", [136] = "Achievement_PVP_P_01", [137] = "INV_Sword_39",
 	[122] = "INV_Misc_Bone_HumanSkull_01", [123] = "Achievement_Arena_2v2_7", [124] = "Achievement_BG_winWSG", [125] = "Achievement_Boss_EdwinVancleef", [126] = "INV_Misc_Map02", [127] = "Spell_Holy_Resurrection", [133] = "Achievement_Quests_Completed_08", [14807] = "Achievement_Boss_LichKing", [14821] = "Achievement_Boss_EdwinVancleef", [14822] = "Achievement_Boss_Illidan", [14823] = "INV_Trinket_Naxxramas04", [14963] = "Achievement_Dungeon_UlduarRaid_Archway_01", [15021] = "Achievement_Reputation_ArgentChampion", [15062] = "achievement_dungeon_icecrown_icecrownentrance",
 	[132] = "INV_Misc_Book_08", [178] = "Trade_Fishing", [173] = "Trade_BlackSmithing", [134] = "Ability_Mount_RidingHorse", [131] = "INV_Misc_GroupLooking", [21] = "Achievement_BG_winWSG", [152] = "Achievement_Arena_2v2_7", [153] = "Achievement_BG_winAB", [154] = "INV_BannerPVP_02",
@@ -1163,6 +1186,13 @@ function A.BarItems(bars, single)
 	return out
 end
 
+-- The bars of a category that has nothing of its own (J.CategoryPage), one to a row; a click opens the subcategory.
+function A.CategoryBars(children, choose)
+	local bars = {}
+	for _, c in ipairs(children) do table.insert(bars, { text = c.name, done = c.done, total = c.total, tip = c.tip, click = function () choose(c.id) end }) end
+	return A.BarItems(bars, true)
+end
+
 -----------------------------------------
 -- the client's category tree for achievements or statistics
 
@@ -1205,22 +1235,56 @@ function A.Tree(stats, test)
 	return top, byId
 end
 
--- The subcategories of Realm Firsts, on Achievements and Titles alike; a row's id is prefix with the server's section (SectionOf in src/JournalTofuAchievements.cpp).
-function A.RealmFirstGroups(prefix)
-	local icons = "Interface\\Icons\\"
-	return {
-		{ id = prefix .. "1", name = "Level 80", icon = icons .. "Achievement_Level_80" },
-		{ id = prefix .. "2", name = "Classes", icon = icons .. "INV_Chest_Plate16", tip = "Level 80 with each class." },
-		{ id = prefix .. "3", name = "Races", icon = icons .. "Achievement_Character_Human_Male", tip = "Level 80 with each race." },
-		{ id = prefix .. "4", name = "Professions", icon = icons .. "Trade_BlackSmithing" },
-		{ id = prefix .. "5", name = "Raids and Reputation", icon = icons .. "INV_Trinket_Naxxramas04" },
-	}
+-- Every Realm First's hover says so, on Achievements and Titles.
+A.REALM_FIRST_NOTE = "Every character that meets this earns it, not only the first on the realm, so that early players have no advantage."
+
+-- The place of every achievement in the client's own order: its categories' as listed, and within one the client's.
+local function orderOf(id)
+	if not clientOrder then
+		clientOrder = {}
+		local ok, ids = pcall(GetCategoryList)
+		local n = 0
+		for _, cid in ipairs(ok and ids or {}) do
+			local okn, count = pcall(GetCategoryNumAchievements, cid)
+			for i = 1, (okn and count or 0) do
+				local oki, a = pcall(GetAchievementInfo, cid, i)
+				if oki and a and not clientOrder[a] then
+					n = n + 1
+					clientOrder[a] = n
+				end
+			end
+		end
+	end
+	return clientOrder[id] or 100000 + id
 end
 
--- Every entry of a category and its children.
-function A.Everything(c, out)
-	out = out or {}
-	for _, e in ipairs(c.list) do table.insert(out, e) end
-	for _, child in ipairs(c.children) do A.Everything(child, out) end
-	return out
+function A.AchievementTree(view)
+	local top
+	if categories then
+		local byId = {}
+		top = {}
+		for _, c in ipairs(categories.list) do
+			byId[c.id] = { id = c.id, name = c.name, icon = c.icon, tip = c.tip, children = {}, list = {} }
+			table.insert(byId[c.parent] and byId[c.parent].children or top, byId[c.id])
+		end
+		local lost = { id = "lost", name = "Uncategorized", icon = "Interface\\Icons\\INV_Misc_QuestionMark", children = {}, list = {} } -- the client has no row of it, and the tree no place
+		table.insert(top, lost)
+		for _, e in ipairs(A.entries or {}) do
+			if not A.Has(e.flags, A.FLAG_STATISTIC) then table.insert((byId[A.CategoryOf(e) or 0] or lost).list, e) end
+		end
+		local function sort(list)
+			for _, c in ipairs(list) do
+				table.sort(c.list, function (a, b) return orderOf(a.id) < orderOf(b.id) end)
+				sort(c.children)
+			end
+		end
+		sort(top)
+	else
+		top = A.Tree(false, function () return true end)
+	end
+	return J.BuildCategories(top, {
+		keep = function (e) return select(2, J.CountIn(e, view)) > 0 end,
+		count = function (list) return A.Count(list, view) end,
+		unit = function (e) return e.twin and math.min(e.id, e.twin.id) or e.id end,
+	})
 end

@@ -17,7 +17,13 @@ local GROUPS = {
 		{ id = "PH", name = "Honor Ranks", icon = ICONS .. "INV_BannerPVP_02", tip = "From lifetime honorable kills." },
 		{ id = "PB", name = "Battlegrounds and Combat", icon = ICONS .. "Achievement_BG_winAB" },
 	} },
-	{ id = "F", name = "Realm Firsts", icon = ICONS .. "INV_Crown_02", tip = "Every character that meets one earns it, not only the realm's first.", children = A.RealmFirstGroups("F") },
+	{ id = "F", name = "Realm Firsts", icon = ICONS .. "INV_Crown_02", tip = A.REALM_FIRST_NOTE, children = {
+		{ id = "F1", name = "Level 80", icon = ICONS .. "Achievement_Level_80" },
+		{ id = "F2", name = "Classes", icon = ICONS .. "INV_Chest_Plate16", tip = "Level 80 with each class." },
+		{ id = "F3", name = "Races", icon = ICONS .. "Achievement_Character_Human_Male", tip = "Level 80 with each race." },
+		{ id = "F4", name = "Professions", icon = ICONS .. "Trade_BlackSmithing" },
+		{ id = "F5", name = "Raids and Reputation", icon = ICONS .. "INV_Trinket_Naxxramas04" },
+	} },
 	{ id = "W", name = "World Events", icon = ICONS .. "Achievement_WorldEvent_Lunar", children = {
 		{ id = "WH", name = "Holidays", icon = ICONS .. "INV_Holiday_Christmas_Present_01" },
 		{ id = "WA", name = "Argent Tournament", icon = ICONS .. "INV_Spear_05" },
@@ -217,7 +223,7 @@ local function build(panel)
 	local listHost = CreateFrame("Frame", nil, stage)
 	listHost:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, -26)
 	listHost:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
-	local list = A.CreateList(listHost, { title = { make = createCard, fill = function (f, i) f:Fill(i.spec) end }, note = A.NOTE })
+	local list = A.CreateList(listHost, { title = { make = createCard, fill = function (f, i) f:Fill(i.spec) end }, note = A.NOTE, bars = A.BARS })
 
 	local function sourceText(t)
 		if t.kind == "A" then
@@ -250,6 +256,7 @@ local function build(panel)
 		J.AddAccountLines(tip, t)
 		if t.first and not t.doneHere then tip:AddLine("This character does not have it.", 0.7, 0.7, 0.7) end
 		if J.OtherFaction(t) then tip:AddLine("Only " .. (t.faction == "H" and "Horde" or "Alliance") .. " characters can have it.", 0.7, 0.7, 0.7) end
+		if t.group:sub(1, 1) == "F" then tip:AddLine(A.REALM_FIRST_NOTE, 0.7, 0.7, 0.7, true) end
 		if t.kind == "H" then tip:AddLine("Every honorable kill counts, bots included. Ranks are kept for life.", 0.7, 0.7, 0.7, true) end
 	end
 
@@ -318,43 +325,25 @@ local function build(panel)
 		for id in pairs(LEAVES) do byGroup[id] = {} end
 		for _, t in ipairs(data.list) do table.insert(byGroup[t.group], t) end
 
-		-- The categories with a title in the view.
-		local tree, byId = {}, {}
+		-- The categories by core's rule (CategoryPage.lua), and one list by name, without headings; a search goes through every category.
+		local nodes = {}
 		for _, g in ipairs(GROUPS) do
-			local node = { id = g.id, name = g.name, icon = g.icon, tip = g.tip, done = 0, total = 0, leaves = {} }
-			for _, leaf in ipairs(g.children or { g }) do
-				local done, total = A.Count(byGroup[leaf.id], v)
-				if total > 0 then
-					node.done, node.total = node.done + done, node.total + total
-					table.insert(node.leaves, leaf)
-					if g.children then
-						node.children = node.children or {}
-						local child = { id = leaf.id, name = leaf.name, icon = leaf.icon, tip = leaf.tip, done = done, total = total, leaves = { leaf } }
-						table.insert(node.children, child)
-						byId[leaf.id] = child
-					end
-				end
-			end
-			if node.total > 0 then
-				table.insert(tree, node)
-				byId[g.id] = node
-			end
+			local node = { id = g.id, name = g.name, icon = g.icon, tip = g.tip, list = byGroup[g.id], children = {} }
+			for _, leaf in ipairs(g.children or {}) do table.insert(node.children, { id = leaf.id, name = leaf.name, icon = leaf.icon, tip = leaf.tip, list = byGroup[leaf.id] }) end
+			table.insert(nodes, node)
 		end
-		local selected = byId[db.group or ""] or tree[1]
-
-		-- One list by name, without headings: a category has everything under it, a subcategory only its own, a search every category.
-		local pool = {}
-		local function add(leaves)
-			for _, leaf in ipairs(leaves) do for _, t in ipairs(byGroup[leaf.id]) do table.insert(pool, t) end end
-		end
+		local tree, byId, home = J.BuildCategories(nodes, { keep = function (t) return select(2, J.CountIn(t, v)) > 0 end, count = function (some) return A.Count(some, v) end })
+		local selected = byId[home[db.group or ""] or ""] or tree[1]
+		local pool, bars = {}, nil
 		if text ~= "" then
-			for _, node in ipairs(tree) do add(node.leaves) end
+			for _, c in pairs(byId) do for _, t in ipairs(c.list) do table.insert(pool, t) end end
 			headerName:SetText("Search")
 			headerCount:SetText("")
 		elseif selected then
-			add(selected.leaves)
+			local titles, children, done, total = J.CategoryPage(selected)
+			pool, bars = titles or {}, children
 			headerName:SetText(selected.name)
-			headerCount:SetText(J.Number(selected.done) .. " / " .. J.Number(selected.total))
+			headerCount:SetText(J.Number(done) .. " / " .. J.Number(total))
 		end
 		table.sort(pool, function (a, b)
 			if a.sort ~= b.sort then return a.sort < b.sort end
@@ -364,6 +353,7 @@ local function build(panel)
 		for _, t in ipairs(J.FilterEntries(pool, KEY, nil, v)) do
 			if text == "" or t.text:lower():find(text, 1, true) or t.sourceName:lower():find(text, 1, true) then table.insert(items, item(t, v)) end
 		end
+		if bars then items = A.CategoryBars(bars, choose) end
 		if #items == 0 then table.insert(items, { kind = "note", height = 40, text = "No titles match." }) end
 		rail:Set(tree, text == "" and selected and selected.id or nil)
 		list:Set(items, keepScroll)

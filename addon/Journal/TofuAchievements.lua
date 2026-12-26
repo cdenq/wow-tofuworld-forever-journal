@@ -15,58 +15,6 @@ local MADE_UP_CREATURE = 16000000 -- creature ids from here on exist only in our
 local TITLE_ICON = "Interface\\Icons\\INV_Scroll_11"
 local FACTION_TEXT = { H = "|cffff5555Horde|r", A = "|cff6699ffAlliance|r" }
 
--- Feats of Strength by the server's section letter (SectionOf in src/JournalTofuAchievements.cpp).
-local SECTIONS = {
-	{ id = "L", name = "Legendary Items", icon = "Interface\\Icons\\INV_Hammer_Unique_Sulfuras" },
-	{ id = "M", name = "Rare Mounts", icon = "Interface\\Icons\\Ability_Mount_Drake_Twilight" },
-	{ id = "P", name = "Promotions", icon = "Interface\\Icons\\INV_Misc_Coin_17", tip = "Collector's Editions, BlizzCon, recruit-a-friend, and other promotions." },
-	{ id = "V", name = "Vintage Gifts", icon = "Interface\\Icons\\INV_Holiday_Christmas_Present_01", tip = "Holiday gifts of a single year." },
-	{ id = "H", name = "Honor Ranks", icon = "Interface\\Icons\\INV_BannerPVP_02" },
-	{ id = "G", name = "Arena Seasons", icon = "Interface\\Icons\\Achievement_FeatsOfStrength_Gladiator_08" },
-	{ id = "F", name = "Realm Firsts", icon = "Interface\\Icons\\INV_Crown_02", groups = A.RealmFirstGroups("feat:") },
-	{ id = "O", name = "Relics of the Past", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", tip = "What the world left behind as it moved on." },
-	{ id = "D", name = "Dedication", icon = "Interface\\Icons\\Achievement_Reputation_08" },
-	{ id = "C", name = "Challenge Runs", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
-	{ id = "X", name = "Other Feats", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
-}
-
-local ICONS = "Interface\\Icons\\"
--- General and Player vs. Player by the same letters; no letter is used twice.
-local GENERAL_SECTIONS = {
-	{ id = "U", name = "Mount Collection", icon = ICONS .. "Ability_Mount_RidingHorse" },
-	{ id = "E", name = "Level 80 by Class", icon = ICONS .. "Achievement_Level_80" },
-}
-local PVP_SECTIONS = {
-	{ id = "K", name = "PvP Kills", icon = ICONS .. "Achievement_PVP_P_01" },
-	{ id = "A", name = "All Battlegrounds", icon = ICONS .. "Achievement_BG_masterofallBGs" },
-	{ id = "Y", name = "City Raids and Defense", icon = ICONS .. "Achievement_Leader_King_Varian_Wrynn" },
-	{ id = "B", name = "Bounties", icon = ICONS .. "Ability_Hunter_BeastCall02" },
-	{ id = "N", name = "Level 19 Bracket", icon = ICONS .. "Achievement_BG_3flagcap_nodeaths" },
-	{ id = "W", name = "World and Dueling", icon = ICONS .. "INV_BannerPVP_01" },
-}
-
--- The client categories the sidebar splits by section; prefix keeps their subcategories' ids apart. rest: the section of what fits none; without it, that stays in the category's own list.
-local SPLITS = {
-	[92] = { prefix = "general:", sections = GENERAL_SECTIONS },
-	[95] = { prefix = "pvp:", sections = PVP_SECTIONS },
-	[81] = { prefix = "feat:", sections = SECTIONS, rest = "X" },
-}
-for _, split in pairs(SPLITS) do
-	split.known = {}
-	for _, s in ipairs(split.sections) do
-		split.known[split.prefix .. s.id] = true
-		for _, g in ipairs(s.groups or {}) do split.known[g.id] = true end
-	end
-end
-
--- The id of an achievement's subcategory within a client category, or nil.
-local function sectionOf(e, category)
-	local split = SPLITS[category or 0]
-	if not split then return nil end
-	local id = split.prefix .. (e.section or "-")
-	return split.known[id] and id or split.rest and (split.prefix .. split.rest) or nil
-end
-
 local function idTip(id)
 	if id >= 60000 then return "Achievement ID: Tofu Worldview" end
 	if id >= 9200 and id <= 9799 then return "Achievement ID: the retail modules" end
@@ -251,7 +199,7 @@ local function build(panel)
 	track:SetTexture(0, 0, 0, 0.6)
 	J.SetTooltip(points, function (tip)
 		tip:AddLine("Achievement points")
-		tip:AddLine("Unique achievements: one earned on two characters counts once. Viewing Account, a PvP one counts once for each faction. Feats of Strength have no points and are not in the count.", 1, 1, 1, true)
+		tip:AddLine("Unique achievements: one earned on two characters counts once. Viewing Account, a PvP one counts once for each faction. Feats of Strength and Other have no points and are not in the count.", 1, 1, 1, true)
 	end)
 
 	local recent = A.CreateRecent(body)
@@ -376,6 +324,7 @@ local function build(panel)
 				else
 					J.AddAccountLines(tip, e)
 				end
+				if A.Has(e.flags, A.FLAG_REALM_FIRST) then tip:AddLine(A.REALM_FIRST_NOTE, 0.7, 0.7, 0.7, true) end
 			end,
 		}
 	end
@@ -753,36 +702,6 @@ local function build(panel)
 
 	-----------------------------------------
 
-	local function section(row, entries, category)
-		local c = { id = row.id, name = row.name, icon = row.icon, tip = row.tip, children = {}, list = {} }
-		for _, e in ipairs(entries) do if sectionOf(e, category) == c.id then table.insert(c.list, e) end end
-		return c
-	end
-
-	-- Feats of Strength, General, and Player vs. Player by section, after the client's own subcategories. One with subcategories (listsAll) lists everything under them.
-	local function splitCategory(byId, category)
-		local parent, split = byId[category], SPLITS[category]
-		if not parent then return end
-		for _, s in ipairs(split.sections) do
-			local c = section({ id = split.prefix .. s.id, name = s.name, icon = s.icon, tip = s.tip }, parent.list, category)
-			for _, g in ipairs(s.groups or {}) do
-				local child = section(g, parent.list, category)
-				if #child.list > 0 then
-					table.insert(c.children, child)
-					byId[child.id] = child
-				end
-			end
-			c.listsAll = s.groups ~= nil
-			if #c.list > 0 or #c.children > 0 then
-				table.insert(parent.children, c)
-				byId[c.id] = c
-			end
-		end
-		local left = {}
-		for _, e in ipairs(parent.list) do if not sectionOf(e, category) then table.insert(left, e) end end
-		parent.list = left
-	end
-
 	local function drawSummary(v)
 		local done, total = report()
 		local sum = 0
@@ -822,30 +741,17 @@ local function build(panel)
 		local v = view()
 		local shown = {}
 		for _, e in ipairs(J.FilterEntries(A.entries, KEY, nil, v)) do shown[e.id] = true end
-		local top, byId = A.Tree(false, function (e) return select(2, J.CountIn(e, v)) > 0 end)
-		for category in pairs(SPLITS) do splitCategory(byId, category) end
-		local function count(c)
-			c.done, c.total = A.Count(A.Everything(c), v)
-			for _, child in ipairs(c.children) do count(child) end
-		end
-		for _, c in ipairs(top) do count(c) end
-		local selected = db.category
-		if not byId[selected or 0] then selected = top[1] and top[1].id end
+		local top, byId, home = A.AchievementTree(v)
+		local selected = home[db.category or 0] or top[1] and top[1].id
 		db.category = selected
 
 		local items = {}
 		local c = selected and byId[selected]
 		if c then
-			local entries = c.listsAll and A.Everything(c) or c.list
-			cardItems(entries, shown, v, items)
-			-- A category with only sub-categories opens on their bars.
-			if #entries == 0 then
-				local bars = {}
-				for _, child in ipairs(c.children) do table.insert(bars, { text = child.name, done = child.done, total = child.total, tip = child.tip, click = function () choose(child.id) end }) end
-				items = A.BarItems(bars, true)
-			end
+			local entries, children, done, total = J.CategoryPage(c)
+			if entries then cardItems(entries, shown, v, items) else items = A.CategoryBars(children, choose) end
 			headerName:SetText(c.name)
-			headerCount:SetText(J.Number(c.done) .. " / " .. J.Number(c.total))
+			headerCount:SetText(J.Number(done) .. " / " .. J.Number(total))
 		end
 		if #items == 0 then table.insert(items, { kind = "note", height = 40, text = "Nothing here with this filter." }) end
 		rail:Set(top, selected)
@@ -867,8 +773,7 @@ local function build(panel)
 		if not e then return end
 		if select(2, J.CountIn(e, view())) == 0 then J.SetMasterView("E", KEY) end
 		if #J.FilterEntries({ e }, KEY, nil, view()) == 0 then J.ShowAll(KEY) end
-		db.category = A.Info(id).category or "other"
-		db.category = sectionOf(e, db.category) or db.category
+		db.category = A.CategoryOf(e) or "lost"
 		if state.selected ~= id then state.open = false end
 		state.selected, state.from = id, from
 		local series = A.series[id]

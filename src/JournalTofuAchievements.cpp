@@ -4,12 +4,12 @@
  * The client already knows every achievement it has in its Achievement.dbc (name, description, icon, points, criteria, the character's progress and dates) and every title in its CharTitles.dbc. What only the server knows is sent here:
  *
  *   ACH:<req>                   -> ACHR:<req>:<rows>, ACHD rows, ACHE   every achievement and statistic the server has
- *       row  <id>[-<last id>],<flags>,<faction>,<era>,<section>   (consecutive ids with the same values share a row)
+ *       row  <id>[-<last id>],<flags>,<faction>,<era>   (consecutive ids with the same values share a row)
  *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 challenge or progression (Journal::Goals::IsChallenge: 60000 to 60006 and 60100 to 60321), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799)
  *            faction A Alliance only, H Horde only, - both
  *            era     the mod-individual-progression state it can be earned at (Journal::Era::Achievement), 0 without era locks
- *            section the subcategory of a Feat of Strength, a General, or a Player vs. Player achievement (SectionOf), - for every other one; no letter stands for two
  *   ACHP, ACHC, ACHL, ACHT: progress, what counts toward an achievement, and the pairs of the two factions' versions (JournalTofuProgress.cpp)
+ *   ACHG:<req>: the page's category tree and what it lists where (JournalTofuCategories.cpp)
  *   ACHN:<req>: the achievement series (JournalTofuSeries.cpp)
  *   ACHA:<req>                  -> ACHAR:<req>:<rows>, ACHAD rows, ACHAE   what the account's characters have (Journal::Account)
  *       row  <id>,<Alliance guid>,<Alliance date>,<Horde guid>,<Horde date>,<viewer has it 0/1>   the first character of each faction to earn it (0,0 when none did), and whether the viewer has it however many earned it before
@@ -46,6 +46,7 @@
 #include "JournalSources.h"
 #include "JournalTofu.h"
 #include "JournalTofuAchievements.h"
+#include "JournalTofuCategories.h"
 #include "JournalTofuGoals.h"
 #include "JournalTofuProgress.h"
 #include "JournalTofuPvpRank.h"
@@ -85,8 +86,6 @@ namespace
     using namespace Journal;
 
     constexpr uint32 CATEGORY_FEATS_OF_STRENGTH = 81;
-    constexpr uint32 CATEGORY_GENERAL = 92;
-    constexpr uint32 CATEGORY_PVP = 95;
     constexpr uint32 FIRST_RETAIL_ACHIEVEMENT = 9200;
     constexpr uint32 LAST_RETAIL_ACHIEVEMENT = 9799;
     constexpr std::size_t MAX_SPOTS = 64; // spawns kept per creature or object; the nearest of them is shown
@@ -279,102 +278,28 @@ namespace
 
     // ---- on the first request ----------------------------------------------------------------------
 
-    // Feats of Strength that no rule places: which subsection each belongs in. A new feat (a new id) lands in Other until it gets a line here.
-    //   L legendary items, M rare mounts, P promotions and collector's editions, V vintage holiday gifts, G arena seasons, O relics of the past (removed as the world moved on), D dedication
-    std::map<uint32, char> const& FeatSections()
+    // What a Realm First asks for, as the Titles list's groups: 1 level 80, 2 with a class, 3 with a race, 4 a profession, 5 everything else.
+    char RealmFirstKind(AchievementEntry const* ach)
     {
-        static std::map<uint32, char> const sections = []
-        {
-            std::map<uint32, char> out;
-            std::pair<char, std::vector<uint32>> const lists[] =
-            {
-                { 'L', { 425, 426, 428, 429, 725, 3142, 4623 } },
-                { 'M', { 424, 430, 729, 880, 881, 882, 883, 884, 885, 980, 2081, 3356, 3357, 3496, 4625, 4626, 4627 } },
-                { 'P', { 411, 412, 414, 415, 662, 663, 664, 665, 683, 1436, 1636, 1637, 2398, 3536, 3618, 3636, 3896, 4400, 4824 } },
-                { 'V', { 1292, 1293, 1705, 1706, 4782 } },
-                { 'G', { 418, 419, 420, 886, 887, 888, 2316, 3096, 3336, 3436, 3756, 3757, 3758, 4599, 4600 } },
-                { 'O', { 416, 431, 432, 684, 879, 2018, 2019, 2079, 2116, 2456, 2496, 4786, 4790 } },
-                { 'D', { 871, 1205, 2336, 2357, 2358, 2359, 4079, 4156, 4496, 4784, 4785 } },
-            };
-            for (auto const& [section, ids] : lists)
-                for (uint32 id : ids)
-                    out[id] = section;
-            return out;
-        }();
-        return sections;
-    }
-
-    // The subcategories of General and of Player vs. Player, by ID; an achievement of either that is not here is listed under the category itself. First to last ID of a run.
-    //   General: U mount collection, E level 80 by class
-    //   Player vs. Player: K PvP kills, A all battlegrounds, Y city raids and defense, B bounties, N the level 19 bracket, W world and dueling
-    // Letters are shared with SectionOf's for Feats of Strength, so a new one must be free there too.
-    struct CategorySection { uint32 category; char section; std::vector<std::pair<uint32, uint32>> runs; };
-
-    std::map<uint32, char> const& CategorySections(uint32 category)
-    {
-        static std::map<uint32, std::map<uint32, char>> const sections = []
-        {
-            CategorySection const lists[] =
-            {
-                { CATEGORY_GENERAL, 'U', { { 2141, 2143 }, { 2536, 2537 }, { 9300, 9315 } } },
-                { CATEGORY_GENERAL, 'E', { { 9320, 9328 } } },
-                { CATEGORY_PVP, 'K', { { 238, 239 }, { 509, 509 }, { 512, 513 }, { 515, 516 }, { 869, 870 }, { 9330, 9336 } } },
-                { CATEGORY_PVP, 'A', { { 227, 227 }, { 229, 231 }, { 714, 714 }, { 907, 909 }, { 1175, 1175 }, { 9340, 9354 }, { Goals::ALL_FRONTS_A, Goals::ALL_FRONTS_H }, { Goals::TOTAL_WAR_A, Goals::TOTAL_WAR_H } } },
-                { CATEGORY_PVP, 'Y', { { 388, 388 }, { 603, 604 }, { 610, 619 }, { 1006, 1006 }, { Goals::SHORT_CIRCUITED, Goals::HOLD_THE_GATES_H }, { Goals::NO_CROWN_A, Goals::NO_CROWN_H } } },
-                { CATEGORY_PVP, 'B', { { Goals::CLANKERS_DOZEN, Goals::BOUNTY_BOARD }, { Goals::FIRST_NEW_BOUNTY, Goals::LAST_NEW_BOUNTY }, { Goals::FIRST_MORE_BOUNTY, Goals::LAST_MORE_BOUNTY } } },
-                { CATEGORY_PVP, 'N', { { Goals::NINETEEN_WINS, Goals::FULL_FLAGG }, { Goals::KING_OF_NINETEENS_A, Goals::KING_OF_NINETEENS_H }, { Goals::FIRST_HEALTH, Goals::TEN_WIN }, { Goals::STITCHED_FOR_OUTLAND, Goals::TEA_AND_TEMPER_H } } },
-                { CATEGORY_PVP, 'W', { { 245, 247 }, { 389, 389 }, { 396, 396 }, { 700, 701 }, { 727, 727 }, { 1005, 1005 }, { 1157, 1157 }, { 2016, 2017 }, { Goals::EVERY_BANNER_A, Goals::EVERY_BANNER_H }, { Goals::TEN_PACES_TURN, Goals::TEN_PACES_DRAW }, { Goals::HOUSE_ALWAYS_WINS, Goals::HOUSE_ALWAYS_WINS }, { Goals::META_DUEL, Goals::META_OBJECTIVES_H } } },
-            };
-            std::map<uint32, std::map<uint32, char>> out;
-            for (CategorySection const& list : lists)
-                for (auto const& [first, last] : list.runs)
-                    for (uint32 id = first; id <= last; ++id)
-                        out[list.category][id] = list.section;
-            return out;
-        }();
-        static std::map<uint32, char> const none;
-        auto itr = sections.find(category);
-        return itr == sections.end() ? none : itr->second;
-    }
-
-    // The subcategory of an achievement: CategorySections, or for a Feat of Strength: H honor ranks, C challenge runs, realm firsts by what they ask for (1 level, 2 class, 3 race, 4 profession, 5 everything else), a letter of FeatSections, or X other.
-    char SectionOf(AchievementEntry const* ach)
-    {
-        if (ach->categoryId != CATEGORY_FEATS_OF_STRENGTH)
-        {
-            std::map<uint32, char> const& sections = CategorySections(ach->categoryId);
-            auto itr = sections.find(ach->ID);
-            return itr == sections.end() ? '-' : itr->second;
-        }
-        if (Goals::IsChallenge(ach->ID))
-            return 'C';
         AchievementCriteriaEntryList const* criteria = CriteriaOf(ach);
         AchievementCriteriaEntry const* first = criteria && !criteria->empty() ? criteria->front() : nullptr;
-        if (ach->flags & (ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL))
-        {
-            if (first && first->requiredType == ACHIEVEMENT_CRITERIA_TYPE_REACH_SKILL_LEVEL)
-                return '4';
-            if (!first || first->requiredType != ACHIEVEMENT_CRITERIA_TYPE_REACH_LEVEL)
-                return '5';
-            if (auto itr = sConditions.find(first->ID); itr != sConditions.end())
-                for (CriteriaCondition const& d : itr->second)
-                    if (d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE)
-                        return d.value1 ? '2' : '3';
-            return '1';
-        }
-        if (first && first->requiredType == ACHIEVEMENT_CRITERIA_TYPE_OWN_RANK)
-            return 'H';
-        if (auto itr = FeatSections().find(ach->ID); itr != FeatSections().end())
-            return itr->second;
-        return 'X';
+        if (first && first->requiredType == ACHIEVEMENT_CRITERIA_TYPE_REACH_SKILL_LEVEL)
+            return '4';
+        if (!first || first->requiredType != ACHIEVEMENT_CRITERIA_TYPE_REACH_LEVEL)
+            return '5';
+        if (auto itr = sConditions.find(first->ID); itr != sConditions.end())
+            for (CriteriaCondition const& d : itr->second)
+                if (d.type == ACHIEVEMENT_CRITERIA_DATA_TYPE_S_PLAYER_CLASS_RACE)
+                    return d.value1 ? '2' : '3';
+        return '1';
     }
 
-    std::string IndexRow(uint32 first, uint32 last, uint32 flags, char faction, uint8 era, char section)
+    std::string IndexRow(uint32 first, uint32 last, uint32 flags, char faction, uint8 era)
     {
         std::string row = std::to_string(first);
         if (last != first)
             row += "-" + std::to_string(last);
-        return row + "," + std::to_string(flags) + "," + faction + "," + std::to_string(era) + "," + section;
+        return row + "," + std::to_string(flags) + "," + faction + "," + std::to_string(era);
     }
 
     void BuildIndex()
@@ -384,7 +309,6 @@ namespace
         uint32 first = 0, last = 0, flags = 0;
         char faction = '-';
         uint8 era = 0;
-        char section = '-';
         for (uint32 id = 0; id < sAchievementStore.GetNumRows(); ++id)
         {
             AchievementEntry const* ach = sAchievementStore.LookupEntry(id);
@@ -404,23 +328,21 @@ namespace
             // Achievement.dbc's faction: 0 Horde, 1 Alliance, -1 both (DBCStructure.h).
             char fac = ach->requiredFaction == 0 ? 'H' : ach->requiredFaction == 1 ? 'A' : '-';
             uint8 e = Era::On() ? Era::Achievement(id) : 0;
-            char sec = SectionOf(ach);
-            if (open && id == last + 1 && f == flags && fac == faction && e == era && sec == section)
+            if (open && id == last + 1 && f == flags && fac == faction && e == era)
             {
                 last = id;
                 continue;
             }
             if (open)
-                sIndexRows.push_back(IndexRow(first, last, flags, faction, era, section));
+                sIndexRows.push_back(IndexRow(first, last, flags, faction, era));
             open = true;
             first = last = id;
             flags = f;
             faction = fac;
             era = e;
-            section = sec;
         }
         if (open)
-            sIndexRows.push_back(IndexRow(first, last, flags, faction, era, section));
+            sIndexRows.push_back(IndexRow(first, last, flags, faction, era));
     }
 
     char FactionOf(bool alliance, bool horde)
@@ -428,11 +350,11 @@ namespace
         return alliance == horde ? '-' : alliance ? 'A' : 'H';
     }
 
-    // The Titles list's category and subcategory of an achievement's title: D dungeons and raids, PB battlegrounds and combat, F1 to F5 Realm Firsts (SectionOf), WH holidays, WA Argent Tournament, R reputation, Q quests and exploration, T professions, C challenges and progression. Elsewhere: PH honor ranks, X unobtainable.
+    // The Titles list's category and subcategory of an achievement's title: D dungeons and raids, PB battlegrounds and combat, F1 to F5 Realm Firsts (RealmFirstKind), WH holidays, WA Argent Tournament, R reputation, Q quests and exploration, T professions, C challenges and progression. Elsewhere: PH honor ranks, X unobtainable.
     std::string GroupOf(AchievementEntry const* ach)
     {
         if (ach->flags & (ACHIEVEMENT_FLAG_REALM_FIRST_REACH | ACHIEVEMENT_FLAG_REALM_FIRST_KILL))
-            return std::string("F") + SectionOf(ach);
+            return std::string("F") + RealmFirstKind(ach);
         if (Goals::IsChallenge(ach->ID))
             return "C";
         uint32 category = ach->categoryId;
@@ -1129,6 +1051,8 @@ namespace
             HandleRewards(player, req);
         else if (command == "ACHN")
             Series::SendAll(player, req);
+        else if (command == "ACHG")
+            Categories::SendAll(player, req);
         else if (command == "ACHW")
             HandleHowTo(player, req, args);
         else if (command == "ACHM")

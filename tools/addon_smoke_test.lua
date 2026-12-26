@@ -751,7 +751,9 @@ local function serve(msg)
 	elseif overhaul and overhaul[cmd] then
 		list(cmd, req, (cmd == "ACHW" or cmd == "ACHC") and (args[3] .. ":1") or tostring(#overhaul[cmd]), overhaul[cmd])
 	elseif cmd == "ACH" then
-		list("ACH", req, "10", { "60000-60005,12,-,0,C", "6-7,0,-,0,-", "610,0,A,0,-", "611,0,H,0,-", "700,4,-,0,M", "701,6,-,0,4", "900,0,-,9,-", "1020,0,-,0,-", "60,1,-,0,-", "328,1,-,0,-", "1125,1,-,0,-", "908,0,A,0,-", "909,0,H,0,-", "166,0,-,0,-", "1786,0,-,0,-" })
+		list("ACH", req, "10", { "60000-60005,12,-,0", "6-7,0,-,0", "610,0,A,0", "611,0,H,0", "700,4,-,0", "701,6,-,0", "900,0,-,9", "1020,0,-,0", "60,1,-,0", "328,1,-,0", "1125,1,-,0", "908,0,A,0", "909,0,H,0", "166,0,-,0", "1786,0,-,0" })
+	elseif cmd == "ACHG" then -- the category tree; the test's own: folding is by CategoryPage.lua's rule
+		list("ACHG", req, "9", { "C,92,0,1,Achievement_General,General,-", "C,95,0,1,Achievement_BG_winWSG,Player vs. Player,-", "C,81,0,0,Achievement_Level_80,Feats of Strength,-", "C,15246,81,0,Ability_Mount_Drake_Twilight,Rare Mounts,-", "C,15249,81,0,INV_Crown_02,Realm Firsts,Everyone%2C not one.", "C,15253,15249,0,Trade_BlackSmithing,Professions,-", "P,15246,700,700", "P,15246,60000,60003", "P,15253,701,701", "P,15253,60004,60005" })
 	elseif cmd == "ACHT" then
 		list("ACHT", req, "2", { "610,611", "908,909" })
 	elseif cmd == "ACHP" then
@@ -2780,12 +2782,15 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	Journal.OpenAchievement(701)
 	tick(1)
 	assert(rail("Realm Firsts") and rail("Rare Mounts") and rail("Professions") and textShown("^Realm First! Miner$"), "Feats of Strength subsections")
-	-- a Realm First opens its subcategory; Realm Firsts itself lists every one, without headings
-	assert(JournalCharDB.tofuAchievements.category == "feat:4", "a Realm First didn't open its subcategory: " .. tostring(JournalCharDB.tofuAchievements.category))
+	-- a Realm First opens its subcategory, and its hover says that everyone earns it; Realm Firsts itself has nothing of its own and shows a bar per subcategory, never what is in them
+	assert(JournalCharDB.tofuAchievements.category == 15253, "a Realm First didn't open its subcategory: " .. tostring(JournalCharDB.tofuAchievements.category))
+	wipe(tipLines)
+	cell("Realm First! Miner").__scripts.OnEnter(cell("Realm First! Miner"))
+	assert(table.concat(tipLines, " "):find("early players have no advantage", 1, true), "a Realm First's hover: " .. table.concat(tipLines, " / "))
 	local firsts = rail("Realm Firsts")
 	firsts.__scripts.OnClick(firsts)
 	tick(1)
-	assert(JournalCharDB.tofuAchievements.category == "feat:F" and textShown("^Realm First! Miner$"), "Realm Firsts doesn't list everything under it")
+	assert(JournalCharDB.tofuAchievements.category == 15249 and not cell("Realm First! Miner") and textShown("^%d / 3$"), "Realm Firsts lists what is in its subcategories, or has no bars")
 	-- the Filter, and OpenAchievement through it
 	J.SetFilterShown("achievements", "earned", false)
 	Journal.OpenAchievement(900)
@@ -2818,7 +2823,7 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	assert(not rail("All Titles") and not rail("No Known Source") and rail("Realm Firsts").progress:IsShown() and rail("Realm Firsts").shownIcon, "the sidebar's rows")
 	rail("Realm Firsts").__scripts.OnClick(rail("Realm Firsts"))
 	tick(1)
-	assert(rail("Classes") and cell("Tester the Dreamwalker") and cell("Tester the Dreamwalker").spec.description:find("^Realm First! Miner"), "a Realm First's title and its source")
+	assert(not rail("Classes") and cell("Tester the Dreamwalker") and cell("Tester the Dreamwalker").spec.description:find("^Realm First! Miner"), "a Realm First's title and its source")
 	J.SetMasterView("C")
 	tick(1)
 	assert(not rail("Realm Firsts"), "a druid's title in the character view")
@@ -2829,11 +2834,10 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	-- a click puts a title on and takes it off; the page shows the choice at once
 	rail("Player vs. Player").__scripts.OnClick(rail("Player vs. Player"))
 	tick(1)
+	assert(not cell("Scout Tester"), "a category lists its subcategory's titles")
+	rail("Honor Ranks").__scripts.OnClick(rail("Honor Ranks"))
+	tick(1)
 	assert(cell("Scout Tester").spec.status == "On another character", "a title another character has")
-	-- one flat list: the subcategory's name is only in the sidebar
-	local named = 0
-	find(function (f) if f.__kind == "FontString" and f:IsVisible() and f:GetText() == "Honor Ranks" then named = named + 1 end end)
-	assert(rail("Honor Ranks") and named <= 1, "a subcategory heading in the list: " .. named)
 	cell("Private Tester").__scripts.OnClick(cell("Private Tester"))
 	tick(1)
 	assert(title == 1 and textShown("Equipped") and textShown("^Private Tester$") and buttonShown("Remove"), "putting a title on")
@@ -2929,7 +2933,7 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	backgroundProgress = false
 end)
 
-step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges and Progression", function ()
+step("Accomplishments: REWARDS, the category tree, and Challenges and Progression", function ()
 	local names = { "GetAchievementInfo", "GetAchievementCategory", "GetCategoryList", "GetStatisticsCategoryList", "GetCategoryInfo", "GetCategoryNumAchievements", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo" }
 	local saved = {}
 	for _, n in ipairs(names) do saved[n] = _G[n] or false end
@@ -2955,7 +2959,8 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	GetAchievementCriteriaInfo = function (id, i) return ({ "Scrolls", "Potions", "Runes" })[i], 0, false, 0, 1, "", 0, 0, "", 60022 + i end
 	local A = J.Accomplish
 	overhaul = {
-		ACH = { "6,0,-,0,-", "2143,0,-,0,U", "60007,0,-,0,E", "60035,0,A,0,Y", "60036,0,H,0,Y", "60023,0,-,0,N", "399,0,-,0,-", "60019,0,A,0,-", "60100,8,A,0,-", "60166,8,A,0,-", "60266,8,H,0,-", "60176,8,A,0,-", "60276,8,H,0,-", "60299,8,-,0,-" },
+		ACH = { "6,0,-,0", "2143,0,-,0", "60007,0,-,0", "60035,0,A,0", "60036,0,H,0", "60023,0,-,0", "399,0,-,0", "60019,0,A,0", "60100,8,A,0", "60166,8,A,0", "60266,8,H,0", "60176,8,A,0", "60276,8,H,0", "60299,8,-,0" },
+		ACHG = { "C,92,0,1,Achievement_General,General,-", "C,15216,92,1,Ability_Mount_RidingHorse,Mount Collection,-", "C,15219,92,1,INV_Misc_Toy_10,Toys,-", "C,95,0,1,Achievement_BG_winWSG,Player vs. Player,-", "C,14804,95,1,Achievement_BG_winWSG,Warsong Gulch,-", "C,15225,95,1,INV_Crown_02,City Raids and Defense,-", "C,15227,95,1,Achievement_Level_80,Level 19 Bracket,-", "C,15200,0,1,Achievement_Boss_Kiljaedan,Challenges and Progression,-", "C,15201,15200,1,INV_Misc_Bone_HumanSkull_01,Hardcore,-", "C,15207,15200,1,Achievement_Boss_LichKing,Progression,-", "P,15216,2143,2143", "P,15216,60007,60007", "P,15225,60035,60036", "P,15227,399,399", "P,15227,60023,60023" },
 		ACHT = { "60035,60036", "60166,60266", "60176,60276" }, ACHN = {}, ACHP = { "60023,N,2,3,1,1,1,0,0,1,1,1,0,1" }, ACHA = { "60266,0,0,2,1766016000,0", "60276,0,0,2,1766016000,0" },
 		ACHW = { "60023,0,U,16060023,1,1,Some Creature,No fixed spawn: summoned or scripted,-", "60024,0,U,16060024,1,0,-,No fixed spawn: summoned or scripted,-", "60025,0,U,639,1,1,Edwin,Westfall,-" }, ACHC = { "60023,1,0,0,0,0" },
 	}
@@ -3000,28 +3005,23 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	item.__scripts.OnEnter(item)
 	assert(tipLines[#tipLines] == "Sent by mail" and not textShown("^Reward: Albino Drake$") and not row(function (b) return b.tip == "Title reward." end), "an item alone")
 
-	-- General: a mount count opens its subcategory; what fits no section stays in the category
-	assert(JournalCharDB.tofuAchievements.category == "general:U" and rail("Mount Collection").shownIcon and rail("Mount Collection").progress:IsShown() and rail("Level 80 by Class"), "General's sections")
+	-- General lists only its own; a mount count opens its subcategory, and an empty one (Toys) is left out
+	assert(JournalCharDB.tofuAchievements.category == 15216 and rail("Mount Collection").shownIcon and rail("Mount Collection").progress:IsShown() and not rail("Toys"), "General's subcategories")
 	press(rail("General"))
-	assert(cells("Level 10") == 1 and cells("Leading the Cavalry") == 0 and rail("General").category.total == 3, "General's own list")
-	-- Player vs. Player: beside the client's subcategories, a section with nothing in it left out
+	assert(cells("Level 10") == 1 and cells("Leading the Cavalry") == 0 and rail("General").category.total == 3 and textShown("^0 / 1$"), "General's own list and its count")
+	-- a subcategory with one achievement, both factions' versions of one included, folds into its parent
 	press(rail("Player vs. Player"))
-	assert(rail("Warsong Gulch") and rail("City Raids and Defense") and rail("Level 19 Bracket") and not rail("Bounties"), "PvP's sections")
-	assert(cells("Unsorted PvP") == 1 and cells("First Stripes") == 0, "PvP's own list")
+	assert(rail("Level 19 Bracket") and not rail("Warsong Gulch") and not rail("City Raids and Defense"), "PvP's subcategories")
+	assert(cells("First Stripes") == 1 and cells("Nineteen Flags") == 1 and cells("Unsorted PvP") == 0, "PvP's own list")
 	-- a faction pair counts once each, one both can earn once for each faction
-	assert(rail("City Raids and Defense").category.total == 2 and rail("Level 19 Bracket").category.total == 2 and rail("Player vs. Player").category.total == 7, "PvP's totals: " .. rail("Player vs. Player").category.total)
-	press(rail("City Raids and Defense"))
-	assert(cells("First Stripes") == 1, "a city achievement's pair on one card")
-
-	-- made-up creature criteria: the criterion's own words, never a creature, a place, or a map flag
-	Journal.OpenAchievement(60023)
+	assert(rail("Level 19 Bracket").category.total == 4 and rail("Player vs. Player").category.total == 7 and textShown("^0 / 3$"), "PvP's totals: " .. rail("Player vs. Player").category.total)
+	Journal.OpenAchievement(60019)
 	tick(1)
-	press(find(function (f) return f.__kind == "Button" and rawget(f, "block") and f.block.toggle and f:IsVisible() end))
-	assert(textShown("^Scrolls$") and textShown("^Potions$") and not textShown("Some Creature") and not textShown("No fixed spawn") and not textShown("Kill") and textShown("^Edwin$"), "made-up creature criteria")
+	assert(cells("Nineteen Flags") == 1 and JournalCharDB.tofuAchievements.category == 95, "one whose subcategory folded opens in its parent")
 
-	-- Challenges and Progression, from the client's own categories
+	-- Challenges and Progression
 	press(rail("Challenges and Progression"))
-	assert(cells("Making the Impossible Possible") == 1 and rail("Hardcore") and rail("Progression") and rail("Hardcore").shownIcon ~= rail("Progression").shownIcon, "the category and its icons")
+	assert(cells("Making the Impossible Possible") == 1 and cells("The Unfallen: Warrior") == 1 and not rail("Hardcore") and rail("Progression").shownIcon ~= rail("Challenges and Progression").shownIcon, "the category and its icons")
 	assert(rail("Challenges and Progression").category.total == 6 and rail("Challenges and Progression").category.done == 2, "its totals")
 	press(rail("Progression"))
 	local n, card = cells("Azeroth Reclaimed: Warrior")
