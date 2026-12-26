@@ -5,7 +5,7 @@
  *
  *   CSTS:<req>              -> CSTSR:<req>:<rows>, CSTSD rows, CSTSE
  *       <key>,<total>[,<rating>,<percent from rating>,<percent from everything else>]    every stat of the character
- *   CSTH:<req>:<key>        -> CSTHD rows <spell>,<amount>,<p for a percent that multiplies, else f>    the talents and buffs behind a stat
+ *   CSTH:<req>:<key>        -> CSTHD rows <spell>,<amount>,<p for a percent that multiplies, else f>    the talents and buffs behind a stat; spell 0 is what this server gives everyone
  *   CSTD:<req>:<target>:<behind 0 or 1>:<armor>:<resilience> -> CSTDD rows <key>,<value>[,<value>...]    caps, swings, and effective health against a target
  *   CSTL:<req>              -> CSTLD rows <spell>,<W or S>,<D, H, or U>    the abilities for the slots: W with a weapon, S a spell; D damage, H healing, U one that can't be worked out
  *   CSTB:<req>:<spell>:<D or H>:<target>:<behind>:<armor>:<resilience> -> CSTBD rows <key>,<value>    one ability against a target
@@ -469,6 +469,10 @@ namespace
                         if (Counts(stat, effect) && effect->GetAmount())
                             amounts[{ effect->GetId(), stat.multiplies }] += effect->GetAmount();
         std::vector<std::string> rows;
+        // Rate.MoveSpeed.Player speeds up every way of moving and comes from no aura, so it has a row of its own.
+        if (args[2] == "run" || args[2] == "swim" || args[2] == "fly")
+            if (int32 const everyone = int32(std::lround((sWorld->getRate(RATE_MOVESPEED_PLAYER) - 1.0f) * 100.0f)))
+                rows.push_back("0," + std::to_string(everyone) + ",p");
         for (auto const& [what, amount] : amounts)
             rows.push_back(std::to_string(what.first) + "," + std::to_string(amount) + (what.second ? ",p" : ",f"));
         Answer(player, "CSTH", req, "", rows);

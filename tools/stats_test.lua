@@ -36,7 +36,7 @@ CST = {
 		local area = args[3] == "49909" and 1 or 0
 		return "", { "direct,1000", "over,0", "paperDirect,1500", "paperOver,0", "miss,8", "crit,20", "stopped,0", "area," .. area, "sharesDirect," .. area, "sharesOver,0", "most," .. (area == 1 and 0 or 1), "chain,1", "duration,0", "cast,0", "cooldown,0", "every,2", "perSecond,500", "notes,2" }
 	end,
-	CSTH = function () return "", { "48263,10,p" } end,
+	CSTH = function (args) return "", args[3] == "run" and { "0,30,p", "48263,10,f" } or { "48263,10,p" } end,
 }
 
 date = date or os.date
@@ -104,6 +104,10 @@ function CHECK(t)
 		row.__scripts.OnEnter(row) t.tick(1)
 		local tip = table.concat(t.tips(), "\n")
 		assert(tip:find("From 164 rating | 5%%") and tip:find("Spell 48263 | %+10%%"), tip)
+		row = t.find(function (f) return f.r and f.r.key == "run" and f:IsVisible() end)
+		row.__scripts.OnEnter(row) t.tick(1)
+		tip = table.concat(t.tips(), "\n")
+		assert(tip:find("Tofu Worldview (everyone) | +30%", 1, true) and not tip:find("Spell 0", 1, true), tip)
 	end)
 end
 

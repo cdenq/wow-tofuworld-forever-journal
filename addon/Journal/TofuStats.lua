@@ -869,10 +869,10 @@ local function statTooltip(row, r, v)
 	local list = state.sources[r.key]
 	if type(list) == "table" and #list > 0 then
 		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine("Talents and buffs", 1, 0.82, 0)
+		GameTooltip:AddLine("Where it comes from", 1, 0.82, 0)
 		for i, s in ipairs(list) do
 			if i > 14 then GameTooltip:AddLine("and " .. (#list - 14) .. " more", 0.6, 0.6, 0.6) break end
-			GameTooltip:AddDoubleLine(GetSpellInfo(s[1]) or ("Spell " .. s[1]), (s[2] > 0 and "+" or "") .. num(s[2]) .. (s[3] == "p" and "%" or ""), 0.8, 0.8, 0.8, 1, 1, 1)
+			GameTooltip:AddDoubleLine(s[1] == 0 and "Tofu Worldview (everyone)" or GetSpellInfo(s[1]) or ("Spell " .. s[1]), (s[2] > 0 and "+" or "") .. num(s[2]) .. (s[3] == "p" and "%" or ""), 0.8, 0.8, 0.8, 1, 1, 1)
 		end
 	end
 	if r.hidden then GameTooltip:AddLine("The game's own character window doesn't show this.", 0.6, 0.6, 0.6, 1) end
