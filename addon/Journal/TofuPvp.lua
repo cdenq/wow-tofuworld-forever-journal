@@ -3,7 +3,7 @@
 -- The PvP top tab has seven sub-tabs, each a file of its own: Honor Rank (TofuPvpRank.lua, key pvp), Battlegrounds (TofuPvpBattlegrounds.lua, pvpbg), Arena (TofuPvpArena.lua, pvparena), Objectives (TofuPvpWorld.lua, pvpworld), Bounties (TofuPvpBounty.lua, pvpbounty), Combat (TofuPvpCombat.lua, pvpcombat), and Cities (TofuPvpBosses.lua, pvpbosses). This file holds what they share, as Journal.Pvp (J.Pvp):
 --   the faction view: core's master view (the button at the left of the title bar, J.MasterView) picks which faction's account records every sub-tab shows (P.View, P.SetView). Which views a sub-tab has: J.RegisterViews below and in its own file. Horde and Alliance never mix.
 --   Sync: each sub-tab with achievements has a Sync row at its top (core's J.CreateSyncBar) with its own Sync (P.TabSyncSpec, or Honor Rank's P.SyncRank) and Auto-sync (P.LoadAutoSync, PVPU), both grayed out while the other faction is shown. A sub-tab calls P.OnShow(key) and P.OnHide(key).
---   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count, both factions' on the account view (Journal.SetTabProgress) and the window title both factions' percentages, the average of the sub-tabs' (Journal.SetTopProgress).
+--   completion: PVPC gives every sub-tab's done/total for both factions; each sub-tab's label shows the viewed faction's count, both factions' on the account view (J.ReportProgress), and the window title both factions' average of the sub-tabs' percentages.
 --   the data requests (PVP, PVPK, PVPA, PVPM, PVPB, PVPS, PVPU, PVPY, PVPG, PVPL, and Arena's PVPF, PVPQ, PVPT), a page layout helper (P.Page), achievement boxes (pg:AchBox, on core's J.CreateAchievementBox), mark chips (P.MarkCounts), the tab's icons (P.ICON, P.Icon), and the Buffian tooltip lines.
 
 local J = Journal
@@ -440,59 +440,24 @@ local TIPS = {
 
 P.completion = nil
 
-local function percent(c)
-	if not c or c.total <= 0 then return nil end
-	return 100 * c.done / c.total
-end
-
--- Shows the loaded completion. Sub-tabs: the done/total count of the view's faction (both factions' added up on the account view, so the green and the hover mean both are finished), and, for core's label (Journal.SetTabProgress's fifth field, cross-tab request in claude/cj/index.md), { shown = "(2/14, 14%)", other = "(14%)" }, on the account view "(2/14 | 7/14)" and "(14% | 50%)", Horde first, each part in its faction's color; the account view's shown label leaves its percentages to the hover, because seven sub-tabs do not fit in the row with both (Chris, 2026-12-24). Title: each faction's equal-weight average of its sub-tab percentages, one decimal, in the faction's color: both on the account view, one on a faction view (Chris, 2026-12-21).
-local function colored(f, text)
-	return "|cff" .. P.COLOR[f] .. text .. "|r"
-end
-
+-- Shows the loaded completion: each sub-tab's count of the view's faction, on the account view each faction's (J.ReportProgress), the account's count being both added up. The window title follows from them: each faction's average of its sub-tabs' percentages (Frame.lua, averageTop).
 function P.ApplyCompletion()
 	local c = P.completion
-	if not c or not Journal.SetTabProgress then return end
-	local rankView = P.RankView()
-	local factions = rankView == "E" and { "H", "A" } or { rankView }
-	local whose = #factions > 1 and "Horde and Alliance" or P.NAME[factions[1]]
+	if not c then return end
+	local view = P.RankView()
 	for _, t in ipairs(TABS) do
-		local v = { done = 0, total = 0 }
-		for _, f in ipairs(factions) do
-			local x = c[t.tab] and c[t.tab][f]
-			if x then v.done, v.total = v.done + x.done, v.total + x.total end
+		local x = c[t.tab] or {}
+		local done, total, sides = 0, 0, {}
+		for _, f in ipairs(view == "E" and { "H", "A" } or { view }) do
+			if x[f] then done, total, sides[f] = done + x[f].done, total + x[f].total, x[f] end
 		end
-		if v.total > 0 then
-			local shown, other, hover = {}, {}, {}
-			for _, f in ipairs(factions) do
-				local x = c[t.tab] and c[t.tab][f]
-				if x and x.total > 0 then
-					local pct = math.floor(100 * x.done / x.total)
-					table.insert(shown, colored(f, string.format(#factions > 1 and "%d/%d" or "%d/%d, %d%%", x.done, x.total, pct)))
-					table.insert(hover, colored(f, P.NAME[f] .. " " .. pct .. "%"))
-					table.insert(other, colored(f, pct .. "%"))
-				end
-			end
-			local label = { shown = "(" .. table.concat(shown, " | ") .. ")", other = "(" .. table.concat(other, " | ") .. ")" }
-			Journal.SetTabProgress(t.key, v.done, v.total, string.format(TIPS[t.tab], whose) .. (#factions > 1 and " Each faction is counted on its own: " .. table.concat(hover, ", ") .. "." or ""), label)
+		if total > 0 then
+			J.ReportProgress(t.key, view, done, total, string.format(TIPS[t.tab], view == "E" and "Horde and Alliance" or P.NAME[view]) .. (view == "E" and " Each faction is counted on its own." or ""), sides)
 		else
 			Journal.SetTabProgress(t.key, nil)
 		end
 	end
-	local parts, complete = {}, true
-	for _, f in ipairs(factions) do
-		local sum, count = 0, 0
-		for _, t in ipairs(TABS) do
-			local p = percent(c[t.tab] and c[t.tab][f])
-			if p then sum, count = sum + p, count + 1 end
-		end
-		local pct = count > 0 and sum / count or 0
-		if pct < 100 then complete = false end
-		table.insert(parts, colored(f, string.format("%.1f%%", math.floor(pct * 10) / 10)))
-	end
-	if Journal.SetTopProgress then Journal.SetTopProgress("pvp", table.concat(parts, " | "), complete) end
 end
-
 
 function P.RefreshCompletion()
 	J.Request("PVPC", nil, function (result)

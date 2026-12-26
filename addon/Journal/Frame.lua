@@ -712,6 +712,9 @@ local sections = {}
 local tops, topByKey = {}, {}
 local tabCount = 0
 local loggedUnmapped = {}
+-- The factions in the order every split count shows them, and their colors for tooltip lines.
+local SIDES = { "H", "A" }
+local SIDE_RGB = { H = { 1, 0.35, 0.29 }, A = { 0.42, 0.66, 1 } }
 
 local function groupOf(key)
 	local g = J.TAB_GROUP and J.TAB_GROUP[key]
@@ -774,6 +777,41 @@ local function layoutSubs(top)
 	end
 end
 
+-- Colors a tab's own art green while it is complete: its slices tinted, and the same slices once more on top, added, because the stock art is too dark for a tint alone. Called after the tab was selected or deselected, which decides which slices show.
+local TAB_SLICES = { "Left", "Middle", "Right", "LeftDisabled", "MiddleDisabled", "RightDisabled" }
+local function paintTab(tab, complete)
+	complete = complete and true or false
+	if not complete and not tab.greened then return end
+	tab.greened = complete
+	local r, g, b = 1, 1, 1
+	if complete then r, g, b = 0.45, 1, 0.45 end
+	local name = tab:GetName()
+	if not (name and _G[name .. "Middle"]) then -- DragonUI's sub-tabs are plain buttons
+		for _, region in ipairs({ tab:GetRegions() }) do
+			if region:GetObjectType() == "Texture" then region:SetVertexColor(r, g, b) end
+		end
+		return
+	end
+	tab.glow = tab.glow or {}
+	for _, slice in ipairs(TAB_SLICES) do
+		local art = _G[name .. slice]
+		if art then
+			art:SetVertexColor(r, g, b)
+			local glow = tab.glow[slice]
+			if not glow then
+				glow = tab:CreateTexture(nil, "BORDER")
+				glow:SetTexture(art:GetTexture())
+				glow:SetTexCoord(art:GetTexCoord())
+				glow:SetAllPoints(art)
+				glow:SetBlendMode("ADD")
+				glow:SetVertexColor(0.1, 0.8, 0.1)
+				tab.glow[slice] = glow
+			end
+			setShown(glow, complete and art:IsShown())
+		end
+	end
+end
+
 local labelSub, titleText, askProgress -- defined below, after the sections table is filled
 local function updateTabs()
 	local current = sections[J.view.section]
@@ -786,8 +824,12 @@ local function updateTabs()
 	end
 	layoutSubs(currentTop)
 	if currentTop then
-		for _, s in ipairs(currentTop.subs) do s.subTab:SetSelected(s == current) end
+		for _, s in ipairs(currentTop.subs) do
+			s.subTab:SetSelected(s == current)
+			paintTab(s.subTab, s.progress and s.progress.complete)
+		end
 	end
+	for _, t in ipairs(tops) do paintTab(t.tab, t.complete) end
 end
 
 local function makeTopTab(def)
@@ -873,8 +915,14 @@ local function addSection(spec)
 		local p = s.progress
 		if not (p and p.total and p.total > 0 and p.tip) then return end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-		GameTooltip:AddLine(string.format("%s: %d / %d", s.name, p.done, p.total))
+		GameTooltip:AddLine(s.name .. ": " .. J.Number(p.done) .. " / " .. J.Number(p.total))
 		GameTooltip:AddLine(p.tip, 1, 1, 1, true)
+		if p.sides and p.sides.H and p.sides.A then
+			for _, f in ipairs(SIDES) do
+				local c = p.sides[f]
+				GameTooltip:AddLine(J.FACTION_NAME[f] .. ": " .. J.Number(c.done) .. " / " .. J.Number(c.total) .. " (" .. math.floor(100 * c.done / c.total) .. "%)", unpack(SIDE_RGB[f]))
+			end
+		end
 		GameTooltip:Show()
 	end)
 	s.subTab:HookScript("OnLeave", function () GameTooltip:Hide() end)
@@ -907,24 +955,33 @@ local function setTabText(tab, text)
 	end
 end
 
--- "Name (pct%)", or "Name (done/total, pct%)" on the sub-tab that is shown; green once complete. A tab that set its own label (Journal.SetTabProgress's fifth field) shows "Name <label>" instead, label.shown on the shown sub-tab and label.other on the others, with only the name green once complete.
+-- A sub-tab's label. Shown: "Name (done/total, pct%)", others: "Name (pct%)". Counts that differ by faction (p.sides) are in the faction's color, on the account view Horde's then Alliance's, "(done/total | done/total)" and "(pct% | pct%)"; every other count is white. The name turns green once complete, and so does the tab (paintTab).
 function labelSub(s, selected)
 	local p = s.progress
 	local text = s.name
-	if p and p.label then
-		local label = selected and p.label.shown or p.label.other
-		local name = (p.total and p.total > 0 and p.done >= p.total) and ("|cff40ff40" .. s.name .. "|r") or s.name
-		text = (label and label ~= "") and (name .. " " .. label) or name
-	elseif p and p.total and p.total > 0 then
-		local count = math.floor(100 * p.done / p.total) .. "%"
-		if selected then count = J.Number(p.done) .. "/" .. J.Number(p.total) .. ", " .. count end
-		text = text .. " (" .. count .. ")"
-		if p.done >= p.total then text = "|cff40ff40" .. text .. "|r" end
+	if p and p.total and p.total > 0 then
+		local both = p.sides and p.sides.H and p.sides.A
+		local parts = {}
+		local function part(color, c)
+			local count = math.floor(100 * c.done / c.total) .. "%"
+			if selected then
+				local raw = J.Number(c.done) .. "/" .. J.Number(c.total)
+				count = both and raw or (raw .. ", " .. count) -- a row with both would not fit
+			end
+			table.insert(parts, "|cff" .. color .. count .. "|r")
+		end
+		if p.sides then
+			for _, f in ipairs(SIDES) do if p.sides[f] then part(J.FACTION_COLOR[f], p.sides[f]) end end
+		else
+			part("ffffff", p)
+		end
+		text = (p.complete and ("|cff40ff40" .. s.name .. "|r") or s.name) .. " (" .. table.concat(parts, " | ") .. ")"
 	end
 	if s.label ~= text then
 		s.label = text
 		setTabText(s.subTab, text)
 	end
+	paintTab(s.subTab, p and p.complete)
 end
 
 -- The Work in Progress notice of a top tab with a notice text (J.TOP_TABS): over the page each time a sub-tab opens, until Okay. NOTICE_CLOSED fires after Okay, for what draws above the window and hides while J.NoticeShown().
@@ -1173,19 +1230,32 @@ end)
 -----------------------------------------
 -- completion in the title and on the tabs (Tofu Worldview fork, Shell; PvP silo build 1)
 
--- Top tabs whose title is the average of their sub-tabs' percentages, set here; Accomplishments and PvP report their own (Journal.SetTopProgress).
-local AVERAGED = { world = true, collections = true, professions = true }
-local function averageTop(top)
-	local sum, count, complete = 0, 0, true
-	for _, s in ipairs(top.subs) do
-		local p = s.progress
-		if p and p.total > 0 then
-			sum, count = sum + math.min(100, 100 * p.done / p.total), count + 1
-			if p.done < p.total then complete = false end
+-- Top tabs with a completion in the title: the average of their sub-tabs' percentages, one decimal, or of the sub-tabs named here alone. By faction like the labels: one percentage per faction of the sub-tab reported last, in its color; a sub-tab without a faction split counts the same for each. White without a split.
+local AVERAGED = { achievements = { achievements = true }, world = true, pvp = true, collections = true, professions = true }
+local function averageTop(top, reported)
+	local only = AVERAGED[top.key]
+	local function counts(s) return s.progress and s.progress.total > 0 and (only == true or only[s.key]) end
+	local lead = counts(reported) and reported or nil
+	for _, s in ipairs(top.subs) do if not lead and counts(s) then lead = s end end
+	if not lead then Journal.SetTopProgress(top.key, nil) return end
+	local parts, complete = {}, true
+	local function average(f)
+		local sum, count = 0, 0
+		for _, s in ipairs(top.subs) do
+			local p = counts(s) and s.progress
+			local c = p and (not (f and p.sides) and p or p.sides[f])
+			if c then sum, count = sum + math.min(100, 100 * c.done / c.total), count + 1 end
+			if p and not p.complete then complete = false end
 		end
+		table.insert(parts, "|cff" .. (f and J.FACTION_COLOR[f] or "ffffff") .. string.format("%.1f%%", math.floor(sum / math.max(1, count) * 10) / 10) .. "|r")
 	end
-	if count == 0 then Journal.SetTopProgress(top.key, nil) return end
-	Journal.SetTopProgress(top.key, string.format("%.1f%%", math.floor(sum / count * 10) / 10), complete)
+	local sides = lead.progress.sides
+	if sides then
+		for _, f in ipairs(SIDES) do if sides[f] then average(f) end end
+	else
+		average(nil)
+	end
+	Journal.SetTopProgress(top.key, table.concat(parts, " | "), complete)
 end
 
 -- J.ProvideProgress(key, fn): fn(fresh) works out a sub-tab's count without its page and passes it to Journal.SetTabProgress, so the labels of a top tab fill in when it opens. fresh is false when only the master view changed since the last time: what was loaded then will do. The page that is shown reports its own count when it draws.
@@ -1212,26 +1282,85 @@ end
 J.On("MASTER_VIEW", function () if shownSection then askProgress(shownSection.top) end end)
 J.On("CACHE_RESET", function () asked = {} end)
 
--- Journal.SetTabProgress(key, done, total, tip, label): the sub-tab shows "(pct%)", or "(done/total, pct%)" while it is shown, green once done >= total; hovering it shows tip. label replaces that text: a string for every state, or { shown = text, other = text } (PvP's colored per-faction counts). nil done clears it.
-function Journal.SetTabProgress(key, done, total, tip, label)
+-- Journal.SetTabProgress(key, done, total, tip, sides): what a sub-tab's label shows (labelSub), with tip in its hover. sides splits it by faction: { H = { done, total }, A = { done, total } } on the account view, one of them on a faction view; the tab is complete once every side is, without sides once done >= total. nil done clears it. A page with a split calls J.ReportProgress instead.
+function Journal.SetTabProgress(key, done, total, tip, sides)
 	local s = sections[key]
 	if not s then return false end
-	if type(label) == "string" then label = { shown = label, other = label } end
-	if type(label) ~= "table" then label = nil end
-	s.progress = done and { done = tonumber(done) or 0, total = tonumber(total) or 0, tip = tip, label = label } or nil
+	local p = done and { done = tonumber(done) or 0, total = tonumber(total) or 0, tip = tip } or nil
+	if p then
+		p.complete = p.total > 0 and p.done >= p.total
+		for _, f in ipairs(SIDES) do
+			local c = type(sides) == "table" and sides[f]
+			if c and (c.total or 0) > 0 then
+				if not p.sides then p.sides, p.complete = {}, p.total > 0 end
+				p.sides[f] = c
+				if c.done < c.total then p.complete = false end
+			end
+		end
+	end
+	s.progress = p
 	labelSub(s, J.view.section == key)
 	local top = topByKey[s.top]
 	if top and frame:IsShown() and sections[J.view.section] and sections[J.view.section].top == s.top then layoutSubs(top) end
-	if top and AVERAGED[top.key] then averageTop(top) end
+	if top and AVERAGED[top.key] then averageTop(top, s) end
 	return true
 end
 
--- Journal.SetTopProgress(topKey, text, complete): the window title reads "<top tab> (<text>)" while that top tab is shown; complete turns its bottom tab's name green. nil text clears it.
+-- What J.ReportProgress still has to ask the server, one at a time and with a pause after each, because of the request budget (16, and 4 more a second) the page shown needs too.
+local SIDE_GAP, SIDE_FRESH = 0.7, 30 -- seconds between two askings, and how long a faction's count holds while the account's stays the same
+local queue, asking = {}, false
+local function askNext()
+	if asking then return end
+	local job = table.remove(queue, 1)
+	if not job then return end
+	asking = true
+	local now = true
+	job(function ()
+		if now then J.After(0, function () asking = false askNext() end) else J.After(SIDE_GAP, function () asking = false askNext() end) end
+	end)
+	now = false
+end
+
+-- J.ReportProgress(key, view, done, total, tip, sides): a sub-tab's count in a view, for a page whose count differs by faction. On a faction view it is in that faction's color, on the character view white, on the account view split in two: sides is then { H = { done, total }, A = { done, total } }, or fn(faction, got) that calls got(done, total) once it knows, or got(nil). fn is asked when the account's count changed or after SIDE_FRESH; until its first answer the account's own count shows.
+local split = {}
+function J.ReportProgress(key, view, done, total, tip, sides)
+	if view == "H" or view == "A" then return Journal.SetTabProgress(key, done, total, tip, { [view] = { done = done, total = total } }) end
+	if view ~= "E" or not sides then return Journal.SetTabProgress(key, done, total, tip) end
+	if type(sides) == "table" then return Journal.SetTabProgress(key, done, total, tip, sides) end
+	local s = split[key]
+	if s and s.done == done and s.total == total and GetTime() - s.at < SIDE_FRESH then
+		return Journal.SetTabProgress(key, done, total, tip, s.sides)
+	end
+	s = { done = done, total = total, at = GetTime(), sides = s and s.sides }
+	split[key] = s
+	local found = {}
+	for _, f in ipairs(SIDES) do
+		table.insert(queue, function (finished)
+			if split[key] ~= s then finished() return end -- asked again since
+			sides(f, function (d, t)
+				if d then found[f] = { done = d, total = t } end
+				if f == SIDES[#SIDES] and split[key] == s then
+					if found.H and found.A then s.sides = found else s.at = GetTime() - SIDE_FRESH + 5 end -- failed: again in 5 seconds
+					if found.H and found.A and J.ViewFor(key) == "E" then Journal.SetTabProgress(key, done, total, tip, found) end
+				end
+				finished()
+			end)
+		end)
+	end
+	Journal.SetTabProgress(key, done, total, tip, s.sides)
+	askNext()
+	return true
+end
+J.On("CACHE_RESET", function () split = {} end)
+
+-- Journal.SetTopProgress(topKey, text, complete): the window title reads "<top tab> (<text>)" while that top tab is shown; complete turns its bottom tab green, name and tab. nil text clears it.
 function Journal.SetTopProgress(topKey, text, complete)
 	local top = topByKey[topKey]
 	if not top then return false end
 	top.progress = text
+	top.complete = complete and true or false
 	top.tab:SetText(complete and ("|cff40ff40" .. top.name .. "|r") or top.name)
+	paintTab(top.tab, complete)
 	local s = sections[J.view.section]
 	if s and s.top == topKey and frame:IsShown() then frame:SetTitleText(titleText(s)) end
 	return true

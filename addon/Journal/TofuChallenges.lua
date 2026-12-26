@@ -200,9 +200,7 @@ end
 local function report()
 	local list = {}
 	for _, e in ipairs(A.entries or {}) do if e.id >= FIRST_GOAL and e.id <= LAST_GOAL then table.insert(list, e) end end
-	local done, total = A.Count(list, J.ViewFor(KEY))
-	if total == 0 then Journal.SetTabProgress(KEY, nil) return end
-	Journal.SetTabProgress(KEY, done, total, "Achievements for challenges and progression: each class has its own, and so has each faction.")
+	A.ReportList(KEY, list, J.ViewFor(KEY), "Achievements for challenges and progression: each class has its own, and so has each faction.")
 end
 
 J.ProvideProgress(KEY, function ()
@@ -987,7 +985,6 @@ local function build(panel)
 
 	panel.Load = function ()
 		if not page.Ready() then return end
-		A.ReportTop()
 		render()
 		local function redraw() if panel:IsVisible() then render() end end
 		if not A.entries then A.Load(function (ok) if ok then redraw() end end) end

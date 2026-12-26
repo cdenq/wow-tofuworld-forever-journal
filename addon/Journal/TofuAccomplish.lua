@@ -361,6 +361,22 @@ function A.Count(list, view)
 	return c.done, c.total
 end
 
+-- The sub-tab's label, from entries: the view's count, on the account view each faction's too. Returns the view's done and total.
+function A.ReportList(key, list, view, tip)
+	local done, total = A.Count(list, view)
+	if total == 0 then Journal.SetTabProgress(key, nil) return done, total end
+	local sides
+	if view == "E" then
+		sides = {}
+		for _, f in ipairs({ "H", "A" }) do
+			local d, t = A.Count(list, f)
+			sides[f] = { done = d, total = t }
+		end
+	end
+	J.ReportProgress(key, view, done, total, tip, sides)
+	return done, total
+end
+
 -- Feats of Strength and Other are listed and counted on their own, but not toward completion, as the stock window does with feats: many can no longer be earned. The tree says which categories count.
 local function isCounted(e)
 	local c = categories and categories.byId[A.CategoryOf(e) or 0]
@@ -386,16 +402,6 @@ function A.DateIn(entry, view)
 	local text = first and J.FormatDate(first.date)
 	if not text then return nil, 0 end
 	return text, tonumber(date("%y%m%d", first.date)) or 0
-end
-
--- The window title: the account's achievements, whichever sub-tab is shown.
-function A.ReportTop()
-	if not A.entries then
-		if J.serverReady then A.Load(function (ok) if ok then A.ReportTop() end end) end
-		return
-	end
-	local done, total = A.Count(A.Counted(), J.ViewFor("achievements"))
-	Journal.SetTopProgress("achievements", total > 0 and (math.floor(done * 100 / total) .. "%") or nil, total > 0 and done >= total)
 end
 
 -----------------------------------------

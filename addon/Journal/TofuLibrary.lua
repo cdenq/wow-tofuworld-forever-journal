@@ -115,7 +115,10 @@ J.RegisterFilter(KEY, {
 
 local function report(view, read)
 	local done, total = J.CountBooks(view, read)
-	if total > 0 then Journal.SetTabProgress(KEY, done, total, "Books read, in the view shown. One reader counts for the whole account.") end
+	if total == 0 then return end
+	J.ReportProgress(KEY, view, done, total, "Books read, in the view shown. One reader counts for the whole account.", function (faction, got)
+		J.LoadBooksRead(faction, function (r) if r then got(J.CountBooks(faction, r)) else got(nil) end end)
+	end)
 end
 
 J.ProvideProgress(KEY, function ()

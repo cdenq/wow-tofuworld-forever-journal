@@ -83,9 +83,7 @@ local data -- the last answer
 local function report()
 	local counted, view = {}, J.ViewFor(KEY)
 	for _, t in ipairs(data.list) do if t.group ~= "X" then table.insert(counted, t) end end
-	local done, total = A.Count(counted, view)
-	Journal.SetTabProgress(KEY, done, total, "Obtainable titles held.")
-	return done, total
+	return A.ReportList(KEY, counted, view, "Obtainable titles held.")
 end
 
 J.RegisterFilter(KEY, J.FilterCategories())
@@ -361,7 +359,6 @@ local function build(panel)
 
 	load = function ()
 		if not page.Ready() then return end
-		A.ReportTop()
 		render(true)
 		loadTitles(function (d)
 			if not d then

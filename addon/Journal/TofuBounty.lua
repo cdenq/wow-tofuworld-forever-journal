@@ -185,8 +185,14 @@ end
 -- The sub-tabs' labels: rares and world bosses killed, critters loved.
 local function report(overview)
 	for letter, s in pairs(SECTIONS) do
-		local t = overview.totals[letter]
-		Journal.SetTabProgress(s.key, letter == "C" and t.loved or t.killed, t.total, s.tip)
+		local function count(o)
+			local t = o.totals[letter]
+			return letter == "C" and t.loved or t.killed, t.total
+		end
+		local done, total = count(overview)
+		J.ReportProgress(s.key, overview.view, done, total, s.tip, function (faction, got)
+			J.LoadBounty(faction, function (o) if o then got(count(o)) else got(nil) end end)
+		end)
 	end
 end
 

@@ -908,6 +908,11 @@ for line in io.lines(dir .. "/Journal.toc") do
 		if line == "Frame.lua" then
 			local provide = Journal.ProvideProgress
 			Journal.ProvideProgress = function (key, fn) provide(key, function (fresh) if backgroundProgress then fn(fresh) end end) end
+			local reportProgress = Journal.ReportProgress
+			Journal.ReportProgress = function (key, view, done, total, tip, sides)
+				if type(sides) == "function" and not backgroundProgress then sides = nil end
+				return reportProgress(key, view, done, total, tip, sides)
+			end
 		end
 	end
 end
@@ -2236,7 +2241,28 @@ step("another addon's tab", function ()
 	assert(JournalFrame.title:GetText() == "Server (Horde 50% · Alliance 0%)", "top progress not in the title")
 	Journal.SetTopProgress("info", nil, false)
 	assert(Journal.SetTabProgress("beasts", 3, 4, "Counts beasts."), "SetTabProgress refused")
-	assert(buttonShown("Beasts (3/4, 75%)"), "the shown sub-tab doesn't show done/total and the percentage")
+	assert(subLabel("Beasts") == "Beasts (3/4, 75%)", "the shown sub-tab doesn't show done/total and the percentage")
+	-- counts by faction, and the green of a finished tab: its name, and its own art with a glow over the slices that show
+	local tab = find(function (x) return x.__kind == "Button" and x.__parent == Journal.subBar and x:IsVisible() and (x.__text or ""):find("^Beasts") end)
+	local tints, name = {}, tab:GetName()
+	for _, slice in ipairs({ "Left", "Middle", "Right", "LeftDisabled", "MiddleDisabled", "RightDisabled" }) do
+		local art = tab:CreateTexture()
+		art.SetVertexColor = function (_, red) tints[slice] = red end
+		_G[name .. slice] = art
+		J.SetShown(art, slice:find("Disabled") ~= nil) -- the shown sub-tab's
+	end
+	local function glows(slice) return tab.glow and tab.glow[slice] and tab.glow[slice]:IsShown() and true or false end
+	local sides = { H = { done = 4, total = 4 }, A = { done = 1, total = 4 } }
+	Journal.ReportProgress("beasts", "E", 4, 4, "Counts beasts.", sides)
+	assert(tab.__text == "Beasts (|cffff5a4a4/4|r | |cff6aa8ff1/4|r)" and not tints.Left and not glows("MiddleDisabled"), "one faction done isn't green: " .. tab.__text)
+	Journal.ReportProgress("beasts", "H", 4, 4, "Counts beasts.")
+	assert(tab.__text == "|cff40ff40Beasts|r (|cffff5a4a4/4, 100%|r)", "a finished faction view: " .. tab.__text)
+	sides.A.done = 4
+	Journal.ReportProgress("beasts", "E", 4, 4, "Counts beasts.", sides)
+	assert(tab.__text:find("^|cff40ff40Beasts|r") and tints.Left < 1 and tints.MiddleDisabled < 1 and glows("MiddleDisabled") and not glows("Middle"), "both factions done is green")
+	Journal.ReportProgress("beasts", "C", 1, 4, "Counts beasts.", sides)
+	assert(tab.__text == "Beasts (|cffffffff1/4, 25%|r)" and tints.Left == 1 and not glows("MiddleDisabled"), "the character view is white: " .. tab.__text)
+	for slice in pairs(tints) do _G[name .. slice] = nil end
 	Journal.SetTabProgress("beasts", nil)
 	J.OpenSection("dungeons", true)
 	tick(0.5)
@@ -2825,7 +2851,7 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	J.SetMasterView("E")
 	tick(1)
 	-- the labels of the sub-tabs beside it fill in without opening them
-	assert(subLabel("Achievements") == "Achievements (4/12, 33%)" and subLabel("Titles"):find("^Titles %(%d+%%%)$") and subLabel("Challenges") == "Challenges and Progression" and subLabel("Statistics") == "Statistics", "the sub-tabs' labels: " .. table.concat({ subLabel("Achievements"), subLabel("Titles"), subLabel("Challenges") }, "; "))
+	assert(subLabel("Achievements") == "Achievements (4/8 | 1/8)" and subLabel("Titles"):find("^Titles %(%d+%% | %d+%%%)$") and subLabel("Challenges") == "Challenges and Progression" and subLabel("Statistics") == "Statistics", "the sub-tabs' labels: " .. table.concat({ subLabel("Achievements"), subLabel("Titles"), subLabel("Challenges") }, "; "))
 
 	-- any of these count: the stock line and bar, the list behind the caret
 	Journal.OpenAchievement(1020)
@@ -3131,7 +3157,7 @@ step("Accomplishments: REWARDS, the category tree, and Challenges and Progressio
 	-- the board counts them, and a goal opens the class's own achievement
 	J.OpenSection("challenges", true)
 	tick(1)
-	assert(subLabel("Challenges and Progression") == "Challenges and Progression (2/6, 33%)", "the board's label: " .. subLabel("Challenges"))
+	assert(subLabel("Challenges and Progression") == "Challenges and Progression (2/3 | 0/4)", "the board's label: " .. subLabel("Challenges"))
 	local function boardCell(class, name) return find(function (f) return f.__kind == "Button" and rawget(f, "standings") and f.col.name == name and f.__parent.class == class and f:IsVisible() end) end
 	local metas = findAll(function (f) return f.__kind == "Button" and rawget(f, "count") and rawget(f, "frame") and f.col.name == "Classic" and f:IsVisible() end)
 	assert(#metas == 2 and metas[1].count:GetText() == "0/9", "a total for each faction, without death knights")
@@ -3166,15 +3192,15 @@ step("sub-tab labels and averaged titles fill in when a top tab opens", function
 	J.OpenSection("dungeons", true)
 	tick(1)
 	J.OpenSection("explore", true)
-	tick(4)
-	assert(subLabel("Exploration"):find("^Exploration %(4/%d+, %d+%%%)$"), "Exploration's own label: " .. subLabel("Exploration"))
-	assert(subLabel("Quests"):find("^Quests %(%d+%%%)$") and subLabel("Rares"):find("^Rares %(50%%%)$") and subLabel("Critters"):find("^Critters %(50%%%)$") and subLabel("World Bosses"):find("^World Bosses %(25%%%)$") and subLabel("Library"):find("^Library %(40%%%)$"),
+	tick(12) -- each faction's counts are asked one at a time
+	assert(subLabel("Exploration"):find("^Exploration %(4/%d+ | 4/%d+%)$"), "Exploration's own label: " .. subLabel("Exploration"))
+	assert(subLabel("Quests"):find("^Quests %(%d+%% | %d+%%%)$") and subLabel("Rares"):find("^Rares %(50%% | 50%%%)$") and subLabel("Critters"):find("^Critters %(50%% | 50%%%)$") and subLabel("World Bosses"):find("^World Bosses %(25%% | 25%%%)$") and subLabel("Library"):find("^Library %(40%% | 50%%%)$"),
 		"World's other labels: " .. table.concat({ subLabel("Quests"), subLabel("Rares"), subLabel("Critters"), subLabel("World Bosses"), subLabel("Library") }, "; "))
-	assert(JournalFrame.title:GetText():find("^PvE: World %(%d+%.%d%%%)$"), "World's title: " .. tostring(JournalFrame.title:GetText()))
+	assert(JournalFrame.title:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("^PvE: World %(%d+%.%d%% | %d+%.%d%%%)$"), "World's title: " .. tostring(JournalFrame.title:GetText()))
 	J.OpenSection("mounts", true)
 	tick(4)
 	assert(subLabel("Mounts"):find("^Mounts %(1/3, 33%%%)$") and subLabel("Pets"):find("^Pets %(%d+%%%)$") and subLabel("Toys"):find("^Toys %(%d+%%%)$") and subLabel("Consumables"):find("^Consumables %(%d+%%%)$") and subLabel("Gear"):find("^Gear %(%d+%%%)$"), "Collections' labels: " .. table.concat({ subLabel("Mounts"), subLabel("Pets"), subLabel("Toys"), subLabel("Consumables"), subLabel("Gear") }, "; "))
-	assert(JournalFrame.title:GetText():find("^Collections %(%d+%.%d%%%)$"), "Collections' title: " .. tostring(JournalFrame.title:GetText()))
+	assert(JournalFrame.title:GetText():find("^Collections %(|cffffffff%d+%.%d%%|r%)$"), "Collections' title: " .. tostring(JournalFrame.title:GetText()))
 	J.OpenSection("professions", true)
 	tick(2)
 	assert(subLabel("Professions"):find("^Professions %(%d+/%d+, %d+%%%)$"), "Professions' label: " .. subLabel("Professions"))

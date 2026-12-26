@@ -47,18 +47,24 @@ J.RegisterViews("quests", { E = true, A = true, H = true, C = true })
 local function viewNow() return J.ViewFor("quests") end
 
 -- Tofu: the sub-tab's label, every heading's count together.
-local function report(headings)
+local function countAll(headings)
 	local done, countable = 0, 0
 	for _, h in ipairs(headings.list) do
 		done, countable = done + h.done, countable + h.countable
 	end
-	Journal.SetTabProgress("quests", done, countable, "Quests done, in the view shown. On the Account view a quest both factions can do counts once for each. Repeatable quests count once they've been turned in.")
+	return done, countable
+end
+local function report(headings, order)
+	local done, countable = countAll(headings)
+	J.ReportProgress("quests", viewNow(), done, countable, "Quests done, in the view shown. On the Account view a quest both factions can do counts once for each. Repeatable quests count once they've been turned in.", function (faction, got)
+		J.LoadQuestHeadings(function (out) if out then got(countAll(out)) else got(nil) end end, false, faction, order)
+	end)
 	return done, countable
 end
 
 J.ProvideProgress("quests", function ()
 	local view, order = viewNow(), JournalCharDB.questTab and ORDERS[JournalCharDB.questTab.order] and JournalCharDB.questTab.order or "Z"
-	J.LoadQuestHeadings(function (out) if out and view == viewNow() then report(out) end end, false, view, order)
+	J.LoadQuestHeadings(function (out) if out and view == viewNow() then report(out, order) end end, false, view, order)
 end)
 
 local function levelText(h)
@@ -307,7 +313,7 @@ local function build(panel)
 
 	renderList = function (reveal)
 		if not state.headings then return end
-		report(state.headings)
+		report(state.headings, state.order)
 		local searching = #(search:GetText() or "") >= 3
 		rail:Set(buildTree(), not searching and state.selected and state.selected.id or nil, reveal)
 	end

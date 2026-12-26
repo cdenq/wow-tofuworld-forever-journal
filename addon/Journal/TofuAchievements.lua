@@ -102,12 +102,9 @@ J.RegisterFilter(KEY, {
 	{ key = "locked", text = "Locked by a later stage", test = function (e, view) return J.StageLocked(e.era) and not J.DoneIn(e, view) and not started(e, view) end },
 })
 
--- The sub-tab's label and the window title: each achievement once, a PvP one both factions can earn once for each on the account view.
+-- The sub-tab's label, and with it the window title: each achievement once, a PvP one both factions can earn once for each on the account view.
 local function report()
-	local done, total = A.Count(A.Counted(), J.ViewFor(KEY))
-	Journal.SetTabProgress(KEY, done, total, "Achievements earned, each once however many characters have it. On the account view a PvP one counts once for each faction. Feats of Strength are not counted.")
-	A.ReportTop()
-	return done, total
+	return A.ReportList(KEY, A.Counted(), J.ViewFor(KEY), "Achievements earned, each once however many characters have it. On the account view a PvP one counts once for each faction. Feats of Strength are not counted.")
 end
 
 J.ProvideProgress(KEY, function ()

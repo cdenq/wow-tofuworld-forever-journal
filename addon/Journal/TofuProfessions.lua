@@ -151,18 +151,29 @@ local function countOf(s, view)
 	return c.neutral + c.horde + c.alliance, c.neutralAll + c.hordeAll + c.allianceAll
 end
 
+-- done, total of a page's professions in a view.
+local function countPage(page, view)
+	local done, total = 0, 0
+	for _, s in ipairs(P.skills or {}) do
+		if s.group == page.group then
+			local d, t = countOf(s, view)
+			done, total = done + (d or 0), total + (t or 0)
+		end
+	end
+	return done, total
+end
+
 local function report()
 	local view = J.MasterView()
 	for _, page in ipairs(PAGES) do
-		local done, total = 0, 0
-		for _, s in ipairs(P.skills or {}) do
-			if s.group == page.group then
-				local d, t = countOf(s, view)
-				done, total = done + (d or 0), total + (t or 0)
-			end
-		end
+		local done, total = countPage(page, view)
 		if total > 0 then
-			Journal.SetTabProgress(page.key, done, total, "Recipes the characters of this view know. A recipe counts while a character knows it: unlearning its profession or deleting the character takes it back. The recipes nobody can learn are not counted.")
+			local sides = {}
+			for _, f in ipairs({ "H", "A" }) do
+				local d, t = countPage(page, f)
+				sides[f] = { done = d, total = t }
+			end
+			J.ReportProgress(page.key, view, done, total, "Recipes the characters of this view know. A recipe counts while a character knows it: unlearning its profession or deleting the character takes it back. The recipes nobody can learn are not counted.", sides)
 		else
 			Journal.SetTabProgress(page.key, nil)
 		end

@@ -119,11 +119,17 @@ J.RegisterFilter(KEY, {
 local STATE_KEY = { [UNEXPLORED] = "unexplored", [STARTED] = "started", [EXPLORED] = "explored", [CLOSED] = "closed" }
 local function showsState(state) return J.FilterShown(KEY, STATE_KEY[state]) end
 
-local function report(world)
+local function countPlaces(world)
 	local best, places = 0, 0
 	for _, z in pairs(world.zones) do best, places = best + z.best, places + z.places end
+	return best, places
+end
+local function report(world)
+	local best, places = countPlaces(world)
 	if places > 0 then
-		Journal.SetTabProgress(KEY, best, places, "Places explored, in the view shown: for each zone, by the character who has explored the most of it. " .. world.explored .. " of " .. world.total .. " zones are explored.")
+		J.ReportProgress(KEY, world.view, best, places, "Places explored, in the view shown: for each zone, by the character who has explored the most of it. " .. world.explored .. " of " .. world.total .. " zones are explored.", function (faction, got)
+			loadWorld(faction, function (w) if w then got(countPlaces(w)) else got(nil) end end)
+		end)
 	end
 end
 

@@ -38,7 +38,7 @@ function CHECK(t)
 		J.OpenSection("professions", true)
 		tick(3)
 		if J.NoticeShown() then buttonShown("Okay").__scripts.OnClick() end
-		assert(label("Primary"):find("3/5, 60%", 1, true) and label("Secondary"):find("0%", 1, true) and label("Other"):find("50%", 1, true), "labels: " .. label("Primary") .. "; " .. label("Secondary") .. "; " .. label("Other"))
+		assert(label("Primary"):find("2/4", 1, true) and label("Primary"):find("1/4", 1, true) and label("Secondary"):find("0%", 1, true) and label("Other"):find("50%", 1, true), "labels: " .. label("Primary") .. "; " .. label("Secondary") .. "; " .. label("Other"))
 		assert(buttonShown("Catalog"), "no Catalog")
 		assert(textShown("^Minor Healing$") and textShown("^Lesser Healing$") and textShown("^Fel Mana$"), "the list")
 		J.SetFilterShown("professions", "vendor", false)
