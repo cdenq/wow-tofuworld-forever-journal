@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the Challenges and Progression sub-tab of Accomplishments (key challenges; claude/cj/achievements.md): one board for mod-challenge-modes' challenges and the progression mode. Shared parts: TofuAccomplish.lua. Server prefix CHL (src/JournalTofuChallenges.cpp).
 --
--- Left: a table, a row per class. Its columns are the challenges, Lord of Azeroth (every challenge on one character), and the expansions of progression, so each cell is one achievement: green with a check when done, else the level, count, or tier of the furthest character, X for one that died. Under it the classes done with the achievement for all of them, a row per faction in the view, and Making the Impossible Possible.
+-- Left: a table, a row per class. Its columns are the challenges, Lord of Azeroth (every challenge on one character), and the expansions of progression, so each cell is one achievement: green with a check when done, yellow while in progress, else the level, count, or tier of the furthest character, X for one that died. Under it the classes done with the achievement for all of them, a row per faction in the view, and Making the Impossible Possible.
 -- Right: this character. While it may still choose (the server says so) each goal it does not hold has a check box; a click on its card ticks it, one on its icon opens its achievement, and Take asks once for all that are ticked (CHLT, one after another). The Shrine of Challenge only points here, so the hovers hold the full rules and every reward.
 -- Everything else lights up under the mouse and opens its achievement.
 -- Also here: the lists under the status buffs Oathbound and Oathkeeper (CHLB).
@@ -30,6 +30,9 @@ local IMPOSSIBLE = 60299 -- Making the Impossible Possible
 local FIRST_GOAL, LAST_GOAL, FIRST_EXILED = 60100, 60321, 60300
 
 local COLORS = { done = { 0.25, 1, 0.25 }, active = { 1, 0.85, 0.3 }, dead = { 1, 0.4, 0.35 }, none = { 0.6, 0.57, 0.52 } }
+-- The shade behind a cell or a card by state, as everywhere in the Journal: green done, yellow in progress; blue is a card ticked but not taken yet.
+local CELL_SHADES = { done = { 0.1, 0.5, 0.16, 0.8 }, active = { 1, 0.82, 0, 0.2 } }
+local CARD_SHADES = { done = { 0.25, 0.8, 0.25, 0.2 }, active = { 1, 0.82, 0, 0.16 }, ticked = { 0.4, 0.6, 1, 0.25 } }
 local TEAM_COLOR = { H = "|cffff5555", A = "|cff6699ff" }
 
 local function has(mask, index) return bit.band(mask or 0, 2 ^ index) ~= 0 end
@@ -248,7 +251,7 @@ end
 -- The same in one short line, for a row.
 local function shortRewards(c)
 	local out = {}
-	if c.talents > 0 then table.insert(out, "+" .. c.talents .. " talents") end
+	if c.talents > 0 then table.insert(out, "+" .. c.talents .. (c.talents == 1 and " talent" or " talents")) end
 	if c.title ~= "" then table.insert(out, (c.title:gsub("%%s[,%s]*", ""))) end
 	if c.gold > 0 then table.insert(out, J.Money(c.gold)) end
 	for _, it in ipairs(c.items) do table.insert(out, A.ExtrasText({ it })) end
@@ -469,6 +472,11 @@ local function addIcon(b, size)
 	return t
 end
 
+local function shade(t, c)
+	J.SetShown(t, c ~= nil)
+	if c then t:SetTexture(c[1], c[2], c[3], c[4]) end
+end
+
 local function setIcon(t, file, lit)
 	t:SetTexture(file)
 	t:SetDesaturated(not lit)
@@ -549,7 +557,6 @@ local function build(panel)
 		b.back = b:CreateTexture(nil, "BORDER")
 		b.back:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
 		b.back:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
-		b.back:SetTexture(0.1, 0.5, 0.16, 0.8)
 		b.check = b:CreateTexture(nil, "ARTWORK")
 		b.check:SetTexture(CHECK)
 		b.check:SetSize(18, 18)
@@ -674,7 +681,7 @@ local function build(panel)
 			local state = top and top.state or "none"
 			tops[i] = top
 			b.col, b.standings = col, all
-			J.SetShown(b.back, state == "done")
+			shade(b.back, CELL_SHADES[state])
 			J.SetShown(b.check, state == "done")
 			b.text:SetText(state == "done" and "" or state == "none" and (applies(col, row.class) and "-" or "") or state == "dead" and "X" or top.short)
 			local c = COLORS[state]
@@ -787,13 +794,12 @@ local function build(panel)
 		b.back = b:CreateTexture(nil, "BACKGROUND")
 		b.back:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -1)
 		b.back:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
-		b.back:SetTexture(1, 0.82, 0, 0.16)
 		b.box = J.CreateCheck(b, "")
 		b.box:SetPoint("LEFT", b, "LEFT", 2, 0)
 		function b:SetTicked(on)
 			ticked[self.pick.index] = on or nil
 			self.box:SetChecked(on)
-			J.SetShown(self.back, on)
+			shade(self.back, CARD_SHADES[on and "ticked" or self.state])
 			panel.UpdateTake()
 		end
 		b.box:SetScript("OnClick", function (self) b:SetTicked(self:GetChecked() and true or false) end)
@@ -854,7 +860,7 @@ local function build(panel)
 			local state = s and s.state or "none"
 			local open = data.canTake and state == "none"
 			if not open then ticked[c.index] = nil end
-			b.pick = c
+			b.pick, b.state = c, state
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -HEAD - 4 - (i - 1) * rowHeight)
 			b:SetPoint("RIGHT", right, "RIGHT", -8, 0)

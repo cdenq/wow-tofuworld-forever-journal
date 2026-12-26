@@ -3009,7 +3009,8 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	local function cellOf(class, name) return find(function (f) return f.__kind == "Button" and rawget(f, "standings") and f.col.name == name and f.__parent.class == class and f:IsVisible() end) end
 	local function mark(class, name)
 		local m = cellOf(class, name)
-		assert(m.check:IsShown() == m.back:IsShown(), "a finished cell is green and no other")
+		local text = tostring(m.text:GetText())
+		assert(m.back:IsShown() == (m.check:IsShown() or text ~= "-" and text ~= "X" and text ~= ""), "a cell done or in progress is shaded, and no other: " .. text)
 		return m.check:IsShown() and "check" or tostring(m.text:GetText())
 	end
 	local function pick(name) return find(function (f) return f.__kind == "Button" and rawget(f, "pick") and f.pick.name == name and f:IsVisible() end) end
@@ -3032,6 +3033,7 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	assert(pick("Hardcore").text:GetText() == "If you die, this character is dead for good." and pick("Hardcore").rewards:GetText():find("^%+7 talents, the Unfallen, .*Lil Phylactery$"), "a row's lines: " .. tostring(pick("Hardcore").rewards:GetText()))
 	tip = hover(pick("Exiled"))
 	assert(tip:find("No portal will take you there.", 1, true) and tip:find("+1 talent point\nTitle: Tester the Unwelcome", 1, true) and tip:find("Click to tick or untick it.\nClick the icon", 1, true), "a choice's hover: " .. tip)
+	assert(pick("Hardcore").back:IsShown() and not pick("Exiled").back:IsShown() and pick("Exiled").rewards:GetText():find("^%+1 talent,"), "a taken challenge is shaded, one not taken isn't")
 	local function tickBox(name)
 		local box = pick(name).box
 		box:SetChecked(true)
@@ -3055,7 +3057,7 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	ask().accept.__scripts.OnClick(ask().accept)
 	tick(1)
 	assert(UIErrorsFrame.messages[#UIErrorsFrame.messages] == "Progression: Characters past level 1 can't take a challenge.", "the refusal: " .. tostring(UIErrorsFrame.messages[#UIErrorsFrame.messages]))
-	assert(pick("Exiled").status:GetText() == "Level 34" and mark(1, "Exiled") == "34" and not pick("Exiled").box:IsVisible() and pick("Self-Made").status:GetText() == "Not taken" and not pick("Self-Made").box:IsVisible() and not take:IsVisible(), "the board after taking one")
+	assert(pick("Exiled").status:GetText() == "Level 34" and mark(1, "Exiled") == "34" and not pick("Exiled").box:IsVisible() and pick("Exiled").back:IsShown() and not pick("Self-Made").back:IsShown() and pick("Self-Made").status:GetText() == "Not taken" and not pick("Self-Made").box:IsVisible() and not take:IsVisible(), "the board after taking one")
 	for _, name in ipairs({ "Hardcore", "Self-Made", "Progression" }) do hover(pick(name)) end
 	J.SetMasterView("A")
 	tick(1)
