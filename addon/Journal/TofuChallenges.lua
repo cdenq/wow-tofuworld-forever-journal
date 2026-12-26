@@ -413,8 +413,9 @@ local function addStatusLines(tip, unit, index, filter)
 	local key = guid .. ":" .. spell
 	shownBuff = { tip = tip, owner = tip:GetOwner(), unit = unit, index = index, filter = filter, key = key }
 	local known = statusOf[key]
-	if known and known.lines then
-		for _, line in ipairs(known.lines) do tip:AddLine("> " .. line, 1, 1, 1) end
+	if known and known.lines and #known.lines > 0 then
+		tip:AddLine(" ") -- a blank line between the buff's text and its list
+		for _, line in ipairs(known.lines) do tip:AddLine(line, 1, 1, 1) end
 		tip:Show()
 	end
 	if known and GetTime() - known.at < STATUS_FRESH then return end
