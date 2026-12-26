@@ -104,28 +104,6 @@ namespace
             return "";
     }
 
-    // A mod-tcg-vendors reward_group key as words: PROMO_LIL_XT -> Lil Xt.
-    std::string CodeName(std::string const& key)
-    {
-        std::string text = key;
-        for (char const* prefix : { "PROMO_", "TCG_" })
-            if (text.rfind(prefix, 0) == 0)
-                text = text.substr(std::string(prefix).size());
-        bool start = true;
-        for (char& c : text)
-        {
-            if (c == '_')
-            {
-                c = ' ';
-                start = true;
-                continue;
-            }
-            c = start ? char(std::toupper(uint8(c))) : char(std::tolower(uint8(c)));
-            start = false;
-        }
-        return text;
-    }
-
     std::string const SETTINGS_SOURCE = "mod-challenge-modes";
 
     // What one character did with each challenge, from its player settings.
@@ -197,7 +175,7 @@ namespace
                     rows.push_back("I," + index + "," + std::to_string(item.itemId) + "," + std::to_string(item.count));
             for (auto const& [level, keys] : def->tcgCodeRewards)
                 for (std::string const& key : keys)
-                    rows.push_back("K," + index + "," + Escape(CodeName(key), 60));
+                    rows.push_back("K," + index + "," + Escape(ChallengeModes::codeItemName(key), 60));
         }
 #ifdef TOFU_JOURNAL_HAS_TIER_NAMES
         for (IPAnnounceStateName const& s : IPAnnounceStates)
