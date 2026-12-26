@@ -791,7 +791,7 @@ local function serve(msg)
 		list("ACHW", req, args[3] .. ":2", { "71,0,U,639,1,1,Edwin,Westfall (30%2C 70),-", "72,8,A,6,0,0,Level 10,-,-" })
 	elseif cmd == "TTL" then
 		list("TTL", req, "5:120", {
-			"1,1,1,H,0,50,A,Private %25s,-,0,1,0,PH,0,0,1766016000,0,1766016000", "15,15,0,H,0,50,H,Scout %25s,-,0,0,2,PH,0,0,0,1766102400,0", "125,90,0,A,6,0,-,Loremaster %25s,Level 10,9,0,2,Q,0,0,0,1766188800,0",
+			"1,1,1,H,6,50,A,Private %25s,Level 10,0,1,0,PH,0,0,1766016000,0,1766016000", "15,15,0,H,0,50,H,Scout %25s,-,0,0,2,PH,0,0,0,1766102400,0", "125,90,0,A,6,0,-,Loremaster %25s,Level 10,9,0,2,Q,0,0,0,1766188800,0",
 			"42,28,0,X,0,0,-,Gladiator %25s,-,0,0,0,X,0,0,0,0,0", "87,62,0,A,701,0,-,%25s the Dreamwalker,Realm First! Miner,0,0,0,F2,1024,0,0,0,0",
 		})
 	elseif cmd == "STAT" then
@@ -2831,24 +2831,35 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 	rail("Unobtainable").__scripts.OnClick(rail("Unobtainable"))
 	tick(1)
 	assert(cell("Gladiator Tester") and not cell("Loremaster Tester"), "title groups")
-	-- a click puts a title on and takes it off; the page shows the choice at once
 	rail("Player vs. Player").__scripts.OnClick(rail("Player vs. Player"))
 	tick(1)
 	assert(not cell("Scout Tester"), "a category lists its subcategory's titles")
 	rail("Honor Ranks").__scripts.OnClick(rail("Honor Ranks"))
 	tick(1)
 	assert(cell("Scout Tester").spec.status == "On another character", "a title another character has")
+	assert(not cell("Scout Tester").equip:IsShown() and not cell("Scout Tester").source:IsShown(), "Equip on a title this character lacks, or Source without an achievement")
+	-- Equip puts a title on, and the page shows the choice at once; Remove takes it off; a click on the card does nothing
 	cell("Private Tester").__scripts.OnClick(cell("Private Tester"))
 	tick(1)
-	assert(title == 1 and textShown("Equipped") and textShown("^Private Tester$") and buttonShown("Remove"), "putting a title on")
-	cell("Private Tester").__scripts.OnClick(cell("Private Tester"))
+	assert(title ~= 1 and cell("Private Tester").equip:IsShown() and cell("Private Tester").equip:IsEnabled() and cell("Private Tester").equip:GetText() == "Equip", "the Equip button, or a click on the card put the title on")
+	cell("Private Tester").equip.__scripts.OnClick(cell("Private Tester").equip)
+	tick(1)
+	assert(not cell("Private Tester").equip:IsEnabled() and cell("Private Tester").equip:GetText() == "Equipped" and cell("Private Tester").source:IsShown(), "the title in use")
+	assert(title == 1 and textShown("^Private Tester$") and buttonShown("Remove"), "putting a title on")
+	local remove = find(function (f) return f.__kind == "Button" and f.__text == "Remove" and f:IsVisible() end)
+	remove.__scripts.OnClick(remove)
 	tick(4)
-	assert(title == -1 and textShown("^None$") and not textShown("Equipped"), "taking a title off")
-	-- the source, by its button and by a click on a title this character lacks
+	assert(title == -1 and textShown("^None$") and cell("Private Tester").equip:IsEnabled(), "taking a title off")
+	-- the source: an honor rank's is the achievement for holding it
+	cell("Private Tester").source.__scripts.OnClick(cell("Private Tester").source)
+	tick(1)
+	assert(J.view.section == "achievements" and textShown("^Reach level 10%.$"), "an honor rank's source")
+	J.OpenSection("titles", true)
+	tick(1)
 	rail("Quests and Exploration").__scripts.OnClick(rail("Quests and Exploration"))
 	tick(1)
 	assert(buttonShown("Source"), "the Source button")
-	cell("Loremaster Tester").__scripts.OnClick(cell("Loremaster Tester"))
+	cell("Loremaster Tester").source.__scripts.OnClick(cell("Loremaster Tester").source)
 	tick(1)
 	assert(J.view.section == "achievements" and textShown("^Reach level 10%.$"), "a title's source")
 

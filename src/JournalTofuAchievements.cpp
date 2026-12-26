@@ -33,7 +33,7 @@
  *   ACHM:<req>:<criterion>      -> ACHMR:<req>:<ok|none>:<where>, ACHME   flags the criterion's creature or object on the map
  *   TTL:<req>                   -> TTLR:<req>:<rows>:<lifetime honorable kills>, TTLD rows, TTLE   every title
  *       row  <title id>,<bit index>,<known 0/1>,<kind>,<id>,<need>,<faction>,<name>,<source name>,<era>,<Alliance guid>,<Horde guid>,<group>,<class mask>,<race mask>,<Alliance date>,<Horde date>,<viewer's date>
- *            kind    A achievement reward, from achievement_reward or mod-realm-first-titles (id = achievement, the viewer's faction's own when each faction has one), Q quest reward (id = quest), H honor rank (Journal::PvpRank; need = lifetime honorable kills), X unobtainable on this server (the arena season titles), - no source in this server's data
+ *            kind    A achievement reward, from achievement_reward or mod-realm-first-titles (id = achievement, the viewer's faction's own when each faction has one), Q quest reward (id = quest), H honor rank (Journal::PvpRank; id = the achievement for holding the rank, 0 when the data has none; need = lifetime honorable kills), X unobtainable on this server (the arena season titles), - no source in this server's data
  *            faction A or H when only that faction can get the title, else -
  *            name    the male name (%s is the character), for clients without the title in their CharTitles.dbc; source name: the achievement's or quest's name
  *            era     the progression stage its source opens at; the guids: the character of each faction on the account that has had it longest, 0 when none does
@@ -1101,7 +1101,10 @@ namespace
                         s.kind = 'H';
                         s.group = "PH";
                         if (auto itr = sRankAchievements.find(title); itr != sRankAchievements.end())
+                        {
                             s.achievements.insert(itr->second);
+                            s.id[team] = itr->second;
+                        }
                         s.faction = team == TEAM_ALLIANCE ? 'A' : 'H';
                         need = PvpRank::Need(rank);
                         return s;
@@ -1153,7 +1156,7 @@ namespace
                 Account::Done const horde = EarliestHolder(snap, id, s, Account::View::HORDE);
                 tail += "," + std::to_string(alliance.guid) + "," + std::to_string(horde.guid) + "," + s.group + "," + std::to_string(s.classMask) + "," + std::to_string(s.raceMask) + "," + std::to_string(alliance.date) + "," + std::to_string(horde.date)
                     + "," + std::to_string(EarliestHolder(snap, id, s, Account::View::CHARACTER).date);
-                std::string source = s.kind == 'A' ? AchievementName(sourceId) : s.kind == 'Q' ? QuestName(sourceId) : "";
+                std::string source = s.kind == 'A' || (s.kind == 'H' && sourceId) ? AchievementName(sourceId) : s.kind == 'Q' ? QuestName(sourceId) : "";
                 std::string row = head + Escape(DbcString(title->nameMale), 60) + "," + Escape(source, 60) + tail;
                 if (row.size() > budget)
                     row = head + Escape(DbcString(title->nameMale), 30) + "," + Escape(source, 30) + tail;

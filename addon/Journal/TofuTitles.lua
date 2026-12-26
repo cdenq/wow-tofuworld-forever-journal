@@ -1,6 +1,6 @@
 -- Tofu Worldview fork: the Titles sub-tab of Accomplishments (claude/cj/achievements.md): every title the server has, who on the account has it, and where it comes from. Shared parts: TofuAccomplish.lua. Server prefix TTL (src/JournalTofuAchievements.cpp).
 --
--- Top: the title in use with the count, and the Recently earned card. Below: core's sidebar with the categories, and the list with its search; its Filter is the title bar's. A click on a title this character has puts it on, another takes it off; a click on any other opens where it comes from, as the Source button does on every card.
+-- Top: the title in use with the count, and the Recently earned card. Below: core's sidebar with the categories, and the list with its search; its Filter is the title bar's. A card's Equip button puts on a title this character has, grayed for the one in use; Remove at the top takes it off; Source opens where a title comes from. A click on the card itself does nothing.
 
 local J = Journal
 local A = J.Accomplish
@@ -113,7 +113,7 @@ local function firstText(t, view)
 end
 
 -----------------------------------------
--- a title's card: the Achievements card with its state and a Source button where the points are
+-- a title's card: the Achievements card with an Equip button (or whose title it is) over a Source button where the points are
 
 local WORN = { 1, 0.82, 0 }
 local function createCard(parent)
@@ -125,6 +125,9 @@ local function createCard(parent)
 	p.state:SetPoint("TOPRIGHT", p.shieldFrame, "TOPRIGHT", -4, -3)
 	p.state:SetHeight(12)
 	p.state:SetJustifyH("RIGHT")
+	p.equip = J.CreateButton(p.shieldFrame, "Equip", 70, 20)
+	p.equip:SetPoint("TOPRIGHT", p.shieldFrame, "TOPRIGHT", -2, -2)
+	p.equip:SetScript("OnClick", function () if p.spec and p.spec.equip then p.spec.equip() end end)
 	p.source = J.CreateButton(p.shieldFrame, "Source", 70, 20)
 	p.source:SetPoint("BOTTOMRIGHT", p.shieldFrame, "BOTTOMRIGHT", -2, 2)
 	p.source:SetScript("OnClick", function () if p.spec and p.spec.source then p.spec.source() end end)
@@ -135,6 +138,9 @@ local function createCard(parent)
 	function p:Fill(spec)
 		fill(self, spec)
 		self.state:SetText(spec.status or "")
+		J.SetShown(self.equip, spec.equip ~= nil)
+		self.equip:SetText(spec.worn and "Equipped" or "Equip")
+		if spec.worn then self.equip:Disable() else self.equip:Enable() end
 		J.SetShown(self.source, spec.source ~= nil)
 	end
 	return p
@@ -238,7 +244,7 @@ local function build(panel)
 	end
 
 	local function iconOf(t)
-		if t.kind == "A" then
+		if (t.kind == "A" or t.kind == "H") and t.source > 0 then
 			local inf = A.Info(t.source)
 			if not inf.missing then return inf.icon end
 		end
@@ -246,7 +252,7 @@ local function build(panel)
 	end
 
 	local function opener(t)
-		if t.kind == "A" then return function () Journal.OpenAchievement(t.source) end end
+		if (t.kind == "A" or t.kind == "H") and t.source > 0 then return function () Journal.OpenAchievement(t.source) end end
 		if t.kind == "Q" and Journal.OpenQuest then return function () Journal.OpenQuest(t.source) end end
 	end
 
@@ -262,7 +268,6 @@ local function build(panel)
 
 	local function item(t, v)
 		local current = worn() == t.bit
-		local source = opener(t)
 		local state, line, amount = "open", nil, nil
 		if J.DoneIn(t, v) then
 			state, line = "done", firstText(t, v)
@@ -272,16 +277,10 @@ local function build(panel)
 			local have = math.min(data.kills, t.need)
 			state, line, amount = "started", J.Number(have) .. " / " .. J.Number(t.need), { have = have, need = t.need }
 		end
-		local click
-		if t.doneHere then click = function () wear(worn() == t.bit and -1 or t.bit) end else click = source end
 		return { kind = "title", height = 62, gap = 4, id = t.id, spec = {
 			name = t.text, description = sourceText(t), icon = iconOf(t), state = state, line = line, amount = amount, tag = v == "E" and t.faction and FACTION_TEXT[t.faction] or nil,
-			worn = current, status = current and "|cffffd100Equipped|r" or t.doneHere and "|cff40ff40Click to equip|r" or t.first and "On another character" or "",
-			click = click, source = source,
-			tip = function (tip)
-				tooltip(t, tip)
-				if t.doneHere then tip:AddLine(current and "Click to take it off." or "Click to put it on.", 0.4, 1, 0.4) elseif source then tip:AddLine("Click to open its source.", 0.4, 1, 0.4) end
-			end,
+			worn = current, status = not t.doneHere and t.first and "On another character" or "",
+			equip = t.doneHere and function () wear(t.bit) end or nil, source = opener(t), tip = function (tip) tooltip(t, tip) end,
 		} }
 	end
 
