@@ -52,6 +52,7 @@
 #include "JournalTofuAchievements.h"
 #include "JournalTofuCategories.h"
 #include "JournalTofuCriteria.h"
+#include "JournalTofuDungeons.h"
 #include "JournalTofuGoals.h"
 #include "JournalTofuGoalsProfessions.h"
 #include "JournalTofuGoalsQuests.h"
@@ -1258,5 +1259,6 @@ void AddJournalTofuAchievements()
     Journal::RegisterCommand("ACH", HandleAchievementCommand, 2.0f);
     Journal::RegisterCommand("TTL", HandleTitles, 2.0f);
     new JournalTofuAchievementsWorld();
+    AddJournalTofuDungeons(); // here, because the loader belongs to every tab
     AddJournalTofuCredit();
 }

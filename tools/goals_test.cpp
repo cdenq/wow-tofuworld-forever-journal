@@ -1,5 +1,6 @@
 // The ID table of the server's own achievements (src/JournalTofuGoals.h). Only the core's headers are needed. Run, with CORE the core's folder: g++ -std=c++20 -Wall -Wextra -Isrc -I$CORE/src/common -I$CORE/src/common/Utilities -I$CORE/src/server/shared -I$CORE/src/server/shared/DataStores tools/goals_test.cpp -o /tmp/goals_test && /tmp/goals_test
 // With the generated tables as arguments (achievements.tsv, criteria.tsv: id, achievement, type, asset, quantity, description, flags, data, goal), it also checks every ID against them.
+#include "JournalTofuDungeons.h"
 #include "JournalTofuGoals.h"
 #include "JournalTofuGoalsProfessions.h"
 #include "JournalTofuGoalsQuests.h"
@@ -45,8 +46,21 @@ static std::vector<Row> Read(char const* path)
 static void CheckTables(char const* achievements, char const* criteria)
 {
     std::map<uint32, Row> ach;
+    std::size_t dungeons = 0;
     for (Row const& r : Read(achievements))
-        ach[uint32(std::stoul(r[0]))] = r;
+    {
+        uint32 const id = uint32(std::stoul(r[0]));
+        if (id == 61600 || id == 61601) // Grandfathered In: the core counts it, and the module has no table of it
+            continue;
+        if (Journal::Dungeons::Is(id))
+        {
+            CHECK(r[2] == "-");
+            ++dungeons;
+            continue;
+        }
+        ach[id] = r;
+    }
+    CHECK(dungeons > 0);
     std::set<uint32> ours;
     for (uint32 id = 60000; id <= 61599; ++id)
         if (IsPvp(id) || IsFishing(id) || IsSecond(id) || IsClassGoal(id) || Journal::Island::Is(id) || IsMoreBounties(id) || Journal::ZoneQuests::Is(id) || Journal::ProfessionGoals::Is(id))
@@ -62,7 +76,7 @@ static void CheckTables(char const* achievements, char const* criteria)
         }
 
     std::map<uint32, uint32> next;   // the next criterion of an all-classes achievement
-    std::size_t seen = 0;
+    std::size_t seen = 0, credits = 0;
     for (Row const& r : Read(criteria))
     {
         uint32 const id = uint32(std::stoul(r[0])), of = uint32(std::stoul(r[1])), type = uint32(std::stoul(r[2])), asset = uint32(std::stoul(r[3]));
@@ -73,6 +87,21 @@ static void CheckTables(char const* achievements, char const* criteria)
         if (IsMadeUpAsset(asset))
             CHECK(asset == MadeUpAsset(id));
         ++seen;
+        if (Journal::Dungeons::Is(of))
+        {
+            // A made-up creature needs its line in JournalTofuDungeons.h, or nothing ever counts it.
+            CHECK(IsMadeUpAsset(asset) == starts("CREDIT:") && (type == 8 || (type == 0 && r[7] == "0" && r[4] == "1")));
+            if (!starts("CREDIT:"))
+                continue;
+            bool found = false;
+            for (Journal::Dungeons::Encounter const& e : Journal::Dungeons::SCRIPTED)
+                found |= e.criterion == id && e.creature == number();
+            for (Journal::Dungeons::Encounter const& e : Journal::Dungeons::EITHER)
+                found |= e.criterion == id && e.creature == number();
+            CHECK(found);
+            credits += found;
+            continue;
+        }
         if (goal == "ALLCLASS")
         {
             CHECK(p.IsAllClasses() && type == 8);
@@ -197,6 +226,12 @@ static void CheckTables(char const* achievements, char const* criteria)
         else if (Journal::ProfessionGoals::IsRecipes(g.what) && !g.count)
             CHECK(text.find_first_of("0123456789") == std::string::npos);
     }
+    std::set<uint32> credited;
+    for (Journal::Dungeons::Encounter const& e : Journal::Dungeons::SCRIPTED)
+        credited.insert(e.criterion);
+    for (Journal::Dungeons::Encounter const& e : Journal::Dungeons::EITHER)
+        credited.insert(e.criterion);
+    CHECK(credits == credited.size());
     std::printf("%zu achievements and %zu criteria checked\n", ach.size(), seen);
 }
 
