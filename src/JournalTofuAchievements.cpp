@@ -20,13 +20,16 @@
  *            item    the item its letter brings, 0 for none; title id: CharTitles.dbc, 0 for none, of the achievement's faction, or the character's for one both can earn; the title name in the character's gender, with its %s
  *            buff    the permanent buff of mod-challenge-modes that finishing it brings, 0 for none
  *            more items   what the letter also carries, "item"x"count" joined with +, - for none (Goals::LetterItems; for the master achievement ChallengeModes.Master.ItemRewards)
- *   ACHW:<req>:<achievement>    -> ACHWR:<req>:<achievement>:<rows>, ACHWD rows, ACHWE   how to do each criterion
- *       row  <criterion>,<type>,<kind>,<id>,<count>,<pin>,<name>,<where>,<conditions>
+ *   ACHW:<req>:<achievement>    -> ACHWR:<req>:<achievement>:<rows>:<need>:<gone>, ACHWD rows, ACHWE   how to do each criterion; need: how many of them are enough, 0 for all; gone: the progression stage at which it goes away for good, 0 for never (Journal::Criteria::GoneAt)
+ *       row  <criterion>,<type>,<kind>,<id>,<count>,<pin>,<name>,<where>,<conditions>,<group>,<flags>
  *            kind    U creature, O game object, I item, Q quest, A achievement, S spell, Z zone or area, F faction, K skill, M map, - nothing to point at (the client's criterion text says it all)
  *            id      the creature, object, item, quest, achievement, spell, area, faction, skill or map
  *            count   how many the criterion asks for (0 when it doesn't say)
  *            pin     1 when ACHM can flag it on the map
- *            name    the thing's name, or the criterion's own description when it counts something of the module's (kind -, id 0, no where: a kill criterion on a made-up creature, 16000000 and up); where: where it is (dungeon boss, nearest spawn, zone, how to get an item); conditions: the server's extra requirements (difficulty, class, race, holiday, scripted)
+ *            name    the thing's name, or the criterion's own text when that says more (a spell credit, a count of the module's own on a made-up creature), or our own where the data is wrong (Journal::Criteria), never empty; where: where it is (dungeon boss, nearest spawn, zone, how to get an item); conditions: the server's extra requirements (difficulty, class, race, holiday, scripted)
+ *            group   the criterion this one is the same thing as (an item and the spell it teaches, normal and heroic), else itself
+ *            flags   1 the name is ours and wins over the client's text, 2 one of several ways, without a source on this server
+ *            a criterion that table disables turns off has no row, unless all of them are off
  *   ACHM:<req>:<criterion>      -> ACHMR:<req>:<ok|none>:<where>, ACHME   flags the criterion's creature or object on the map
  *   TTL:<req>                   -> TTLR:<req>:<rows>:<lifetime honorable kills>, TTLD rows, TTLE   every title
  *       row  <title id>,<bit index>,<known 0/1>,<kind>,<id>,<need>,<faction>,<name>,<source name>,<era>,<Alliance guid>,<Horde guid>,<group>,<class mask>,<race mask>,<Alliance date>,<Horde date>,<viewer's date>
@@ -47,6 +50,7 @@
 #include "JournalTofu.h"
 #include "JournalTofuAchievements.h"
 #include "JournalTofuCategories.h"
+#include "JournalTofuCriteria.h"
 #include "JournalTofuGoals.h"
 #include "JournalTofuProgress.h"
 #include "JournalTofuPvpRank.h"
@@ -99,6 +103,10 @@ namespace
         FLAG_RETAIL      = 0x10,
     };
 
+    // Flags of an ACHWD row.
+    constexpr uint32 HOW_LABEL = 0x01;
+    constexpr uint32 HOW_NO_SOURCE = 0x02;
+
     struct Spot
     {
         uint32 map = 0;
@@ -130,8 +138,6 @@ namespace
     std::unordered_map<uint32, std::vector<Spot>> sCreatureSpots;
     std::unordered_map<uint32, std::vector<Spot>> sObjectSpots;
     std::unordered_map<uint32, std::vector<CriteriaCondition>> sConditions; // achievement_criteria_data by criterion
-
-    std::unordered_map<uint32, std::string> sCounted; // a criterion on a made-up creature (Goals::IsMadeUpAsset): its own description, which the core doesn't load
 
     // Built on the first request (after startup, so the dungeon index and the era helpers are ready).
     bool sBuilt = false;
@@ -216,19 +222,6 @@ namespace
             {
                 Field* f = result->Fetch();
                 sConditions[f[0].Get<uint32>()].push_back({ f[1].Get<uint32>(), f[2].Get<uint32>(), f[3].Get<uint32>() });
-            } while (result->NextRow());
-        }
-    }
-
-    void LoadCounted()
-    {
-        sCounted.clear();
-        if (QueryResult result = WorldDatabase.Query("SELECT `ID`, `Description_Lang_enUS` FROM `achievement_criteria_dbc` WHERE `Type` = {} AND `Asset_Id` > {}", uint32(ACHIEVEMENT_CRITERIA_TYPE_KILL_CREATURE), Goals::MADE_UP_ASSET))
-        {
-            do
-            {
-                Field* f = result->Fetch();
-                sCounted[f[0].Get<uint32>()] = f[1].IsNull() ? "" : f[1].Get<std::string>();
             } while (result->NextRow());
         }
     }
@@ -674,16 +667,17 @@ namespace
     }
 
     // One ACHWD row, shortened until it fits a message.
-    std::string HowToRow(AchievementCriteriaEntry const* c, char kind, uint32 id, uint32 count, bool pin, std::string const& name, std::string const& where, std::string const& conditions, std::size_t budget)
+    std::string HowToRow(AchievementCriteriaEntry const* c, char kind, uint32 id, uint32 count, bool pin, std::string const& name, std::string const& where, std::string const& conditions, uint32 group, uint32 flags, std::size_t budget)
     {
+        std::string const tail = "," + std::to_string(group) + "," + std::to_string(flags);
         std::string head = std::to_string(c->ID) + "," + std::to_string(c->requiredType) + "," + kind + "," + std::to_string(id) + "," + std::to_string(count) + "," + (pin ? "1" : "0") + ",";
         for (std::size_t cap : { std::size_t(60), std::size_t(40), std::size_t(24), std::size_t(12) })
         {
-            std::string row = head + Escape(name, cap) + "," + Escape(where, cap + 20) + "," + Escape(conditions, cap);
+            std::string row = head + Escape(name, cap) + "," + Escape(where, cap + 20) + "," + Escape(conditions, cap) + tail;
             if (row.size() <= budget)
                 return row;
         }
-        return head + "-,-,-";
+        return head + "-,-,-" + tail;
     }
 
     // ---- handlers ---------------------------------------------------------------------------------
@@ -710,8 +704,16 @@ namespace
         std::vector<std::string> rows;
         if (AchievementCriteriaEntryList const* criteria = CriteriaOf(ach))
         {
+            bool const allOff = std::all_of(criteria->begin(), criteria->end(), [](AchievementCriteriaEntry const* c) { return Criteria::IsOff(c->ID); });
+            std::map<std::string, uint32> byName; // the first criterion of each name
+            std::map<uint32, uint32> bySpell;     // and of each spell that a criterion asks to be learned, for the items that teach it
+            for (AchievementCriteriaEntry const* c : *criteria)
+                if (c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_LEARN_SPELL)
+                    bySpell[c->learn_spell.spellID] = 0;
             for (AchievementCriteriaEntry const* c : *criteria)
             {
+                if (!allOff && Criteria::IsOff(c->ID))
+                    continue;
                 char kind = '-';
                 uint32 id = 0;
                 uint32 count = 0;
@@ -729,8 +731,6 @@ namespace
                             name = CreatureName(id);
                             where = WhereOf(player, kind, id, pin);
                         }
-                        else if (auto itr = sCounted.find(c->ID); itr != sCounted.end())
-                            name = itr->second;
                         break;
                     case ACHIEVEMENT_CRITERIA_TYPE_USE_GAMEOBJECT:
                     case ACHIEVEMENT_CRITERIA_TYPE_FISH_IN_GAMEOBJECT:
@@ -866,14 +866,38 @@ namespace
                         count = c->do_emote.count;
                         break;
                     default:
+                        count = c->raw.count;
                         break;
                 }
                 if (id == 0)
                     kind = '-';
-                rows.push_back(HowToRow(c, kind, id, count, pin, name, where, ConditionsText(c->ID), budget));
+                if (ach->flags & ACHIEVEMENT_FLAG_SUMM)
+                    count = 0; // they add up to one number, which the bar shows
+                uint32 flags = 0;
+                if (std::string const label = Criteria::Label(c->ID); !label.empty())
+                {
+                    name = label;
+                    flags |= HOW_LABEL;
+                }
+                else if (name.empty() || Criteria::IsPlaceholder(name) || c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_DO_EMOTE || (kind == 'S' && c->requiredType != ACHIEVEMENT_CRITERIA_TYPE_LEARN_SPELL))
+                    if (std::string const text = Criteria::Text(c->ID); !text.empty())
+                        name = text;
+                if (name.empty())
+                    name = AchievementName(ach->ID);
+                if (Criteria::HasNoSource(c->ID))
+                    flags |= HOW_NO_SOURCE;
+                uint32 group = byName.emplace(name, c->ID).first->second;
+                if (uint32 const spell = c->requiredType == ACHIEVEMENT_CRITERIA_TYPE_LEARN_SPELL ? id : kind == 'I' ? Criteria::TaughtBy(id) : 0)
+                    if (auto itr = bySpell.find(spell); itr != bySpell.end())
+                    {
+                        if (!itr->second)
+                            itr->second = group;
+                        group = itr->second;
+                    }
+                rows.push_back(HowToRow(c, kind, id, count, pin, name, where, ConditionsText(c->ID), group, flags, budget));
             }
         }
-        Send(player, "ACHWR:" + req + ":" + std::to_string(ach->ID) + ":" + std::to_string(rows.size()));
+        Send(player, "ACHWR:" + req + ":" + std::to_string(ach->ID) + ":" + std::to_string(rows.size()) + ":" + std::to_string(ach->count) + ":" + std::to_string(Criteria::GoneAt(ach->ID)));
         SendRows(player, header, rows);
         Send(player, "ACHWE:" + req);
     }
@@ -1151,7 +1175,7 @@ namespace
             if (!GetConfig().enabled)
                 return;
             LoadConditions();
-            LoadCounted();
+            Criteria::Load();
             LoadSpots();
         }
     };

@@ -23,13 +23,15 @@ end
 
 local function loadHowTo(id, done)
 	J.Request("ACHW", { tostring(id) }, function (result)
-		local out = { ordered = {} }
+		-- need: how many of the rows are enough, 0 for all; gone: the progression stage at which it goes away for good, 0 for never. An older server sends neither, nor group and flags.
+		local out = { ordered = {}, need = tonumber(result and result.meta[3]) or 0, gone = tonumber(result and result.meta[4]) or 0 }
 		local described = {}
 		for _, c in ipairs(A.Criteria(id)) do if c.id then described[c.id] = c.description end end
 		for _, r in ipairs(result and result.rows or {}) do
 			local row = {
 				criterion = tonumber(r[1]) or 0, type = tonumber(r[2]) or 0, kind = tostring(r[3] or "-"), id = tonumber(r[4]) or 0, count = tonumber(r[5]) or 0, pin = tonumber(r[6]) == 1,
 				name = J.Unescape(tostring(r[7] or "-")), where = J.Unescape(tostring(r[8] or "-")), conditions = J.Unescape(tostring(r[9] or "-")),
+				group = tonumber(r[10]) or tonumber(r[1]) or 0, label = A.Has(tonumber(r[11]), 0x01), noSource = A.Has(tonumber(r[11]), 0x02),
 			}
 			if row.kind == "U" and row.id >= MADE_UP_CREATURE then row.kind, row.id, row.pin, row.name, row.where = "-", 0, false, described[row.criterion] or "", "" end
 			out[row.criterion] = row
@@ -269,6 +271,14 @@ local function build(panel)
 		return share(e, other) > share(e, own) and other or own
 	end
 
+	-- Of two achievements that are the same (e.same), the version whose criteria the account view shows, and its faction: the one that is done, else the one further along.
+	local function ahead(e)
+		local x = e.same
+		if J.DoneIn(e, e.faction) then return e, e.faction end
+		if J.DoneIn(x, x.faction) or share(x, x.faction) > share(e, e.faction) then return x, x.faction end
+		return e, e.faction
+	end
+
 	-- "Horde: Zhaal 12/20/26", for a faction's version of an achievement.
 	local function sideText(e, side)
 		local x = A.VersionFor(e, side)
@@ -313,7 +323,7 @@ local function build(panel)
 		end
 		return {
 			name = inf.name, description = inf.description, icon = inf.icon, points = inf.points, state = st, line = line, amount = amount,
-			tag = v == "E" and e.faction and FACTION_TEXT[e.faction] or nil, selected = state.selected == e.id,
+			tag = v == "E" and e.faction and not e.same and FACTION_TEXT[e.faction] or nil, selected = state.selected == e.id,
 			click = function () if IsModifiedClick("CHATLINK") then link(e.id) else state.from = nil select_(e.id) end end,
 			tip = function (tip)
 				tip:AddLine(inf.name)
@@ -400,7 +410,7 @@ local function build(panel)
 		for _, step in ipairs(s.list) do
 			if member[step.id] and select(2, J.CountIn(step, v)) > 0 then
 				table.insert(steps, step)
-				if step.faction then factions[step.faction] = true end
+				if step.faction and not step.same then factions[step.faction] = true end
 			end
 		end
 		if v ~= "E" or not next(factions) then return { { key = s.root, steps = steps } } end
@@ -424,7 +434,7 @@ local function build(panel)
 			local s = A.series[e.id]
 			local runs = s and runsOf(s, member, v)
 			if not s or (#runs == 1 and #runs[1].steps < 2) then
-				local twin = v == "E" and e.twin
+				local twin = v == "E" and not e.same and e.twin
 				if twin and member[twin.id] and not A.series[twin.id] and not s then
 					local key = "pair" .. math.min(e.id, twin.id)
 					if not seen[key] and (shown[e.id] or shown[twin.id]) then
@@ -476,7 +486,7 @@ local function build(panel)
 			if have and union and union > have then row.tip = "Your characters together: " .. amountText(math.min(union, wants), wants, unit) .. ". Only one character's own progress can complete it." .. (tip and (" " .. tip) or "") end
 			return row
 		end
-		if v == "E" and (e.faction or e.scope == "faction") then
+		if v == "E" and not e.same and (e.faction or e.scope == "faction") then
 			for _, side in ipairs({ "H", "A" }) do
 				local x = A.VersionFor(e, side)
 				if x then table.insert(blocks, line(x, side, FACTION_TEXT[side])) end
@@ -491,13 +501,48 @@ local function build(panel)
 		end
 	end
 
-	-- One row per server criterion, by name.
-	local function serverRows(e, v, blocks)
+	-- The server's criteria with those that are the same thing as one: an item and the spell it teaches, normal and heroic. A way without a source here shows only once it is done.
+	-- Each: lead (the criterion to show), n and count (how many there are and how many are done), done, have (the furthest number).
+	local function groupsOf(e, v)
 		local how, criteria = state.howTo[e.id], state.criteria[e.id] or {}
-		local rows = {}
+		local out, byGroup = {}, {}
 		for _, h in ipairs(how.ordered) do
 			local c = criteria[h.criterion]
-			table.insert(rows, { kind = "row", text = h.name ~= "" and h.name or "Criterion", done = c and maskDone(c.mask, v) or false, item = h.kind == "I" and h.id or nil })
+			local done = c and maskDone(c.mask, v) or false
+			if done or not h.noSource then
+				local g = byGroup[h.group]
+				if not g then
+					g = { lead = h, n = 0, count = 0, have = 0 }
+					byGroup[h.group] = g
+					table.insert(out, g)
+				end
+				if h.kind == "I" and g.lead.kind ~= "I" then g.lead = h end
+				g.n = g.n + 1
+				g.count = g.count + (done and 1 or 0)
+				g.have = math.max(g.have, c and c[v] or 0)
+			end
+		end
+		for _, g in ipairs(out) do
+			if how.need > 0 then g.done = g.count > 0 else g.done = g.count == g.n end
+		end
+		return out
+	end
+
+	-- One row per thing the server's criteria ask for.
+	local function serverRows(e, v, blocks)
+		local how = state.howTo[e.id]
+		local groups = groupsOf(e, v)
+		if how.need == 1 and #groups > 1 then
+			local kill = false
+			for _, g in ipairs(groups) do kill = kill or g.lead.type == 0 end
+			table.insert(blocks, { kind = "text", text = kill and "Any one of these proves it." or "Any one of these is enough.", color = { 1, 0.82, 0 } })
+		end
+		local rows = {}
+		for _, g in ipairs(groups) do
+			local h, sub = g.lead, nil
+			if not g.done and how.need == 0 and g.n > 1 then sub = g.count .. " / " .. g.n
+			elseif not g.done and h.count > 1 then sub = J.Number(math.min(g.have, h.count)) .. " / " .. J.Number(h.count) end
+			table.insert(rows, { kind = "row", text = h.name ~= "" and h.name or A.Info(e.id).name, done = g.done, sub = sub, item = h.kind == "I" and h.id or nil })
 		end
 		table.sort(rows, function (a, b)
 			if a.done ~= b.done then return a.done end
@@ -522,6 +567,13 @@ local function build(panel)
 		if found.total > #found then table.insert(blocks, { kind = "text", text = (found.total - #found) .. " more.", color = { 0.6, 0.6, 0.6 } }) end
 	end
 
+	-- The client's text of a criterion, or the server's where that is ours or the client has none.
+	local function ownText(e, c)
+		local h = state.howTo[e.id] and state.howTo[e.id][c.id]
+		if h and h.name ~= "" and (h.label or c.description == "") then return h.name end
+		return c.description ~= "" and c.description or A.Info(e.id).name
+	end
+
 	-- The client's criteria with each one's state in the view.
 	local function ownRows(e, v, blocks)
 		local criteria = state.criteria[e.id]
@@ -532,7 +584,7 @@ local function build(panel)
 			if not done and (c.required or 0) > 1 then
 				sub = v == "C" and (c.quantityString or (c.quantity .. " / " .. c.required)) or server and (J.Number(server[v]) .. " / " .. J.Number(c.required)) or nil
 			end
-			table.insert(blocks, { kind = "row", text = c.description ~= "" and c.description or "Criterion", done = done, sub = sub })
+			table.insert(blocks, { kind = "row", text = ownText(e, c), done = done, sub = sub })
 		end
 	end
 
@@ -544,24 +596,34 @@ local function build(panel)
 		local list_ = listKind(how)
 		table.insert(blocks, { kind = "title", text = "CRITERIA" .. (side and (" (" .. FACTION_TEXT[side] .. ")") or "") })
 		if not have then
-			if #own > 0 then ownRows(e, v, blocks)
+			if #own > 0 and not (how and how.need == 1 and #how.ordered > 1) then ownRows(e, v, blocks)
 			elseif not how then table.insert(blocks, { kind = "text", text = "Loading...", color = { 0.6, 0.6, 0.6 } })
 			elseif #how.ordered == 0 then table.insert(blocks, { kind = "text", text = "Earned by a script, a module, or a GM: no criteria to track.", color = { 0.7, 0.7, 0.7 } })
-			else serverRows(e, v, blocks) end
+			else
+				serverRows(e, v, blocks)
+				-- The core deletes the progress once the achievement is earned.
+				if how.need > 0 and J.DoneIn(e, v) and state.criteria[e.id] then
+					local known = false
+					for _, g in ipairs(groupsOf(e, v)) do known = known or g.done end
+					if not known then table.insert(blocks, { kind = "text", text = "Earned. The game no longer keeps which one counted.", color = { 0.7, 0.7, 0.7 } }) end
+				end
+			end
 			return
 		end
 		local earned = J.DoneIn(e, v)
 		if earned then have = need end -- the client may know it a moment before the server's number
 		local anyOf = of > need
-		local label = #own == 1 and own[1].description ~= "" and own[1].description or anyOf and ("Any " .. need .. " of " .. of) or "Criteria completed"
+		local groups = how and #how.ordered > 0 and groupsOf(e, v) or nil
+		local label = #own == 1 and own[1].description ~= "" and ownText(e, own[1]) or anyOf and ("Any " .. need .. " of " .. (groups and math.max(need, #groups) or of)) or groups and #groups == 1 and groups[1].lead.name or need > of and "In total" or "Criteria completed"
 		table.insert(blocks, { kind = "text", text = label })
-		local expandable = list_ ~= nil or #own > 1 or anyOf or (how and #how.ordered > 1)
+		local expandable = list_ ~= nil or #own > 1 or anyOf or (groups and #groups > 1) or false
 		table.insert(blocks, { kind = "bar", have = have, need = need, text = amountText(have, need, kind), toggle = expandable and { open = state.open, click = function ()
 			state.open = not state.open
+			local selected = state.selected -- on the account view e may be the other faction's version of the selected one
 			if state.open and (list_ == "quests" or list_ == "recipes") and not state.eligible[e.id] then
 				loadEligible(e.id, function (found)
 					state.eligible[e.id] = found
-					if state.selected == e.id and panel:IsVisible() then drawDetail(true) end
+					if state.selected == selected and panel:IsVisible() then drawDetail(true) end
 				end)
 			end
 			drawDetail(true)
@@ -623,13 +685,13 @@ local function build(panel)
 
 	local function whereBlocks(e, v, blocks)
 		if J.DoneIn(e, v) then return end
-		local how, criteria = state.howTo[e.id], state.criteria[e.id] or {}
+		local how = state.howTo[e.id]
 		if not how then return end
 		local rows, mapped = {}, nil
-		for _, h in ipairs(how.ordered) do
+		for _, g in ipairs(groupsOf(e, v)) do
+			local h = g.lead
 			local where = h.where ~= "" and h.where or nil
-			local c = criteria[h.criterion]
-			if where and not (c and maskDone(c.mask, v)) and #rows < 4 then
+			if where and not g.done and #rows < 4 then
 				table.insert(rows, { kind = "row", check = false, text = h.name ~= "" and h.name or where, sub = h.name ~= "" and (where .. (h.conditions ~= "" and (". " .. h.conditions) or "")) or nil,
 					tip = h.pin and "Click to flag it on your map." or nil, click = h.pin and function () pin(h.criterion) end or nil })
 				if h.pin and not mapped then mapped = h.criterion end
@@ -660,9 +722,12 @@ local function build(panel)
 		if inf.points > 0 then table.insert(blocks, { kind = "text", text = inf.points .. " points", color = { 1, 0.82, 0 } }) end
 		table.insert(blocks, { kind = "text", text = inf.description, font = GameFontHighlight })
 		if J.StageLocked(e.era) and not J.DoneIn(e, v) then table.insert(blocks, { kind = "text", text = J.LockLine(e.era), color = J.LOCK_LINE_COLOR }) end
+		local c, f = e, focus(e, v)
+		if v == "E" and e.same then c, f = ahead(e) end
+		local gone = state.howTo[c.id] and state.howTo[c.id].gone or 0
+		if gone > 0 and not J.DoneIn(e, v) then table.insert(blocks, { kind = "text", text = "Progression characters only, until stage " .. gone .. "/18.", color = J.LOCK_LINE_COLOR }) end
 		progressBlocks(e, v, blocks)
-		local f = focus(e, v)
-		criteriaBlocks(e, f, blocks, v == "E" and (f ~= v and f or e.twin and e.faction) or nil)
+		criteriaBlocks(c, f, blocks, v == "E" and not e.same and (f ~= v and f or e.twin and e.faction) or nil)
 		rewardBlocks(e, blocks)
 		local s = A.series[e.id]
 		if s then
@@ -674,7 +739,7 @@ local function build(panel)
 				end
 			end
 		end
-		whereBlocks(e, f, blocks)
+		if not J.DoneIn(e, v) then whereBlocks(c, f, blocks) end
 		if state.from then
 			local from = state.from
 			table.insert(blocks, { kind = "button", text = "Back to " .. backName(from), click = function ()
@@ -685,7 +750,7 @@ local function build(panel)
 		detail:SetFooter(tostring(e.id), idTip(e.id))
 		detail:Show(blocks, keepScroll)
 
-		local id = e.id
+		local id, selected = c.id, e.id
 		if not state.howTo[id] and state.asking ~= id then
 			state.asking = id
 			loadHowTo(id, function (how)
@@ -693,9 +758,9 @@ local function build(panel)
 				state.howTo[id] = how
 				loadCriteria(id, function (criteria)
 					state.criteria[id] = criteria
-					if state.selected == id and panel:IsVisible() then drawDetail(true) end
+					if state.selected == selected and panel:IsVisible() then drawDetail(true) end
 				end)
-				if state.selected == id and panel:IsVisible() then drawDetail(true) end
+				if state.selected == selected and panel:IsVisible() then drawDetail(true) end
 			end)
 		end
 	end
@@ -772,6 +837,7 @@ local function build(panel)
 		local e = A.byId and A.byId[id]
 		if not e then return end
 		if select(2, J.CountIn(e, view())) == 0 then J.SetMasterView("E", KEY) end
+		if e.same and view() == "E" and e.faction ~= J.OwnFaction() then e = e.same id = e.id end -- the account view has the player's own of the two
 		if #J.FilterEntries({ e }, KEY, nil, view()) == 0 then J.ShowAll(KEY) end
 		db.category = A.CategoryOf(e) or "lost"
 		if state.selected ~= id then state.open = false end
