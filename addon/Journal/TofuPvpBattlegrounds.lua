@@ -1,7 +1,7 @@
 -- Tofu Worldview fork: the PvP top tab's Battlegrounds sub-tab (key pvpbg; PvP silo build 1, Battlegrounds rework 2026-12-21). Shared code: TofuPvp.lua. Server: PVP (battleground rows, group sizes, Call to Arms), PVPA (achievement boxes), PVPM (marks), PVPG (the figures of Results by Battleground, by P.LoadFigures), PVPY bg (Sync), PVPW (joining Wintergrasp).
 --
--- From the top: the Sync row (core's J.CreateSyncBar), the queue, the general achievements and the level 19 bracket's, while no Call to Arms runs a slim card that says which is next, when it starts, and how long it lasts, then two columns of cards. Row 1: the Call to Arms battleground while one runs (its own card, titled "Call to Arms: <name>", with a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard).
--- A battleground card: its loading screen behind it at one brightness, its name and levels with Join and Group Join at the right, its mark (P.MarkCounts), the first win of the day, its achievement box (core's, by P.BoxView), and Lore (pg:FoldLine), the game's description and the story, closed at first. The Call to Arms and Random cards add the game's win and loss rewards as icons, each from its own client call.
+-- From the top: the Sync row (core's J.CreateSyncBar), the queue, the general achievements and the level 19 bracket's, while no Call to Arms runs a slim card that says which is next, when it starts, and how long it lasts, then two columns of cards. Row 1: the Call to Arms battleground while one runs (its own card, with a small "Call to Arms" over its name and a "?" for the time left and the next one) and Random Battleground. Then Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm, Strand of the Ancients, and Isle of Conquest, less the Call to Arms one, and last Wintergrasp (P.WintergraspCard).
+-- A battleground card: its loading screen behind it at one brightness, its name with the levels under it and Join and Group Join at the top right, its mark (P.MarkCounts), the first win of the day, its achievement box (core's, by P.BoxView), and Lore (pg:FoldLine), the game's description and the story, closed at first. The Call to Arms and Random cards add the game's win and loss rewards as icons, each from its own client call.
 -- Results by Battleground, the last section: one card per battleground with the view's win rate and statistics (P.Figure), and the figures of all battlegrounds at the right of the heading. No statistic is on the cards above. Another character's figures are as of its last save.
 -- Wintergrasp's Join and Group Join go to the server (P.JoinWintergrasp), which joins the battle or, in the last 15 minutes before one, its queue. Join leaves the player's own bots where they are; Group Join brings them. The page asks for the PVP answer again when the battle's state changes.
 -- Queueing uses the stock window's calls (3.3.5 FrameXML PVPBattlegroundFrame.lua): RequestBattlegroundInstanceInfo(index) selects a battleground, and once the list arrives (PVPQUEUE_ANYWHERE_SHOW) JoinBattlefield(0, asGroup) queues for it. Group Join refuses a party or raid larger than the battleground's group size (the server's Q rows, BattlemasterList.dbc), which the core also refuses.
@@ -72,6 +72,17 @@ for t, name in pairs({ [1] = "winAV", [2] = "winWSG", [3] = "winAB", [7] = "winE
 -- A card's text stays this far inside its picture, on top of the card's own padding: the sides, the top and bottom, and further in for the description and the rewards (Chris, 2026-12-24).
 local PAD_SIDE, PAD_TOP, PAD_TEXT = 12, 8, 24
 local JOIN_WIDTH, GROUP_WIDTH, BUTTON_GAP = 60, 88, 6
+-- A card's title: a name and its levels are TITLE_HEIGHT high, the small line over the Call to Arms one's OVER_HEIGHT more, and the buttons start BUTTON_DROP under the top. The name's font is the large one at 14, so that "Strand of the Ancients" fits on one line beside the buttons (Chris, 2026-12-25).
+local TITLE_HEIGHT, OVER_HEIGHT, BUTTON_DROP = 30, 13, 5
+local TITLE_FONT = GameFontNormalLarge
+if CreateFont and TITLE_FONT and TITLE_FONT.GetFont then
+	local file, _, flags = TITLE_FONT:GetFont()
+	if file then
+		TITLE_FONT = CreateFont("JournalPvpCardTitleFont")
+		TITLE_FONT:SetFontObject(GameFontNormalLarge)
+		TITLE_FONT:SetFont(file, 14, flags)
+	end
+end
 
 -- The battlegrounds after the first row, in the stock order.
 local ORDER = { 2, 3, 1, 7, 9, 30 }
@@ -192,8 +203,9 @@ local function build(panel)
 		return data and data.maxGroup[id]
 	end
 
-	-- Join and Group Join, at the right end of the title's line (Chris, 2026-12-24).
+	-- Join and Group Join, at the top right of every card (Chris, 2026-12-25); top is the card's first line.
 	local function joinButtons(e, id, x, cw, top, enabled)
+		top = top - BUTTON_DROP
 		local name = e and e.name or "it"
 		local groupX = x + cw - GROUP_WIDTH
 		pg:Button("Join", groupX - BUTTON_GAP - JOIN_WIDTH, top, JOIN_WIDTH, function () join(e, false) end, "Queue for " .. name .. " alone.", enabled)
@@ -219,37 +231,32 @@ local function build(panel)
 		end, tip, enabled and size > 1 and canGroup and true or false)
 	end
 
-	-- A card's first line: the arrow that opens and closes the card named key, its framed icon, its name, the levels beside it (under it when they don't fit), a "?" with help(x, y), and the buttons at the right. whole: no buttons on this line, so the name has all of it, in a smaller font when it still doesn't fit. Returns whether the card is open.
-	local function titleLine(key, icon, text, levels, help, x, cw, whole)
+	-- A card's title: the arrow that opens and closes the card named key, its framed icon, its name on one line, the levels under it, and over it, when there is one, a small line (over) with a "?" by help(x, y). The buttons at the right are the page's. Returns whether the card is open.
+	local function titleLine(key, icon, text, levels, over, help, x, cw)
 		local top, left = pg.y, x
-		x, cw = x + pg.FOLD_WIDTH, cw - pg.FOLD_WIDTH
-		pg:FramedIcon(icon, x + 2, top + 1, 22)
-		x, cw = x + 34, cw - 34
-		local w = whole and cw or cw - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10
-		local extra = (levels and 52 or 0) + (help and 22 or 0)
-		local h, fs = pg:Cell(text, x, top, w, GameFontNormalLarge, 1, 0.82, 0)
-		if whole then
-			-- the width of the whole name on one line (0 is no limit)
-			fs:SetWidth(0)
-			if (fs:GetStringWidth() or 0) + 6 + extra > w then
-				fs:SetFontObject(GameFontNormal)
-				fs:SetTextColor(1, 0.82, 0)
-			end
-			fs:SetWidth(w)
-			h = fs:GetStringHeight()
+		local h = TITLE_HEIGHT + (over and OVER_HEIGHT or 0)
+		local w = cw - pg.FOLD_WIDTH - 34 - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10
+		pg:FramedIcon(icon, x + pg.FOLD_WIDTH + 2, top - (h - 22) / 2, 22)
+		x = x + pg.FOLD_WIDTH + 34
+		local y = top
+		if over then
+			local _, fs = pg:Cell(over, x, y, w, GameFontHighlightSmall, 1, 0.72, 0.3)
+			if help then help(x + (fs:GetStringWidth() or 0) + 5, y) end
+			y = y - OVER_HEIGHT
 		end
-		local after = fs:GetStringWidth() or 0
-		local ex, ey = x + after + 6, top - 3
-		local under = extra > 0 and after + 6 + extra > w
-		if under then ex, ey = x, top - h - 2 end
-		if levels then
-			pg:Cell(levels, ex, ey, 52, GameFontHighlightSmall)
-			ex = ex + 52
+		-- without levels the name stands in the middle
+		local _, fs = pg:Cell(text, x, levels and y or y - 8, w, TITLE_FONT, 1, 0.82, 0)
+		-- the width of the whole name on one line (0 is no limit); a smaller font when even that is too wide
+		fs:SetWidth(0)
+		if (fs:GetStringWidth() or 0) > w then
+			fs:SetFontObject(GameFontNormal)
+			fs:SetTextColor(1, 0.82, 0)
 		end
-		if help then help(ex, ey) end
-		pg.y = math.min(top - h - (under and 16 or 0), top - 26) - 4
-		-- up to the "?" or the buttons, which have hovers of their own
-		return pg:Fold(key, text, left, top, (help and not under and ex or x + w) - left, render, "This card.")
+		fs:SetWidth(w)
+		if levels then pg:Cell(levels, x, y - 18, w, GameFontHighlightSmall) end
+		pg.y = top - h - 4
+		-- up to the buttons, which have hovers of their own
+		return pg:Fold(key, text, left, top, x + w - left, render, "This card.", h)
 	end
 
 	local function markLink(bg, x, cw)
@@ -323,18 +330,13 @@ local function build(panel)
 			lockLine = string.format("|cffff5555Opens at level %d (you are %d).|r", bg.minLevel, level)
 		end
 		local open = e and e.canEnter ~= false and not lockLine
-		if not cta then joinButtons(e, bg.type, x, cw, top, open) end
-		local shown = titleLine("bg-" .. bg.type, ICON[bg.type] or "battlegrounds", (cta and "Call to Arms: " or "") .. bg.name, string.format("(%d-%d)", bg.minLevel, bg.maxLevel), cta and ctaHelp, x, cw, cta)
-		-- the Call to Arms card's longer title needs its whole line, so its buttons are on the mark's (Chris, 2026-12-24)
-		local under = pg.y
-		if cta then joinButtons(e, bg.type, x, cw, under, open) end
+		joinButtons(e, bg.type, x, cw, top, open)
+		local shown = titleLine("bg-" .. bg.type, ICON[bg.type] or "battlegrounds", bg.name, string.format("(%d-%d)", bg.minLevel, bg.maxLevel), cta and "Call to Arms", ctaHelp, x, cw)
 		if not shown then
-			if cta then pg.y = under - 24 end
 			local done, total = P.CountBox(boxes.entries(BOX[bg.type]), boxes.view)
 			return pg.y, total > 0 and done >= total, false
 		end
-		markLink(bg, x, cta and cw - JOIN_WIDTH - GROUP_WIDTH - BUTTON_GAP - 10 or cw)
-		if cta then pg.y = math.min(pg.y, under - 24) end
+		markLink(bg, x, cw)
 		local bonus = cta and bonuses(false)
 		firstWin(bonus, x, cw)
 		if lockLine then pg:Line(lockLine, GameFontHighlightSmall, x, nil, nil, nil, cw) end
@@ -362,7 +364,7 @@ local function build(panel)
 	local function randomCard(e, x, cw, top)
 		pg.y = top
 		joinButtons(e, RANDOM, x, cw, top, e.canEnter ~= false)
-		if not titleLine("bg-random", "battlegrounds", e.name or "Random Battleground", nil, nil, x, cw) then return pg.y, false, false end
+		if not titleLine("bg-random", "battlegrounds", e.name or "Random Battleground", nil, nil, nil, x, cw) then return pg.y, false, false end
 		local bonus = bonuses(true)
 		firstWin(bonus, x, cw)
 		pg.y = pg.y - 6
@@ -409,7 +411,7 @@ local function build(panel)
 		local wg = data.wg
 		-- an older server can't be asked to join
 		if not wg.canJoin then
-			return titleLine("bg-wg", "wintergrasp", "Wintergrasp", nil, nil, x, cw)
+			return titleLine("bg-wg", "wintergrasp", "Wintergrasp", nil, nil, nil, x, cw)
 		end
 		local top, left = pg.y, P.Left(data, wg.seconds)
 		local off
@@ -429,7 +431,7 @@ local function build(panel)
 		local size = groupSize()
 		local noGroup = size <= 1 and "You're not in a group." or not leads() and WG_RESULT.leader or nil
 		local function button(text, bx, width, group, reason, tip)
-			pg:Button(text, bx, top, width, function () joinWintergrasp(group) end, function (t)
+			pg:Button(text, bx, top - BUTTON_DROP, width, function () joinWintergrasp(group) end, function (t)
 				t:AddLine(text .. ": Wintergrasp")
 				if reason then t:AddLine(reason, 1, 0.3, 0.3, true) end
 				t:AddLine(tip, 1, 1, 1, true)
@@ -438,7 +440,7 @@ local function build(panel)
 		local groupX = x + cw - GROUP_WIDTH
 		button("Join", groupX - BUTTON_GAP - JOIN_WIDTH, JOIN_WIDTH, false, off, wg.war and "Teleports you into the battle alone. You stay in your group, and your bots don't come along." or "Queues you alone. When the battle starts, accept the game's pop-up to be teleported in. Your bots don't come along.")
 		button("Group Join", groupX, GROUP_WIDTH, true, off or noGroup, (wg.war and "Teleports you and your bots into the battle. " or "Queues you with your group. Your bots follow when you enter the battle. ") .. "Other players in the group get the game's own pop-up. Your side needs room for the whole group.")
-		return titleLine("bg-wg", "wintergrasp", "Wintergrasp", string.format("(%d-80)", wg.minLevel), nil, x, cw)
+		return titleLine("bg-wg", "wintergrasp", "Wintergrasp", string.format("(%d-80)", wg.minLevel), nil, nil, x, cw)
 	end
 
 	-- While no Call to Arms runs: which one is next, when it starts, and how long it lasts, in one slim card over the others (Chris, 2026-12-24). The battleground keeps its own card.

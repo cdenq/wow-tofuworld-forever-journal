@@ -1174,11 +1174,11 @@ function P.Page(panel)
 		return not (closed and closed[key])
 	end
 
-	-- The Journal's arrow at x from top and the button that opens and closes the card named key, w wide over the title line; str is its hover's title, tip the line under it. The title starts pg.FOLD_WIDTH right of x. Returns whether the card is open.
+	-- The Journal's arrow at x from top and the button that opens and closes the card named key, w wide over the title line; str is its hover's title, tip the line under it. h: the height of a title of several lines, which the button covers with the arrow at its middle. The title starts pg.FOLD_WIDTH right of x. Returns whether the card is open.
 	pg.FOLD_WIDTH = J.CARET_SIZE + 8
-	function pg:Fold(key, str, x, top, w, redraw, tip)
+	function pg:Fold(key, str, x, top, w, redraw, tip, h)
 		local open = self:IsOpen(key)
-		J.SetCaret(self:Texture(nil, x, top - 5, J.CARET_SIZE, J.CARET_SIZE), open)
+		J.SetCaret(self:Texture(nil, x, h and top - (h - J.CARET_SIZE) / 2 or top - 5, J.CARET_SIZE, J.CARET_SIZE), open)
 		local b = self:Link("", nil, function ()
 			if not JournalCharDB then return end
 			JournalCharDB.pvpClosed = JournalCharDB.pvpClosed or {}
@@ -1190,7 +1190,7 @@ function P.Page(panel)
 			t:AddLine(open and "Click to hide it." or "Click to show it.", 0.6, 0.6, 0.6)
 		end, { x, top + 2, w })
 		b:SetWidth(w)
-		b:SetHeight(26)
+		b:SetHeight(h and h + 4 or 26)
 		b.fold = key   -- for tools/addon_smoke_test.lua
 		return open
 	end
@@ -1245,28 +1245,40 @@ function P.Page(panel)
 		l:SetHeight(self.TILE_HEIGHT - 8)
 	end
 
-	-- A line with an arrow that opens and closes what follows it: closed at first, kept per character. Returns whether it is open.
+	-- Whether what is named key was opened; closed until then, kept per character. pg:SetOpened(key, on) opens or closes it.
+	function pg:IsOpened(key)
+		return JournalCharDB and JournalCharDB.pvpOpen and JournalCharDB.pvpOpen[key] and true or false
+	end
+
+	function pg:SetOpened(key, on)
+		if not JournalCharDB then return end
+		JournalCharDB.pvpOpen = JournalCharDB.pvpOpen or {}
+		JournalCharDB.pvpOpen[key] = on and true or nil
+	end
+
+	-- A line with an arrow that opens and closes what follows it (pg:IsOpened), as the header of core's achievement box: the whole line, w wide, is the button and lights up under the mouse. Returns whether it is open.
 	function pg:FoldLine(key, str, x, w, redraw, tip)
 		local top = self.y
-		local open = JournalCharDB and JournalCharDB.pvpOpen and JournalCharDB.pvpOpen[key] and true or false
-		J.SetCaret(self:Texture(nil, x, top, J.CARET_SIZE, J.CARET_SIZE), open)
-		local b = self:Link("|cffffd200" .. str .. "|r", nil, function ()
-			if not JournalCharDB then return end
-			JournalCharDB.pvpOpen = JournalCharDB.pvpOpen or {}
-			JournalCharDB.pvpOpen[key] = not open or nil
+		local open = self:IsOpened(key)
+		J.SetCaret(self:Texture(nil, x, top - (J.ACH_BOX_HEADER - J.CARET_SIZE) / 2, J.CARET_SIZE, J.CARET_SIZE), open)
+		self:Cell(str, x + J.CARET_SIZE + 4, top - 5, w - J.CARET_SIZE - 4, GameFontHighlightSmall, 0.85, 0.78, 0.63)
+		local b = self:Link("", nil, function ()
+			self:SetOpened(key, not open)
 			redraw()
 		end, function (t)
 			t:AddLine(str)
 			if tip then t:AddLine(tip, 1, 1, 1, true) end
 			t:AddLine(open and "Click to hide it." or "Click to show it.", 0.6, 0.6, 0.6)
-		end, { x + J.CARET_SIZE + 4, top, w - J.CARET_SIZE - 4 })
+		end, { x, top, w })
+		b:SetWidth(w)
+		b:SetHeight(J.ACH_BOX_HEADER)
 		b.fold = key
-		self.y = top - 18
+		self.y = top - J.ACH_BOX_HEADER - 2
 		return open
 	end
 
-	-- The card of a currency this character holds (Chris, 2026-12-25): its icon, amount, and cap, any buttons, and a button that opens the list of vendors who take it, each with a Map button.
-	-- spec: kind (H honor, P arena points), icon, label, value, cap, screens, redraw, buttons ({ text, width, onClick, tip }, left of the vendors' one), and note() for lines under the amount.
+	-- The card of a currency this character holds (Chris, 2026-12-25): its icon, amount, and cap, with no picture behind it, any buttons, and a button that opens the list of vendors who take it, each with a Map button.
+	-- spec: kind (H honor, P arena points), icon, label, value, cap, redraw, buttons ({ text, width, onClick, tip }, left of the vendors' one), and note() for lines under the amount.
 	local SPEND_WIDTH, POINTS_HEIGHT = 150, 60
 	local spend = {}
 	function pg:PointsCard(spec)
@@ -1337,7 +1349,7 @@ function P.Page(panel)
 				end
 			end
 		end
-		self:Screens(self:Box(start), spec.screens)
+		self:Box(start)
 	end
 
 	-- A button placed at an exact spot.

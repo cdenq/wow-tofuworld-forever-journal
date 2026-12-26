@@ -488,7 +488,7 @@ local function build(panel)
 	-- This character's arena points, in every view, the organizer who sells team charters, and the vendors.
 	local function pointsBox()
 		pg:PointsCard({
-			kind = "P", icon = "arena", label = "Arena Points", value = data.arenaPoints, cap = data.arenaCap, screens = { ART[559] }, redraw = render,
+			kind = "P", icon = "arena", label = "Arena Points", value = data.arenaPoints, cap = data.arenaCap, redraw = render,
 			buttons = { { "Nearest Arena Organizer", ORGANIZER_WIDTH, findOrganizer, "Marks the nearest Arena Organizer with a flag on your map. The organizer sells the team charter." } },
 			note = function ()
 				if data.arena.locked then pg:Line(P.LockText(data.arena.era), GameFontHighlightSmall, 4) end

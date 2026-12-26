@@ -151,7 +151,7 @@ local function build(panel)
 	local function draw()
 		local v = view()
 		-- this character's honor, in every view (Chris, 2026-12-25), then Combat above Duels
-		pg:PointsCard({ kind = "H", icon = "honor", label = "Honor Points", value = figures.honor, cap = figures.honorCap, screens = { P.WINTERGRASP_SCREEN }, redraw = render })
+		pg:PointsCard({ kind = "H", icon = "honor", label = "Honor Points", value = figures.honor, cap = figures.honorCap, redraw = render })
 		combat(v)
 		duels(v)
 	end

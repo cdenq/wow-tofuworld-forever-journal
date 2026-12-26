@@ -2298,7 +2298,22 @@ step("PvP Battlegrounds: the Call to Arms card, the next one, and joining Winter
 	-- a Call to Arms runs: its card, and no slim one
 	fakePvp = { cta = "V,20,1,90000,Call to Arms: Warsong Gulch!,345600" }
 	open()
-	assert(textShown("^Call to Arms: Warsong Gulch$") and not textShown("Next Call to Arms"), "the running Call to Arms has no card")
+	assert(textShown("^Warsong Gulch$") and not textShown("Next Call to Arms"), "the running Call to Arms has no card")
+	do
+		-- from the top: Call to Arms, the name, and the levels, which are under the name on every card
+		local function top(pattern) return select(5, textShown(pattern):GetPoint()) end
+		assert(top("^Call to Arms$") > top("^Warsong Gulch$"), "Call to Arms is not over the name")
+		local levels = findAll(function (f) return f.__kind == "FontString" and f:IsVisible() and tostring(f.__text or ""):find("^%(%d+%-%d+%)$") end)
+		assert(#levels > 0, "no levels")
+		for _, l in ipairs(levels) do
+			local _, _, _, x, y = l:GetPoint()
+			assert(find(function (f)
+				if f.__kind ~= "FontString" or not f:IsVisible() then return end
+				local _, _, _, fx, fy = f:GetPoint()
+				return fx == x and fy == y + 18
+			end), l.__text .. " is not under a name")
+		end
+	end
 	-- none runs: the slim card with its start and length, and the battleground's own card under its plain name; no battle for over 15 minutes
 	fakePvp = { cta = "V,20,0,9840,Call to Arms: Warsong Gulch!,345600", war = "0,6720" }
 	open()
@@ -2465,6 +2480,12 @@ step("PvP World: honor points and where to spend them, Combat above Duels, and t
 	drawn("Battlegrounds")
 	assert(textShown("Achievements %(Level 19 Bracket%) 1 / 1"), "the level 19 bracket's own list")
 	assert(not textShown("hosts a constant battle") and fold("lore-2"), "Lore is not closed at first")
+	do
+		-- the arrow and the whole line are the button, as wide as the card's achievement bar would be
+		local _, _, _, x = fold("lore-2"):GetPoint()
+		local _, _, _, left = fold("bg-2"):GetPoint()
+		assert(x == left and fold("lore-2"):GetWidth() > fold("bg-2"):GetWidth(), "only a part of the Lore line is a button")
+	end
 	press(fold("lore-2"))
 	assert(textShown("hosts a constant battle") and textShown("Silverwing Sentinels") and JournalCharDB.pvpOpen["lore-2"], "Lore doesn't open")
 	press(fold("lore-2"))
@@ -2494,7 +2515,7 @@ step("PvP cards minimize on every page and stay so", function ()
 	end
 	-- page, card, a text that goes when it closes, a text that stays; Warsong Gulch is the Call to Arms here
 	for _, c in ipairs({
-		{ "pvpbg", "bg-2", nil, "^Call to Arms: Warsong Gulch$" }, { "pvpbg", "bg-random", nil, "^Random" }, { "pvpbg", "bg-wg", "Vault of Archavon:", "^Wintergrasp$" }, { "pvpbg", "bg-results", nil, "^Results by Battleground$" },
+		{ "pvpbg", "bg-2", nil, "^Warsong Gulch$" }, { "pvpbg", "bg-random", nil, "^Random" }, { "pvpbg", "bg-wg", "Vault of Archavon:", "^Wintergrasp$" }, { "pvpbg", "bg-results", nil, "^Results by Battleground$" },
 		{ "pvparena", "arena-2", nil, "2v2" }, { "pvparena", "arena-3", nil, "3v3" }, { "pvparena", "arena-5", nil, "5v5" }, { "pvparena", "arena-results", "^Dalaran Sewers$", "^Results by Arena$" },
 		{ "pvpworld", "world-EP", "Eastwall Tower", "^Eastern Plaguelands$" }, { "pvpworld", "world-GURU", nil, "^Gurubashi Arena$" },
 		{ "pvpcombat", "combat", "^NPCs$", "^Combat$" }, { "pvpcombat", "duels", nil, "^Duels$" },
