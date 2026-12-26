@@ -151,7 +151,8 @@ local function iconOf(q)
 	end
 	if bit.band(q.flags or 0, 7) ~= 0 then
 		if q.state == Q.COMPLETE then return DAILY.turnIn, false end
-		if q.state == Q.AVAILABLE then return DAILY.available, false end
+		-- as over the giver's head: blue ! for a daily or weekly one, blue ? for one that can be turned in again and again
+		if q.state == Q.AVAILABLE then return bit.band(q.flags, 3) == 0 and DAILY.turnIn or DAILY.available, false end
 	end
 	return st.icon, st.grey and true or false
 end
