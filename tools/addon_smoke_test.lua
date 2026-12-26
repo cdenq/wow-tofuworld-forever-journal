@@ -2855,52 +2855,74 @@ step("Accomplishments: achievements, statistics, titles, and the challenges boar
 		assert(J.filterButton:IsVisible() and J.filterButton:IsEnabled() and #findAll(function (f) return f.__kind == "Button" and f:IsVisible() and f.__text == "Filter" end) == 1, "the Filter of " .. key)
 	end
 
-	-- the challenges and progression board: this character's class first, a mark per goal, the furthest character at the top right
+	-- the challenges and progression board: a table with a cell per class and achievement, and this character's choices
 	JournalCharDB.view.section = "progression" -- a choice saved before the two were joined
 	J.OpenSection("challenges", true)
 	tick(2)
-	local function classRow(id) return find(function (f) return f.__kind == "Button" and rawget(f, "class") == id and rawget(f, "marks") and f:IsVisible() end) end
-	local function goal(name) return find(function (f) return f.__kind == "Button" and rawget(f, "status") and f.spec and f.spec.name == name and f:IsVisible() end) end
+	local function press(f) f.__scripts.OnClick(f) end
+	local function cellOf(class, name) return find(function (f) return f.__kind == "Button" and rawget(f, "standings") and f.col.name == name and f.__parent.class == class and f:IsVisible() end) end
 	local function mark(class, name)
-		local m = find(function (f) return f.__kind == "Button" and rawget(f, "standings") and f.goal.name == name and f.__parent == classRow(class) and f:IsVisible() end)
+		local m = cellOf(class, name)
+		assert(m.check:IsShown() == m.back:IsShown(), "a finished cell is green and no other")
 		return m.check:IsShown() and "check" or tostring(m.text:GetText())
 	end
-	local function hover(f) f.__scripts.OnEnter(f) return f end
+	local function pick(name) return find(function (f) return f.__kind == "Button" and rawget(f, "pick") and f.pick.name == name and f:IsVisible() end) end
+	-- A hover's lines as one text.
+	local function hover(f)
+		local lines, line, double = {}, GameTooltip.AddLine, GameTooltip.AddDoubleLine
+		GameTooltip.AddLine = function (_, text) table.insert(lines, tostring(text)) end
+		GameTooltip.AddDoubleLine = function (_, a, b) table.insert(lines, a .. " = " .. b) end
+		f.__scripts.OnEnter(f)
+		GameTooltip.AddLine, GameTooltip.AddDoubleLine = line, double
+		return table.concat(lines, "\n")
+	end
 	assert(not J.filterButton:IsEnabled() and J.ViewsOf("challenges").E and not J.ViewsOf("challenges").C, "the board's Filter and views")
-	assert(goal("Hardcore").status:GetText() == "In progress: Tester (level 34)" and goal("Self-Made").status:GetText() == "Not taken" and goal("Progression").status:GetText() == "Not taken", "the warrior's goals: " .. tostring(goal("Hardcore").status:GetText()))
-	assert(goal("Hardcore").text:GetText() == "If you die, this character is dead for good." and not textShown("^In progress: .*In progress"), "the rules in one line")
-	assert(mark(1, "Hardcore") == "34" and mark(1, "Progression") == "-" and mark(2, "Hardcore") == "check" and mark(2, "Self-Made") == "20" and mark(2, "Progression") == "T1", "the marks")
-	-- a goal this character doesn't hold can be taken here, after a question; a refusal is said
-	local function take(name) return goal(name).take end
-	assert(not take("Hardcore"):IsVisible() and take("Self-Made"):IsVisible() and take("Exiled"):IsVisible() and take("Progression"):IsVisible(), "the Take buttons")
-	hover(goal("Exiled"))
-	take("Self-Made").__scripts.OnClick(take("Self-Made"))
-	assert(popup.which == "JOURNAL_TAKE_CHALLENGE", "taking a challenge doesn't ask first")
-	StaticPopupDialogs.JOURNAL_TAKE_CHALLENGE.OnAccept({}, popup.data)
+	assert(mark(1, "Hardcore") == "34" and mark(1, "Classic") == "-" and mark(2, "Hardcore") == "check" and mark(2, "Self-Made") == "20" and mark(2, "Classic") == "T1" and mark(2, "Outland") == "-" and mark(2, "Lord of Azeroth") == "1/3" and mark(6, "Classic") == "", "the marks")
+	local tip = hover(cellOf(2, "Hardcore"))
+	assert(tip:find("dead for good.", 1, true) and tip:find("Rewards at level 80\n+7 talent points\nTitle: Tester the Unfallen", 1, true) and tip:find("Redemption code: Lil Phylactery", 1, true) and tip:find("Zhaal|r = Completed " .. J.FormatDate(1766016000), 1, true), "a cell's hover: " .. tip)
+	assert(hover(cellOf(2, "Classic")):find("1. Molten Core cleared", 1, true) and hover(cellOf(6, "Classic")):find("nothing to earn", 1, true), "an expansion's hover")
+	-- the choices: a box on each goal this character doesn't hold, one question for all ticked, and a refusal is said
+	assert(pick("Hardcore").status:GetText() == "Level 34" and not pick("Hardcore").box:IsVisible() and pick("Self-Made").box:IsVisible() and pick("Exiled").box:IsVisible() and pick("Progression").box:IsVisible(), "the boxes")
+	assert(pick("Hardcore").text:GetText() == "If you die, this character is dead for good." and pick("Hardcore").rewards:GetText():find("^%+7 talents, the Unfallen, .*Lil Phylactery$"), "a row's lines: " .. tostring(pick("Hardcore").rewards:GetText()))
+	tip = hover(pick("Exiled"))
+	assert(tip:find("No portal will take you there.", 1, true) and tip:find("+1 talent point\nTitle: Tester the Unwelcome", 1, true) and tip:find("Tick the box", 1, true), "a choice's hover: " .. tip)
+	local function tickBox(name)
+		local box = pick(name).box
+		box:SetChecked(true)
+		box.__scripts.OnClick(box)
+	end
+	local take = find(function (f) return f.__kind == "Button" and f.__text == "Take" and f:IsVisible() end)
+	assert(not take:IsEnabled(), "Take without a tick")
+	tickBox("Exiled")
+	tickBox("Progression")
+	assert(take.__text == "Take 2" and take:IsEnabled(), "Take counts the ticks")
+	local ask = function () return find(function (f) return rawget(f, "accept") and rawget(f, "cancel") and f:IsVisible() end) end
+	take.__scripts.OnClick(take)
+	assert(ask() and ask().text:GetText():find("You are banished from GM Island. No portal will take you there.", 1, true) and ask().text:GetText():find("The world opens up", 1, true) and not ask().text:GetText():find("Self-Made", 1, true), "the question names what is ticked, with its full rules")
+	ask().cancel.__scripts.OnClick(ask().cancel)
+	assert(not ask() and pick("Exiled").status:GetText() == "", "Cancel takes nothing")
+	take.__scripts.OnClick(take)
+	ask().accept.__scripts.OnClick(ask().accept)
 	tick(1)
-	assert(UIErrorsFrame.messages[#UIErrorsFrame.messages] == "Characters past level 1 can't take a challenge.", "the refusal")
-	take("Exiled").__scripts.OnClick(take("Exiled"))
-	StaticPopupDialogs.JOURNAL_TAKE_CHALLENGE.OnAccept({}, popup.data)
-	tick(1)
-	assert(goal("Exiled").status:GetText() == "In progress: Tester (level 34)" and not take("Exiled"):IsVisible() and not take("Self-Made"):IsVisible(), "the board after taking one")
-	classRow(2).__scripts.OnClick(classRow(2))
-	tick(1)
-	assert(not take("Self-Made"):IsVisible(), "another class's goals have no Take")
-	assert(goal("Hardcore").status:GetText() == "Completed: Zhaal " .. J.FormatDate(1766016000) and goal("Self-Made").status:GetText() == "In progress: Brannoc (level 20)", "the paladin's goals")
-	assert(goal("Progression").text:GetText() == "Tier 1: Molten Core cleared. Next: Onyxia." and goal("Progression").status:GetText() == "In progress: Zhaal (level 80)" and textShown("^Classic$") and textShown("^1 / 2$"), "progression: " .. tostring(goal("Progression").text:GetText()))
-	hover(goal("Hardcore"))
-	hover(goal("Progression"))
+	assert(UIErrorsFrame.messages[#UIErrorsFrame.messages] == "Progression: Characters past level 1 can't take a challenge.", "the refusal: " .. tostring(UIErrorsFrame.messages[#UIErrorsFrame.messages]))
+	assert(pick("Exiled").status:GetText() == "Level 34" and mark(1, "Exiled") == "34" and not pick("Exiled").box:IsVisible() and pick("Self-Made").status:GetText() == "Not taken" and not pick("Self-Made").box:IsVisible() and not take:IsVisible(), "the board after taking one")
+	for _, name in ipairs({ "Hardcore", "Self-Made", "Progression" }) do hover(pick(name)) end
 	J.SetMasterView("A")
 	tick(1)
-	assert(goal("Hardcore").status:GetText() == "Not taken" and mark(2, "Hardcore") == "-" and mark(2, "Self-Made") == "20", "the Alliance view")
+	assert(mark(2, "Hardcore") == "-" and mark(2, "Self-Made") == "20", "the Alliance view")
 	J.SetMasterView("C")
 	tick(1)
 	assert(J.ViewFor("challenges") == J.OwnFaction(), "Character shows the character's own faction")
 	J.SetMasterView("E")
 	tick(1)
-	goal("Hardcore").__scripts.OnClick(goal("Hardcore"))
+	press(cellOf(2, "Hardcore"))
 	tick(1)
-	assert(J.view.section == "achievements", "a goal doesn't open its achievement")
+	assert(J.view.section == "achievements", "a cell doesn't open its achievement")
+	J.OpenSection("challenges", true)
+	tick(1)
+	press(pick("Hardcore"))
+	tick(1)
+	assert(J.view.section == "achievements", "a choice doesn't open its achievement")
 	J.OpenSection("challenges", true)
 	tick(1)
 	for _, n in ipairs(names) do _G[n] = saved[n] or nil end
@@ -3015,11 +3037,11 @@ step("Accomplishments: REWARDS, the sections of General and PvP, and Challenges 
 	J.OpenSection("challenges", true)
 	tick(1)
 	assert(subLabel("Challenges and Progression") == "Challenges and Progression (2/6, 33%)", "the board's label: " .. subLabel("Challenges"))
-	local warrior = find(function (f) return f.__kind == "Button" and rawget(f, "class") == 1 and rawget(f, "marks") and f:IsVisible() end)
-	warrior.__scripts.OnClick(warrior)
-	tick(1)
-	local hardcore = find(function (f) return f.__kind == "Button" and rawget(f, "status") and f.spec and f.spec.name == "Hardcore" and f:IsVisible() end)
-	hardcore.__scripts.OnClick(hardcore)
+	local function boardCell(class, name) return find(function (f) return f.__kind == "Button" and rawget(f, "standings") and f.col.name == name and f.__parent.class == class and f:IsVisible() end) end
+	local metas = findAll(function (f) return f.__kind == "Button" and rawget(f, "count") and rawget(f, "frame") and f.col.name == "Classic" and f:IsVisible() end)
+	assert(#metas == 2 and metas[1].count:GetText() == "0/9", "a total for each faction, without death knights")
+	for _, f in ipairs(findAll(function (f) return f.__kind == "Button" and rawget(f, "tip") and rawget(f, "click") and f:IsVisible() end)) do if type(f.tip) == "function" then f.__scripts.OnEnter(f) end end
+	press(boardCell(1, "Hardcore"))
 	tick(1)
 	assert(textShown("^60100$") and row(function (b) return b.note == "Permanent buff" end), "the warrior's Hardcore achievement and its buff")
 
