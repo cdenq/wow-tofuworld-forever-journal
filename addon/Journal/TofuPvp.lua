@@ -215,7 +215,7 @@ end
 -- The hover line of every figure of today and yesterday: the core counts its honor days in UTC.
 P.DAY_LINE = "A new day starts at midnight UTC: 7 PM Eastern, 8 PM in summer."
 
--- PvP kills and honor by day (P rows): keys of P.Figure. PvP kills are honorable kills and every other kill of the enemy faction, NPCs too (JournalTofuPvpFigures.cpp).
+-- Enemy faction kills (once PvP kills) and honor by day (P rows): keys of P.Figure. They are honorable kills and every other kill of the enemy faction, NPCs too (JournalTofuPvpFigures.cpp).
 P.PVP = { ALL = "all", PLAYERS = "players", TODAY = "today", YESTERDAY = "yesterday", HONOR_TODAY = "honor-today", HONOR_YESTERDAY = "honor-yesterday" }
 
 -- The vendors that take honor (kind H) or arena points (P) and deal with this character (PVPV): { { entry, goods, locked, stage, zone, name, title }, ... }, by zone and name. done(list) or done(nil).
@@ -434,7 +434,7 @@ local TIPS = {
 	arena = "Counts the arena achievements your %s characters have earned: the general ones and each team size's rating steps.",
 	world = "Counts the Gurubashi Arena and Venture Bay achievements your %s characters have earned, and each world PvP objective they have captured at least once (towers, beacons, Halaa, Venture Bay, a Silithyst turn-in, and the Gurubashi Arena chest).",
 	bounty = "Counts the enemy gankers, assassins, and elites your %s characters have killed at least once, and the bounty achievements they have earned.",
-	combat = "Counts the PvP kill, dueling, and world combat achievements your %s characters have earned.",
+	combat = "Counts the enemy faction kill, dueling, and world combat achievements your %s characters have earned.",
 	bosses = "Counts the enemy city leaders your %s characters have killed at least once, and the city raid and defense achievements they have earned.",
 }
 

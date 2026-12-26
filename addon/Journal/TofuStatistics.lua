@@ -87,7 +87,7 @@ local AFTER = {
 local PVP = 21
 local APPENDED = {
 	[PVP] = {
-		own("all", "Total PvP kills", "Enemy players of any level and the enemy faction's NPCs, killed by you or by your group near you. Honorable kills are counted in."),
+		own("all", "Total enemy faction kills", "Enemy players of any level and the enemy faction's NPCs, killed by you or by your group near you. Honorable kills are counted in."),
 		own("players", "Enemy players killed", "Of any level, in the world, battlegrounds, and arenas. Every honorable kill is one."),
 		own("J8", "Enemy NPCs killed", "The enemy faction's guards, townsfolk, soldiers, and leaders, of any level. Wild creatures and monsters don't count."),
 		own("J9", "Deaths to enemy NPCs", "Times one of the enemy faction's NPCs killed you."),

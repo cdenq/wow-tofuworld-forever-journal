@@ -453,7 +453,7 @@ namespace
         Raise(player, ObjectiveCriterion(objective, player->GetTeamId(true)), 1);
     }
 
-    // The PvP kill series, to the character's PvP kills: its honorable kills and the recorded ones (figures) that gave none.
+    // The enemy faction kill series, to the character's enemy faction kills: its honorable kills and the recorded ones (figures) that gave none.
     void RaiseKills(Player* player, std::map<uint32, uint32> const& figures)
     {
         auto of = [&figures](uint32 figure) { auto itr = figures.find(figure); return itr == figures.end() ? 0u : itr->second; };
@@ -882,7 +882,7 @@ namespace
         achievement(FULL_RUN, ACHIEVEMENT_FACTION_ANY);
         madeUp(FULL_RUN_CRITERION, FULL_RUN);
         if (!wrong.empty())
-            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60398 and the PvP kill series: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
+            LOG_ERROR("module", "mod-forever-journal: achievements 60018 to 60398 and the enemy faction kill series: {}. Those can't be earned until the achievement tables have them (the internal repo's SQL) and the server restarts.", wrong);
     }
 
     // Whether the vendors still sell what VENDOR_ITEMS says, when mod-tofu-buff-vendor's conf is loaded.

@@ -94,7 +94,7 @@ assert(check("World Killing Blows on Players", "10 / 20.0K / 5 / 20.0K", "10 / 2
 pick(21)
 assert(check("Total deaths from opposite faction", "1 / 2 / 3 / 5").own, "318 is the Journal's")
 check("Total honor earned", "-- / -- / -- / --")
-assert(check("Total PvP kills", "4 / 9 / 6 / 15").own, "the PvP kills are the Journal's")
+assert(check("Total enemy faction kills", "4 / 9 / 6 / 15").own, "the enemy faction kills are the Journal's")
 check("Enemy players killed", "3 / 5 / 2 / 7")
 check("Enemy NPCs killed", "1 / 4 / 4 / 8")
 check("Deaths to enemy NPCs", "-- / 2 / 1 / 3")

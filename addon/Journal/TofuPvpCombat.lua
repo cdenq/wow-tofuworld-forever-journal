@@ -1,8 +1,8 @@
 -- Tofu Worldview fork: the PvP top tab's first sub-tab, World (key pvpcombat; once named World Combat, then Combat; Chris, 2026-12-25). Shared code: TofuPvp.lua. Server: PVPG (figures, by P.LoadFigures), PVPV (honor vendors), PVPA (achievement boxes COMBAT and DUEL), PVPY combat (Sync).
 --
 -- Views (the master view), all four: Character this character's own figures, Horde and Alliance the faction's characters added up, Account both factions added up (P.Figure). Achievements count by the view as on Battlegrounds: Character counts the player's own faction, the account view each neutral achievement once per faction.
--- From the top: the Sync row (core's J.CreateSyncBar); this character's honor points with Honor Vendors (pg:PointsCard); Combat, with PvP kills and honor gained (Account or faction, Character, Today, Yesterday), kills of and deaths to Players and NPCs, and the PvP kill achievements; then Duels. Figures of one battleground or arena are on their own pages.
--- PvP kills are every kill of the enemy faction, NPCs too; honorable kills, which the ranks count, are on Honor Rank. A bot counts as a player: it plays a character.
+-- From the top: the Sync row (core's J.CreateSyncBar); this character's honor points with Honor Vendors (pg:PointsCard); Combat, with enemy faction kills and honor gained (Account or faction, Character, Today, Yesterday), kills of and deaths to Players and NPCs, and the enemy faction kill achievements; then Duels. Figures of one battleground or arena are on their own pages.
+-- Enemy faction kills (PvP kills until 2026-12-26) are every kill of the enemy faction, NPCs too; honorable kills, which the ranks count, are on Honor Rank. A bot counts as a player: it plays a character.
 -- Honor from duels, and the figures of P.OWN, are counted from the day the server began to: the game keeps no total of them.
 
 local J = Journal
@@ -114,18 +114,18 @@ local function build(panel)
 
 	local function combat(v)
 		local start = pg.y
-		local _, _, open = pg:FoldHeader("combat", "Combat", "kills", render, "PvP kills, deaths, and honor gained, and their achievements.")
+		local _, _, open = pg:FoldHeader("combat", "Combat", "kills", render, "Enemy faction kills, deaths, and honor gained, and their achievements.")
 		if not open then
 			pg:Box(start)
 			return
 		end
-		-- the view's total (a character's own faction on Character), this character, today, and yesterday: PvP kills and the honor gained
+		-- the view's total (a character's own faction on Character), this character, today, and yesterday: enemy faction kills and the honor gained
 		local faction = v == "C" and P.Own() or v
 		local top, w = pg.y, math.floor((pg.width - TILE_GAP * 3) / 4)
 		local function day(tip) tip:AddLine(P.DAY_LINE, 0.7, 0.7, 0.7, true) end
 		local function card(i, icon, title, view, kills, honor, own)
 			cell((i - 1) * (w + TILE_GAP), top, w, icon, title, {
-				figure("kills", "PvP Kills", PVP_KILL, view, of(kills), not own and day or nil),
+				figure("kills", "Enemy Faction Kills", PVP_KILL, view, of(kills), not own and day or nil),
 				figure("honor", "Honor Gained", "Every point of honor gained, spent or not: kills, battlegrounds, quests, and duels.", view, of(honor), own and since or day),
 			})
 		end
@@ -157,7 +157,7 @@ local function build(panel)
 	end
 
 	-- The Sync row.
-	local sync = P.TabSyncSpec("combat", "PvP kill, dueling, or world combat achievement", "", function () panel.Render() end)
+	local sync = P.TabSyncSpec("combat", "enemy faction kill, dueling, or world combat achievement", "", function () panel.Render() end)
 	J.CreateSyncBar(panel, {
 		-- achievements the player's faction has that this character lacks and its stage allows (not on the other faction's view, where Sync is off)
 		notice = function ()
@@ -185,7 +185,7 @@ local function build(panel)
 			tip = "When on, this character gets these achievements from your other " .. P.NAME[P.Own()] .. " characters each time it logs in, up to its progression stage, with their titles and rewards (reward items come by mail). On by default.",
 		},
 		tip = function ()
-			return "Gives this character the PvP kill, dueling, and world combat achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles, mounts, and rewards come with them). Kills, honor, and statistics stay with each character. Nothing is taken away."
+			return "Gives this character the enemy faction kill, dueling, and world combat achievements your other " .. P.NAME[P.Own()] .. " characters have earned (titles, mounts, and rewards come with them). Kills, honor, and statistics stay with each character. Nothing is taken away."
 		end,
 		run = sync.run,
 	})

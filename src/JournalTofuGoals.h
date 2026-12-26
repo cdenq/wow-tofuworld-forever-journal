@@ -378,9 +378,9 @@ namespace Journal::Goals
         return figure == 3 || figure == 4 ? (team == TEAM_HORDE ? 60106 : 60104) + (figure - 3) : 0;
     }
 
-    // ---- the PvP kill series ----
+    // ---- the enemy faction kill series ----
 
-    // The 16 steps of PvP kills, by criterion (the internal repo's tools/tofu-achievements/kill_steps.tsv): stock and retail achievements whose criteria the achievement SQL made into made-up ones. They follow PvpFigures::PvpKills.
+    // The 16 steps of enemy faction kills, by criterion (the internal repo's tools/tofu-achievements/kill_steps.tsv): stock and retail achievements whose criteria the achievement SQL made into made-up ones. They follow PvpFigures::PvpKills.
     struct KillStep { uint32 achievement; uint32 criterion; };
     constexpr KillStep KILL_STEPS[] =
     {
@@ -407,7 +407,7 @@ namespace Journal::Goals
     void OnPlayerKill(Player* killer, Player* victim, bool honorable);
     // A character took part in a world objective. Map threads.
     void OnObjective(Player* player, uint32 objective);
-    // A character got a PvP kill: figure is the one that rose by 1 for it (PvpFigures::PLAYER_KILLS or NPC_KILLS), 0 when it was an honorable kill. Map threads.
+    // A character got an enemy faction kill: figure is the one that rose by 1 for it (PvpFigures::PLAYER_KILLS or NPC_KILLS), 0 when it was an honorable kill. Map threads.
     void OnPvpKill(Player* player, uint32 figure);
     // A character's PvP figure rose by amount. Map threads.
     void OnFigure(Player* player, uint32 figure, uint32 amount = 1);
