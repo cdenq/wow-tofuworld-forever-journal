@@ -352,7 +352,7 @@ local function build(panel)
 		b:SetScript("OnClick", function (self)
 			J.Request("STBM", { tostring(self.look), tostring(self.index) }, function (result)
 				local ok = result and tostring(result.meta[2]) == "ok"
-				J.Print(ok and text(result.meta[3]) or "that place isn't on any map the journal knows.")
+				J.Print(ok and text(result.meta[3]) or "that place isn't on any map the Journal knows.")
 			end)
 		end)
 		return b

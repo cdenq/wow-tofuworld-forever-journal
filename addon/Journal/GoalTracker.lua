@@ -103,7 +103,7 @@ local function build()
 		if button == "RightButton" then
 			if s and s.placed and current.e then
 				J.ShowSourceOnMap(g.kind, current.e, s, function (where)
-					J.Print(where and ("flagged on your map: " .. where) or "it isn't on any map the journal knows.")
+					J.Print(where and ("flagged on your map: " .. where) or "it isn't on any map the Journal knows.")
 				end)
 			end
 			return
@@ -114,7 +114,7 @@ local function build()
 	frame:SetScript("OnEnter", function (self)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:SetText(self.name:GetText() or "Goal")
-		GameTooltip:AddLine("Click to see every way to get it in the journal.", 0.8, 0.8, 0.8)
+		GameTooltip:AddLine("Click to see every way to get it in the Journal.", 0.8, 0.8, 0.8)
 		if current.step and current.step.placed then
 			GameTooltip:AddLine("Right-click to flag the place on your map.", 0.8, 0.8, 0.8)
 		end

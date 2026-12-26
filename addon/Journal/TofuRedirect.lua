@@ -247,13 +247,13 @@ local function status()
 	for _, key in ipairs(ORDER) do
 		table.insert(parts, key .. " " .. (isOn(key) and "on" or "off"))
 	end
-	J.Print("the keys and menu bar buttons open the journal for: " .. table.concat(parts, ", ") .. ". |cffffd200/jredirect <achievements|pvp|lfd|help|all> <on|off>|r changes it.")
+	J.Print("the keys and menu bar buttons open the Journal for: " .. table.concat(parts, ", ") .. ". |cffffd200/jredirect <achievements|pvp|lfd|help|all> <on|off>|r changes it.")
 end
 
 SLASH_JOURNALREDIRECT1 = "/jredirect"
 SlashCmdList.JOURNALREDIRECT = function (msg)
 	if not toggleShown() then
-		J.Print("the keys and menu bar buttons always open the journal on this server. Use the Stock button in the journal for the game's own window.")
+		J.Print("the keys and menu bar buttons always open the Journal on this server. Use the Stock button in the Journal for the game's own window.")
 		return
 	end
 	local what, onoff = tostring(msg or ""):lower():match("^%s*(%S*)%s*(%S*)")

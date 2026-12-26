@@ -900,7 +900,7 @@ local function build(panel)
 				elseif open then
 					tip:AddLine("Tick it and press Take to start it, for good.", 1, 0.85, 0.3, true)
 				else
-					tip:AddLine(UnitName("player") .. " did not take it, and can't any more.", 0.7, 0.7, 0.7, true)
+					tip:AddLine(UnitName("player") .. " did not take it, and can't anymore.", 0.7, 0.7, 0.7, true)
 				end
 			end
 			b.tip = function (tip)

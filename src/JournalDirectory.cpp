@@ -907,7 +907,7 @@ namespace Journal::Directory
         void ShowMainMenu(Player* player)
         {
             StartMenu(player);
-            AddSearchBox(player, "Search by name, title or zone...");
+            AddSearchBox(player, "Search by name, title, or zone...");
             AddGossipItemFor(player, GOSSIP_ICON_TRAINER, std::string(ClassName(player->getClass())) + " trainer", SENDER_CATEGORY, CATEGORY_CLASS_TRAINER);
             AddGossipItemFor(player, GOSSIP_ICON_TRAINER, "Profession trainers...", SENDER_MAIN, SUBMENU_PROFESSIONS);
 

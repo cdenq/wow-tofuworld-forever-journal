@@ -738,7 +738,7 @@ local ROW_ICONS = { [RUNEFORGING] = "Interface\\Icons\\Spell_DeathKnight_FrozenR
 
 -- Why nobody can learn a recipe, and what it would make (src/JournalTofuProfessions.cpp, MISSING).
 local WHY = { "No trainer, item, or quest teaches it.", "The item that teaches it exists, but nothing in the game gives it." }
-local PRODUCT = { nil, "What it makes is a name and a picture so far: it does nothing.", "It is mixed up: it points at something else than its name says." }
+local PRODUCT = { nil, "What it makes is a name and a picture so far: it does nothing.", "It is mixed up: it points at something other than its name says." }
 
 local function build(panel, page)
 	initDb()
@@ -1372,7 +1372,7 @@ local function build(panel, page)
 			y = y - 6
 		end
 		if r.poison then
-			addLine("Bought ready-made: rogues learn no poison recipes any more.", { gap = 8, font = GameFontDisableSmall })
+			addLine("Bought ready-made: rogues learn no poison recipes anymore.", { gap = 8, font = GameFontDisableSmall })
 		elseif r.item > 0 then
 			local name = GetItemInfo(r.item)
 			if not name then J.QueryItem(r.item) end
@@ -1554,7 +1554,7 @@ local function build(panel, page)
 	render = function ()
 		if not J.serverReady then
 			body:Hide()
-			status:SetText(J.noServer and "The journal's server part isn't answering." or "Loading...")
+			status:SetText(J.noServer and "The Journal's server part isn't answering." or "Loading...")
 			status:Show()
 			return
 		end

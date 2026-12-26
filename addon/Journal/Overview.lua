@@ -353,7 +353,7 @@ local function bossOverview(ctx)
 		button("Loot", function () J.Show({ tab = "loot" }) end, 170)
 		y = y + 30
 		if abilities == 0 and J.Has(J.HELLO_LEARNING) then
-			text("No abilities known yet: the journal learns them as this boss is fought.", GameFontHighlightSmall, GREY)
+			text("No abilities known yet: the Journal learns them as this boss is fought.", GameFontHighlightSmall, GREY)
 		end
 		text(summary .. " on " .. variant.label .. ".", GameFontHighlightSmall, GREY)
 		scroll:SetContentHeight(y)

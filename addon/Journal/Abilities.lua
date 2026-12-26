@@ -207,7 +207,7 @@ function pane:Refresh(ctx)
 					r.tags:SetText("")
 					r.desc:SetWidth(width - 48)
 					r.desc:SetText(J.Has(J.HELLO_LEARNING)
-						and "No special abilities known. The journal learns them as this creature is fought."
+						and "No special abilities known. The Journal learns them as this creature is fought."
 						or "No special abilities known.")
 					r:SetHeight(42 + r.desc:GetStringHeight())
 					y = y + r:GetHeight()
@@ -248,7 +248,7 @@ function pane:Refresh(ctx)
 			empty:SetText("The abilities couldn't be loaded.")
 			empty:Show()
 		elseif not shownAny and #units == 0 then
-			empty:SetText("This encounter has no creature the journal knows.")
+			empty:SetText("This encounter has no creature the Journal knows.")
 			empty:Show()
 		end
 	end)

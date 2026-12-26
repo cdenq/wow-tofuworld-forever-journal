@@ -202,7 +202,7 @@ hideOtherCheck:SetScript("OnClick", function (self)
 end)
 J.SetTooltip(hideOtherCheck, function (tip)
 	tip:SetText("Hide Other", 1, 1, 1)
-	tip:AddLine("Hides items in the Other slot group (non-equip, shirt, bags, tabards, ammo and quivers) from the loot list, even with All slots selected.", 1, 0.82, 0, true)
+	tip:AddLine("Hides items in the Other slot group (non-equip, shirt, bags, tabards, ammo, and quivers) from the loot list, even with All slots selected.", 1, 0.82, 0, true)
 end, "ANCHOR_TOP")
 
 local countText = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -263,7 +263,7 @@ local function makeRow()
 		if bit.band(d.flags, LOOT.QUEST) ~= 0 then GameTooltip:AddLine("Only drops while you're on the quest that needs it.", 0.6, 0.8, 1, true) end
 		if bit.band(d.flags, LOOT.HARD_MODE) ~= 0 then GameTooltip:AddLine("Hard mode only.", 1, 0.5, 0.2) end
 		if bit.band(d.flags, LOOT.CHEST) ~= 0 then GameTooltip:AddLine("Found in the encounter's chest.", 0.8, 0.8, 0.8) end
-		if bit.band(d.flags, LOOT.CONDITION) ~= 0 then GameTooltip:AddLine("Has extra conditions (a quest, reputation or event).", 0.8, 0.8, 0.8, true) end
+		if bit.band(d.flags, LOOT.CONDITION) ~= 0 then GameTooltip:AddLine("Has extra conditions (a quest, reputation, or event).", 0.8, 0.8, 0.8, true) end
 		if bit.band(d.flags, LOOT.SHARED) ~= 0 then GameTooltip:AddLine("A world drop: many creatures can drop it.", 0.8, 0.8, 0.8, true) end
 		if self.bossName then GameTooltip:AddLine("Dropped by " .. self.bossName, 0.8, 0.8, 0.8) end
 		if isToken(d) then
@@ -392,7 +392,7 @@ function pane:Refresh(ctx)
 				empty:SetText(db.lootHideOther and "Nothing for this class or slot. Untick Hide Other, or pick All classes or All slots to see everything."
 					or "Nothing for this class or slot. Pick All classes or All slots to see everything.")
 			else
-				empty:SetText("This boss drops nothing the journal lists.")
+				empty:SetText("This boss drops nothing the Journal lists.")
 			end
 			empty:Show()
 		else

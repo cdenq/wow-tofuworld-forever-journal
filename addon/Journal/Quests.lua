@@ -475,7 +475,7 @@ local function makeCrumbRow(c)
 		GameTooltip:AddLine("A breadcrumb: an optional quest that sends you to this chain. It counts as a quest.", 1, 1, 1, true)
 		GameTooltip:AddLine(st.text, st.color[1], st.color[2], st.color[3])
 		if cr.state == Q.MISSED then
-			GameTooltip:AddLine("You took the quest it leads to first, so it can't be taken any more.", 0.8, 0.8, 0.8, true)
+			GameTooltip:AddLine("You took the quest it leads to first, so it can't be taken anymore.", 0.8, 0.8, 0.8, true)
 		elseif cr.state ~= Q.DONE then
 			GameTooltip:AddLine("Take it before the quest it leads to, or it is missed.", 0.8, 0.8, 0.8, true)
 		end

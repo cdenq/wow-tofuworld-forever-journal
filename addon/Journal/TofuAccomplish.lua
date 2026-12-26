@@ -447,7 +447,7 @@ function A.CreatePage(panel)
 	end
 	function page.Ready()
 		if J.serverReady then return true end
-		page.Say(J.noServer and "The journal's server part isn't answering." or "Loading...")
+		page.Say(J.noServer and "The Journal's server part isn't answering." or "Loading...")
 		return false
 	end
 	return page

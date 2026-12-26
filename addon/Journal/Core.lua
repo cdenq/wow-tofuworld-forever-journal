@@ -346,7 +346,7 @@ end
 local function onHello(fields)
 	local version = tonumber(fields[1])
 	if version ~= J.PROTOCOL then
-		J.Print("the server speaks a different version of the journal (" .. tostring(version) .. ", this addon "
+		J.Print("the server speaks a different version of the Journal (" .. tostring(version) .. ", this addon "
 			.. J.PROTOCOL .. "). Update the Journal addon.")
 		J.Fire("NO_SERVER")
 		return
@@ -568,8 +568,8 @@ BINDING_NAME_JOURNAL_QUESTS = "Quests"
 BINDING_NAME_JOURNAL_DIRECTORY = "Directory"
 BINDING_NAME_JOURNAL_LORE = "Lore"
 
-local HELP = "|cffffd200/journal|r (or Shift-J) opens the journal. |cffffd200/journal <name>|r searches dungeons, bosses "
-	.. "and loot. |cffffd200/quests|r, |cffffd200/directory|r, |cffffd200/lore|r, |cffffd200/mounts|r, |cffffd200/pets|r and |cffffd200/toys|r open those tabs. |cffffd200/journal minimap|r "
+local HELP = "|cffffd200/journal|r (or Shift-J) opens the Journal. |cffffd200/journal <name>|r searches dungeons, bosses, "
+	.. "and loot. |cffffd200/quests|r, |cffffd200/directory|r, |cffffd200/lore|r, |cffffd200/mounts|r, |cffffd200/pets|r, and |cffffd200/toys|r open those tabs. |cffffd200/journal minimap|r "
 	.. "shows or hides the minimap button. |cffffd200/journal reset|r moves the window back. |cffffd200/journal refresh|r "
 	.. "fetches the data again."
 

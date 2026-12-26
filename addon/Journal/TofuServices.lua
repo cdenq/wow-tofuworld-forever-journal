@@ -301,7 +301,7 @@ local function unstuckTip()
 	GameTooltip:AddLine("Bugged or stuck? Reset your position.", 1, 0.82, 0, true)
 	if (S("unstuckTo") or "") ~= "" then GameTooltip:AddLine("Takes you to: " .. S("unstuckTo"), 1, 0.82, 0, true) end
 	GameTooltip:AddLine("You arrive at " .. num(S("unstuckPct")) .. "% health and mana with Resurrection Sickness.", 1, 1, 1, true)
-	GameTooltip:AddLine("10 second cast. Moving or taking a hit stops it.", 0.3, 1, 0.3, true)
+	GameTooltip:AddLine("10-second cast. Moving or taking a hit stops it.", 0.3, 1, 0.3, true)
 	GameTooltip:AddLine("Works in combat and while dead.", 0.3, 1, 0.3, true)
 	GameTooltip:AddLine("Once per hour.", 0.3, 1, 0.3, true)
 	if (S("unstuckNo") or "") ~= "" then GameTooltip:AddLine(S("unstuckNo"), 1, 0.33, 0.33, true) end
@@ -402,7 +402,7 @@ local function buildRail(p)
 		return b, i
 	end
 	local bUnstuck, iUnstuck = command(1, ICON .. "INV_Misc_QuestionMark", "Unstuck", function ()
-		confirm("Use Unstuck now?\n\nAfter a 10 second cast you go to |cffffd200" .. (S("unstuckTo") or "a safe place") .. "|r at " .. num(S("unstuckPct")) .. "% health and mana with Resurrection Sickness. You cannot use it again for 1 hour.", "Unstuck", function ()
+		confirm("Use Unstuck now?\n\nAfter a 10-second cast you go to |cffffd200" .. (S("unstuckTo") or "a safe place") .. "|r at " .. num(S("unstuckPct")) .. "% health and mana with Resurrection Sickness. You cannot use it again for 1 hour.", "Unstuck", function ()
 			act("unstuck")
 			-- The cooldown starts when the cast ends.
 			J.After(11, function () if p:IsVisible() then loadState() end end)
@@ -1375,7 +1375,7 @@ local function build(p)
 		if not p:IsVisible() then return end
 		if not J.serverReady or state.failed or state.available ~= true then
 			body:Hide()
-			if not J.serverReady then status:SetText(J.noServer and "The journal's server part isn't answering." or "Loading...")
+			if not J.serverReady then status:SetText(J.noServer and "The Journal's server part isn't answering." or "Loading...")
 			elseif state.failed then status:SetText("Character services couldn't be loaded. Try again in a moment.")
 			elseif state.available == false then status:SetText("Character services are closed right now.")
 			else status:SetText("Loading...") end

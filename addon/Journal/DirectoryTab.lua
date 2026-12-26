@@ -1,5 +1,5 @@
 -- The Directory tab: a town guide. Pick your class trainer, a profession or a service on the left
--- (or search by name, title or zone) for every friendly one on the realm on the right, nearest
+-- (or search by name, title, or zone) for every friendly one on the realm on the right, nearest
 -- first; click one to flag it on your map. The Town Guide spell and .find open this tab.
 
 local J = Journal
@@ -284,7 +284,7 @@ local function build(panel)
 			renderResults()
 			J.ShowDirectoryPlace(p, function (line)
 				if not line then
-					J.Print("that place can't be flagged any more. Refresh the list.")
+					J.Print("that place can't be flagged anymore. Refresh the list.")
 				elseif p.yards >= 0 then
 					J.Print(line .. ". Flagged on your map.")
 				else
@@ -381,7 +381,7 @@ local function build(panel)
 			title:SetText("Search: " .. text)
 			subtitle:SetText("")
 			J.DirectorySearch(text, answer("No one like that could be found. Try part of a name, a title such as "
-				.. "\"alchemy trainer\", or a zone.", "Everyone whose name, title or zone has every word"))
+				.. "\"alchemy trainer\", or a zone.", "Everyone whose name, title, or zone has every word"))
 			return
 		end
 		local e = state.selected

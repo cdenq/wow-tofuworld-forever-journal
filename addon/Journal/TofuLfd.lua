@@ -132,7 +132,7 @@ local function build(p)
 	help:SetPoint("BOTTOMLEFT", column, "BOTTOMLEFT", 0, 0)
 	help:SetPoint("RIGHT", column, "RIGHT", 0, 0)
 	help:SetJustifyH("LEFT")
-	help:SetText("Pick your roles and a dungeon on the left, then Find Group. The ready check and role check still pop up on their own, even with the journal closed.")
+	help:SetText("Pick your roles and a dungeon on the left, then Find Group. The ready check and role check still pop up on their own, even with the Journal closed.")
 
 	-- Time in queue, once a second while the tab is shown.
 	local since = 0

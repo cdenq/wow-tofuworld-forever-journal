@@ -430,7 +430,7 @@ local function build(panel)
 	-- Asks for the tree (one small answer while it hasn't changed) and draws.
 	refresh = function ()
 		if not J.serverReady then
-			say(J.noServer and "The journal's server part isn't answering." or "Loading...")
+			say(J.noServer and "The Journal's server part isn't answering." or "Loading...")
 			return
 		end
 		if state.loading then return end
