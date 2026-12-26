@@ -7,6 +7,7 @@
 --   A.DateIn(entry, view)            "MM/DD/YY" and a sortable number, for the view's first earner
 --   A.AmountIn(entry, view)          have, need, kind, of: progress toward an achievement that asks for more than one of something
 --   entry.twin, A.VersionFor(e, side)   the other faction's version of a one-faction achievement; the version a faction can earn
+--   entry.same                       the twin again, when both ask for the very same thing: the account view shows and counts the two as one (J.CountIn)
 --   A.LoadRewards(done)              asks once per session for what every achievement gives; A.RewardOf(id): nil until the server answered (an older one never does), false for none, else { item, quality, itemName, once, title, buff, buffName, extras }, extras: { { item, count } } that come in the same letter; A.ExtrasText(extras) names them
 --   A.series                         { [achievement id] = series }, a series { root, list }: the steps in order
 --   A.CategoryOf(entry)              the id of the category the Journal lists an achievement in
@@ -26,7 +27,7 @@ local setShown = J.SetShown
 local A = {}
 J.Accomplish = A
 
-A.FLAG_STATISTIC, A.FLAG_REALM_FIRST, A.FLAG_FEAT, A.FLAG_TOFU, A.FLAG_RETAIL = 0x01, 0x02, 0x04, 0x08, 0x10
+A.FLAG_STATISTIC, A.FLAG_REALM_FIRST, A.FLAG_FEAT, A.FLAG_TOFU, A.FLAG_RETAIL, A.FLAG_SAME = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
 A.TOP = 30 -- height of the row with the view buttons, search, and filter
 
 local ART = "Interface\\AchievementFrame\\"
@@ -158,8 +159,13 @@ local function loadTexts(done)
 	done()
 end
 
--- Progress by view: core's (TofuSeries.lua).
+-- Progress by view: core's (TofuSeries.lua). Of two that are the same (e.same), the account view gives the one further along.
 function A.AmountIn(e, view)
+	if view == "E" and e.same then
+		local have, need = J.Series.AmountIn(e.id, view)
+		local other, of = J.Series.AmountIn(e.same.id, view)
+		if other and have and other / of > have / need then return J.Series.AmountIn(e.same.id, view) end
+	end
 	return J.Series.AmountIn(e.id, view)
 end
 
@@ -174,11 +180,25 @@ local function loadPairs(done)
 	J.Request("ACHT", nil, function (result)
 		for _, r in ipairs(result and A.byId and result.rows or {}) do
 			local a, h = A.byId[tonumber(r[1]) or 0], A.byId[tonumber(r[2]) or 0]
-			if a and h then a.twin, h.twin = h, a end
+			if a and h then
+				a.twin, h.twin = h, a
+				if A.Has(a.flags, A.FLAG_SAME) and A.Has(h.flags, A.FLAG_SAME) then a.same, h.same = h, a end
+			end
 		end
 		pairsAsked = result ~= nil and A.byId ~= nil
 		done()
 	end)
+end
+
+-- Two that are the same have one first earner on the account, the earlier of both.
+local function joinSame()
+	for _, e in ipairs(A.entries or {}) do
+		if e.same and e.faction == "A" then
+			local a, h = e.first, e.same.first
+			local first = a and h and ((h.date or 0) > 0 and ((a.date or 0) == 0 or h.date < a.date) and h or a) or a or h
+			e.first, e.same.first = first, first
+		end
+	end
 end
 
 -- The version of an achievement that a faction can earn: itself, or its twin; nil when that faction has none.
@@ -320,7 +340,7 @@ function A.Load(done)
 					J.Series.Load(function ()
 						if not A.entries then finish(false) return end
 						buildSeries()
-						loadPairs(function () J.Series.LoadAmounts(function () finish(A.entries ~= nil) end) end)
+						loadPairs(function () joinSame() J.Series.LoadAmounts(function () finish(A.entries ~= nil) end) end)
 					end)
 				end)
 			end)

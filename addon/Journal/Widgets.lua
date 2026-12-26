@@ -358,7 +358,7 @@ end
 --   J.AddFirstDoneLine(tooltip, first)   "First done 12/19/26 by <name>", or "Done by <name>" when a date isn't kept and nobody can be called first
 --   J.AddAccountLines(tooltip, entry)    the first-done line, then the lock line when locked or done but locked
 --   J.OtherFaction(entry), J.OtherClass(entry), J.OtherTag(entry)   whether the entry is another faction's or class's, and its tag ("Horde", "Warlock", or "Horde, Warlock"), else nil
--- Completion views: "C" this character, "E" every character of the account, "A" and "H" its Alliance or Horde characters. The view picks whose records count, the entry's scope how often it counts: "account" once; "faction" once per faction in "E"; "character" for this character only. An entry with a faction is not in the other faction's view, and "C" leaves out other factions' and classes' entries. The same rules as src/JournalAccount.h.
+-- Completion views: "C" this character, "E" every character of the account, "A" and "H" its Alliance or Horde characters. The view picks whose records count, the entry's scope how often it counts: "account" once; "faction" once per faction in "E"; "character" for this character only. An entry with a faction is not in the other faction's view, and "C" leaves out other factions' and classes' entries. An entry with same (the other faction's version of the very same thing) counts once with it in "E". Otherwise the same rules as src/JournalAccount.h.
 --   J.CountIn(entry, view)           done, total of one entry in a view; total 0 when it is not in it
 --   J.DoneIn(entry, view)            whether it is in the view and complete there (a "faction" entry in "E": by both)
 --   J.CompletionView(key, default)   the view a sub-tab shows: the master view below, or its nearest view when the sub-tab registered its views and lacks that one; default, else "E", until the player picks one
@@ -811,6 +811,10 @@ function J.CountIn(entry, view)
 		local f = J.EntryFaction(entry)
 		if f and f ~= view then return 0, 0 end
 		return entry.by and entry.by[view] and 1 or 0, 1
+	end
+	if entry.same then -- the two factions' versions of the very same thing: the account view has one, the player's own faction's, done when either is
+		if entry.faction ~= J.OwnFaction() then return 0, 0 end
+		return (doneOnAccount(entry) or doneOnAccount(entry.same)) and 1 or 0, 1
 	end
 	if entry.scope == "faction" then
 		local doneA, totalA = J.CountIn(entry, "A")

@@ -5,7 +5,7 @@
  *
  *   ACH:<req>                   -> ACHR:<req>:<rows>, ACHD rows, ACHE   every achievement and statistic the server has
  *       row  <id>[-<last id>],<flags>,<faction>,<era>   (consecutive ids with the same values share a row)
- *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 challenge or progression (Journal::Goals::IsChallenge: 60000 to 60006 and 60100 to 60321), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799)
+ *            flags   0x01 statistic (counter), 0x02 Realm First, 0x04 Feat of Strength (category 81), 0x08 challenge or progression (Journal::Goals::IsChallenge: 60000 to 60006 and 60100 to 60321), 0x10 mod-retail-achievements or mod-retail-pets (9200 to 9799), 0x20 the other faction has the very same one (Journal::Criteria::IsSame)
  *            faction A Alliance only, H Horde only, - both
  *            era     the mod-individual-progression state it can be earned at (Journal::Era::Achievement), 0 without era locks
  *   ACHP, ACHC, ACHL, ACHT: progress, what counts toward an achievement, and the pairs of the two factions' versions (JournalTofuProgress.cpp)
@@ -101,6 +101,7 @@ namespace
         FLAG_FEAT        = 0x04,
         FLAG_TOFU        = 0x08,
         FLAG_RETAIL      = 0x10,
+        FLAG_SAME        = 0x20,
     };
 
     // Flags of an ACHWD row.
@@ -318,6 +319,8 @@ namespace
                 f |= FLAG_TOFU;
             if (id >= FIRST_RETAIL_ACHIEVEMENT && id <= LAST_RETAIL_ACHIEVEMENT)
                 f |= FLAG_RETAIL;
+            if (Criteria::IsSame(id))
+                f |= FLAG_SAME;
             // Achievement.dbc's faction: 0 Horde, 1 Alliance, -1 both (DBCStructure.h).
             char fac = ach->requiredFaction == 0 ? 'H' : ach->requiredFaction == 1 ? 'A' : '-';
             uint8 e = Era::On() ? Era::Achievement(id) : 0;
