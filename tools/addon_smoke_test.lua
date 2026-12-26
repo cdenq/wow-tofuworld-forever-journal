@@ -3484,6 +3484,23 @@ step("the Filter button: one spot, each page's own menu, views, and restriction 
 	assert(m:SetEntry({}) == 0 and not m:IsShown(), "marks not cleared")
 end)
 
+step("the redirected keys open one page each", function ()
+	for key, page in pairs({ achievements = "achievements", pvp = "pvpcombat", lfd = "lfd", help = "services" }) do
+		local other = ({ achievements = "titles", pvp = "pvpbg", lfd = "raids", help = "server" })[key]
+		J.OpenSection(other, true)
+		tick(0.3)
+		local press = _G["JournalTofuRedirect_" .. key].__scripts.OnClick
+		press()
+		tick(0.3)
+		assert(J.frame:IsShown() and J.view.section == page, key .. " from " .. other .. " opened " .. J.view.section)
+		press()
+		assert(not J.frame:IsShown(), key .. " again didn't close the journal")
+		press()
+		assert(J.frame:IsShown() and J.view.section == page, key .. " with the journal closed")
+		tick(0.3)
+	end
+end)
+
 step("slash commands", function ()
 	SlashCmdList.JOURNAL("help")
 	SlashCmdList.JOURNAL("minimap")

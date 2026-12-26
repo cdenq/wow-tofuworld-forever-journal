@@ -1,4 +1,4 @@
--- Tofu Worldview fork: the Achievements (Y), PvP (H), and Dungeon Finder (I) keys and micro buttons open the matching Journal tab instead of the stock window (batch dec18-journal, T7), and so does the menu bar's question mark (Help Request, with the Knowledge Base): it opens Character Services (I5). Not a tab: the Dungeon Finder tab is TofuLfd.lua, the PvP tab TofuPvp.lua, the Achievements tab TofuAchievements.lua. No server side.
+-- Tofu Worldview fork: the Achievements (Y), PvP (H), and Dungeon Finder (I) keys and micro buttons, and the menu bar's question mark (Help Request, with the Knowledge Base), each open one sub-tab of the Journal instead of the stock window, whichever was shown last (Chris, 2026-12-26): Achievements, PvP's World, Dungeon Finder, and Character Services. Not a tab: the Dungeon Finder tab is TofuLfd.lua, the PvP tab TofuPvp.lua, the Achievements tab TofuAchievements.lua. No server side.
 --
 -- Keys: override bindings (SetOverrideBinding) on whatever keys the player bound to the stock actions, pointed at hidden buttons, so the player's own key set and Bindings.xml are untouched. Micro buttons: their scripts are wrapped. The pop-up of an earned achievement opens it in the Journal too. The stock Toggle functions are never replaced, so the Stock button and every other way into the stock windows (achievement links, the minimap eye, gossip) open them as before.
 --
@@ -7,11 +7,11 @@
 local J = Journal
 
 local WINDOWS = {
-	-- top: the key opens this top tab (J.TOP_TABS) on the sub-tab last shown under it, and closes the journal when that top tab is shown (Shell S2). Without top it opens the section itself: I opens PvE on Dungeon Finder.
-	achievements = { binding = "TOGGLEACHIEVEMENT", label = "Achievements", stock = "ToggleAchievementFrame", top = "achievements" },
-	pvp = { binding = "TOGGLECHARACTER4", label = "PvP", stock = "TogglePVPFrame", top = "pvp" },
+	-- section: the sub-tab the key opens, when that is not the window's own key; the key closes the journal while that sub-tab is shown. top: the top tab (J.TOP_TABS) whose every sub-tab has the Stock button for this window.
+	achievements = { binding = "TOGGLEACHIEVEMENT", label = "Achievements", stock = "ToggleAchievementFrame", section = "achievements", top = "achievements" },
+	pvp = { binding = "TOGGLECHARACTER4", label = "PvP", stock = "TogglePVPFrame", section = "pvpcombat", top = "pvp" },
 	lfd = { binding = "TOGGLELFGPARENT", label = "Dungeon Finder", stock = "ToggleLFDParentFrame" },
-	-- section: the sub-tab it opens, when that is not the window's own key. The 3.3.5a client has no key binding for the Help window, so its key is the journal's own JOURNAL_SERVICES (Bindings.xml), which players bind themselves and which needs no override.
+	-- The 3.3.5a client has no key binding for the Help window, so its key is the journal's own JOURNAL_SERVICES (Bindings.xml), which players bind themselves and which needs no override.
 	help = { label = "Help Request", stock = "ToggleHelpFrame", section = "services" },
 }
 local ORDER = { "achievements", "pvp", "lfd", "help" }
@@ -33,18 +33,9 @@ local function openStock(key)
 	if type(fn) == "function" then fn() end
 end
 
--- What the key and the micro button do: the Journal tab, or the Journal closes when it already shows that tab (as the stock keys toggle). A tab that is not registered falls back to the stock window.
+-- What the key and the micro button do: the sub-tab, or the Journal closes when it already shows it (as the stock keys toggle). One that is not registered falls back to the stock window.
 local function openKey(key)
 	if not isOn(key) then openStock(key) return end
-	local top = WINDOWS[key].top
-	if top and J.OpenTop then
-		if J.frame:IsShown() and J.TopTabOf(J.view.section) == top then
-			J.frame:Hide()
-			return
-		end
-		if not J.OpenTop(top) then openStock(key) end
-		return
-	end
 	local section = WINDOWS[key].section or key
 	if J.frame:IsShown() and J.view.section == section then
 		J.frame:Hide()
