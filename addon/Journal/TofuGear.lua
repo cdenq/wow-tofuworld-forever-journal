@@ -1,4 +1,4 @@
--- Tofu Worldview fork: the Gear tab (batch dec18-journal, T4). Server prefix GEAR (src/JournalTofuGear.cpp).
+-- Tofu Worldview fork: the Armory tab, named Gear until 2026-12-26 (its key, file names, and server prefix still are; batch dec18-journal, T4). Server prefix GEAR (src/JournalTofuGear.cpp).
 --
 -- Every dungeon set, raid tier set, PvP set by season, and legendary, as cards: which pieces this character has collected (has now, or has had since install), where each piece comes from (the shared source lookup, W kind I), the tokens a piece is bought or turned in with, and for a legendary the quest chain that rewards it. A card's pieces can be tried on the model.
 --
@@ -367,7 +367,7 @@ local function build(panel)
 	local model = J.CreateModelView(right)
 	model:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -8)
 	model:SetPoint("TOPRIGHT", right, "TOPRIGHT", -8, -8)
-	model:SetHeight(180)
+	model:SetHeight(250)
 
 	local detail = J.CreateScrollArea(right)
 	detail:SetPoint("TOPLEFT", model, "BOTTOMLEFT", 0, -6)
@@ -928,7 +928,7 @@ local gearPanel = Journal.TofuTab("gear", {
 	end,
 })
 
--- Opens the Gear tab on a group ("D", "R", "P", "L") and, optionally, a tier label.
+-- Opens the Armory tab on a group ("D", "R", "P", "L") and, optionally, a tier label.
 function Journal.OpenGear(group, tier)
 	if not gearPanel then return false end
 	J.RememberPlace("gear")

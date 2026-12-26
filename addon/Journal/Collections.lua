@@ -62,6 +62,36 @@ autoEvents:SetScript("OnEvent", function (_, _, prefix, message, _, sender)
 end)
 J.On("LOGIN", function () J.After(3, function () sendAutoSummon("G") end) end)
 
+-- Tofu: how an item shows as a 3D model. What can be seen when worn is put on the player's character; one that summons or turns you into a creature shows that creature (item:creature, the first one its spells name in the server's Spell.dbc; the ones the client draws nothing for are left out); the rest has only its icon.
+local WORN = {}
+for loc in ("HEAD SHOULDER BODY CHEST ROBE WAIST LEGS FEET WRIST HAND CLOAK WEAPON 2HWEAPON WEAPONMAINHAND WEAPONOFFHAND HOLDABLE SHIELD RANGED RANGEDRIGHT TABARD"):gmatch("%S+") do WORN["INVTYPE_" .. loc] = true end
+local ITEM_CREATURES = {}
+for item, creature in ("1187:10656 3456:6867 4388:1211 4396:2678 5332:3619 10576:8615 10719:2675 13382:11199 13508:4277 14022:11637 14023:11636 15778:12257 16022:12473 17712:13636 18297:14362 18606:14465 18607:14466 19045:14752 19046:14751 20410:1554 20411:531 20414:3681 20503:15304 20534:1860 21039:11811 21325:15721 21326:15720 21579:15901 21748:15919 21756:15923 21758:15926 21760:15927 21763:15935 21769:15944 21777:15948 21784:15955 21789:15959 22728:19405 23379:17003 23767:17299 24124:17706 24125:17707 24126:17708 24127:17709 25498:18372 25880:18734 25881:18735 25882:18736 25883:18737 25884:18738 31122:21981 31337:441 31518:22226 31666:19405 32694:23320 32695:23320 32782:23423 32864:23320 34029:24529 34686:25305 35693:26242 35694:26238 35700:26243 35703:26240 37254:1108 37490:27866 37492:27870 37494:27908 37495:27958 37497:27867 37900:27866 37902:27870 37904:27908 37905:27958 37907:27867 37925:27865 38291:27998 38294:28000 40110:29238 40492:29337 40593:29401 40601:29443 42341:34279 42395:30191 42413:30192 42418:30568 43499:29370 44481:32345 44482:32233 44599:32247 44601:32248 44719:32584 44792:14886 44812:32820 44817:16372 44844:32956 45047:33357 45057:33404 46029:34068 46780:34632 48933:35646 49116:36024 49118:36021 49704:17258 52201:39089 52253:39048 54212:40246"):gmatch("(%d+):(%d+)") do ITEM_CREATURES[tonumber(item)] = tonumber(creature) end
+-- What would hide it, by inventory slot: the chest and tabard over a shirt, the tabard over a chest piece.
+local OVER = { INVTYPE_BODY = { [5] = true, [19] = true }, INVTYPE_CHEST = { [19] = true }, INVTYPE_ROBE = { [19] = true } }
+
+-- "worn" and the item's slot, "creature" and its entry, or nil for an icon alone.
+local function itemModel(e)
+	local name, _, _, _, _, _, _, _, loc = GetItemInfo(e.id)
+	if not name then J.QueryItem(e.id) end -- ITEM_INFO draws the page again
+	if WORN[loc or ""] then return "worn", loc end
+	if ITEM_CREATURES[e.id] then return "creature", ITEM_CREATURES[e.id] end
+end
+
+local function wear(item, loc)
+	return function (model)
+		local over = OVER[loc]
+		if over then
+			model:Undress()
+			for slot = 1, 19 do
+				local link = not over[slot] and GetInventoryItemLink("player", slot)
+				if link then model:TryOn(link) end
+			end
+		end
+		model:TryOn("item:" .. item)
+	end
+end
+
 local function lockText(state)
 	return "|cffff5555Progression stage " .. state .. "|r"
 end
@@ -680,6 +710,9 @@ local function buildTab(kind, panel)
 	subtitle:SetJustifyH("LEFT")
 
 	local SOURCES_HEIGHT = 190
+	-- Tofu: Mounts and Pets give that room to the model; "Where to get it" is one line there until it's clicked.
+	local FOLDED_HEIGHT = 26
+	local foldable = not info.item
 
 	-- Pets (mod-companion-auras): the aura it gives while it's out, one line under the subtitle.
 	-- Hover for the spell's tooltip.
@@ -708,18 +741,24 @@ local function buildTab(kind, panel)
 		auraLine:Hide()
 	end
 
-	-- DragonUI's backdrop already runs behind the whole pane. The kinds without a model show their icon on it.
-	local model = J.CreateModelView(right, { backdrop = not CO, keepBackdrop = true })
+	-- Tofu: the space between the heading and "Where to get it", which the model fills; items leave a strip under theirs for the trophy slot and the buttons, and one above for what using them does.
+	local stage = CreateFrame("Frame", nil, right)
 	-- Below the gold ornament's flourishes with DragonUI (and below the pets' aura line).
-	model:SetPoint("TOPLEFT", right, "TOPLEFT", 8, CO and -86 or (kind == "pets" and -76 or -60))
-	model:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -8, SOURCES_HEIGHT + 8)
+	stage:SetPoint("TOPLEFT", right, "TOPLEFT", 8, CO and -86 or (kind == "pets" and -76 or -60))
+	local STRIP = info.trophy and 54 or 36
 
-	-- Toys have no model: their icon and what using them does.
+	-- DragonUI's backdrop already runs behind the whole pane. An item without a model shows its icon on it.
+	local model = J.CreateModelView(right, { backdrop = not CO, keepBackdrop = true })
+	local function placeModel(top, bottom)
+		model:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, -top)
+		model:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, bottom)
+	end
+	placeModel(0, 0)
+
 	local toyIcon = right:CreateTexture(nil, "ARTWORK")
 	toyIcon:SetSize(96, 96)
-	toyIcon:SetPoint("CENTER", model, "CENTER", 0, 30)
+	toyIcon:SetPoint("CENTER", stage, "CENTER", 0, 30)
 	local toyText = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	toyText:SetPoint("TOP", toyIcon, "BOTTOM", 0, -14)
 	toyText:SetWidth(380)
 
 	-- Tofu (C8): the trophy slot. Drop the item on it (from the bags, bank, character or guild bank)
@@ -728,7 +767,7 @@ local function buildTab(kind, panel)
 	if info.trophy then
 		trophySlot = CreateFrame("Button", nil, right)
 		trophySlot:SetSize(40, 40)
-		trophySlot:SetPoint("BOTTOMLEFT", model, "BOTTOMLEFT", 8, 8)
+		trophySlot:SetPoint("BOTTOMLEFT", stage, "BOTTOMLEFT", 8, 8)
 		trophySlot:RegisterForClicks("LeftButtonUp")
 		local bg = trophySlot:CreateTexture(nil, "BACKGROUND")
 		bg:SetAllPoints(trophySlot)
@@ -785,7 +824,7 @@ local function buildTab(kind, panel)
 
 	-- Summon (mounts, pets) or Use (toys, a secure button so the item can be used).
 	local action = J.CreateButton(right, "Summon", 110, 24)
-	action:SetPoint("BOTTOMRIGHT", model, "BOTTOMRIGHT", -6, 6)
+	action:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", -6, 6)
 	-- The model takes the mouse (drag to turn) and in the client it ends up above this button,
 	-- a sibling made after it: clicks on Summon turned the model instead. So the button sits a
 	-- level above the model, re-pinned on every render in case the window is re-levelled.
@@ -812,7 +851,7 @@ local function buildTab(kind, panel)
 	-- One not collected yet: make it the character's goal, and the tracker (GoalTracker.lua) shows
 	-- where to go for it while they play. Where Summon is for one they have.
 	local goalButton = J.CreateButton(right, "Set as goal", 110, 24)
-	goalButton:SetPoint("BOTTOMRIGHT", model, "BOTTOMRIGHT", -6, 6)
+	goalButton:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", -6, 6)
 	goalButton:SetScript("OnClick", function ()
 		local e = state.selected
 		if not e then return end
@@ -852,7 +891,7 @@ local function buildTab(kind, panel)
 	if kind == "pets" then
 		rename = J.CreateButton(right, "Rename", 80, 22)
 		-- Top left of the model: the bottom holds the turn and zoom buttons, Auto-summon, and Summon.
-		rename:SetPoint("TOPLEFT", model, "TOPLEFT", 6, -6)
+		rename:SetPoint("TOPLEFT", stage, "TOPLEFT", 6, -6)
 		rename:SetScript("OnClick", function ()
 			local e = state.selected
 			if e then StaticPopup_Show("JOURNAL_RENAME_COMPANION", J.EntryName(kind, e) or "", nil, e) end
@@ -905,7 +944,7 @@ local function buildTab(kind, panel)
 			local equip = IsEquippableItem and IsEquippableItem(e.id) and not (IsEquippedItem and IsEquippedItem(e.id))
 			use:SetText(equip and "Equip" or "Use")
 			use:ClearAllPoints()
-			use:SetPoint("BOTTOMRIGHT", model, "BOTTOMRIGHT", -6, 6)
+			use:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", -6, 6)
 			use:Show()
 		else
 			use:Hide()
@@ -925,7 +964,7 @@ local function buildTab(kind, panel)
 		combat:RegisterEvent("PLAYER_REGEN_ENABLED")
 		combat:SetScript("OnEvent", function (self, event)
 			-- REGEN_DISABLED comes just before the lockdown starts: the last chance to hide it,
-			-- and to let go of the model, so the journal never has a protected frame anchored
+			-- and to let go of the stage, so the journal never has a protected frame anchored
 			-- to it while in combat.
 			if event == "PLAYER_REGEN_DISABLED" then
 				use:Hide()
@@ -941,8 +980,15 @@ local function buildTab(kind, panel)
 	end
 
 	local sourcesTitle = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	sourcesTitle:SetPoint("TOPLEFT", model, "BOTTOMLEFT", 4, -8)
+	sourcesTitle:SetPoint("TOPLEFT", stage, "BOTTOMLEFT", 4, -8)
 	sourcesTitle:SetText("Where to get it")
+	local foldMark
+	if foldable then
+		foldMark = right:CreateTexture(nil, "ARTWORK")
+		foldMark:SetSize(14, 14)
+		foldMark:SetPoint("TOPLEFT", stage, "BOTTOMLEFT", 2, -7)
+		sourcesTitle:SetPoint("TOPLEFT", stage, "BOTTOMLEFT", 20, -8)
+	end
 	local mapNote = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	mapNote:SetPoint("LEFT", sourcesTitle, "RIGHT", 12, 0)
 	mapNote:SetPoint("RIGHT", right, "RIGHT", -12, 0)
@@ -955,6 +1001,42 @@ local function buildTab(kind, panel)
 		local max = math.max(0, self.content:GetHeight() - self:GetHeight())
 		self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * 40)))
 	end)
+
+	-- The folded line says the first source and how many more there are.
+	local summary = ""
+	local function layoutSources()
+		local folded = foldable and not JournalDB.sourcesOpen
+		stage:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -8, folded and FOLDED_HEIGHT + 4 or SOURCES_HEIGHT + 8)
+		setShown(sourceScroll, not folded)
+		if foldMark then
+			foldMark:SetTexture(folded and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+			mapNote:SetText(folded and summary or "")
+		end
+	end
+	layoutSources()
+	if foldable then
+		mapNote:SetHeight(12)
+		local fold = CreateFrame("Button", nil, right)
+		right.fold = fold
+		fold:SetPoint("TOPLEFT", stage, "BOTTOMLEFT", 0, -3)
+		fold:SetPoint("TOPRIGHT", stage, "BOTTOMRIGHT", 0, -3)
+		fold:SetHeight(22)
+		local hl = fold:CreateTexture(nil, "HIGHLIGHT")
+		hl:SetAllPoints(fold)
+		hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+		hl:SetBlendMode("ADD")
+		hl:SetVertexColor(1, 1, 1, 0.4)
+		fold:SetScript("OnClick", function ()
+			JournalDB.sourcesOpen = not JournalDB.sourcesOpen or nil
+			layoutSources()
+			-- A list laid out while it was hidden has its width only now.
+			render()
+		end)
+		J.SetTooltip(fold, function (tip)
+			tip:SetText("Where to get it", 1, 1, 1)
+			tip:AddLine(JournalDB.sourcesOpen and "Click to fold it away and give the model the room." or "Click to see every way to get it.", 1, 0.82, 0, true)
+		end, "ANCHOR_TOP")
+	end
 
 	local function makeSourceRow()
 		local b = CreateFrame("Button", nil, sourceScroll.content)
@@ -1035,6 +1117,7 @@ local function buildTab(kind, panel)
 
 	local function renderSources(e)
 		sourceRows:Reset()
+		summary = ""
 		mapNote:SetText("")
 		sourcesEmpty:SetText("Loading...")
 		sourcesEmpty:Show()
@@ -1044,6 +1127,8 @@ local function buildTab(kind, panel)
 			if not list or #list == 0 then
 				sourcesEmpty:SetText(list and "Nothing on this realm gives it" or "Couldn't ask the server")
 				sourcesEmpty:Show()
+				summary = "|cff9d9d9d" .. sourcesEmpty:GetText() .. "|r"
+				layoutSources()
 				sourceScroll:SetContentHeight(20)
 				return
 			end
@@ -1051,10 +1136,14 @@ local function buildTab(kind, panel)
 			local function layout(live)
 				sourceRows:Reset()
 				local y = 0
-				for _, s in ipairs(list) do
+				for i, s in ipairs(list) do
 					local b = sourceRows:Get()
 					b.source = s
 					local t, detail, icon = describe(s, live)
+					if i == 1 and foldable then
+						summary = (t or "") .. (#list > 1 and ("  |cff9d9d9dand " .. #list - 1 .. " more|r") or "")
+						if not JournalDB.sourcesOpen then layoutSources() end
+					end
 					b.title:SetText(t)
 					b.detail:SetText(detail or "")
 					b.icon:SetTexture(icon)
@@ -1163,12 +1252,30 @@ local function buildTab(kind, panel)
 			end
 		end
 		if info.item then
-			model:Hide()
-			toyIcon:SetTexture(J.ItemIcon(e.id))
-			toyIcon:Show()
-			local text = J.ItemUseText and J.ItemUseText(e.id) or nil
-			toyText:SetText(text or "")
+			local how, what = itemModel(e)
+			local text = J.ItemUseText and J.ItemUseText(e.id) or ""
+			toyText:SetText(text)
 			toyText:Show()
+			toyText:ClearAllPoints()
+			setShown(toyIcon, not how)
+			if how then
+				-- The icon is beside the name.
+				toyText:SetPoint("TOP", stage, "TOP", 0, -2)
+				placeModel(text ~= "" and (toyText:GetStringHeight() or 0) + 8 or 0, STRIP)
+				model:Show()
+			else
+				toyIcon:SetTexture(J.ItemIcon(e.id))
+				toyText:SetPoint("TOP", toyIcon, "BOTTOM", 0, -14)
+				model:Hide()
+				placeModel(0, 0)
+			end
+			if how == "creature" then
+				J.ShowCreature(model, what)
+			elseif how == "worn" then
+				-- Drawn again for every bag change: the character is only loaded for another item, or after it was hidden.
+				local key = "item:" .. e.id
+				if model.playerKey ~= key or not model.mvEntry then J.ShowPlayer(model, key, wear(e.id, what), what == "INVTYPE_CLOAK" and 0.5 + math.pi or nil) end
+			end
 			action:Hide()
 			syncUse()
 		else
