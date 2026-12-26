@@ -1174,6 +1174,8 @@ void Journal::Achievements::RestrictTo(AchievementEntry const* ach, uint32& clas
                 }
 }
 
+void AddJournalTofuCredit(); // JournalTofuCredit.cpp
+
 void AddJournalTofuAchievements()
 {
     // Items the criteria ask for, so the collections' source lookup works out where each comes from.
@@ -1190,4 +1192,5 @@ void AddJournalTofuAchievements()
     Journal::RegisterCommand("ACH", HandleAchievementCommand, 2.0f);
     Journal::RegisterCommand("TTL", HandleTitles, 2.0f);
     new JournalTofuAchievementsWorld();
+    AddJournalTofuCredit();
 }
