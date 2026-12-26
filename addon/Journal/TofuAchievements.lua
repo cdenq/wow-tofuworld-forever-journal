@@ -171,17 +171,24 @@ local function build(panel)
 
 	local points = J.CreateInset(body)
 	points:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -SYNC)
-	points:SetSize(256, SUMMARY)
+	points:SetSize(274, SUMMARY)
 	points:EnableMouse(true)
-	local shield = points:CreateTexture(nil, "ARTWORK")
-	shield:SetTexture("Interface\\AchievementFrame\\UI-Achievement-Shields")
-	shield:SetTexCoord(0, 0.5, 0, 1)
-	shield:SetSize(98, 74) -- wider than its art, so four digits fit inside the wreath
-	shield:SetPoint("LEFT", points, "LEFT", 8, 0)
+	-- The stock shield in three slices: the ends keep the wreath and the shield's sides as they are, the middle is stretched so that four digits fit inside the gold border.
+	local function shieldSlice(width, from, to)
+		local slice = points:CreateTexture(nil, "ARTWORK")
+		slice:SetTexture("Interface\\AchievementFrame\\UI-Achievement-Shields")
+		slice:SetTexCoord(from / 128, to / 128, 0, 1) -- the gold shield is the left half, 64 of 128 across
+		slice:SetSize(width, 74)
+		return slice
+	end
+	local shieldLeft, shieldMiddle, shieldRight = shieldSlice(31, 0, 20), shieldSlice(51, 20, 42), shieldSlice(34, 42, 64)
+	shieldLeft:SetPoint("LEFT", points, "LEFT", 8, 0)
+	shieldMiddle:SetPoint("LEFT", shieldLeft, "RIGHT", 0, 0)
+	shieldRight:SetPoint("LEFT", shieldMiddle, "RIGHT", 0, 0)
 	local pointsText = points:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-	pointsText:SetPoint("CENTER", shield, "CENTER", -1, 4)
+	pointsText:SetPoint("CENTER", shieldMiddle, "CENTER", 0, 4)
 	local earnedText = points:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	earnedText:SetPoint("TOPLEFT", shield, "TOPRIGHT", 6, -14)
+	earnedText:SetPoint("TOPLEFT", shieldRight, "TOPRIGHT", 6, -14)
 	earnedText:SetPoint("RIGHT", points, "RIGHT", -10, 0)
 	earnedText:SetJustifyH("LEFT")
 	local earnedSub = points:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
