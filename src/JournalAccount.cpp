@@ -68,6 +68,41 @@ namespace Journal::Account
             return wanted[kind].first && (wanted[kind].second.empty() || wanted[kind].second.count(id));
         }
 
+        // The spells a skill brings along by itself (SkillLineAbility: a Death Knight's bandages, the first recipes of each profession, runes). The core keeps them for the session only, so character_spell lacks them; a character has them by its skill.
+        struct Rewarded { uint32 spell; uint32 skill; uint32 value; uint32 races; uint32 classes; };
+
+        std::vector<Rewarded> const& RewardedSpells()
+        {
+            static std::vector<Rewarded> const all = []
+            {
+                std::vector<Rewarded> out;
+                for (uint32 i = 0; i < sSkillLineAbilityStore.GetNumRows(); ++i)
+                    if (SkillLineAbilityEntry const* a = sSkillLineAbilityStore.LookupEntry(i))
+                    {
+                        if (a->AcquireMethod == SKILL_LINE_ABILITY_LEARNED_ON_SKILL_VALUE)
+                            out.push_back({ a->Spell, a->SkillLine, a->MinSkillLineRank, a->RaceMask, a->ClassMask });
+                        else if (a->AcquireMethod == SKILL_LINE_ABILITY_LEARNED_ON_SKILL_LEARN)
+                            out.push_back({ a->Spell, a->SkillLine, 0, a->RaceMask, a->ClassMask });
+                    }
+                return out;
+            }();
+            return all;
+        }
+
+        // The part of the query for those, or empty when none is asked for.
+        std::string RewardedQuery(std::string const& owned, std::set<uint32> const& spells)
+        {
+            std::string list;
+            for (Rewarded const& r : RewardedSpells())
+                if (spells.count(r.spell))
+                    list += list.empty() ? Acore::StringFormat("SELECT {} AS `spell`, {} AS `skill`, {} AS `need`, {} AS `races`, {} AS `classes`", r.spell, r.skill, r.value, r.races, r.classes)
+                        : Acore::StringFormat(" UNION ALL SELECT {}, {}, {}, {}, {}", r.spell, r.skill, r.value, r.races, r.classes);
+            if (list.empty())
+                return list;
+            return Acore::StringFormat("SELECT CAST({} AS UNSIGNED), CAST(c.`guid` AS UNSIGNED), CAST(a.`spell` AS UNSIGNED), CAST(0 AS UNSIGNED) FROM ({}) a JOIN `character_skills` x ON x.`skill` = a.`skill` AND x.`value` >= a.`need` JOIN `characters` c ON c.`guid` = x.`guid` "
+                "WHERE {} AND (a.`races` = 0 OR (a.`races` & (1 << (c.`race` - 1))) > 0) AND (a.`classes` = 0 OR (a.`classes` & (1 << (c.`class` - 1))) > 0)", uint32(KIND_SPELL), list, owned);
+        }
+
         // One UNION ALL part per kind that the database answers: (kind, guid, id, date), all
         // cast to UNSIGNED so every part has the same column types. Titles come from the roster.
         std::string ProgressQuery(uint32 account, Wanted const& wanted)
@@ -87,6 +122,9 @@ namespace Journal::Account
             add(KIND_ACHIEVEMENT, "`character_achievement` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`achievement`", "x.`date`", "");
             add(KIND_QUEST, "`character_queststatus_rewarded` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`quest`", "0", " AND x.`active` = 1");
             add(KIND_SPELL, "`character_spell` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`spell`", "0", "");
+            if (wanted[KIND_SPELL].first)
+                if (std::string rewarded = RewardedQuery(owned, wanted[KIND_SPELL].second); !rewarded.empty())
+                    parts.push_back(std::move(rewarded));
             add(KIND_KILL, "`mod_forever_journal_tofu_bounty_kill` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`entry`", "x.`first_kill`", " AND x.`kills` > 0");
             add(KIND_LOVE, "`mod_forever_journal_tofu_bounty_kill` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`entry`", "x.`first_love`", " AND x.`first_love` > 0");
             add(KIND_GEAR, "`mod_forever_journal_tofu_gear_seen` x JOIN `characters` c ON c.`guid` = x.`guid`", "x.`item`", "x.`first_seen`", "");
