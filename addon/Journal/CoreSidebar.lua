@@ -7,7 +7,7 @@ local J = Journal
 
 -- Icons by the name a page lists (a continent, zone, city, class, profession, or quest heading). The zones' are those of the "Explore <zone>" achievements; every file is in the client's SpellIcon.dbc.
 local NAME_ICONS = {
-	["Eastern Kingdoms"] = "Achievement_Zone_EasternKingdoms_01", ["Kalimdor"] = "Achievement_Zone_Kalimdor_01", ["Outland"] = "Achievement_Zone_Outland_01", ["Northrend"] = "Achievement_Zone_Northrend_01",
+	["Eastern Kingdoms"] = "Achievement_Zone_EasternKingdoms_01", ["Kalimdor"] = "Achievement_Zone_Kalimdor_01", ["Outland"] = "Achievement_Zone_Outland_01", ["Northrend"] = "Achievement_Zone_Northrend_01", ["GM Island"] = "INV_Shirt_GuildTabard_01",
 	["Alterac Mountains"] = "Achievement_Zone_AlteracMountains_01", ["Arathi Highlands"] = "Achievement_Zone_ArathiHighlands_01", ["Badlands"] = "Achievement_Zone_Badlands_01", ["Blasted Lands"] = "Achievement_Zone_BlastedLands_01", ["Burning Steppes"] = "Achievement_Zone_BurningSteppes_01", ["Deadwind Pass"] = "Achievement_Zone_DeadwindPass",
 	["Dun Morogh"] = "Achievement_Zone_DunMorogh", ["Duskwood"] = "Achievement_Zone_Duskwood", ["Eastern Plaguelands"] = "Achievement_Zone_EasternPlaguelands", ["Elwynn Forest"] = "Achievement_Zone_ElwynnForest", ["Eversong Woods"] = "Achievement_Zone_EversongWoods", ["Ghostlands"] = "Achievement_Zone_Ghostlands",
 	["Hillsbrad Foothills"] = "Achievement_Zone_HillsbradFoothills", ["The Hinterlands"] = "Achievement_Zone_Hinterlands_01", ["Isle of Quel'Danas"] = "Achievement_Zone_IsleOfQuelDanas", ["Loch Modan"] = "Achievement_Zone_LochModan", ["Redridge Mountains"] = "Achievement_Zone_RedridgeMountains", ["Searing Gorge"] = "Achievement_Zone_SearingGorge_01",
